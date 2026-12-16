@@ -23,6 +23,8 @@ export function useConfirmation<T extends string>(fromUrl: T | undefined, closeU
     opener: (target: T) => (event: MouseEvent<HTMLAnchorElement>) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       event.preventDefault()
+      // Safari doesn't focus a clicked link; the dialog returns focus to whatever had it.
+      event.currentTarget.focus()
       setOpen({ target, fromUrl: false })
     },
     /** Closes it; one the URL opened also leaves the URL, so a reload doesn't open it again. */

@@ -39,12 +39,14 @@ never rendered.
 ## Apps
 
 Settings → Apps (`/settings?tab=apps`) lists the account's connected apps and
-its own apps, each in a table; an app's page (`/apps/<id>`), its Edit
-(`?view=edit`) and Create app (`/apps/new`) sit under it. The old
-`/connected-apps` and `/apps` links redirect to the tab. These pages read the
-identity OAuth operations. The API answers them with 404 while the
-`oauth-apps` flag is off for the account, so the tab is hidden and the pages
-answer 404; no screen reads the flag itself.
+its own apps, each in a table. On a phone each is a list: a connected app's row
+opens its details and Remove access in a bottom sheet (`&app=`, its own page
+without JavaScript), and one of your apps opens its page. An app's page
+(`/apps/<id>`), its Edit (`?view=edit`) and Create app (`/apps/new`) sit under
+it. The old `/connected-apps` and `/apps` links redirect to the tab. These
+pages read the identity OAuth operations. The API answers them with 404 while
+the `oauth-apps` flag is off for the account, so the tab is hidden and the
+pages answer 404; no screen reads the flag itself.
 
 Their writes are account forms like any other. Remove access, Delete app and
 Regenerate secret confirm in a modal over the page once hydrated; their links

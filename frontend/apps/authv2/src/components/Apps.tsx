@@ -3,8 +3,9 @@ import type { IdentityOAuthApp, IdentityOAuthAppList, IdentityOAuthConnection, I
 import { Button, EmptyState, PageHeader, SectionHeading, Surface, Table, buttonClassName, useToast, type NavigationLinkProps, type TableColumn } from 'paper-ui'
 import { PlusIcon, iconClassName } from 'paper-ui/icons'
 import type { MouseEvent, ReactNode } from 'react'
-import { ago, allScopes, appsHref, clientType, connectedUsers, isActive, type Read } from '../lib/oauth'
+import { allScopes, appsHref, clientType, connectedUsers, isActive, lastUsed, standing, type Read } from '../lib/oauth'
 import type { AccountSearch } from '../lib/search'
+import { AppList, ConnectionList, ConnectionPage, ConnectionSheet } from './AppsList'
 import { ConfirmWrite, useConfirmWrite, useConfirmation, type ConfirmedWrite } from './Confirm'
 
 export type Connections = IdentityOAuthConnectionList
@@ -45,11 +46,11 @@ export const ScopeName = ({ scope }: { readonly scope: string }) => (
 
 /** A suspension or rejection, after the row's other detail. */
 export function Standing({ status }: { readonly status: IdentityOAuthApp['status'] }) {
-  if (status !== 'suspended' && status !== 'rejected') return null
-  return <span className="whitespace-nowrap"><span aria-hidden="true"> · </span><strong className="font-semibold text-danger">{status === 'suspended' ? 'Suspended' : 'Rejected'}</strong></span>
+  const flag = standing(status)
+  return flag ? <span className="whitespace-nowrap"><span aria-hidden="true"> · </span><strong className="font-semibold text-danger">{flag}</strong></span> : null
 }
 
-/** A table of a few records on a card, stacked on a phone. */
+/** A table of a few records on a card, from tablet width up. */
 function AppsTable<Row>({ caption, columns, rows, getRowKey, empty }: {
   readonly caption: string
   readonly columns: readonly TableColumn<Row>[]
@@ -58,7 +59,7 @@ function AppsTable<Row>({ caption, columns, rows, getRowKey, empty }: {
   readonly empty: string
 }) {
   return (
-    <Surface elevation="floating" className="p-0">
+    <Surface elevation="floating" className="p-0 max-tablet:hidden">
       <Table
         caption={caption}
         captionVisibility="screen-reader"
@@ -66,9 +67,8 @@ function AppsTable<Row>({ caption, columns, rows, getRowKey, empty }: {
         rows={rows}
         getRowKey={getRowKey}
         emptyMessage={empty}
-        stacked
-        // The card draws the outer edges; from tablet up every cell sits in the row's middle.
-        tableClassName="border-y-0 tablet:[&_tbody>tr>*]:align-middle [&_tbody_tr:last-child]:border-b-0 [&_tbody_tr:last-child>*]:border-b-0"
+        // The card draws the outer edges, and every cell sits in its row's middle.
+        tableClassName="border-y-0 [&_tbody>tr>*]:align-middle [&_tbody_tr:last-child]:border-b-0 [&_tbody_tr:last-child>*]:border-b-0"
       />
     </Surface>
   )
@@ -79,8 +79,7 @@ const actionsColumn = <Row,>(cell: TableColumn<Row>['cell']): TableColumn<Row> =
   id: 'actions',
   header: <span className="sr-only">Actions</span>,
   align: 'end',
-  stackedLabel: false,
-  cellClassName: 'whitespace-nowrap tablet:w-px',
+  cellClassName: 'whitespace-nowrap w-px',
   cell,
 })
 
@@ -90,7 +89,7 @@ function connectionColumns(readAt: number, remove: (id: string) => (event: Mouse
       id: 'app',
       header: 'App',
       rowHeader: true,
-      cellClassName: 'tablet:min-w-48',
+      cellClassName: 'min-w-48',
       cell: connection => (
         <>
           <span className="block wrap-anywhere">{connection.app_name}</span>
@@ -101,19 +100,16 @@ function connectionColumns(readAt: number, remove: (id: string) => (event: Mouse
     {
       id: 'access',
       header: 'Access',
-      cell: connection => <span className="inline-flex flex-wrap gap-1 align-middle tablet:flex">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span>,
+      cell: connection => <span className="flex flex-wrap gap-1">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span>,
     },
     {
       id: 'used',
       header: 'Last used',
       cellClassName: 'whitespace-nowrap',
-      cell: connection => {
-        const used = connection.last_used_at ? ago(connection.last_used_at, readAt) : 'Not used yet'
-        return used.charAt(0).toUpperCase() + used.slice(1)
-      },
+      cell: connection => lastUsed(connection, readAt),
     },
     actionsColumn(connection => (
-      <a href={`${appsHref}&remove=${connection.app_id}`} onClick={remove(connection.app_id)} className={buttonClassName({ variant: 'destructive-ghost', className: 'max-tablet:-ms-3' })}>
+      <a href={`${appsHref}&remove=${connection.app_id}`} onClick={remove(connection.app_id)} className={buttonClassName({ variant: 'destructive-ghost' })}>
         Remove access<span className="sr-only"> for {connection.app_name}</span>
       </a>
     )),
@@ -137,11 +133,11 @@ function appColumns(remove: (id: string) => (event: MouseEvent<HTMLAnchorElement
     actionsColumn(app => (
       <>
         {isActive(app.status) ? (
-          <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'ghost', className: 'max-tablet:-ms-3' })}>
+          <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'ghost' })}>
             Edit<span className="sr-only"> {app.name}</span>
           </Link>
         ) : null}
-        <a href={`${appsHref}&delete=${app.id}`} onClick={remove(app.id)} className={buttonClassName({ variant: 'destructive-ghost', className: isActive(app.status) ? '' : 'max-tablet:-ms-3' })}>
+        <a href={`${appsHref}&delete=${app.id}`} onClick={remove(app.id)} className={buttonClassName({ variant: 'destructive-ghost' })}>
           Delete<span className="sr-only"> {app.name}</span>
         </a>
       </>
@@ -233,15 +229,17 @@ export function DeleteApp({ app, write, cancelHref, onCancel }: {
   )
 }
 
-/** Before hydration, and without JavaScript, Settings → Apps' open confirmation is the whole page. */
-export function AppsConfirmationPage({ connections, apps, search }: {
+/** Before hydration, and without JavaScript, Settings → Apps' open confirmation, or a connected app's details, is the whole page. */
+export function AppsConfirmationPage({ connections, apps, search, readAt }: {
   readonly connections: readonly IdentityOAuthConnection[]
   readonly apps: Read<Apps>
   readonly search: AccountSearch
+  readonly readAt: number
 }) {
   const connection = connections.find(each => each.app_id === search.remove)
   const app = apps.status === 'ready' ? apps.data.apps.find(each => each.id === search.delete) : undefined
-  if (!connection && !app) return null
+  const viewing = connections.find(each => each.app_id === search.app)
+  if (!connection && !app) return viewing ? <ConnectionPage connection={viewing} readAt={readAt} /> : null
   return <AppsConfirmation connection={connection} app={app} search={search} onCancel={() => {}} onDone={async () => {}} />
 }
 
@@ -258,6 +256,7 @@ export function AppsTab({ connections, apps, search, readAt }: {
   const closeUrl = () => navigate({ to: '.', search: { tab: 'apps', return_to: search.return_to }, replace: true })
   const removing = useConfirmation(search.remove, closeUrl)
   const deleting = useConfirmation(search.delete, closeUrl)
+  const viewing = useConfirmation(search.app, closeUrl)
   const own = apps.status === 'ready' ? apps.data.apps : []
   const full = own.length >= appLimit
   const done = async (message: string, heading: string) => {
@@ -282,6 +281,7 @@ export function AppsTab({ connections, apps, search, readAt }: {
       <section aria-labelledby="connected-apps-heading" className="grid gap-3">
         <SectionHeading level={2} id="connected-apps-heading" title="Connected apps" className="mb-0" />
         <AppsTable caption="Connected apps" columns={connectionColumns(readAt, removing.opener)} rows={connections} getRowKey={connection => connection.app_id} empty="No connected apps" />
+        <ConnectionList connections={connections} readAt={readAt} open={viewing.opener} />
       </section>
       <section aria-labelledby="your-apps-heading" className="grid gap-3">
         <SectionHeading
@@ -295,10 +295,23 @@ export function AppsTab({ connections, apps, search, readAt }: {
             : <Link to="/apps/new" className={buttonClassName()}><PlusIcon className={iconClassName('compact')} aria-hidden="true" />Create app</Link>}
         />
         {apps.status === 'ready' ? (
-          <AppsTable caption="Your apps" columns={appColumns(deleting.opener)} rows={own} getRowKey={app => app.id} empty="No apps yet" />
+          <>
+            <AppsTable caption="Your apps" columns={appColumns(deleting.opener)} rows={own} getRowKey={app => app.id} empty="No apps yet" />
+            <AppList apps={own} />
+          </>
         ) : <AppsUnavailable />}
         <p className="m-0"><a href="https://tadoku.github.io/tadoku/api/">Developer documentation</a></p>
       </section>
+      <ConnectionSheet
+        connection={connections.find(each => each.app_id === viewing.target)}
+        readAt={readAt}
+        onClose={viewing.close}
+        onRemove={event => {
+          // The sheet gives way to Remove access's confirmation, so only one dialog is ever open.
+          if (viewing.target) removing.opener(viewing.target)(event)
+          if (event.defaultPrevented) viewing.close()
+        }}
+      />
       <AppsConfirmation
         connection={connections.find(each => each.app_id === removing.target)}
         app={own.find(each => each.id === deleting.target)}

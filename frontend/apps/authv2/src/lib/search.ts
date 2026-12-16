@@ -40,6 +40,8 @@ export type AccountSearch = {
   /** Settings → Apps' open confirmation: the connected app whose access to remove, or the own app to delete. */
   readonly remove?: string
   readonly delete?: string
+  /** The connected app whose details Settings → Apps shows on a phone. */
+  readonly app?: string
 }
 
 /** Parses untrusted query parameters. The router also re-parses this function's own output, so it must accept it. */
@@ -56,6 +58,7 @@ export function accountSearch(search: Record<string, unknown>): AccountSearch {
     reauth: [true, 1, '1'].includes(search.reauth as never) ? 1 : undefined,
     remove: typeof search.remove === 'string' && appId.test(search.remove) ? search.remove : undefined,
     delete: typeof search.delete === 'string' && appId.test(search.delete) ? search.delete : undefined,
+    app: typeof search.app === 'string' && appId.test(search.app) ? search.app : undefined,
   }
 }
 

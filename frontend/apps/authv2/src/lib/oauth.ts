@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import type { IdentityOAuthApp, IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
+import type { IdentityOAuthApp, IdentityOAuthConnection, IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
 import { continuation, isCode, isOperation, withReturnTo, type Code, type Operation } from './identity'
 import { useIdentity } from './session'
 
@@ -121,6 +121,15 @@ export function ago(timestamp: string, now: number) {
   const [unit, size] = units.find(([, length]) => minutes >= length) ?? ['second', 1 / 60]
   return relative.format(-Math.trunc(minutes / size), unit)
 }
+
+/** When a connection's app last used its access, as a sentence starts it. */
+export function lastUsed(connection: IdentityOAuthConnection, readAt: number) {
+  const used = connection.last_used_at ? ago(connection.last_used_at, readAt) : 'Not used yet'
+  return used.charAt(0).toUpperCase() + used.slice(1)
+}
+
+/** A suspension or rejection, as one word. */
+export const standing = (status: IdentityOAuthApp['status']) => status === 'suspended' ? 'Suspended' : status === 'rejected' ? 'Rejected' : null
 
 /** The search of the Apps pages: an open view, a native landing, and a native refusal with its form. */
 export type AppSearch = {

@@ -238,7 +238,13 @@ func TestOAuthTokenRateLimit(t *testing.T) {
 // authorizationCode allows an authorize request for scope as the signed-in user and returns its code.
 func (g *oauthGateway) authorizationCode(cookie, clientID, redirect, scope string) string {
 	g.t.Helper()
-	body := fmt.Sprintf(`{"query":%q,"allow":true}`, authorizeQuery(clientID, redirect, scope))
+	return g.allow(cookie, authorizeQuery(clientID, redirect, scope))
+}
+
+// allow approves an authorize request's query string as the signed-in user and returns the code it issued.
+func (g *oauthGateway) allow(cookie, query string) string {
+	g.t.Helper()
+	body := fmt.Sprintf(`{"query":%q,"allow":true}`, query)
 	_, got := g.account("allow", "POST", authorization, cookie, body, 200)
 	match := issuedCode.FindStringSubmatch(got)
 	if match == nil {

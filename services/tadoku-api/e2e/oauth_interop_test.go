@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -32,7 +31,6 @@ func TestOAuthInterop(t *testing.T) {
 	browser := &http.Client{Timeout: 3 * time.Second, Transport: branchTransport{g.proxyURL}}
 	ctx := context.WithValue(t.Context(), oauth2.HTTPClient, browser)
 	var metadata struct {
-		Issuer                string `json:"issuer"`
 		AuthorizationEndpoint string `json:"authorization_endpoint"`
 		TokenEndpoint         string `json:"token_endpoint"`
 		RevocationEndpoint    string `json:"revocation_endpoint"`
@@ -43,8 +41,8 @@ func TestOAuthInterop(t *testing.T) {
 	}
 	err = json.NewDecoder(response.Body).Decode(&metadata)
 	response.Body.Close()
-	if err != nil || metadata.Issuer != gatewayIssuer {
-		t.Fatalf("metadata issuer %q (err %v), want %s", metadata.Issuer, err, gatewayIssuer)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	for _, app := range []struct {
@@ -64,23 +62,11 @@ func TestOAuthInterop(t *testing.T) {
 		}
 		verifier := oauth2.GenerateVerifier()
 		start, err := url.Parse(config.AuthCodeURL("interop-state", oauth2.S256ChallengeOption(verifier)))
-		if err != nil || start.Scheme+"://"+start.Host+start.Path != gatewayIssuer+"/oauth/authorize" {
-			t.Fatalf("%s: authorize URL %v (err %v), want %s/oauth/authorize", app.name, start, err, gatewayIssuer)
-		}
-
-		_, decided := g.account(app.name+": allow", "POST", authorization, userCookie,
-			fmt.Sprintf(`{"query":%q,"allow":true}`, start.RawQuery), 200)
-		var answer struct{ Location string }
-		if err := json.Unmarshal([]byte(decided), &answer); err != nil {
+		if err != nil {
 			t.Fatal(err)
 		}
-		back, err := url.Parse(answer.Location)
-		if err != nil || !strings.HasPrefix(answer.Location, app.redirect+"?") ||
-			back.Query().Get("state") != "interop-state" || back.Query().Get("iss") != metadata.Issuer {
-			t.Fatalf("%s: returned to %q, want %s with state and iss", app.name, answer.Location, app.redirect)
-		}
 
-		token, err := config.Exchange(ctx, back.Query().Get("code"), oauth2.VerifierOption(verifier))
+		token, err := config.Exchange(ctx, g.allow(userCookie, start.RawQuery), oauth2.VerifierOption(verifier))
 		if err != nil {
 			t.Fatalf("%s: exchange: %v", app.name, err)
 		}

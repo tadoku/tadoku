@@ -201,10 +201,11 @@ func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at ti
 	return liveToken{
 		grantID: row.GrantID.Bytes,
 		token: AccessToken{
-			ID:     row.ID.Bytes,
-			UserID: row.UserID.Bytes,
-			AppID:  row.AppID.Bytes,
-			Scopes: scopesFromStrings(row.Scopes),
+			ID:        row.ID.Bytes,
+			UserID:    row.UserID.Bytes,
+			AppID:     row.AppID.Bytes,
+			Scopes:    scopesFromStrings(row.Scopes),
+			Suspended: row.Suspended,
 		},
 		grantScopes: scopesFromStrings(row.GrantScopes),
 		appScopes:   scopesFromStrings(row.AppScopes),

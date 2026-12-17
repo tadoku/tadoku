@@ -141,3 +141,22 @@ update moderation_audit_log
 set metadata = metadata - 'old_display_name' - 'new_display_name'
 where target_user_id = sqlc.arg('target_user_id')::uuid
   and action = 'rename_user';
+
+-- name: ListAppAuditEvents :many
+select
+  moderation_audit_log.id,
+  moderation_audit_log.user_id as actor_id,
+  coalesce(
+    case
+      when actors.deleted_at is null then actors.display_name
+    end,
+    ''
+  )::text as actor_display_name,
+  moderation_audit_log.action,
+  coalesce(moderation_audit_log.description, '')::text as reason,
+  moderation_audit_log.created_at
+from moderation_audit_log
+left join users as actors on actors.id = moderation_audit_log.user_id
+where moderation_audit_log.metadata ->> 'app_id' = sqlc.arg(app_id)::uuid::text
+  and moderation_audit_log.action = any(sqlc.arg(actions)::text[])
+order by moderation_audit_log.created_at desc, moderation_audit_log.id desc;

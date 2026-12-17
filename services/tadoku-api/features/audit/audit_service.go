@@ -31,6 +31,21 @@ func (s *Service) ListUserEvents(ctx context.Context, parameters UserEventsParam
 	return s.repository.ListUserEvents(ctx, parameters)
 }
 
+var appActions = []string{
+	"create_oauth_app",
+	"update_oauth_app",
+	"regenerate_oauth_app_secret",
+	"approve_oauth_app",
+	"suspend_oauth_app",
+	"unsuspend_oauth_app",
+	"reject_oauth_app",
+}
+
+// AppEvents lists the OAuth app's history, its audit records newest first. The caller authorizes the reader.
+func (s *Service) AppEvents(ctx context.Context, appID uuid.UUID) ([]AppEvent, error) {
+	return s.repository.ListAppEvents(ctx, appID, appActions)
+}
+
 // DeletionEvents lists the deletion request and completion events of targetUserID, oldest first.
 func (s *Service) DeletionEvents(ctx context.Context, targetUserID uuid.UUID) ([]TargetEvent, error) {
 	return s.repository.ListDeletionEvents(ctx, targetUserID)

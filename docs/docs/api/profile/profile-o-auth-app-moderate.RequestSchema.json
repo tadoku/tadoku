@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["action"],"properties":{"action":{"type":"string","enum":["approve","suspend","unsuspend","reject","delete"]},"reason":{"description":"Required for every action but approve; at most 1000 characters.","type":"string","maxLength":1000}},"title":"OAuthAppModeration"}}}}}

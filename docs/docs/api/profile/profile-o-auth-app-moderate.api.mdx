@@ -1,0 +1,70 @@
+---
+id: profile-o-auth-app-moderate
+title: "Approves, suspends, unsuspends, rejects or deletes an OAuth app (admin only)"
+description: "Behind the oauth-apps flag: while it is off for the caller, the operation answers 404 before the path or body is read. Approving lifts the 25-user limit. Suspending refuses the app's API requests, token requests and sign-ins and keeps its connections; unsuspending restores them. Rejecting revokes every connection and token for good. Deleting removes the app and its connections; logs it created stay. Each writes an audit record with the reason, which every action but approve requires; the owner sees a suspension's or rejection's reason."
+sidebar_label: "Approves, suspends, unsuspends, rejects or deletes an OAuth app (admin only)"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVk1zEzkQ/SuqvgBVim3Y7GGHU2BzSC0sFGFPKRfVHrU9wjOS0IeN1zX/faulGdvEJqc9ckk8Un88ve5+0h4UhdprF7U1UMEbarRRIjYkLKbYXKFzQSxbXFVi2+iWhI5CB2GXS7G0PhvW2LbkZXFy5JFjCTRhSz6I69m1WNDSesoGDmMjrBcLq3YcyBOqibhxztuNNivR6mUM2fLV71cpkBet7nSciPsUHBnFNp6WKVCxQueeBXHz8U54+pYoxCBFtGsyh2+BRomgV+ZKm/KxJnJB6BhEbY2hmvGG1yKZcJojROtLkm4iPtFXtssbG7umIGhDfncSIEcumZmYlbVqIv6klgavzm6OkLPxGYDWrhiWqD1hJCVCxN1E3GLdiK3XkRi9wKR0FJ5q65XY6tjkmJ4wWCO5RnUzYMOCa5Eip/R2Q5kT7Sm8LsXaGvIiEAcW5exBW/MscIF8OXH+LNEnIOFQ3zsFFXz0dqlb+nCTYnPj3HureJdAQsRVgOoBUHXawFxCoDp5HXdQPeyhtnatib2gepj3cwkOPXYUyYdsYLAjqEArkKC5L7ltQMKAX0EVfSIJoW6oQ6j2EHeOPUL02qxAwtL6DiNUkJJW0HOOoSHeWLVjj8examsimchb6Fyr63zO6dfAg7E/T2UXTNAPoB6gcM4Hdp65ippCjljWLwAlk7rsWUoEEoYuBAmHjsxZhnSKe4pg3vMaDuh+nOJPA6LciT9rhtcCo+hsiOLlbDYTdYMea64A1/kxyg6/vyOz4oKxdd9LiDq2bPOo+oyg7/uMLjhrQiHg1ez6HKeyhqCXcD2bnW9qs8FWq3GOpQipbgTmIUhmbezWjKeyXqDodAhl1DIpOezL87DJsK5Zr/8lVYx+OzdaWr/QSpERz42NInfxi2J94Rg80Gy2tMkoyWhOtPOiWJZQf1wM9SVEjCl8qRs0K1LyRObKjlCWQk6IbWu3Zb/01//UxeS99edNXJaf7uFH6GF+qVVuc6DSJb9f4n8sUblKksEN6hYXLQG7dBQby/rjbGDoWRwqmLoiR9Mj+9O9Vv20O3YmC5HfjDKTfAsVNDG6UE2nEZVdpwk6N0Wnp9pE8gbbQ1joT3TsnokstJyq2YEbdPov2o3yVUxAjsJWUn0JFEKZFwlcoU9Hhbr9jp1j0o7acSIR4+CPJeg5z9Lm/APXA+ordBoktLomE3K4AcL7u8+sMD8wsNKxSYtJbbuBjPHforWLaYfaTN/dvb39+/6WMzKNBdjLyWwy4yUuSIfmJE252SnI4YJRQR4v2iCHaybfOEXY8nznRskX5fM8e8Kadvcii99Jm+yP3f7r4fLr4fLkw2UYy0jf49S1qPMFkbt/P+jHwzgy/Mw5tBBIqPIz5ERE5hIaVp7qAfb7BQb6x7d9z8vfEnl+4swlbNDrrFgsNEoH/q2gWmIb6Ik+fj7e3S/Ez1CPCmNYXjbYJv4CCWvalTdTz2+DhlCRz9nLxtuS4+ozux8dz26JXo4eN3VNLj5pOz9R448f7llSFsP7igmDCjxuWbBwW0DafOasm3ltDy2aVcIV25aYrIZ4pqbrrKbDDz7VRRoeCetICv/lc1302e+LWPf9wb5s/dRj4PZAORPR9/1/XM2mxg==
+sidebar_class_name: "post api-method"
+info_path: api/profile/profile-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Approves, suspends, unsuspends, rejects or deletes an OAuth app (admin only)"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/profile/oauth-apps/{id}/moderation"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Behind the oauth-apps flag: while it is off for the caller, the operation answers 404 before the path or body is read. Approving lifts the 25-user limit. Suspending refuses the app's API requests, token requests and sign-ins and keeps its connections; unsuspending restores them. Rejecting revokes every connection and token for good. Deleting removes the app and its connections; logs it created stay. Each writes an audit record with the reason, which every action but approve requires; the owner sees a suspension's or rejection's reason.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./profile-o-auth-app-moderate.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./profile-o-auth-app-moderate.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./profile-o-auth-app-moderate.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

@@ -682,6 +682,79 @@ export const zProfileUserOrganizedContests = z.object({
     next_page_token: z.string()
 });
 
+export const zProfileOAuthAppOwner = z.object({
+    id: z.string().guid(),
+    display_name: z.string()
+});
+
+export const zProfileOAuthApp = z.object({
+    id: z.string().guid(),
+    name: z.string(),
+    owner: zProfileOAuthAppOwner,
+    scopes: z.array(z.enum([
+        'profile:read',
+        'logs:read',
+        'logs:write'
+    ])),
+    status: z.enum([
+        'needs_review',
+        'approved',
+        'suspended',
+        'rejected'
+    ]),
+    connected_users: z.int(),
+    created_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/)
+});
+
+export const zProfileOAuthAppList = z.object({
+    apps: z.array(zProfileOAuthApp)
+});
+
+export const zProfileOAuthAppEvent = z.object({
+    id: z.string().guid(),
+    occurred_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    action: z.enum([
+        'create_oauth_app',
+        'update_oauth_app',
+        'regenerate_oauth_app_secret',
+        'approve_oauth_app',
+        'suspend_oauth_app',
+        'unsuspend_oauth_app',
+        'reject_oauth_app'
+    ]),
+    actor: zProfileAuditEventUser,
+    reason: z.string().optional()
+});
+
+export const zProfileOAuthAppDetail = zProfileOAuthApp.and(z.object({
+    client_id: z.string(),
+    has_secret: z.boolean(),
+    redirect_uris: z.array(z.string()),
+    joined_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    moderation: z.object({
+        at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+        reason: z.string()
+    }).optional(),
+    last_used_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/).optional(),
+    logs_this_week: z.int(),
+    history: z.array(zProfileOAuthAppEvent)
+}));
+
+export const zProfileOAuthAppError = z.object({
+    error: z.enum(['app_status_changed'])
+});
+
+export const zProfileOAuthAppModeration = z.object({
+    action: z.enum([
+        'approve',
+        'suspend',
+        'unsuspend',
+        'reject',
+        'delete'
+    ]),
+    reason: z.string().regex(/^[\s\S]{0,1000}$/u).optional()
+});
+
 export const zIdentityErrorResponse = z.object({
     message: z.string().regex(/^[\s\S]{0,1000}$/u),
     code: z.enum([
@@ -1818,6 +1891,31 @@ export const zProfileUserContestsOrganizingQuery = z.object({
  * successful operation
  */
 export const zProfileUserContestsOrganizingResponse = zProfileUserOrganizedContests;
+
+/**
+ * successful operation
+ */
+export const zProfileOAuthAppListResponse = zProfileOAuthAppList;
+
+export const zProfileOAuthAppFindPath = z.object({
+    id: z.string().guid()
+});
+
+/**
+ * successful operation
+ */
+export const zProfileOAuthAppFindResponse = zProfileOAuthAppDetail;
+
+export const zProfileOAuthAppModerateBody = zProfileOAuthAppModeration;
+
+export const zProfileOAuthAppModeratePath = z.object({
+    id: z.string().guid()
+});
+
+/**
+ * done
+ */
+export const zProfileOAuthAppModerateResponse = z.void();
 
 export const zIdentityRegistrationCreateBody = zIdentityRegistration;
 

@@ -42,6 +42,13 @@ func NullableDate(value *time.Time) pgtype.Date {
 	return pgtype.Date{Time: *value, Valid: true}
 }
 
+func NullableTimestamptz(value *time.Time) pgtype.Timestamptz {
+	if value == nil {
+		return pgtype.Timestamptz{}
+	}
+	return Timestamptz(*value)
+}
+
 func UUID(value uuid.UUID) pgtype.UUID {
 	return pgtype.UUID{Bytes: value, Valid: true}
 }

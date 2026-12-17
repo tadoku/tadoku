@@ -136,3 +136,33 @@ func (r *Repository) ForgetRenamedDisplayNames(ctx postgres.TxContext, targetUse
 	}
 	return nil
 }
+
+func (r *Repository) ListAppEvents(ctx context.Context, appID uuid.UUID, actions []string) ([]AppEvent, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := queries.New(executor).ListAppAuditEvents(ctx, queries.ListAppAuditEventsParams{
+		AppID:   postgres.UUID(appID),
+		Actions: actions,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list audit events of app %s: %w", appID, err)
+	}
+	events := make([]AppEvent, len(rows))
+	for i, row := range rows {
+		actor := User{ID: row.ActorID.Bytes}
+		if row.ActorDisplayName != "" {
+			actor.DisplayName = &row.ActorDisplayName
+		}
+		events[i] = AppEvent{
+			ID:         row.ID.Bytes,
+			OccurredAt: row.CreatedAt.Time,
+			Action:     row.Action,
+			Actor:      actor,
+			Reason:     row.Reason,
+		}
+	}
+	return events, nil
+}

@@ -341,8 +341,10 @@ func writeJSON(w stdhttp.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-// oauthAccountRoutes registers every /identity/oauth/ route behind api.AdmitOAuthAccount, so a request for a hidden
-// route answers 404 before its parameters or body are decoded. It refuses unstorable text on every route.
+// oauthAccountRoutes registers every /identity/oauth/ route behind api.AdmitOAuthAccount and every
+// /profile/oauth-apps route behind api.AdmitOAuthAdmin, so a request for a hidden route answers 404, and one from
+// anyone but an administrator 403, before its parameters or body are decoded. It refuses unstorable text on every
+// route.
 type oauthAccountRoutes struct {
 	*routeRegistrar
 	server *server
@@ -350,7 +352,19 @@ type oauthAccountRoutes struct {
 
 func (r oauthAccountRoutes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
 	handler = withStorableText(writeResponseError, handler)
-	if _, route, _ := strings.Cut(pattern, " "); !strings.HasPrefix(route, "/identity/oauth/") {
+	_, route, _ := strings.Cut(pattern, " ")
+	if strings.HasPrefix(route, "/profile/oauth-apps") {
+		r.routeRegistrar.HandleFunc(pattern, func(w stdhttp.ResponseWriter, request *stdhttp.Request) {
+			if err := r.server.application.AdmitOAuthAdmin(request.Context()); err != nil {
+				r.server.logOperationError(request.Context(), "admit OAuth admin request", err)
+				writeResponseError(w, request, err)
+				return
+			}
+			handler(w, request)
+		})
+		return
+	}
+	if !strings.HasPrefix(route, "/identity/oauth/") {
 		r.routeRegistrar.HandleFunc(pattern, handler)
 		return
 	}

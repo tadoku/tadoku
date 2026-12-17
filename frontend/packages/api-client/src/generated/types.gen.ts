@@ -854,6 +854,74 @@ export type ProfileUserOrganizedContests = {
     next_page_token: string;
 };
 
+export type ProfileOAuthAppList = {
+    apps: Array<ProfileOAuthApp>;
+};
+
+export type ProfileOAuthApp = {
+    id: string;
+    name: string;
+    owner: ProfileOAuthAppOwner;
+    scopes: Array<'profile:read' | 'logs:read' | 'logs:write'>;
+    status: 'needs_review' | 'approved' | 'suspended' | 'rejected';
+    connected_users: number;
+    created_at: string;
+};
+
+export type ProfileOAuthAppOwner = {
+    id: string;
+    display_name: string;
+};
+
+export type ProfileOAuthAppDetail = ProfileOAuthApp & {
+    client_id: string;
+    has_secret: boolean;
+    redirect_uris: Array<string>;
+    /**
+     * When the owner's account was created.
+     */
+    joined_at: string;
+    /**
+     * When and why the app was suspended or rejected; the owner sees it too.
+     */
+    moderation?: {
+        at: string;
+        reason: string;
+    };
+    /**
+     * The latest use of any of the app's connections; absent when none was used.
+     */
+    last_used_at?: string;
+    /**
+     * Logs the app created in the last 7 days, deleted ones included.
+     */
+    logs_this_week: number;
+    /**
+     * The app's audit records, newest first.
+     */
+    history: Array<ProfileOAuthAppEvent>;
+};
+
+export type ProfileOAuthAppEvent = {
+    id: string;
+    occurred_at: string;
+    action: 'create_oauth_app' | 'update_oauth_app' | 'regenerate_oauth_app_secret' | 'approve_oauth_app' | 'suspend_oauth_app' | 'unsuspend_oauth_app' | 'reject_oauth_app';
+    actor: ProfileAuditEventUser;
+    reason?: string;
+};
+
+export type ProfileOAuthAppError = {
+    error: 'app_status_changed';
+};
+
+export type ProfileOAuthAppModeration = {
+    action: 'approve' | 'suspend' | 'unsuspend' | 'reject' | 'delete';
+    /**
+     * Required for every action but approve; at most 1000 characters.
+     */
+    reason?: string;
+};
+
 export type IdentityErrorResponse = {
     message: string;
     code?: 'wrong_password' | 'throttled' | 'email_taken' | 'stale_session' | 'invalid_display_name' | 'invalid_email' | 'invalid_password' | 'invalid_recovery_token' | 'invalid_origin' | 'invalid_return_to' | 'confirmation_mismatch' | 'admin_account' | 'banned_account' | 'not_implemented' | 'unavailable';
@@ -4131,6 +4199,129 @@ export type ProfileUserContestsOrganizingResponses = {
 };
 
 export type ProfileUserContestsOrganizingResponse = ProfileUserContestsOrganizingResponses[keyof ProfileUserContestsOrganizingResponses];
+
+export type ProfileOAuthAppListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/profile/oauth-apps';
+};
+
+export type ProfileOAuthAppListErrors = {
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * oauth-apps is off for the caller
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileOAuthAppListResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileOAuthAppList;
+};
+
+export type ProfileOAuthAppListResponse = ProfileOAuthAppListResponses[keyof ProfileOAuthAppListResponses];
+
+export type ProfileOAuthAppFindData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/profile/oauth-apps/{id}';
+};
+
+export type ProfileOAuthAppFindErrors = {
+    /**
+     * invalid request, such as an ID that is not a UUID
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * app not found, or oauth-apps is off for the caller
+     */
+    404: unknown;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileOAuthAppFindResponses = {
+    /**
+     * successful operation
+     */
+    200: ProfileOAuthAppDetail;
+};
+
+export type ProfileOAuthAppFindResponse = ProfileOAuthAppFindResponses[keyof ProfileOAuthAppFindResponses];
+
+export type ProfileOAuthAppModerateData = {
+    body: ProfileOAuthAppModeration;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/profile/oauth-apps/{id}/moderation';
+};
+
+export type ProfileOAuthAppModerateErrors = {
+    /**
+     * invalid request, such as an unknown action or a missing reason
+     */
+    400: unknown;
+    /**
+     * unauthorized
+     */
+    401: unknown;
+    /**
+     * forbidden (not admin)
+     */
+    403: unknown;
+    /**
+     * app not found, or oauth-apps is off for the caller
+     */
+    404: unknown;
+    /**
+     * app_status_changed, the app's status does not allow the action
+     */
+    409: ProfileOAuthAppError;
+    /**
+     * authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ProfileOAuthAppModerateError = ProfileOAuthAppModerateErrors[keyof ProfileOAuthAppModerateErrors];
+
+export type ProfileOAuthAppModerateResponses = {
+    /**
+     * done
+     */
+    204: void;
+};
+
+export type ProfileOAuthAppModerateResponse = ProfileOAuthAppModerateResponses[keyof ProfileOAuthAppModerateResponses];
 
 export type IdentityRegistrationCreateData = {
     body: IdentityRegistration;

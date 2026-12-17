@@ -68,6 +68,8 @@ func writeV1Error(w stdhttp.ResponseWriter, request *stdhttp.Request, err error)
 	case errors.Is(err, api.ErrInsufficientScope):
 		w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope"`)
 		writeJSON(w, status, v1.Error{Error: "insufficient_scope"})
+	case errors.Is(err, api.ErrAppSuspended):
+		writeJSON(w, status, v1.Error{Error: "app_suspended"})
 	case status == stdhttp.StatusTooManyRequests:
 		if wait, ok := errx.RetryAfter(err); ok {
 			w.Header().Set("Retry-After", strconv.Itoa(max(int(math.Ceil(wait.Seconds())), 1)))

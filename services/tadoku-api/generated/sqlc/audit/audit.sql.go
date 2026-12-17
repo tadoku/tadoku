@@ -62,6 +62,67 @@ func (q *Queries) ForgetRenamedDisplayNames(ctx context.Context, targetUserID pg
 	return err
 }
 
+const listAppAuditEvents = `-- name: ListAppAuditEvents :many
+select
+  moderation_audit_log.id,
+  moderation_audit_log.user_id as actor_id,
+  coalesce(
+    case
+      when actors.deleted_at is null then actors.display_name
+    end,
+    ''
+  )::text as actor_display_name,
+  moderation_audit_log.action,
+  coalesce(moderation_audit_log.description, '')::text as reason,
+  moderation_audit_log.created_at
+from moderation_audit_log
+left join users as actors on actors.id = moderation_audit_log.user_id
+where moderation_audit_log.metadata ->> 'app_id' = $1::uuid::text
+  and moderation_audit_log.action = any($2::text[])
+order by moderation_audit_log.created_at desc, moderation_audit_log.id desc
+`
+
+type ListAppAuditEventsParams struct {
+	AppID   pgtype.UUID
+	Actions []string
+}
+
+type ListAppAuditEventsRow struct {
+	ID               pgtype.UUID
+	ActorID          pgtype.UUID
+	ActorDisplayName string
+	Action           string
+	Reason           string
+	CreatedAt        pgtype.Timestamp
+}
+
+func (q *Queries) ListAppAuditEvents(ctx context.Context, arg ListAppAuditEventsParams) ([]ListAppAuditEventsRow, error) {
+	rows, err := q.db.Query(ctx, listAppAuditEvents, arg.AppID, arg.Actions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAppAuditEventsRow{}
+	for rows.Next() {
+		var i ListAppAuditEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorID,
+			&i.ActorDisplayName,
+			&i.Action,
+			&i.Reason,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDeletionEvents = `-- name: ListDeletionEvents :many
 select user_id, action, metadata, description, created_at
 from moderation_audit_log

@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const appSuspended = `-- name: AppSuspended :one
+select exists (
+  select 1
+  from oauth_apps
+  where tenant = current_setting('tadoku.tenant')
+    and id = $1
+    and status = 'suspended'
+)
+`
+
+func (q *Queries) AppSuspended(ctx context.Context, id pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, appSuspended, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const countOwnedApps = `-- name: CountOwnedApps :one
 select count(*)
 from oauth_apps
@@ -73,6 +90,85 @@ func (q *Queries) InsertApp(ctx context.Context, arg InsertAppParams) error {
 		arg.CreatedAt,
 	)
 	return err
+}
+
+const listApps = `-- name: ListApps :many
+select
+  oauth_apps.id,
+  oauth_apps.owner_user_id,
+  oauth_apps.name,
+  oauth_apps.client_id,
+  (oauth_apps.client_secret_hash is not null)::boolean as has_secret,
+  oauth_apps.scopes,
+  oauth_apps.redirect_uris,
+  oauth_apps.status,
+  oauth_apps.status_reason,
+  oauth_apps.status_changed_at,
+  oauth_apps.created_at,
+  usage.connected_users,
+  usage.last_used_at
+from oauth_apps
+cross join lateral (
+  select
+    count(*) filter (where oauth_grants.state = 'active') as connected_users,
+    max(oauth_grants.last_used_at)::timestamptz as last_used_at
+  from oauth_grants
+  where oauth_grants.tenant = oauth_apps.tenant
+    and oauth_grants.app_id = oauth_apps.id
+) as usage
+where oauth_apps.tenant = current_setting('tadoku.tenant')
+  and ($1::uuid is null or oauth_apps.id = $1::uuid)
+order by oauth_apps.created_at desc, oauth_apps.id
+`
+
+type ListAppsRow struct {
+	ID              pgtype.UUID
+	OwnerUserID     pgtype.UUID
+	Name            string
+	ClientID        string
+	HasSecret       bool
+	Scopes          []string
+	RedirectUris    []string
+	Status          string
+	StatusReason    pgtype.Text
+	StatusChangedAt pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	ConnectedUsers  int64
+	LastUsedAt      pgtype.Timestamptz
+}
+
+func (q *Queries) ListApps(ctx context.Context, id pgtype.UUID) ([]ListAppsRow, error) {
+	rows, err := q.db.Query(ctx, listApps, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAppsRow{}
+	for rows.Next() {
+		var i ListAppsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OwnerUserID,
+			&i.Name,
+			&i.ClientID,
+			&i.HasSecret,
+			&i.Scopes,
+			&i.RedirectUris,
+			&i.Status,
+			&i.StatusReason,
+			&i.StatusChangedAt,
+			&i.CreatedAt,
+			&i.ConnectedUsers,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listConnections = `-- name: ListConnections :many
@@ -219,6 +315,33 @@ func (q *Queries) ListOwnedApps(ctx context.Context, arg ListOwnedAppsParams) ([
 	return items, nil
 }
 
+const lockApp = `-- name: LockApp :one
+select owner_user_id, name, status, approved_at
+from oauth_apps
+where tenant = current_setting('tadoku.tenant')
+  and id = $1
+for update
+`
+
+type LockAppRow struct {
+	OwnerUserID pgtype.UUID
+	Name        string
+	Status      string
+	ApprovedAt  pgtype.Timestamptz
+}
+
+func (q *Queries) LockApp(ctx context.Context, id pgtype.UUID) (LockAppRow, error) {
+	row := q.db.QueryRow(ctx, lockApp, id)
+	var i LockAppRow
+	err := row.Scan(
+		&i.OwnerUserID,
+		&i.Name,
+		&i.Status,
+		&i.ApprovedAt,
+	)
+	return i, err
+}
+
 const lockAppOwner = `-- name: LockAppOwner :exec
 select pg_advisory_xact_lock(hashtextextended(
   'oauth-apps:' || current_setting('tadoku.tenant') || ':' || $1::uuid::text,
@@ -264,6 +387,46 @@ func (q *Queries) LockOwnedApp(ctx context.Context, arg LockOwnedAppParams) (Loc
 		&i.HasSecret,
 	)
 	return i, err
+}
+
+const revokeAppGrants = `-- name: RevokeAppGrants :exec
+update oauth_grants
+set state = 'revoked',
+  revoked_at = $1
+where tenant = current_setting('tadoku.tenant')
+  and app_id = $2
+  and state = 'active'
+`
+
+type RevokeAppGrantsParams struct {
+	RevokedAt pgtype.Timestamptz
+	AppID     pgtype.UUID
+}
+
+func (q *Queries) RevokeAppGrants(ctx context.Context, arg RevokeAppGrantsParams) error {
+	_, err := q.db.Exec(ctx, revokeAppGrants, arg.RevokedAt, arg.AppID)
+	return err
+}
+
+const revokeAppTokens = `-- name: RevokeAppTokens :exec
+update oauth_tokens
+set revoked_at = $1
+from oauth_grants
+where oauth_tokens.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.tenant = oauth_tokens.tenant
+  and oauth_grants.id = oauth_tokens.grant_id
+  and oauth_grants.app_id = $2
+  and oauth_tokens.revoked_at is null
+`
+
+type RevokeAppTokensParams struct {
+	RevokedAt pgtype.Timestamptz
+	AppID     pgtype.UUID
+}
+
+func (q *Queries) RevokeAppTokens(ctx context.Context, arg RevokeAppTokensParams) error {
+	_, err := q.db.Exec(ctx, revokeAppTokens, arg.RevokedAt, arg.AppID)
+	return err
 }
 
 const touchGrant = `-- name: TouchGrant :exec
@@ -318,5 +481,34 @@ type UpdateAppSettingsParams struct {
 
 func (q *Queries) UpdateAppSettings(ctx context.Context, arg UpdateAppSettingsParams) error {
 	_, err := q.db.Exec(ctx, updateAppSettings, arg.Scopes, arg.RedirectUris, arg.ID)
+	return err
+}
+
+const updateAppStatus = `-- name: UpdateAppStatus :exec
+update oauth_apps
+set status = $1,
+  approved_at = $2,
+  status_reason = $3,
+  status_changed_at = $4
+where tenant = current_setting('tadoku.tenant')
+  and id = $5
+`
+
+type UpdateAppStatusParams struct {
+	Status          string
+	ApprovedAt      pgtype.Timestamptz
+	StatusReason    pgtype.Text
+	StatusChangedAt pgtype.Timestamptz
+	ID              pgtype.UUID
+}
+
+func (q *Queries) UpdateAppStatus(ctx context.Context, arg UpdateAppStatusParams) error {
+	_, err := q.db.Exec(ctx, updateAppStatus,
+		arg.Status,
+		arg.ApprovedAt,
+		arg.StatusReason,
+		arg.StatusChangedAt,
+		arg.ID,
+	)
 	return err
 }

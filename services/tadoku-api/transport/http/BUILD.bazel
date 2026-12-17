@@ -63,6 +63,7 @@ go_library(
         "post_version_list.go",
         "profile_account_deletion.go",
         "profile_avatar.go",
+        "profile_oauth_apps.go",
         "profile_statistics.go",
         "profile_user_audit_events.go",
         "profile_user_contests.go",

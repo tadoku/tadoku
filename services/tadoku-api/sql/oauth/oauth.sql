@@ -69,7 +69,8 @@ select
   oauth_grants.app_id,
   oauth_tokens.scopes,
   oauth_grants.scopes as grant_scopes,
-  oauth_apps.scopes as app_scopes
+  oauth_apps.scopes as app_scopes,
+  (oauth_apps.status = 'suspended')::boolean as suspended
 from oauth_tokens
 join oauth_grants
   on oauth_grants.tenant = oauth_tokens.tenant
@@ -83,4 +84,4 @@ where oauth_tokens.tenant = current_setting('tadoku.tenant')
   and oauth_tokens.revoked_at is null
   and oauth_tokens.expires_at > @now
   and oauth_grants.state = 'active'
-  and oauth_apps.status in ('needs_review', 'approved');
+  and oauth_apps.status in ('needs_review', 'approved', 'suspended');

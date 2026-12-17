@@ -102,3 +102,74 @@ set last_used_at = @used_at
 where tenant = current_setting('tadoku.tenant')
   and id = @id
   and (last_used_at is null or last_used_at < @stale_before);
+
+-- name: ListApps :many
+select
+  oauth_apps.id,
+  oauth_apps.owner_user_id,
+  oauth_apps.name,
+  oauth_apps.client_id,
+  (oauth_apps.client_secret_hash is not null)::boolean as has_secret,
+  oauth_apps.scopes,
+  oauth_apps.redirect_uris,
+  oauth_apps.status,
+  oauth_apps.status_reason,
+  oauth_apps.status_changed_at,
+  oauth_apps.created_at,
+  usage.connected_users,
+  usage.last_used_at
+from oauth_apps
+cross join lateral (
+  select
+    count(*) filter (where oauth_grants.state = 'active') as connected_users,
+    max(oauth_grants.last_used_at)::timestamptz as last_used_at
+  from oauth_grants
+  where oauth_grants.tenant = oauth_apps.tenant
+    and oauth_grants.app_id = oauth_apps.id
+) as usage
+where oauth_apps.tenant = current_setting('tadoku.tenant')
+  and (sqlc.narg('id')::uuid is null or oauth_apps.id = sqlc.narg('id')::uuid)
+order by oauth_apps.created_at desc, oauth_apps.id;
+
+-- name: LockApp :one
+select owner_user_id, name, status, approved_at
+from oauth_apps
+where tenant = current_setting('tadoku.tenant')
+  and id = @id
+for update;
+
+-- name: UpdateAppStatus :exec
+update oauth_apps
+set status = @status,
+  approved_at = sqlc.narg('approved_at'),
+  status_reason = sqlc.narg('status_reason'),
+  status_changed_at = sqlc.narg('status_changed_at')
+where tenant = current_setting('tadoku.tenant')
+  and id = @id;
+
+-- name: RevokeAppGrants :exec
+update oauth_grants
+set state = 'revoked',
+  revoked_at = @revoked_at
+where tenant = current_setting('tadoku.tenant')
+  and app_id = @app_id
+  and state = 'active';
+
+-- name: RevokeAppTokens :exec
+update oauth_tokens
+set revoked_at = @revoked_at
+from oauth_grants
+where oauth_tokens.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.tenant = oauth_tokens.tenant
+  and oauth_grants.id = oauth_tokens.grant_id
+  and oauth_grants.app_id = @app_id
+  and oauth_tokens.revoked_at is null;
+
+-- name: AppSuspended :one
+select exists (
+  select 1
+  from oauth_apps
+  where tenant = current_setting('tadoku.tenant')
+    and id = @id
+    and status = 'suspended'
+);

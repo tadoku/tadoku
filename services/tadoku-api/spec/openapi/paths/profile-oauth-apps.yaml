@@ -1,0 +1,121 @@
+paths:
+  /profile/oauth-apps:
+    get:
+      summary: Lists every OAuth app (admin only)
+      description: >-
+        Behind the oauth-apps flag: while it is off for the caller, the operation answers 404 before
+        anything else. Newest apps first.
+      operationId: ProfileOAuthAppList
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileOAuthAppList"
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: oauth-apps is off for the caller
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /profile/oauth-apps
+      x-legacy-operation-id: ProfileOAuthAppList
+  "/profile/oauth-apps/{id}":
+    get:
+      summary: Finds one OAuth app with its use and history (admin only)
+      description: >-
+        Behind the oauth-apps flag: while it is off for the caller, the operation answers 404 before
+        the path is read.
+      operationId: ProfileOAuthAppFind
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileOAuthAppDetail"
+        "400":
+          description: invalid request, such as an ID that is not a UUID
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: app not found, or oauth-apps is off for the caller
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /profile/oauth-apps/{id}
+      x-legacy-operation-id: ProfileOAuthAppFind
+  "/profile/oauth-apps/{id}/moderation":
+    post:
+      summary: Approves, suspends, unsuspends, rejects or deletes an OAuth app (admin only)
+      description: >-
+        Behind the oauth-apps flag: while it is off for the caller, the operation answers 404 before
+        the path or body is read. Approving lifts the 25-user limit. Suspending refuses the app's
+        API requests, token requests and sign-ins and keeps its connections; unsuspending restores
+        them. Rejecting revokes every connection and token for good. Deleting removes the app and
+        its connections; logs it created stay. Each writes an audit record with the reason, which
+        every action but approve requires; the owner sees a suspension's or rejection's reason.
+      operationId: ProfileOAuthAppModerate
+      tags:
+        - admin
+      security:
+        - ProfilecookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileOAuthAppModeration"
+      responses:
+        "204":
+          description: done
+        "400":
+          description: invalid request, such as an unknown action or a missing reason
+        "401":
+          description: unauthorized
+        "403":
+          description: forbidden (not admin)
+        "404":
+          description: app not found, or oauth-apps is off for the caller
+        "409":
+          description: app_status_changed, the app's status does not allow the action
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileOAuthAppError"
+        "503":
+          description: authorization unavailable
+      x-tadoku-source: Profile
+      x-tadoku-exposure: public
+      x-legacy-path: /profile/oauth-apps/{id}/moderation
+      x-legacy-operation-id: ProfileOAuthAppModerate

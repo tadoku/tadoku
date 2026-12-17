@@ -103,20 +103,23 @@ function RenameDialog({ user }: { user: AdminUser }) {
   )
 }
 
-/** The account's ID, with an action that copies it; its "Copied" lasts until the action loses focus, a failure until the next try. */
-export function IdRow({ id }: { id: string }) {
+/**
+ * An ID under `label`, with an action that copies it; its "Copied" lasts until the action loses focus, a failure until
+ * the next try.
+ */
+export function IdRow({ id, label = 'ID' }: { id: string; label?: string }) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
   // Without a clipboard (an insecure page) writeText isn't there to call, so the call itself sits in the promise.
   const copyId = () => Promise.resolve().then(() => navigator.clipboard.writeText(id)).then(() => setCopy('copied'), () => setCopy('failed'))
 
   return (
     <InspectorRow
-      label="ID"
+      label={label}
       actions={<InspectorAction onClick={() => void copyId()} onBlur={() => setCopy(state => state === 'copied' ? 'idle' : state)}>{copy === 'copied' ? 'Copied' : 'Copy'}</InspectorAction>}
     >
       <code className="text-sm wrap-anywhere">{id}</code>
       <p role="status" className={copy === 'failed' ? 'm-0 text-sm text-danger' : 'sr-only'}>
-        {copy === 'copied' ? 'ID copied' : copy === 'failed' ? 'Couldn’t copy. Select the ID to copy it.' : ''}
+        {copy === 'copied' ? `${label} copied` : copy === 'failed' ? `Couldn’t copy. Select the ${label} to copy it.` : ''}
       </p>
     </InspectorRow>
   )

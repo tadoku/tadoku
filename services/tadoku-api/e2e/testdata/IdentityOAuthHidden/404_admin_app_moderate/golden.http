@@ -1,0 +1,4 @@
+>>> POST /profile/oauth-apps/not-a-uuid/moderation
+HTTP/1.1 404 Not Found
+Content-Length: 0
+

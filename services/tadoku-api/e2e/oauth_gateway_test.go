@@ -2,10 +2,13 @@ package e2e_test
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/golang-jwt/jwt/v4"
 )
 
 // TestOAuthGatewayRefusals runs development access tokens through Oathkeeper's dev-base bearer rule into /api/v1.
@@ -28,6 +31,7 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 	expiredToken := g.issue(reader, "profile:read")
 	narrowedToken := g.issue(reader, "profile:read")
 	suspendedToken := g.issue(reader, "profile:read")
+	suspendedNarrowedToken := g.issue(reader, "logs:read", "profile:read")
 	g.revoke(revokedToken)
 	_, err := api.db.Pool.Exec(t.Context(), `update oauth_tokens
 		set expires_at = now() - interval '1 second'
@@ -44,6 +48,12 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 	_, err = api.db.Pool.Exec(t.Context(), `update oauth_apps
 		set status = 'suspended', status_reason = 'spam', status_changed_at = now()
 		where id = $1`, suspendedToken.AppID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = api.db.Pool.Exec(t.Context(), `update oauth_apps
+		set scopes = '{logs:read}', status = 'suspended', status_reason = 'spam', status_changed_at = now()
+		where id = $1`, suspendedNarrowedToken.AppID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +76,13 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 	}
 	check("revoked token", "/api/v1/me", bearer(revokedToken), "", 401, "")
 	check("expired token", "/api/v1/me", bearer(expiredToken), "", 401, "")
-	check("token of a suspended app", "/api/v1/me", bearer(suspendedToken), "", 401, "")
+	check("token of a suspended app", "/api/v1/me", bearer(suspendedToken), "", 403, `"app_suspended"`)
+	g.signed.Store("")
+	check("narrowed token of a suspended app", "/api/v1/me", bearer(suspendedNarrowedToken), "", 403,
+		`"app_suspended"`)
+	if got := signedScopes(t, g); !slices.Equal(got, []string{"logs:read"}) {
+		t.Errorf("JWT for a suspended app's token carries scopes %v, want only the app's [logs:read]", got)
+	}
 	check("scope the app no longer allows", "/api/v1/me", bearer(narrowedToken), "", 403, `"insufficient_scope"`)
 	check("token in the query", "/api/v1/me?access_token="+strings.Replace(profileToken.Secret, "_", "%5F", 1),
 		"", "", 401, "")
@@ -136,6 +152,22 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 	}
 	g.route(withIdentityValkey(closed))
 	check("rate limits unavailable", "/api/v1/me", bearer(profileToken), "", 503, "")
+}
+
+// signedScopes reads the OAuth scopes in the JWT Oathkeeper signed for the last /api/v1 request.
+func signedScopes(t *testing.T, g *oauthGateway) []string {
+	t.Helper()
+	var claims struct {
+		jwt.RegisteredClaims
+		OAuth struct {
+			Scopes []string `json:"scopes"`
+		} `json:"oauth"`
+	}
+	signed, _ := g.signed.Load().(string)
+	if _, _, err := jwt.NewParser().ParseUnverified(strings.TrimPrefix(signed, "Bearer "), &claims); err != nil {
+		t.Fatal(err)
+	}
+	return claims.OAuth.Scopes
 }
 
 func TestOAuthTokenCallbackGolden(t *testing.T) {

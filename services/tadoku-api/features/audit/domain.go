@@ -97,3 +97,12 @@ type TargetEvent struct {
 	Description *string
 	CreatedAt   time.Time
 }
+
+// AppEvent is an audit record of an OAuth app. Reason is empty when none was given.
+type AppEvent struct {
+	ID         uuid.UUID
+	OccurredAt time.Time
+	Action     string
+	Actor      User
+	Reason     string
+}

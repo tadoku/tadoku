@@ -11,9 +11,9 @@ Read this to see a whole sign-in in one small program you can copy.
 [golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2) and nothing
 else outside the Go standard library.
 
-1. [Create an app](./index.md#1-create-the-app) with the permission "See the
-   user's display name and user ID", leave Runs on a server unchecked and
-   Redirect URLs blank, and copy its client ID.
+1. [Create an app](./index.md#1-create-the-app) with only `profile:read`,
+   keep **Runs on users' devices**, add no redirect URLs, and copy its client
+   ID.
 2. Save the program below as `main.go` in an empty directory, then run:
 
    ```sh
@@ -34,7 +34,7 @@ when it expires.
 ```go
 // tadoku-me signs in to Tadoku and prints your display name.
 //
-//	TADOKU_CLIENT_ID=tdk_app_… go run .          # opens a browser on this computer
+//	TADOKU_CLIENT_ID=tdk_app_… go run .          # browser on this computer
 //	TADOKU_CLIENT_ID=tdk_app_… go run . -paste   # any browser; paste the code back
 package main
 
@@ -116,18 +116,25 @@ func loopbackCode(config *oauth2.Config, verifier string) (string, error) {
 	fmt.Println("Open this link to sign in:\n" + config.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier)))
 
 	result := make(chan callback, 1)
-	go http.Serve(listener, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
 		query := r.URL.Query()
+		var got callback
 		switch {
 		case query.Get("state") != state || query.Get("iss") != issuer:
-			result <- callback{err: errors.New("the sign-in didn't come from this app's request")}
+			got.err = errors.New("the sign-in didn't come from this app's request")
 		case query.Get("error") != "":
-			result <- callback{err: fmt.Errorf("sign-in failed: %s", query.Get("error"))}
+			got.err = fmt.Errorf("sign-in failed: %s", query.Get("error"))
 		default:
-			result <- callback{code: query.Get("code")}
+			got.code = query.Get("code")
+		}
+		select {
+		case result <- got:
+		default:
 		}
 		fmt.Fprintln(w, "You can close this tab.")
-	}))
+	})
+	go http.Serve(listener, mux)
 	got := <-result
 	return got.code, got.err
 }
@@ -143,8 +150,11 @@ func pasteCode(config *oauth2.Config, verifier string) (string, error) {
 	fmt.Println("Open this link on any device:\n" + config.AuthCodeURL(oauth2.GenerateVerifier(),
 		oauth2.S256ChallengeOption(verifier)))
 	fmt.Print("Paste the code: ")
-	code, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	return strings.TrimSpace(code), err
+	input := bufio.NewScanner(os.Stdin)
+	if !input.Scan() {
+		return "", errors.Join(errors.New("no code pasted"), input.Err())
+	}
+	return strings.TrimSpace(input.Text()), nil
 }
 
 func getJSON(client *http.Client, address string, into any) error {

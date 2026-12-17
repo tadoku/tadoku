@@ -64,8 +64,8 @@ func TestOAuthInterop(t *testing.T) {
 		}
 		verifier := oauth2.GenerateVerifier()
 		start, err := url.Parse(config.AuthCodeURL("interop-state", oauth2.S256ChallengeOption(verifier)))
-		if err != nil {
-			t.Fatal(err)
+		if err != nil || start.Scheme+"://"+start.Host+start.Path != gatewayIssuer+"/oauth/authorize" {
+			t.Fatalf("%s: authorize URL %v (err %v), want %s/oauth/authorize", app.name, start, err, gatewayIssuer)
 		}
 
 		_, decided := g.account(app.name+": allow", "POST", authorization, userCookie,

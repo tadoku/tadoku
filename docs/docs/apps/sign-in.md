@@ -48,9 +48,10 @@ change every time. `localhost` is not accepted.
 
 ### Registered URL {#redirect}
 
-For a web app. Register its callback in Redirect URLs. It must be `https`, or
-a private-use scheme containing a dot such as `com.example.app:/callback` for
-a mobile app. An app with a client secret can use only its registered URLs.
+For a web or mobile app. Register its callback in Redirect URLs. It must be
+`https`, a private-use scheme containing a dot such as
+`com.example.app:/callback` for a mobile app, or an exact
+`http://127.0.0.1` or `http://[::1]` URL for local development. An app with a client secret can use only its registered URLs.
 
 ### The Tadoku code page {#code-page}
 

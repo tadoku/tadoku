@@ -24,14 +24,14 @@ for your account, the pages and endpoints below answer `404`.
 ## 1. Create the app
 
 On [account.tadoku.app](https://account.tadoku.app), open Settings, then
-**Apps**, and choose **New app** under Your apps.
+**Apps**, and choose **Create app** under Your apps.
 
 | Field | What to enter |
 | --- | --- |
-| App name | The name people see when they connect your app, next to your display name. |
+| Name | The name people see when they connect your app, next to your display name. |
 | Permissions | The most your app may ask for. See [Permissions](#permissions). |
-| Runs on a server | Check it only if your app can keep a secret where its users can't read it. You then get a client secret, shown once. Desktop, mobile, command-line and browser-only apps leave it unchecked. |
-| Redirect URLs | One per line, written exactly as your app will send them. See [Sign-in flows](./sign-in.md). |
+| Client type | **Runs on your server** only if your app can keep a secret where its users can't read it. You then get a client secret, shown once. Desktop, mobile, command-line and browser-only apps keep **Runs on users' devices**. |
+| Redirect URLs | Choose **Add URL** for each, written exactly as your app will send it. See [Sign-in flows](./sign-in.md). |
 
 After you create it, the app's page shows its client ID. The client ID is not
 a secret.
@@ -44,7 +44,7 @@ can connect it, and they see "Not reviewed by Tadoku" when they do.
 | Your app | Flow |
 | --- | --- |
 | Runs on the user's computer and can listen on a local port | [Redirect to a loopback address](./sign-in.md#loopback) |
-| A web app on your server | [Redirect to your registered URL](./sign-in.md#redirect) |
+| A web app on your server, or a mobile app | [Redirect to your registered URL](./sign-in.md#redirect) |
 | Can't receive a redirect, but the user can paste a code into it | [The Tadoku code page](./sign-in.md#code-page) |
 
 Every flow is OAuth 2.1 Authorization Code with PKCE. Use a maintained OAuth

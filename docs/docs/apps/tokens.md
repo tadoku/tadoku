@@ -29,14 +29,16 @@ before you use them.
   token for 30 seconds.
 - After that, using an old refresh token ends the user's whole connection, as
   a stolen token would be used. The user must sign in again.
-- `scope` may ask for fewer scopes than the connection has, never more.
+- `scope` may ask for fewer scopes than the refresh token has, never more.
+  The new tokens keep the narrower set.
 
 ### Store tokens for many users
 
 A bot or server app keeps one connection per user:
 
 - Store one row per user: their Tadoku user ID (from `GET /api/v1/me`), the
-  access token, the refresh token and its expiry. Encrypt the refresh token.
+  access token and its expiry, and the refresh token. Encrypt the refresh
+  token.
 - Refresh when the access token has expired, one refresh at a time per user,
   so two requests don't spend the same refresh token.
 - On `invalid_grant`, the user removed your app or the connection ended.
@@ -52,10 +54,10 @@ token that is already invalid. Other users are not affected.
 ### When access ends
 
 A token stops working on its next request when the user removes your app in
-Connected apps, when Tadoku suspends your app, when the user's account is
-banned or deleted, and when the user recovers their password. The API then
-answers `401` or `403`, and a refresh that fails with `invalid_grant` means the
-user must connect again.
+Connected apps, when the user's account is banned or deleted, and when Tadoku
+suspends your app. The API then answers `401` or `403`. A refresh that fails
+with `invalid_grant` means the user must connect again; one that fails with
+`invalid_client` means your app is suspended or its secret changed.
 
 ## Errors
 
@@ -65,7 +67,7 @@ The OAuth endpoints answer with a JSON body such as
 | `error` | Means |
 | --- | --- |
 | `invalid_request` | A parameter is missing, repeated or sent in the URL instead of the form |
-| `invalid_client` | Unknown client ID, or a wrong or missing client secret (status `401`) |
+| `invalid_client` | Unknown client ID, a wrong or missing client secret, a secret sent by an app without one, or a suspended or rejected app (status `401`) |
 | `invalid_grant` | The code or refresh token is expired, used, revoked, or doesn't match the app, `redirect_uri` or `code_verifier` |
 | `invalid_scope` | A scope the app isn't allowed, or more than the connection has |
 | `unsupported_grant_type` | A grant Tadoku doesn't offer |

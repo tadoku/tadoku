@@ -45,8 +45,9 @@ import yaml
 from check_repo_rules_postgres import postgres_pins
 
 
-SERVICES = {"common", "image-webhook-gateway", "tadoku-api", "tadoku-email", "token-reflector"}
+SERVICES = {"common", "image-webhook-gateway", "shiori", "tadoku-api", "tadoku-email", "token-reflector"}
 BINARIES = {"services/common/migrate-recovery", "services/common/migrate-runner", "services/image-webhook-gateway",
+            "services/shiori",
             "services/tadoku-api/cmd/tadoku-api", "services/tadoku-api/cmd/tadoku-tenant",
             "services/tadoku-api/cmd/tadoku-worker", "services/token-reflector"}
 TLA = "services/tadoku-api/spec/tla"

@@ -254,5 +254,8 @@ func TestCheck(t *testing.T) {
 		{"test fixture package", "services/tadoku-api/internal/testpostgres/seed.go",
 			"package testpostgres\n\nfunc f() { pool.Exec(ctx, \"delete from logs\") }\n",
 			""},
+		{"another service's own database", "services/shiori/bot/store.go",
+			"package bot\n\nfunc f() { pool.Exec(ctx, \"delete from links\") }\n",
+			""},
 	})
 }

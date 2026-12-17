@@ -209,7 +209,8 @@ func checkGo(rel string, content []byte, owners map[string][]string, add func(in
 		return nil
 	}
 	lines := strings.Split(string(content), "\n")
-	tableQueries := !strings.HasSuffix(rel, "_test.go") && !strings.Contains(rel, "/internal/testpostgres/")
+	tableQueries := strings.HasPrefix(rel, "services/tadoku-api/") && !strings.HasSuffix(rel, "_test.go") &&
+		!strings.Contains(rel, "/internal/testpostgres/")
 	check := func(arg ast.Expr, lit *ast.BasicLit, sql string) {
 		start := fset.Position(lit.Pos())
 		_, concatenated := arg.(*ast.BinaryExpr)

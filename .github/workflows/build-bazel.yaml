@@ -339,6 +339,7 @@ jobs:
         env:
           BACKEND_IMAGES: |
             ghcr.io/tadoku/tadoku/image-webhook-gateway:latest
+            ghcr.io/tadoku/tadoku/shiori:latest
             ghcr.io/tadoku/tadoku/tadoku-api:latest
             ghcr.io/tadoku/tadoku/tadoku-worker:latest
             ghcr.io/tadoku/tadoku/tadoku-api-migrations:latest

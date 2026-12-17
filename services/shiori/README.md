@@ -1,0 +1,33 @@
+# Shiori
+
+Shiori (栞, a bookmark) is Tadoku's Discord bot and the example app in the
+[developer guide](../../docs/docs/apps/device.md). It is an ordinary Tadoku app
+with a client secret: it signs users in with the device grant and calls only
+the OAuth endpoints and `/api/v1`, through `golang.org/x/oauth2`.
+
+| Command | What it does | Scope |
+| --- | --- | --- |
+| `/link` | Replies privately with the sign-in link and code, then names the linked Tadoku account | `profile:read` |
+| `/log` | Adds a log: language, activity, amount and unit or minutes, and a description | `logs:write` |
+| `/unlink` | Revokes the user's connection at Tadoku and deletes their tokens | none |
+
+`bot/` is the Tadoku side and `main.go` the Discord side. Shiori stores one row
+per Discord user in its own Postgres database, with both tokens encrypted. It
+needs no public route: every connection is outbound.
+`services/tadoku-api/e2e/shiori_test.go` runs `bot/` against the API.
+
+## Deployment
+
+Every setting is required; the repository provides no defaults. Deployment
+values belong in the private GitOps repository.
+
+| Variable | Value |
+| --- | --- |
+| `DISCORD_BOT_TOKEN` | The Discord application's bot token |
+| `TADOKU_ISSUER` | The account origin, which serves the metadata document |
+| `TADOKU_API` | The public API v1 base URL |
+| `TADOKU_CLIENT_ID`, `TADOKU_CLIENT_SECRET` | Shiori's app in Your apps: a server app with `profile:read` and `logs:write` |
+| `SHIORI_TOKEN_KEY` | 32 random bytes, base64, that encrypt stored tokens |
+| `DATABASE_URL` | Shiori's own Postgres database; it creates its table on start |
+
+Run one replica: two would both answer each command.

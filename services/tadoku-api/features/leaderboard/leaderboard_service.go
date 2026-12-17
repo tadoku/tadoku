@@ -101,6 +101,7 @@ func (s *Service) FetchContestEntry(ctx context.Context, request ContestEntryReq
 	return &entries[0], nil
 }
 
+// FetchContestFacets may return counts shared with other callers; callers must not modify them.
 func (s *Service) FetchContestFacets(ctx context.Context, request ContestFacetsRequest) (*Facets, error) {
 	filter, err := request.Filters.parse()
 	if err != nil {
@@ -110,7 +111,9 @@ func (s *Service) FetchContestFacets(ctx context.Context, request ContestFacetsR
 	if _, err := s.contestEnd(ctx, request.ContestID); err != nil {
 		return nil, err
 	}
-	return s.repository.contestFacets(ctx, request.ContestID, filter)
+	return s.cachedFacets(ctx, contestBoard(request.ContestID), filter, func(ctx context.Context) (*Facets, error) {
+		return s.repository.contestFacets(ctx, request.ContestID, filter)
+	})
 }
 
 func (s *Service) loadContest(contestID uuid.UUID) func(context.Context) ([]score, error) {
@@ -155,6 +158,7 @@ func (s *Service) FetchGlobal(ctx context.Context, request Request) (*Leaderboar
 	})
 }
 
+// FetchYearlyFacets may return counts shared with other callers; callers must not modify them.
 func (s *Service) FetchYearlyFacets(ctx context.Context, request YearlyFacetsRequest) (*Facets, error) {
 	if err := validateYear(request.Year); err != nil {
 		return nil, err
@@ -163,15 +167,41 @@ func (s *Service) FetchYearlyFacets(ctx context.Context, request YearlyFacetsReq
 	if err != nil {
 		return nil, err
 	}
-	return s.repository.yearlyFacets(ctx, int16(request.Year), filter)
+	year := int16(request.Year)
+	return s.cachedFacets(ctx, yearlyBoard(year), filter, func(ctx context.Context) (*Facets, error) {
+		return s.repository.yearlyFacets(ctx, year, filter)
+	})
 }
 
+// FetchGlobalFacets may return counts shared with other callers; callers must not modify them.
 func (s *Service) FetchGlobalFacets(ctx context.Context, filters Filters) (*Facets, error) {
 	filter, err := filters.parse()
 	if err != nil {
 		return nil, err
 	}
-	return s.repository.globalFacets(ctx, filter)
+	return s.cachedFacets(ctx, globalBoard, filter, func(ctx context.Context) (*Facets, error) {
+		return s.repository.globalFacets(ctx, filter)
+	})
+}
+
+// cachedFacets serves the filter counts of board b under f from the cache, keyed by the board's current version, and
+// loads them on a miss. Counts can lag a write that keeps the version by up to facetsTTL; the boards are not cached
+// here.
+func (s *Service) cachedFacets(
+	ctx context.Context,
+	b board,
+	f filter,
+	load func(context.Context) (*Facets, error),
+) (*Facets, error) {
+	version, err := s.repository.boardVersion(ctx, b)
+	if err != nil {
+		return nil, err
+	}
+	key, err := s.cache.facetsKey(ctx, b, version, f)
+	if err != nil {
+		return nil, err
+	}
+	return s.cache.facets.get(ctx, key, load)
 }
 
 // fetchCached pages the cached board, which load rebuilds from every score on it.

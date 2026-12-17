@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
@@ -49,6 +50,8 @@ type Cache struct {
 	remembered map[string]rememberedBoard
 	// rememberedCount is the number of scores remembered holds, counting an empty board as one.
 	rememberedCount int
+
+	facets *facetsCache
 }
 
 type rememberedBoard struct {
@@ -61,6 +64,7 @@ func NewCache(client valkeygo.Client, operationTimeout time.Duration) *Cache {
 		client:           client,
 		operationTimeout: operationTimeout,
 		remembered:       make(map[string]rememberedBoard),
+		facets:           newFacetsCache(timex.Now),
 	}
 }
 

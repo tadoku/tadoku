@@ -44,6 +44,9 @@ func startDiscordWebhook(t *testing.T, statuses ...int) *discordWebhook {
 			status, hook.statuses = hook.statuses[0], hook.statuses[1:]
 		}
 		hook.mu.Unlock()
+		if status >= 300 && status < 400 {
+			w.Header().Set("Location", request.URL.Path)
+		}
 		w.WriteHeader(status)
 	}))
 	t.Cleanup(server.Close)
@@ -60,9 +63,9 @@ func (hook *discordWebhook) received() []string {
 const noticedAppName = "**Shiori** @everyone [x](https://e.ex)"
 
 // TestOAuthAppNotice creates an app through the API on the production tenant and runs the worker against a local
-// webhook: the create enqueues one notice, the worker posts it as literal text with mentions disabled, and a refused
-// post is retried. Without a webhook the notice completes without a post. TestOAuthAccountAppsJourney shows that an
-// app created in a test tenant enqueues no notice.
+// webhook: the create enqueues one notice, the worker posts it as literal text on one line with mentions disabled, and
+// a refused or redirected post is retried. Without a webhook, or for a job in any tenant but production, the notice
+// completes without a post. TestOAuthAccountAppsJourney shows that an app created in a test tenant enqueues no notice.
 func TestOAuthAppNotice(t *testing.T) {
 	serialtest.Require(t, "the shared database reset and a worker outside a scenario")
 	const (
@@ -74,6 +77,8 @@ func TestOAuthAppNotice(t *testing.T) {
 		name     string
 		webhook  bool
 		statuses []int
+		tenant   string
+		owner    string
 		attempts int
 		posts    int
 	}{
@@ -81,6 +86,9 @@ func TestOAuthAppNotice(t *testing.T) {
 		{name: "refused post retried", webhook: true, statuses: []int{http.StatusInternalServerError}, attempts: 2,
 			posts: 2},
 		{name: "no webhook", attempts: 1},
+		{name: "redirect not followed", webhook: true, statuses: []int{http.StatusFound}, attempts: 2, posts: 2},
+		{name: "job in a branch tenant", webhook: true, tenant: "tadoku/notice-0123abcd", attempts: 1},
+		{name: "line break in the owner's name", webhook: true, owner: "Reader\nOne", attempts: 1, posts: 1},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			resetJourney(t, api, "testdata/journeys/OAuthAccountApps")
@@ -89,6 +97,24 @@ func TestOAuthAppNotice(t *testing.T) {
 			hook := startDiscordWebhook(t, test.statuses...)
 
 			createNoticedApp(t, ctx)
+			if test.tenant != "" {
+				_, err := api.db.Pool.Exec(t.Context(), `insert into tenants (key, kind)
+					values ($1, 'test')
+					on conflict (key) do nothing`, test.tenant)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := api.db.Pool.Exec(t.Context(), "update jobs set tenant = $1", test.tenant); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if test.owner != "" {
+				_, err := api.db.Pool.Exec(t.Context(), "update users set display_name = $1 where id = $2", test.owner,
+					readerUserID)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
 
 			var webhook *discord.Webhook
 			if test.webhook {
@@ -142,6 +168,7 @@ func createNoticedApp(t *testing.T, ctx context.Context) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer rows.Close()
 	var queued []string
 	for rows.Next() {
 		var key, typ, payload string

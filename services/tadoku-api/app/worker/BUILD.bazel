@@ -26,6 +26,7 @@ go_library(
         "//services/tadoku-api/features/identity",
         "//services/tadoku-api/features/jobqueue",
         "//services/tadoku-api/features/logs",
+        "//services/tadoku-api/features/oauth",
         "//services/tadoku-api/features/profile",
         "//services/tadoku-api/infra/discord",
         "//services/tadoku-api/infra/postgres",

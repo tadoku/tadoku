@@ -10,12 +10,18 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
+	"unicode"
 
 	"github.com/tadoku/tadoku/services/common/postgresconfig"
 )
 
-// Webhook posts to one Discord webhook URL, which holds the webhook's token and stays out of every error.
-type Webhook struct{ url postgresconfig.Secret }
+// Webhook posts to one Discord webhook URL, which holds the webhook's token and stays out of every error. Its client
+// follows no redirect: a redirect would turn the post into a GET Discord answers 200, and send the URL on as Referer.
+type Webhook struct {
+	url    postgresconfig.Secret
+	client *http.Client
+}
 
 type message struct {
 	Content         string          `json:"content"`
@@ -31,7 +37,10 @@ func New(webhookURL postgresconfig.Secret) (*Webhook, error) {
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
 		return nil, errors.New("discord webhook URL must be an absolute http or https URL")
 	}
-	return &Webhook{url: webhookURL}, nil
+	return &Webhook{url: webhookURL, client: &http.Client{
+		Timeout:       15 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}, nil
 }
 
 // Post shows text in the channel exactly as written: Discord renders none of its markdown and notifies no one it
@@ -47,7 +56,7 @@ func (w *Webhook) Post(ctx context.Context, text string) error {
 	}
 	request.Header.Set("Content-Type", "application/json")
 
-	response, err := http.DefaultClient.Do(request)
+	response, err := w.client.Do(request)
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -63,10 +72,13 @@ func (w *Webhook) Post(ctx context.Context, text string) error {
 }
 
 // literal escapes every ASCII punctuation character with a backslash, which Discord's markdown shows as the character
-// itself.
+// itself, and turns control characters such as line breaks into spaces, so the notice stays one line.
 func literal(text string) string {
 	var escaped strings.Builder
 	for _, r := range text {
+		if unicode.IsControl(r) {
+			r = ' '
+		}
 		if strings.ContainsRune("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", r) {
 			escaped.WriteByte('\\')
 		}

@@ -214,9 +214,10 @@ namespace, and the frame for Dev Admin: the
 dashboard, the absence of the site navigation and footer, the full-width
 content column and the header menu at phone width. [Webv3 admin users](webv3-admin-users.md#checks) lists the Users pages' checks.
 `frontend/apps/webv3/e2e/admin-apps.spec.ts` covers the 404 for Dev Reader,
-the status filters and search, an app's page, every moderation action with its
-dialog and the owner seeing the reason, and screenshots of the list and an app
-in light and dark at 1280 and 390 pixels. It needs `oauth-apps` on for Dev
+the status filters and search by app name, an app's page, every moderation
+action with its dialog and the reason the app's page shows, and screenshots of
+the list and an app in light and dark at 1280 and 390 pixels. `TestOAuthAdminApps`
+checks that the owner sees the suspension reason. It needs `oauth-apps` on for Dev
 Reader and Dev Admin in the branch's Flipt namespace.
 `frontend/apps/webv3/e2e/admin-languages.spec.ts`
 covers searching, a language at its own address and the browser's Back, the

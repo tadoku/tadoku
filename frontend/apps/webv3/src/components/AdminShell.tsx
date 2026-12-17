@@ -141,7 +141,7 @@ function AdminNavigation({ currentPath, loading, rail }: { currentPath: string; 
   const apps = useQuery(appsQuery())
   return (
     <Sidebar
-      sections={adminSections(currentPath, loading, apps.data !== undefined && apps.data.kind !== 'not-found')}
+      sections={adminSections(currentPath, loading, apps.data?.kind === 'found')}
       renderLink={renderExactLink}
       label="Admin sections"
       rail={rail}

@@ -1,9 +1,11 @@
 package e2e_test
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -133,6 +135,84 @@ func TestOAuthAdminApps(t *testing.T) {
 				('delete_oauth_app', 'Abandoned')
 			)`, g.key.String(), admin, owner, botID, cliID).Scan(&audited); err != nil || audited != 5 {
 		t.Errorf("audited %d of 5 administrator actions, err=%v", audited, err)
+	}
+}
+
+// TestOAuthRejectWaitsForGrantWriters rejects an app while another transaction holds the lock on one of its grants
+// and issues a token in it, as a refresh does: once that transaction commits, the rejection revokes the new token too.
+func TestOAuthRejectWaitsForGrantWriters(t *testing.T) {
+	g := startOAuthGateway(t)
+	admin, owner, user := g.user(true), g.user(true), g.user(true)
+	g.relate("admins", admin)
+	adminCookie, ownerCookie := g.signIn(admin), g.signIn(owner)
+	g.account("app", "POST", "/api/internal/identity/oauth/apps", ownerCookie,
+		`{"name":"CLI","scopes":["logs:read"],"server":false,"redirect_uris":[]}`, 201)
+	cliID, _ := g.clientID("CLI")
+	g.issueFor(user, cliID, "logs:read")
+
+	ctx := t.Context()
+	holder, err := api.db.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = holder.Rollback(context.Background()) }()
+	var grantID string
+	if err := holder.QueryRow(ctx, `select id
+		from oauth_grants
+		where tenant = $1
+			and app_id = $2
+			and state = 'active'
+		for update`, g.key.String(), cliID).Scan(&grantID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := holder.Exec(ctx, `insert into oauth_tokens (tenant, grant_id, lineage_id, kind, token_hash, scopes,
+			expires_at)
+		values ($1, $2, gen_random_uuid(), 'access', encode(sha256(gen_random_uuid()::text::bytea), 'hex'),
+			'{logs:read}', now() + interval '1 hour')`, g.key.String(), grantID); err != nil {
+		t.Fatal(err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		g.account("reject", "POST", "/api/internal/profile/oauth-apps/"+cliID+"/moderation", adminCookie,
+			`{"action":"reject","reason":"Impersonates Tadoku"}`, 204)
+	}()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		var waiting bool
+		if err := api.db.Pool.QueryRow(ctx, `select exists (
+				select 1
+				from pg_stat_activity
+				where wait_event_type = 'Lock'
+					and query like '%RevokeAppGrants%'
+			)`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		if waiting {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the rejection never waited for the grant lock")
+		}
+	}
+	if err := holder.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+
+	var live int
+	if err := api.db.Pool.QueryRow(ctx, `select
+			(select count(*) from oauth_grants where tenant = $1 and app_id = $2 and state = 'active')
+			+ (select count(*)
+				from oauth_tokens
+				join oauth_grants
+					on oauth_grants.tenant = oauth_tokens.tenant
+					and oauth_grants.id = oauth_tokens.grant_id
+				where oauth_tokens.tenant = $1
+					and oauth_grants.app_id = $2
+					and oauth_tokens.revoked_at is null)`,
+		g.key.String(), cliID).Scan(&live); err != nil || live != 0 {
+		t.Errorf("rejection left %d live grants and tokens, err=%v", live, err)
 	}
 }
 

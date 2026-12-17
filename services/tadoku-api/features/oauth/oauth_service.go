@@ -124,15 +124,14 @@ func (s *Service) Authenticate(ctx context.Context, raw string, at time.Time) (A
 		return AccessToken{}, false, err
 	}
 
-	if live.token.Suspended {
-		return live.token, true, nil
+	token := live.token
+	token.Scopes = effectiveScopes(effectiveScopes(token.Scopes, live.grantScopes), live.appScopes)
+	if token.Suspended {
+		return token, true, nil
 	}
 	if err := s.repository.touchGrant(ctx, live.grantID, at, at.Add(-grantUseResolution)); err != nil {
 		return AccessToken{}, false, err
 	}
-
-	token := live.token
-	token.Scopes = effectiveScopes(effectiveScopes(token.Scopes, live.grantScopes), live.appScopes)
 	return token, true, nil
 }
 

@@ -390,22 +390,12 @@ func (q *Queries) LockOwnedApp(ctx context.Context, arg LockOwnedAppParams) (Loc
 }
 
 const revokeAppGrants = `-- name: RevokeAppGrants :exec
-with revoked_tokens as (
-  update oauth_tokens
-  set revoked_at = $1
-  from oauth_grants
-  where oauth_tokens.tenant = current_setting('tadoku.tenant')
-    and oauth_grants.tenant = oauth_tokens.tenant
-    and oauth_grants.id = oauth_tokens.grant_id
-    and oauth_grants.app_id = $2
-    and oauth_tokens.revoked_at is null
-)
 update oauth_grants
 set state = 'revoked',
   revoked_at = $1
-where oauth_grants.tenant = current_setting('tadoku.tenant')
-  and oauth_grants.app_id = $2
-  and oauth_grants.state = 'active'
+where tenant = current_setting('tadoku.tenant')
+  and app_id = $2
+  and state = 'active'
 `
 
 type RevokeAppGrantsParams struct {
@@ -415,6 +405,27 @@ type RevokeAppGrantsParams struct {
 
 func (q *Queries) RevokeAppGrants(ctx context.Context, arg RevokeAppGrantsParams) error {
 	_, err := q.db.Exec(ctx, revokeAppGrants, arg.RevokedAt, arg.AppID)
+	return err
+}
+
+const revokeAppTokens = `-- name: RevokeAppTokens :exec
+update oauth_tokens
+set revoked_at = $1
+from oauth_grants
+where oauth_tokens.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.tenant = oauth_tokens.tenant
+  and oauth_grants.id = oauth_tokens.grant_id
+  and oauth_grants.app_id = $2
+  and oauth_tokens.revoked_at is null
+`
+
+type RevokeAppTokensParams struct {
+	RevokedAt pgtype.Timestamptz
+	AppID     pgtype.UUID
+}
+
+func (q *Queries) RevokeAppTokens(ctx context.Context, arg RevokeAppTokensParams) error {
+	_, err := q.db.Exec(ctx, revokeAppTokens, arg.RevokedAt, arg.AppID)
 	return err
 }
 

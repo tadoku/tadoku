@@ -80,14 +80,23 @@ func (r *Repository) updateAppStatus(ctx postgres.TxContext, appID uuid.UUID, st
 	})
 }
 
-// revokeAppGrants ends every active grant of the app and every token in them.
+// revokeAppGrants ends every active grant of the app, then every token in its grants. Revoking the grants first
+// takes their locks in the order every grant writer uses and waits out any writer issuing tokens in them; the token
+// statement then starts after those writers commit, so it sees and revokes their tokens too.
 func (r *Repository) revokeAppGrants(ctx postgres.TxContext, appID uuid.UUID, at time.Time) error {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return err
 	}
 
-	return q.RevokeAppGrants(ctx, queries.RevokeAppGrantsParams{
+	err = q.RevokeAppGrants(ctx, queries.RevokeAppGrantsParams{
+		AppID:     postgres.UUID(appID),
+		RevokedAt: postgres.Timestamptz(at),
+	})
+	if err != nil {
+		return err
+	}
+	return q.RevokeAppTokens(ctx, queries.RevokeAppTokensParams{
 		AppID:     postgres.UUID(appID),
 		RevokedAt: postgres.Timestamptz(at),
 	})

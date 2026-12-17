@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"strings"
@@ -79,7 +80,7 @@ func (s *Service) AuthorizeDevice(
 		inserted, err := s.repository.insertDeviceCode(ctx, tokenHash(deviceCode), userCode, client.appID, scopes,
 			at.Add(deviceCodeLifetime))
 		if err != nil || (!inserted && attempt == 4) {
-			return DeviceAuthorization{}, firstError(err, errx.NewUnavailableError("no free user code", nil))
+			return DeviceAuthorization{}, cmp.Or[error](err, errx.NewUnavailableError("no free user code", nil))
 		}
 		if inserted {
 			return DeviceAuthorization{
@@ -116,7 +117,7 @@ func (s *Service) FindDevice(ctx context.Context, userID uuid.UUID, entered stri
 	}
 	device, found, err := s.repository.findDeviceCode(ctx, code.value)
 	if err != nil || !found {
-		return Consent{}, firstError(err, errDeviceCodeInvalid)
+		return Consent{}, cmp.Or[error](err, errDeviceCodeInvalid)
 	}
 	app, found, err := s.repository.findAuthorizeApp(ctx, device.clientID)
 	if err != nil {
@@ -140,7 +141,7 @@ func (s *Service) DecideDevice(
 ) (Decision, error) {
 	device, found, err := s.repository.findDeviceCode(ctx, code.value)
 	if err != nil || !found {
-		return Decision{}, firstError(err, errDeviceCodeInvalid)
+		return Decision{}, cmp.Or[error](err, errDeviceCodeInvalid)
 	}
 	app, found, err := s.repository.lockAuthorizeApp(ctx, device.clientID)
 	if err != nil {
@@ -148,7 +149,7 @@ func (s *Service) DecideDevice(
 	}
 	device, locked, err := s.repository.lockDeviceCodeByUserCode(ctx, code.value)
 	if err != nil || !locked || device.appID != app.id {
-		return Decision{}, firstError(err, errDeviceCodeInvalid)
+		return Decision{}, cmp.Or[error](err, errDeviceCodeInvalid)
 	}
 	scopes, err := checkDevice(device, app, found, at)
 	if err != nil {
@@ -235,7 +236,7 @@ func (s *Service) redeemDevice(ctx postgres.TxContext, client Client, request To
 	}
 	device, found, err := s.repository.lockDeviceCode(ctx, hash)
 	if err != nil || !found || device.appID != client.appID || device.status == "redeemed" {
-		return TokenResult{}, firstError(err, errInvalidGrant)
+		return TokenResult{}, cmp.Or[error](err, errInvalidGrant)
 	}
 	now := timex.Now(ctx)
 	if !now.Before(device.expiresAt) {

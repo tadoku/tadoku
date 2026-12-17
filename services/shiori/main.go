@@ -73,53 +73,53 @@ func run() error {
 	return nil
 }
 
-var (
-	minutesOption = &discordgo.ApplicationCommandOption{
-		Type:        discordgo.ApplicationCommandOptionInteger,
-		Name:        "minutes",
-		Description: "Time spent",
-		MinValue:    ptr(1.0),
-	}
-	descriptionOption = &discordgo.ApplicationCommandOption{
-		Type:        discordgo.ApplicationCommandOptionString,
-		Name:        "description",
-		Description: "What you read or listened to",
-		MaxLength:   255,
-	}
-)
-
-func option(
-	kind discordgo.ApplicationCommandOptionType,
-	name, description string,
-	required, autocomplete bool,
-) *discordgo.ApplicationCommandOption {
-	return &discordgo.ApplicationCommandOption{
-		Type:         kind,
-		Name:         name,
-		Description:  description,
-		Required:     required,
-		Autocomplete: autocomplete,
-	}
-}
-
 var commands = []*discordgo.ApplicationCommand{
 	{Name: "link", Description: "Connect your Tadoku account"},
 	{
 		Name:        "log",
 		Description: "Add a log to your Tadoku account",
 		Options: []*discordgo.ApplicationCommandOption{
-			option(discordgo.ApplicationCommandOptionString, "language", "Language", true, true),
-			option(discordgo.ApplicationCommandOptionString, "activity", "Activity", true, true),
-			option(discordgo.ApplicationCommandOptionNumber, "amount", "Amount, in the unit", false, false),
-			option(discordgo.ApplicationCommandOptionString, "unit", "Unit of the amount", false, true),
-			minutesOption,
-			descriptionOption,
+			{
+				Type:         discordgo.ApplicationCommandOptionString,
+				Name:         "language",
+				Description:  "Language",
+				Required:     true,
+				Autocomplete: true,
+			},
+			{
+				Type:         discordgo.ApplicationCommandOptionString,
+				Name:         "activity",
+				Description:  "Activity",
+				Required:     true,
+				Autocomplete: true,
+			},
+			{
+				Type:        discordgo.ApplicationCommandOptionNumber,
+				Name:        "amount",
+				Description: "Amount, in the unit",
+			},
+			{
+				Type:         discordgo.ApplicationCommandOptionString,
+				Name:         "unit",
+				Description:  "Unit of the amount",
+				Autocomplete: true,
+			},
+			{
+				Type:        discordgo.ApplicationCommandOptionInteger,
+				Name:        "minutes",
+				Description: "Time spent",
+				MinValue:    new(1.0),
+			},
+			{
+				Type:        discordgo.ApplicationCommandOptionString,
+				Name:        "description",
+				Description: "What you read or listened to",
+				MaxLength:   255,
+			},
 		},
 	},
 	{Name: "unlink", Description: "Disconnect your Tadoku account from Shiori"},
 }
-
-func ptr[T any](value T) *T { return &value }
 
 func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interaction *discordgo.Interaction) {
 	user := interaction.User

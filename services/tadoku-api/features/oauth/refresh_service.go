@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"time"
@@ -26,7 +27,7 @@ func (s *Service) refresh(ctx postgres.TxContext, client Client, request TokenRe
 	hash := tokenHash(request.RefreshToken)
 	token, found, err := s.repository.findToken(ctx, hash)
 	if err != nil || !found || !token.refresh {
-		return TokenResult{}, firstError(err, errInvalidRefresh)
+		return TokenResult{}, cmp.Or[error](err, errInvalidRefresh)
 	}
 	grant, err := s.repository.lockGrantByID(ctx, token.grantID)
 	if err != nil {
@@ -34,7 +35,7 @@ func (s *Service) refresh(ctx postgres.TxContext, client Client, request TokenRe
 	}
 	token, found, err = s.repository.findToken(ctx, hash)
 	if err != nil || !found {
-		return TokenResult{}, firstError(err, errInvalidRefresh)
+		return TokenResult{}, cmp.Or[error](err, errInvalidRefresh)
 	}
 
 	now := timex.Now(ctx)

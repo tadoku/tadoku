@@ -123,11 +123,7 @@ func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken, device
 	if err != nil {
 		return RecoveryLogin{}, err
 	}
-	redirectTo, err := s.appURL(ctx, "account")
-	if err != nil {
-		return RecoveryLogin{}, err
-	}
-	return RecoveryLogin{Login: login, RedirectTo: redirectTo}, nil
+	return RecoveryLogin{Login: login}, nil
 }
 
 func (s *Service) RecoverySettingsURL(ctx context.Context, returnTo *string) (string, error) {

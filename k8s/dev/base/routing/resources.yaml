@@ -84,6 +84,9 @@ spec:
             value: /oauth/revoke
         - path:
             type: Exact
+            value: /oauth/device_authorization
+        - path:
+            type: Exact
             value: /.well-known/oauth-authorization-server
       filters:
         - type: RequestHeaderModifier

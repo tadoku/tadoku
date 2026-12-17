@@ -108,19 +108,14 @@ func (r *Repository) lockDeviceCode(ctx postgres.TxContext, hash string) (device
 		return deviceRow{}, false, err
 	}
 	device := deviceRow{
-		hash:      hash,
-		appID:     row.AppID.Bytes,
-		status:    row.Status,
-		scopes:    scopesFromStrings(row.Scopes),
-		interval:  time.Duration(row.IntervalSeconds) * time.Second,
-		expiresAt: row.ExpiresAt.Time,
-	}
-	if row.GrantID.Valid {
-		grantID := uuid.UUID(row.GrantID.Bytes)
-		device.grantID = &grantID
-	}
-	if row.LastPolledAt.Valid {
-		device.lastPolledAt = &row.LastPolledAt.Time
+		hash:         hash,
+		appID:        row.AppID.Bytes,
+		status:       row.Status,
+		scopes:       scopesFromStrings(row.Scopes),
+		interval:     time.Duration(row.IntervalSeconds) * time.Second,
+		expiresAt:    row.ExpiresAt.Time,
+		grantID:      postgres.UUIDPointer(row.GrantID),
+		lastPolledAt: postgres.TimestamptzPointer(row.LastPolledAt),
 	}
 	return device, true, nil
 }
@@ -142,9 +137,9 @@ func (r *Repository) decideDeviceCode(ctx postgres.TxContext, hash, status strin
 	if err != nil {
 		return err
 	}
-	params := queries.DecideDeviceCodeParams{DeviceCodeHash: hash, Status: status}
-	if grantID != nil {
-		params.GrantID = postgres.UUID(*grantID)
-	}
-	return q.DecideDeviceCode(ctx, params)
+	return q.DecideDeviceCode(ctx, queries.DecideDeviceCodeParams{
+		DeviceCodeHash: hash,
+		Status:         status,
+		GrantID:        postgres.NullableUUID(grantID),
+	})
 }

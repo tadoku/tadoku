@@ -1,6 +1,7 @@
 package oauth
 
 import (
+	"cmp"
 	"context"
 	"time"
 
@@ -37,11 +38,11 @@ type issuedToken struct {
 func (s *Service) AuthenticateClient(ctx context.Context, credentials ClientCredentials) (Client, error) {
 	presented, parseErr := parseClient(credentials)
 	if presented.id == "" || !readable(presented.id) {
-		return Client{}, firstError(parseErr, errInvalidClient)
+		return Client{}, cmp.Or[error](parseErr, errInvalidClient)
 	}
 	row, found, err := s.repository.findClient(ctx, presented.id)
 	if err != nil || !found {
-		return Client{}, firstError(err, errInvalidClient)
+		return Client{}, cmp.Or[error](err, errInvalidClient)
 	}
 
 	owner := Client{ownerID: row.ownerID}
@@ -83,7 +84,7 @@ func (s *Service) exchangeCode(ctx postgres.TxContext, client Client, request To
 	hash := tokenHash(request.Code)
 	code, found, err := s.repository.findAuthorizationCode(ctx, hash)
 	if err != nil || !found {
-		return TokenResult{}, firstError(err, errInvalidGrant)
+		return TokenResult{}, cmp.Or[error](err, errInvalidGrant)
 	}
 	grant, err := s.repository.lockGrantByID(ctx, code.grantID)
 	if err != nil {
@@ -91,7 +92,7 @@ func (s *Service) exchangeCode(ctx postgres.TxContext, client Client, request To
 	}
 	code, found, err = s.repository.findAuthorizationCode(ctx, hash)
 	if err != nil || !found {
-		return TokenResult{}, firstError(err, errInvalidGrant)
+		return TokenResult{}, cmp.Or[error](err, errInvalidGrant)
 	}
 
 	now := timex.Now(ctx)
@@ -144,11 +145,4 @@ func (s *Service) issueTokens(
 		ExpiresIn:    int(accessTokenLifetime / time.Second),
 		Scopes:       scopes,
 	}, nil
-}
-
-func firstError(err, fallback error) error {
-	if err != nil {
-		return err
-	}
-	return fallback
 }

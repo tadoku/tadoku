@@ -63,13 +63,11 @@ func (r *Repository) findClient(ctx context.Context, clientID string) (clientRow
 		return clientRow{}, false, err
 	}
 	found := clientRow{
-		appID:   row.ID.Bytes,
-		ownerID: row.OwnerUserID.Bytes,
-		status:  status,
-		scopes:  scopesFromStrings(row.Scopes),
-	}
-	if row.ClientSecretHash.Valid {
-		found.secretHash = &row.ClientSecretHash.String
+		appID:      row.ID.Bytes,
+		ownerID:    row.OwnerUserID.Bytes,
+		status:     status,
+		scopes:     scopesFromStrings(row.Scopes),
+		secretHash: postgres.TextPointer(row.ClientSecretHash),
 	}
 	return found, true, nil
 }

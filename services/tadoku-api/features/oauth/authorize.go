@@ -171,11 +171,9 @@ func requestedScopes(raw string, allowed []Scope) ([]Scope, string) {
 
 // location adds the result to the redirect URL without re-encoding the query it already has, then state unchanged
 // and iss.
-func (r authorizeRequest) location(issuer string, result ...string) string {
+func (r authorizeRequest) location(issuer, key, value string) string {
 	var query strings.Builder
-	for i := 0; i+1 < len(result); i += 2 {
-		query.WriteString("&" + url.QueryEscape(result[i]) + "=" + url.QueryEscape(result[i+1]))
-	}
+	query.WriteString(url.QueryEscape(key) + "=" + url.QueryEscape(value))
 	if r.state != nil {
 		query.WriteString("&state=" + url.QueryEscape(*r.state))
 	}
@@ -185,5 +183,5 @@ func (r authorizeRequest) location(issuer string, result ...string) string {
 	if strings.Contains(r.redirectURI, "?") {
 		separator = "&"
 	}
-	return r.redirectURI + separator + strings.TrimPrefix(query.String(), "&")
+	return r.redirectURI + separator + query.String()
 }

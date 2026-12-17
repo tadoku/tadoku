@@ -18,9 +18,12 @@ docker run -d --name tadoku-query-climb -p 127.0.0.1:55436:5432 \
   -c compute_query_id=on -c track_io_timing=on
 ```
 
-Without `pg_stat_statements` preloaded and `compute_query_id` on, measurements
-fail with `EXPLAIN did not return a query identifier`. The journeys find the
-server by the container name `tadoku-query-climb`.
+A plain server computes no query identifiers, so measurements fail with
+`EXPLAIN did not return a query identifier`, and timed batches read
+`pg_stat_statements`, which only works preloaded. The journeys
+find the server by the container name `tadoku-query-climb`. A new server then
+needs `queryclimb init` and `queryclimb seed`, as
+[Performance](performance.md) describes.
 
 - Run each checkout's own `tools/queryclimb/run.sh`. It works on the checkout it
   lives in, so another checkout's copy builds and regenerates files there.

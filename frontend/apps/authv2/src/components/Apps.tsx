@@ -1,16 +1,24 @@
-import { Link, useLocation, useRouter } from '@tanstack/react-router'
-import type { IdentityOAuthConnection, IdentityOAuthConnectionList } from 'api-client'
-import { Button, EmptyState, PageHeader, Surface, buttonClassName, useToast, type NavigationLinkProps } from 'paper-ui'
-import type { ReactNode } from 'react'
-import { useAccountForm } from '../lib/account-form'
-import { ago, consentScopes, nativeError, settingsBack, shortDate, useLoginAgain, type AppSearch } from '../lib/oauth'
-import { CardPage } from '../patterns/CardPage'
-import { FormProblem } from './AccountForm'
+import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
+import type { IdentityOAuthApp, IdentityOAuthAppList, IdentityOAuthConnection, IdentityOAuthConnectionList } from 'api-client'
+import { Button, EmptyState, PageHeader, SectionHeading, Surface, Table, buttonClassName, useToast, type NavigationLinkProps, type TableColumn } from 'paper-ui'
+import { PlusIcon, iconClassName } from 'paper-ui/icons'
+import type { MouseEvent, ReactNode } from 'react'
+import { allScopes, appsHref, clientType, connectedUsers, isActive, lastUsed, standing, type Read } from '../lib/oauth'
+import type { AccountSearch } from '../lib/search'
+import { AppList, ConnectionList, ConnectionPage, ConnectionSheet } from './AppsList'
+import { ConfirmWrite, useConfirmWrite, useConfirmation, type ConfirmedWrite } from './Confirm'
 
 export type Connections = IdentityOAuthConnectionList
+export type Apps = IdentityOAuthAppList
+
+const appLimit = 5
 
 /** The router's link for the page header's back link. */
-const routerLink = ({ href, ...props }: NavigationLinkProps) => <Link to={href} {...props} />
+const routerLink = ({ href, ...props }: NavigationLinkProps) => {
+  // A query string goes in `search`, so the router matches the path when it preloads.
+  const [to, query] = href.split('?')
+  return <Link to={to} search={query ? Object.fromEntries(new URLSearchParams(query)) : undefined} {...props} />
+}
 
 type Back = { readonly href: string; readonly label: string }
 
@@ -31,134 +39,303 @@ export function AppsPage({ title, back, status, lead, actions, children }: {
   )
 }
 
-/** A labelled value and its action, laid out as a Settings row. */
-export function Row({ label, children, action }: { readonly label: string; readonly children: ReactNode; readonly action?: ReactNode }) {
-  const id = `${label.toLowerCase().replaceAll(' ', '-')}-label`
-  return (
-    <section className="grid grid-cols-settings-row items-center gap-x-6 gap-y-1 px-5 py-4 [&+&]:border-t [&+&]:border-rule-subtle max-tablet:grid-cols-content-end" aria-labelledby={id}>
-      <h2 id={id} className="m-0 font-body text-metadata leading-metadata font-regular text-muted max-tablet:col-span-full">{label}</h2>
-      <div className="min-w-0 text-body leading-body text-ink wrap-anywhere">{children}</div>
-      {action ?? <span />}
-    </section>
-  )
+/** A scope as an app or developer names it. */
+export const ScopeName = ({ scope }: { readonly scope: string }) => (
+  <code className="whitespace-nowrap bg-action-soft px-1.5 font-mono text-metadata leading-metadata text-ink">{scope}</code>
+)
+
+/** A suspension or rejection, after the row's other detail. */
+export function Standing({ status }: { readonly status: IdentityOAuthApp['status'] }) {
+  const flag = standing(status)
+  return flag ? <span className="whitespace-nowrap"><span aria-hidden="true"> · </span><strong className="font-semibold text-danger">{flag}</strong></span> : null
 }
 
-function ManageRow({ title, value, to }: { readonly title: string; readonly value: string; readonly to: '/connected-apps' | '/apps' }) {
+/** A table of a few records on a card, from tablet width up. */
+function AppsTable<Row>({ caption, columns, rows, getRowKey, empty }: {
+  readonly caption: string
+  readonly columns: readonly TableColumn<Row>[]
+  readonly rows: readonly Row[]
+  readonly getRowKey: (row: Row) => string
+  readonly empty: string
+}) {
   return (
-    <Row
-      label={title}
-      action={<Link to={to} className={buttonClassName({ variant: 'outline' })}>Manage<span className="sr-only"> {title.toLowerCase()}</span></Link>}
-    >
-      {value}
-    </Row>
-  )
-}
-
-/** Settings → Apps: the apps the account connected, and the apps it built. */
-export function AppsTab({ connections }: { readonly connections: readonly IdentityOAuthConnection[] }) {
-  const count = connections.length
-  return (
-    <Surface className="p-0">
-      <ManageRow
-        title="Connected apps"
-        value={count === 0 ? 'You haven’t connected any apps.' : count === 1 ? '1 app connected' : `${count} apps connected`}
-        to="/connected-apps"
+    <Surface elevation="floating" className="p-0 max-tablet:hidden">
+      <Table
+        caption={caption}
+        captionVisibility="screen-reader"
+        columns={columns}
+        rows={rows}
+        getRowKey={getRowKey}
+        emptyMessage={empty}
+        // The card draws the outer edges, and every cell sits in its row's middle.
+        tableClassName="border-y-0 [&_tbody>tr>*]:align-middle [&_tbody_tr:last-child]:border-b-0 [&_tbody_tr:last-child>*]:border-b-0"
       />
-      <ManageRow title="Your apps" value="Create an app or manage one you’ve built." to="/apps" />
     </Surface>
   )
 }
 
-function ConnectionRow({ connection, readAt }: { readonly connection: IdentityOAuthConnection; readonly readAt: number }) {
-  const { app_name: app, status } = connection
-  return (
-    <li className="flex items-start justify-between gap-x-6 px-5 py-4 [&+&]:border-t [&+&]:border-rule-subtle">
-      <div className="grid min-w-0 flex-1 gap-1 *:m-0 wrap-anywhere">
-        <h2 className="font-body text-body leading-body font-semibold">{app}</h2>
-        <p className="text-metadata leading-metadata text-muted">
-          By {connection.owner_display_name}{status === 'needs_review' ? ' · Not reviewed by Tadoku' : ''}
-        </p>
-        {status === 'suspended' ? (
-          <p className="text-metadata leading-metadata">
-            <strong className="text-warning">Suspended by Tadoku</strong> It can’t access your account right now.
-          </p>
-        ) : null}
-        <p className="text-metadata leading-metadata">{connection.scopes.map(scope => consentScopes[scope]).join(' · ')}</p>
-        <p className="text-metadata leading-metadata text-muted">
-          Connected {shortDate(connection.connected_at, readAt)} · {connection.last_used_at ? `Last used ${ago(connection.last_used_at, readAt)}` : 'Not used yet'}
-        </p>
-      </div>
-      <Link to="/connected-apps" search={{ remove: connection.app_id }} className={buttonClassName({ variant: 'outline' })}>
-        Remove access<span className="sr-only"> for {app}</span>
-      </Link>
-    </li>
-  )
+/** The actions column: its header names it for assistive tech only. */
+const actionsColumn = <Row,>(cell: TableColumn<Row>['cell']): TableColumn<Row> => ({
+  id: 'actions',
+  header: <span className="sr-only">Actions</span>,
+  align: 'end',
+  cellClassName: 'whitespace-nowrap w-px',
+  cell,
+})
+
+function connectionColumns(readAt: number, remove: (id: string) => (event: MouseEvent<HTMLAnchorElement>) => void): readonly TableColumn<IdentityOAuthConnection>[] {
+  return [
+    {
+      id: 'app',
+      header: 'App',
+      rowHeader: true,
+      cellClassName: 'min-w-48',
+      cell: connection => (
+        <>
+          <span className="block wrap-anywhere">{connection.app_name}</span>
+          <span className="block text-metadata font-regular text-muted">by {connection.owner_display_name}<Standing status={connection.status} /></span>
+        </>
+      ),
+    },
+    {
+      id: 'access',
+      header: 'Access',
+      cell: connection => <span className="flex flex-wrap gap-1">{allScopes.filter(scope => connection.scopes.includes(scope)).map(scope => <ScopeName key={scope} scope={scope} />)}</span>,
+    },
+    {
+      id: 'used',
+      header: 'Last used',
+      cellClassName: 'whitespace-nowrap',
+      cell: connection => lastUsed(connection, readAt),
+    },
+    actionsColumn(connection => (
+      <a href={`${appsHref}&remove=${connection.app_id}`} onClick={remove(connection.app_id)} className={buttonClassName({ variant: 'destructive-ghost' })}>
+        Remove access<span className="sr-only"> for {connection.app_name}</span>
+      </a>
+    )),
+  ]
 }
 
-function RemoveAccess({ connection, search }: { readonly connection: IdentityOAuthConnection; readonly search: AppSearch }) {
-  const router = useRouter()
-  const toast = useToast()
-  const { app_name: app, scopes } = connection
-  const { form, formProps, pending, problem } = useAccountForm({
-    operation: 'connection-delete',
-    id: 'connection-delete',
-    defaultValues: { app_id: connection.app_id },
-    nativeError: nativeError(search, 'connection-delete'),
-    messageValues: { app_name: app },
-    reauthenticate: useLoginAgain(),
-    onSuccess: async () => {
-      // The list reloads first, so it never shows the removed app again.
-      await router.invalidate()
-      await router.navigate({ to: '/connected-apps', search: {} })
-      toast.add({ variant: 'success', description: `You’ve removed access for ${app}.` })
+function appColumns(remove: (id: string) => (event: MouseEvent<HTMLAnchorElement>) => void): readonly TableColumn<IdentityOAuthApp>[] {
+  return [
+    {
+      id: 'app',
+      header: 'App',
+      rowHeader: true,
+      cell: app => (
+        <>
+          <Link to="/apps/$id" params={{ id: app.id }} className="block wrap-anywhere">{app.name}</Link>
+          <span className="block text-metadata font-regular text-muted">{clientType(app)}<Standing status={app.status} /></span>
+        </>
+      ),
     },
+    { id: 'users', header: 'Users', cellClassName: 'whitespace-nowrap', cell: connectedUsers },
+    actionsColumn(app => (
+      <>
+        {isActive(app.status) ? (
+          <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'ghost' })}>
+            Edit<span className="sr-only"> {app.name}</span>
+          </Link>
+        ) : null}
+        <a href={`${appsHref}&delete=${app.id}`} onClick={remove(app.id)} className={buttonClassName({ variant: 'destructive-ghost' })}>
+          Delete<span className="sr-only"> {app.name}</span>
+        </a>
+      </>
+    )),
+  ]
+}
+
+type ConfirmationProps = {
+  readonly search: AccountSearch
+  readonly onCancel: () => void
+  readonly onDone: (message: string, heading: string) => Promise<void>
+}
+
+/** The confirmation Settings → Apps opens: removing a connection's access, or deleting one of the account's apps. */
+function AppsConfirmation({ connection, app, ...props }: ConfirmationProps & {
+  readonly connection?: IdentityOAuthConnection
+  readonly app?: IdentityOAuthApp
+}) {
+  if (connection) return <RemoveAccess key={connection.app_id} connection={connection} {...props} />
+  return app ? <DeleteAppFromList key={app.id} app={app} {...props} /> : null
+}
+
+function RemoveAccess({ connection, search, onCancel, onDone }: ConfirmationProps & { readonly connection: IdentityOAuthConnection }) {
+  const { app_name: name, scopes } = connection
+  const write = useConfirmWrite({
+    operation: 'connection-delete',
+    values: { app_id: connection.app_id },
+    messageValues: { app_name: name },
+    nativeError: search.form === 'connection-delete' ? search.error : undefined,
+    onSuccess: () => onDone(`You’ve removed access for ${name}.`, 'connected-apps-heading'),
   })
   return (
-    <CardPage title={`Remove access for ${app}?`}>
-      <div className="mb-7 grid gap-4 *:m-0 *:leading-170">
-        <p>
-          {connection.status === 'suspended'
-            ? `${app} is suspended. If you remove it now, it won’t regain access when the suspension ends.`
-            : `${app} will lose access to your account right away.`}
-        </p>
-        {scopes.includes('logs:write') ? <p>You’ll keep the logs it added.</p> : null}
-        {scopes.includes('logs:read') ? <p>This won’t delete any copies the app has saved.</p> : null}
-      </div>
-      <form.AppForm>
-        <form.Form {...formProps} className="grid min-w-0 gap-5">
-          <FormProblem problem={problem} />
-          <input type="hidden" name="app_id" value={connection.app_id} />
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
-            <Link to="/connected-apps" className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
-            <Button type="submit" variant="destructive" loading={pending} loadingLabel="Removing…">Remove access</Button>
-          </div>
-        </form.Form>
-      </form.AppForm>
-    </CardPage>
+    <ConfirmWrite
+      write={write}
+      title={`Remove access for ${name}?`}
+      confirm="Remove access"
+      pendingLabel="Removing…"
+      destructive
+      cancelHref={appsHref}
+      onCancel={onCancel}
+    >
+      <p>
+        {connection.status === 'suspended'
+          ? `${name} is suspended. If you remove it now, it won’t regain access when the suspension ends.`
+          : `${name} will lose access to your account right away.`}
+      </p>
+      {scopes.includes('logs:write') ? <p>You’ll keep the logs it added.</p> : null}
+      {scopes.includes('logs:read') ? <p>This won’t delete any copies the app has saved.</p> : null}
+    </ConfirmWrite>
   )
 }
 
-export function ConnectedApps({ connections, readAt, search }: {
-  readonly connections: readonly IdentityOAuthConnection[]
-  readonly readAt: number
-  readonly search: AppSearch
+function DeleteAppFromList({ app, search, onCancel, onDone }: ConfirmationProps & { readonly app: IdentityOAuthApp }) {
+  const write = useConfirmWrite(appDelete(app, search.form === 'app-delete' ? search.error : undefined, () => onDone(`${app.name} deleted.`, 'your-apps-heading')))
+  return <DeleteApp app={app} write={write} cancelHref={appsHref} onCancel={onCancel} />
+}
+
+/** The write that deletes an app. */
+export const appDelete = (app: IdentityOAuthApp, nativeError: AccountSearch['error'], onSuccess: () => unknown) => ({
+  operation: 'app-delete' as const,
+  values: { id: app.id },
+  messageValues: { app_name: app.name },
+  nativeError,
+  onSuccess,
+})
+
+/** Delete's confirmation, with the lines the app's users and permissions call for. */
+export function DeleteApp({ app, write, cancelHref, onCancel }: {
+  readonly app: IdentityOAuthApp
+  readonly write: ConfirmedWrite
+  readonly cancelHref: string
+  readonly onCancel: () => void
 }) {
-  const removing = connections.find(connection => connection.app_id === search.remove)
-  if (removing) return <RemoveAccess key={removing.app_id} connection={removing} search={search} />
+  const users = app.connected_users
   return (
-    <AppsPage title="Connected apps" back={settingsBack}>
-      {connections.length ? (
-        <Surface className="p-0">
-          <ul className="m-0 list-none p-0">
-            {connections.map(connection => <ConnectionRow key={connection.app_id} connection={connection} readAt={readAt} />)}
-          </ul>
-        </Surface>
-      ) : <EmptyState headingLevel={2} variant="surface" title="You haven’t connected any apps" />}
-    </AppsPage>
+    <ConfirmWrite
+      write={write}
+      title={`Delete ${app.name}?`}
+      confirm="Delete app"
+      pendingLabel="Deleting…"
+      destructive
+      cancelHref={cancelHref}
+      onCancel={onCancel}
+    >
+      {users ? <p>{users === 1 ? 'This will disconnect 1 user.' : `This will disconnect ${users} users.`}</p> : null}
+      {app.scopes.includes('logs:write') ? <p>Deleting the app won’t delete the logs it added.</p> : null}
+      <p>You can’t undo this.</p>
+    </ConfirmWrite>
   )
 }
 
-/** A list read that failed for a reason other than oauth-apps being off. */
+/** Before hydration, and without JavaScript, Settings → Apps' open confirmation, or a connected app's details, is the whole page. */
+export function AppsConfirmationPage({ connections, apps, search, readAt }: {
+  readonly connections: readonly IdentityOAuthConnection[]
+  readonly apps: Read<Apps>
+  readonly search: AccountSearch
+  readonly readAt: number
+}) {
+  const connection = connections.find(each => each.app_id === search.remove)
+  const app = apps.status === 'ready' ? apps.data.apps.find(each => each.id === search.delete) : undefined
+  const viewing = connections.find(each => each.app_id === search.app)
+  if (!connection && !app) return viewing ? <ConnectionPage connection={viewing} readAt={readAt} /> : null
+  return <AppsConfirmation connection={connection} app={app} search={search} onCancel={() => {}} onDone={async () => {}} />
+}
+
+/** Settings → Apps: the apps the account connected, and the apps it built, each in its own table. */
+export function AppsTab({ connections, apps, search, readAt }: {
+  readonly connections: readonly IdentityOAuthConnection[]
+  readonly apps: Read<Apps>
+  readonly search: AccountSearch
+  readonly readAt: number
+}) {
+  const router = useRouter()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const closeUrl = () => navigate({ to: '.', search: { tab: 'apps', return_to: search.return_to }, replace: true })
+  const removing = useConfirmation(search.remove, closeUrl)
+  const deleting = useConfirmation(search.delete, closeUrl)
+  const viewing = useConfirmation(search.app, closeUrl)
+  const own = apps.status === 'ready' ? apps.data.apps : []
+  const full = own.length >= appLimit
+  const done = async (message: string, heading: string) => {
+    removing.dismiss()
+    deleting.dismiss()
+    // The list reloads first, so it never shows the removed app again.
+    await router.invalidate()
+    await closeUrl()
+    toast.add({ variant: 'success', description: message })
+    // oxlint-disable-next-line paper/no-effect -- Move focus to the list after the closing modal has restored it to its trigger.
+    requestAnimationFrame(() => {
+      const target = document.getElementById(heading)
+      if (!target) return
+      target.tabIndex = -1
+      target.focus()
+    })
+  }
+  const close = () => { removing.close(); deleting.close() }
+
+  return (
+    <div className="grid gap-10">
+      <section aria-labelledby="connected-apps-heading" className="grid gap-3">
+        <SectionHeading level={2} id="connected-apps-heading" title="Connected apps" className="mb-0" />
+        <AppsTable caption="Connected apps" columns={connectionColumns(readAt, removing.opener)} rows={connections} getRowKey={connection => connection.app_id} empty="No connected apps" />
+        <ConnectionList connections={connections} readAt={readAt} open={viewing.opener} />
+      </section>
+      <section aria-labelledby="your-apps-heading" className="grid gap-3">
+        <SectionHeading
+          level={2}
+          id="your-apps-heading"
+          title="Your apps"
+          className="mb-0"
+          status={apps.status === 'ready' ? <span className="text-metadata text-muted">{own.length} of {appLimit}</span> : null}
+          actions={full || apps.status !== 'ready'
+            ? <Button disabled leadingIcon={<PlusIcon className={iconClassName('compact')} aria-hidden="true" />}>Create app</Button>
+            : <Link to="/apps/new" className={buttonClassName()}><PlusIcon className={iconClassName('compact')} aria-hidden="true" />Create app</Link>}
+        />
+        {apps.status === 'ready' ? (
+          <>
+            <AppsTable caption="Your apps" columns={appColumns(deleting.opener)} rows={own} getRowKey={app => app.id} empty="No apps yet" />
+            <AppList apps={own} />
+          </>
+        ) : <AppsUnavailable />}
+        <p className="m-0"><a href="https://tadoku.github.io/tadoku/api/">Developer documentation</a></p>
+      </section>
+      <ConnectionSheet
+        connection={connections.find(each => each.app_id === viewing.target)}
+        readAt={readAt}
+        onClose={viewing.close}
+        onRemove={event => {
+          // The sheet gives way to Remove access's confirmation, so only one dialog is ever open.
+          if (viewing.target) removing.opener(viewing.target)(event)
+          if (event.defaultPrevented) viewing.close()
+        }}
+      />
+      <AppsConfirmation
+        connection={connections.find(each => each.app_id === removing.target)}
+        app={own.find(each => each.id === deleting.target)}
+        search={search}
+        onCancel={close}
+        onDone={done}
+      />
+    </div>
+  )
+}
+
+function AppsUnavailable() {
+  const href = useLocation({ select: location => location.href })
+  return (
+    <EmptyState
+      headingLevel={3}
+      variant="surface"
+      title="We couldn’t load your apps"
+      actions={<a className={buttonClassName({ variant: 'outline' })} href={href}>Try again</a>}
+    />
+  )
+}
+
+/** A read that failed for a reason other than oauth-apps being off. */
 export function LoadFailed({ title, message, back }: { readonly title: string; readonly message: string; readonly back: Back }) {
   const href = useLocation({ select: location => location.href })
   return (
@@ -172,3 +349,4 @@ export function LoadFailed({ title, message, back }: { readonly title: string; r
     </AppsPage>
   )
 }
+

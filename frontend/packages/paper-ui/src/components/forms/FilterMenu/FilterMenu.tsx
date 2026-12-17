@@ -5,7 +5,7 @@ import { CheckIcon, ChevronDownIcon, iconClassName } from "../../../icons";
 import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
-import { DrawerPanel } from "../../overlays/Drawer/Drawer";
+import { Drawer } from "../../overlays/Drawer/Drawer";
 
 const filterMenu = tv({
   slots: {
@@ -322,7 +322,7 @@ function PhoneSheet({
   const id = useId();
 
   return (
-    <DrawerPanel
+    <Drawer
       placement={bottom ? "bottom" : "end"}
       size={bottom ? "default" : "full"}
       open={open}
@@ -388,6 +388,6 @@ function PhoneSheet({
           </div>
         );
       })}
-    </DrawerPanel>
+    </Drawer>
   );
 }

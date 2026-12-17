@@ -1,12 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { LoadFailed } from '../components/Apps'
 import { AppPage } from '../components/YourApps'
-import { appSearch, getApp, isAppId } from '../lib/oauth'
+import { appSearch, getApp, isAppId, settingsBack } from '../lib/oauth'
 import { appsBeforeLoad } from '../lib/settings-route'
 
 export const Route = createFileRoute('/apps/$id')({
   validateSearch: appSearch,
-  head: () => ({ meta: [{ title: 'Your apps · Tadoku' }] }),
+  head: () => ({ meta: [{ title: 'App · Tadoku' }] }),
   beforeLoad: appsBeforeLoad,
   loader: async ({ params, context }) => {
     if (!isAppId(params.id)) throw notFound()
@@ -22,6 +22,6 @@ export const Route = createFileRoute('/apps/$id')({
 function RouteComponent() {
   const { app, secret, readAt } = Route.useLoaderData()
   const search = Route.useSearch()
-  if (app.status !== 'ready') return <LoadFailed title="Your apps" message="We couldn’t load your apps" back={{ href: '/apps', label: 'Back to your apps' }} />
+  if (app.status !== 'ready') return <LoadFailed title="Your apps" message="We couldn’t load your apps" back={settingsBack} />
   return <AppPage key={app.data.id} app={app.data} secret={secret} readAt={readAt} search={search} />
 }

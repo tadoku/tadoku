@@ -1,5 +1,7 @@
 import { isCode, isOperation, type Code, type Operation } from './identity'
 
+const appId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const settingsEditors = ['display-name', 'email', 'password'] as const
 
 export type SettingsEditor = (typeof settingsEditors)[number]
@@ -35,6 +37,11 @@ export type AccountSearch = {
   readonly sent?: true
   /** Asks a signed-in visitor at /login for a fresh login before a privileged action; 1 keeps the URL `reauth=1`. */
   readonly reauth?: 1
+  /** Settings → Apps' open confirmation: the connected app whose access to remove, or the own app to delete. */
+  readonly remove?: string
+  readonly delete?: string
+  /** The connected app whose details Settings → Apps shows on a phone. */
+  readonly app?: string
 }
 
 /** Parses untrusted query parameters. The router also re-parses this function's own output, so it must accept it. */
@@ -49,6 +56,9 @@ export function accountSearch(search: Record<string, unknown>): AccountSearch {
     fetched: /^\d+$/.test(String(search.fetched)) ? String(search.fetched) : undefined,
     sent: [true, 1, '1'].includes(search.sent as never) ? true : undefined,
     reauth: [true, 1, '1'].includes(search.reauth as never) ? 1 : undefined,
+    remove: typeof search.remove === 'string' && appId.test(search.remove) ? search.remove : undefined,
+    delete: typeof search.delete === 'string' && appId.test(search.delete) ? search.delete : undefined,
+    app: typeof search.app === 'string' && appId.test(search.app) ? search.app : undefined,
   }
 }
 

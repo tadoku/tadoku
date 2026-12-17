@@ -5,7 +5,7 @@ import { openSettingsTab, settingRow, stubAvatars, waitForHydration } from './su
 // Failure modes: a theme choice that doesn't apply, isn't shared with other Tadoku pages through the cookie or is
 // lost on reload; System that ignores the device or stops following it; a picker that shows no choice or can't change
 // it until the page hydrates, as on a slow phone, or without JavaScript; tabs that hide the row a URL opened, or that
-// need JavaScript; Delete account outside Sign-in and security. Runs against the settings fixture, as `settings-email.spec.ts` describes.
+// need JavaScript; Delete account outside Security. Runs against the settings fixture, as `settings-email.spec.ts` describes.
 const enabled = process.env.AUTHV2_SETTINGS_FIXTURE === 'true'
 const session = '{"account":{"authenticated_at":"2026-01-01T00:00:00Z","created_at":"2026-01-01T00:00:00Z",'
   + '"display_name":"Reader","email":"reader@example.test","id":"00000000-0000-4000-8000-000000000001"},"recent_login":true}'
@@ -74,14 +74,14 @@ test('a URL that opens or confirms a row shows its tab, and tabs work without Ja
   await stubAvatars(page)
 
   await page.goto('/settings?edit=password')
-  await expect(page.getByRole('link', { name: 'Sign-in and security', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: 'Security', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(settingRow(page, 'Password').getByLabel('New password')).toBeVisible()
   await page.goto('/settings?saved=display-name')
   await expect(settingRow(page, 'Display name').getByRole('status')).toHaveText('Display name saved.')
 
   await expect(page.getByRole('link', { name: 'Delete account', exact: true })).toHaveCount(0)
 
-  await openSettingsTab(page, 'Sign-in and security')
+  await openSettingsTab(page, 'Security')
   await expect(settingRow(page, 'Email')).toBeVisible()
   await expect(settingRow(page, 'Display name')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Delete account', exact: true })).toHaveAttribute('href', '/delete-account')

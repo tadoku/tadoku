@@ -38,6 +38,10 @@ const drawer = tv({
       bottom: {
         viewport: "items-end",
         popup: "h-auto max-h-5/6 w-full border-x-0 border-b-0 data-starting-style:translate-y-sheet data-ending-style:translate-y-sheet",
+        // A full-width sheet keeps the page's side gutter, so its content lines up with the page behind it.
+        header: "px-gutter",
+        body: "px-gutter",
+        footer: "px-gutter pb-5",
       },
       start: {
         viewport: "justify-start",
@@ -63,7 +67,7 @@ const drawer = tv({
   },
 });
 
-export const DRAWER_PLACEMENTS = ["start", "end"] as const;
+export const DRAWER_PLACEMENTS = ["start", "end", "bottom"] as const;
 
 export type DrawerPlacement = (typeof DRAWER_PLACEMENTS)[number];
 
@@ -71,9 +75,7 @@ export const DRAWER_SIZES = ["default", "full"] as const;
 
 export type DrawerSize = (typeof DRAWER_SIZES)[number];
 
-export interface DrawerProps {
-  /** The application-owned control that opens the drawer. */
-  readonly trigger: ReactElement;
+interface DrawerContentProps {
   /** A visible title that supplies the dialog's accessible name. */
   readonly title: ReactNode;
   /** Optional supporting copy associated with the dialog. */
@@ -82,6 +84,7 @@ export interface DrawerProps {
   readonly children: ReactNode;
   /** Optional application-owned region below the scrolling body. */
   readonly footer?: ReactNode;
+  /** `bottom` is a sheet across the foot of the viewport, for a record's details and actions on a phone. */
   readonly placement?: DrawerPlacement;
   /** `full` covers the whole viewport below the tablet breakpoint, for tasks with long lists such as filters. */
   readonly size?: DrawerSize;
@@ -91,17 +94,30 @@ export interface DrawerProps {
   readonly onOpenChange?: (open: boolean) => void;
 }
 
+type DrawerTrigger =
+  | {
+      /** The application-owned control that opens the drawer. */
+      readonly trigger: ReactElement;
+    }
+  | {
+      /**
+       * No trigger: another control, such as a list row's link, opens the drawer through the controlled `open`
+       * state. Focus returns to the element that had it before opening.
+       */
+      readonly trigger?: never;
+      readonly open: boolean;
+      readonly onOpenChange: (open: boolean) => void;
+    };
+
+export type DrawerProps = DrawerContentProps & DrawerTrigger;
+
 /**
  * A modal side sheet for supporting tasks and compact navigation.
  *
  * Focus containment, background interaction blocking, Escape dismissal, outside
  * press dismissal, and focus restoration are delegated to Base UI's Dialog.
  */
-export function Drawer(props: DrawerProps) {
-  return <DrawerPanel {...props} />;
-}
-
-export function DrawerPanel({
+export function Drawer({
   trigger,
   title,
   description,
@@ -113,9 +129,14 @@ export function DrawerPanel({
   defaultOpen,
   open,
   onOpenChange,
-}: Omit<DrawerProps, "placement"> & { placement?: DrawerPlacement | "bottom" }) {
+}: DrawerProps) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const slots = drawer({ placement, size });
+  const capture = (node: HTMLElement | null) => {
+    if (node && node.ownerDocument.body !== portalContainer) {
+      setPortalContainer(node.ownerDocument.body);
+    }
+  };
 
   return (
     <Dialog.Root
@@ -124,14 +145,8 @@ export function DrawerPanel({
       open={open}
       onOpenChange={(nextOpen) => onOpenChange?.(nextOpen)}
     >
-      <Dialog.Trigger
-        render={trigger}
-        ref={(node: HTMLElement | null) => {
-          if (node && node.ownerDocument.body !== portalContainer) {
-            setPortalContainer(node.ownerDocument.body);
-          }
-        }}
-      />
+      {/* The trigger, or without one a hidden marker, names the document to portal into, such as a catalogue iframe. */}
+      {trigger ? <Dialog.Trigger render={trigger} ref={capture} /> : <span hidden ref={capture} />}
       <Dialog.Portal container={portalContainer}>
         <Dialog.Backdrop className={slots.backdrop()} />
         <Dialog.Viewport

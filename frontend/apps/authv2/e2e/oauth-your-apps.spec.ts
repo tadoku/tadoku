@@ -1,253 +1,200 @@
 import { test, expect, type Page } from '@playwright/test'
 import { expectContained, waitForHydration } from './support'
-import {
-  forwarded, id, nativePage, row, seedApps, state, serveOAuthFixture, watchErrors, year,
-} from './oauth-fixture'
+import { forwarded, id, nativePage, state, serveOAuthFixture, watchErrors, year } from './oauth-fixture'
 
-// Your apps: the developer's list, New app, the app page, Edit, Regenerate secret and Delete.
-// Failure modes: a status, count or date that doesn't follow the copy; New app offered at the limit; an Edit or
-// Regenerate action on an app that can't change; a write with extra or missing fields or (native) without the account
-// Origin; a refusal shown on the wrong field or line, or that doesn't say nothing changed; a client secret that isn't
-// shown after create or regenerate, or is shown again on reload, or reaches a URL; a native secret cookie that isn't
-// HttpOnly, Strict, short-lived and scoped to the app's page; a confirmation without the line the app's users or
-// permissions call for.
+// An app's page, Edit, Regenerate secret and Delete.
+// Failure modes: a status, count, client type or permission that doesn't follow the copy; a created date, review badge
+// or limit paragraph left over; an Edit or Regenerate action on an app that can't change, or an edit form reached by
+// its URL; a name that can be edited after creation; a server app without redirect URLs that doesn't say it can't sign
+// in, or built-in callbacks listed for it; a change list that misses a scope or URL or the users it affects; a
+// confirmation that leaves the page, skips its lines or loses focus; a write with extra or missing fields or (native)
+// without the account Origin; a regenerated secret not shown, or shown again once the page is left.
 serveOAuthFixture()
+
+const heading = (page: Page) => page.getByRole('heading', { level: 1 })
+const region = (page: Page, name: string) => page.getByRole('region', { name })
 
 for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'hydrated' : 'without JavaScript', () => {
     test.use({ javaScriptEnabled })
 
-    test('Your apps lists each app with its status, count and creation date', async ({ page }, testInfo) => {
-      await page.goto('/apps')
+    const detail = async (page: Page, n: number, search = '') => {
+      await page.goto(`/apps/${id(n)}${search}`)
       if (javaScriptEnabled) await waitForHydration(page)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your apps')
-      await expect(page.getByRole('link', { name: 'Developer documentation' })).toHaveAttribute('href', 'https://tadoku.github.io/tadoku/api/')
-      await expect(row(page, 'Shiori')).toContainText('Not reviewed by Tadoku')
-      await expect(row(page, 'Shiori')).toContainText('3 of 25 users connected · Created 13 Dec')
-      await expect(row(page, 'Reading Tracker CLI')).toContainText('Approved')
-      await expect(row(page, 'Reading Tracker CLI')).toContainText('1 user connected')
-      await expect(row(page, 'Log Spammer')).toContainText('Suspended')
-      await expect(row(page, 'Log Spammer')).toContainText('0 users connected')
-      await expect(row(page, 'Full House')).toContainText(`25 of 25 users connected · Created 20 Nov ${year - 1}`)
-      await expect(page.getByRole('link', { name: 'New app' })).toHaveAttribute('href', '/apps/new')
-      await page.screenshot({ path: testInfo.outputPath('your-apps.png'), fullPage: true })
+    }
 
-      state.apps = [...state.apps, { ...seedApps()[1], id: id(5), name: 'Fifth' }]
-      await page.goto('/apps')
-      await expect(page.getByText('You’ve reached the limit of 5 apps per account.')).toBeVisible()
-      await expect(page.getByRole('link', { name: 'New app' })).toHaveCount(0)
-      state.apps = []
-      await page.goto('/apps')
-      await expect(page.getByText('You haven’t created any apps yet')).toBeVisible()
-    })
-
-    test('an app page shows what its status allows', async ({ page }, testInfo) => {
+    test('an app page shows what its status and client type allow', async ({ page }, testInfo) => {
       const errors = watchErrors(page)
-      const detail = async (n: number) => {
-        await page.goto(`/apps/${id(n)}`)
-        if (javaScriptEnabled) await waitForHydration(page)
-      }
-      await detail(1)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori')
-      await expect(page.getByRole('main')).toContainText('Not reviewed by Tadoku')
-      await expect(page.getByRole('main')).toContainText('3 of 25 users connected · Created 13 Dec')
-      await expect(page.getByRole('main')).toContainText('Tadoku hasn’t reviewed your app yet. Up to 25 people can connect it.')
-      await expect(page.getByRole('main')).toContainText('tdk_app_5h2n8v4d')
-      await expect(page.getByRole('main')).not.toContainText('tdk_secret')
-      await expect(page.getByRole('main')).toContainText('See the user’s display name and user ID · Read and export logs · Add, edit and delete logs')
-      await expect(page.getByRole('region', { name: 'Redirect URLs' })).toContainText('None')
-      await expect(page.getByRole('link', { name: 'Regenerate secret…' })).toHaveAttribute('href', `/apps/${id(1)}?view=regenerate`)
-      await expect(page.getByRole('link', { name: /^Edit/ })).toHaveAttribute('href', `/apps/${id(1)}?view=edit`)
-      await expect(page.getByRole('link', { name: 'Delete app…' })).toHaveAttribute('href', `/apps/${id(1)}?view=delete`)
-      await expect(page.getByRole('link', { name: 'Back to your apps' })).toHaveAttribute('href', '/apps')
+      await detail(page, 1)
+      await expect(heading(page)).toHaveText('Shiori')
+      const main = page.getByRole('main')
+      await expect(main).toContainText('Server client · 3 of 25 users')
+      await expect(main).not.toContainText('Not reviewed')
+      await expect(main).not.toContainText('Created')
+      await expect(main).not.toContainText('Up to 25 people')
+      await expect(region(page, 'Credentials')).toContainText('tdk_app_5h2n8v4d')
+      await expect(main).not.toContainText('tdk_secret')
+      await expect(region(page, 'Permissions').getByRole('listitem')).toHaveText([
+        /^profile:read\s*User ID and display name$/,
+        /^logs:read\s*List, read and export logs$/,
+        /^logs:write\s*Create, edit and delete logs · score preview · contest submission$/,
+      ])
+      await expect(region(page, 'Redirect URLs')).toContainText('Can’t sign in. Add a redirect URL.')
+      await expect(region(page, 'Redirect URLs')).not.toContainText('127.0.0.1')
+      await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveAttribute('href', `/apps/${id(1)}?view=edit`)
+      await expect(page.getByRole('link', { name: 'Edit permissions' })).toHaveAttribute('href', `/apps/${id(1)}?view=edit`)
+      await expect(page.getByRole('link', { name: 'Edit redirect URLs' })).toHaveAttribute('href', `/apps/${id(1)}?view=edit`)
+      await expect(page.getByRole('link', { name: 'Regenerate' })).toHaveAttribute('href', `/apps/${id(1)}?view=regenerate`)
+      await expect(page.getByRole('link', { name: 'Delete app' })).toHaveAttribute('href', `/apps/${id(1)}?view=delete`)
+      await expect(page.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('href', '/settings?tab=apps')
       await expect(page.getByRole('button', { name: 'Copy client ID' })).toHaveCount(javaScriptEnabled ? 1 : 0)
       await page.screenshot({ path: testInfo.outputPath('app-detail.png'), fullPage: true })
 
-      await detail(2)
-      await expect(page.getByRole('main')).toContainText('Tadoku has approved your app. The 25-user limit no longer applies.')
-      await expect(page.getByRole('region', { name: 'Redirect URLs' }).getByRole('listitem'))
+      await detail(page, 2)
+      await expect(main).toContainText('Public client · 1 user')
+      await expect(region(page, 'Credentials')).toContainText('None. Uses PKCE.')
+      await expect(page.getByRole('link', { name: 'Regenerate' })).toHaveCount(0)
+      await expect(region(page, 'Redirect URLs').getByRole('list', { name: 'Custom' }).getByRole('listitem'))
         .toHaveText(['https://tracker.example.test/callback', 'http://127.0.0.1/callback'])
-      await expect(page.getByRole('region', { name: 'Client secret' })).toHaveCount(0)
+      await expect(region(page, 'Redirect URLs').getByRole('list', { name: 'Built-in' }).getByRole('listitem')).toHaveText([
+        /^http:\/\/127\.0\.0\.1:port\/path/, /^http:\/\/\[::1\]:port\/path/, /^https?:\/\/[^/]+\/oauth\/code/,
+      ])
+      await expect(main).not.toContainText('Signs in through')
 
-      await detail(3)
-      await expect(page.getByRole('main')).toContainText(`Tadoku suspended your app on 14 Dec. It can’t access connected accounts or accept new users until the suspension ends.`)
-      await expect(page.getByRole('main')).toContainText('Reason: Duplicate logs')
-      await expect(page.getByRole('link', { name: /^Edit/ })).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Regenerate secret…' })).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Delete app…' })).toBeVisible()
+      await detail(page, 3)
+      await expect(main).toContainText('Tadoku suspended your app on 14 Dec. It can’t access connected accounts or accept new users until the suspension ends.')
+      await expect(main).toContainText('Reason: Duplicate logs')
+      await expect(main.getByRole('link', { name: /^Edit/ })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Regenerate' })).toHaveCount(0)
+      await expect(region(page, 'Redirect URLs')).not.toContainText('Can’t sign in. Add')
+      await expect(page.getByRole('link', { name: 'Delete app' })).toBeVisible()
+      await detail(page, 3, '?view=edit')
+      await expect(heading(page)).toHaveText('Log Spammer')
+      await expect(main).toContainText('Suspended apps can’t be edited.')
+      await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
 
-      await detail(4)
-      await expect(page.getByRole('main')).toContainText('Your app has 25 users. No one else can connect until someone disconnects or Tadoku approves your app.')
+      await detail(page, 4)
+      await expect(main).toContainText('Your app has 25 users. No one else can connect until someone disconnects or Tadoku approves your app.')
 
       state.apps[2] = { ...state.apps[2], status: 'rejected', moderation: { at: `${year}-12-15T09:00:00Z`, reason: 'Spam' } }
-      await detail(3)
-      await expect(page.getByRole('main')).toContainText('Tadoku rejected your app on 15 Dec. Everyone has been disconnected. You can only delete this app.')
-      await expect(page.getByRole('main')).toContainText('Reason: Spam')
-      await expect(page.getByRole('link', { name: /^Edit/ })).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Delete app…' })).toBeVisible()
+      await detail(page, 3)
+      await expect(main).toContainText('Tadoku rejected your app on 15 Dec. Everyone has been disconnected. You can only delete this app.')
+      await expect(main.getByRole('link', { name: /^Edit/ })).toHaveCount(0)
+      await detail(page, 3, '?view=edit')
+      await expect(main).toContainText('Rejected apps can’t be edited.')
       await expectContained(page)
       await page.setViewportSize({ width: 390, height: 844 })
       await expectContained(page)
       expect(errors).toEqual([])
     })
 
-    test('New app sends the form and shows the client secret once', async ({ page, browser }, testInfo) => {
-      const errors = watchErrors(page)
-      state.apps = state.apps.slice(0, 2)
-      const fill = async (target: Page) => {
-        await target.goto('/apps/new')
-        if (javaScriptEnabled) await waitForHydration(target)
-        await expect(target.getByText('Leave this blank if your app only uses local redirects, the Tadoku code page or device codes.')).toBeVisible()
-        await target.getByLabel('App name').fill('Shiori Two')
-        await target.getByLabel('See the user’s display name and user ID').check()
-        await target.getByLabel('Add, edit and delete logs').check()
-        await target.getByLabel('Runs on a server').check()
-        await target.getByLabel('Redirect URLs').fill(' https://bot.example.test/callback \n\nnot a url\n')
-      }
-      const sent = { name: 'Shiori Two', scopes: ['profile:read', 'logs:write'], server: true, redirect_uris: ['https://bot.example.test/callback', 'not a url'] }
-      const lineError = { status: 400, body: { code: 'invalid_redirect_uri', line: 2, message: 'invalid' } }
-
-      if (javaScriptEnabled) {
-        await page.goto('/apps/new')
-        await waitForHydration(page)
-        await page.getByRole('button', { name: 'Create app' }).click()
-        await expect(page.getByText('Enter an app name.')).toBeVisible()
-        expect(state.writes).toEqual([])
-        await fill(page)
-        await expect(page.getByText('Leave this blank if your app only uses device codes.')).toBeVisible()
-        await expect(page.getByText('Leave this blank if your app only uses local redirects')).toHaveCount(0)
-        state.refuse = lineError
-        await page.getByRole('button', { name: 'Create app' }).click()
-        await expect(page.locator('[id$="redirect_uris-error"]')).toHaveText('Enter a valid redirect URL on line 3.')
-        // A field's refusal stands until the field changes.
-        await page.getByLabel('Redirect URLs').fill('https://bot.example.test/callback')
-        state.refuse = { status: 409, body: { code: 'app_limit_reached', message: 'limit' } }
-        await page.getByRole('button', { name: 'Create app' }).click()
-        await expect(page.getByRole('alert')).toHaveText('You’ve reached the limit of 5 apps per account.')
-        state.refuse = { status: 403, body: { code: 'banned_account', message: 'banned' } }
-        await page.getByRole('button', { name: 'Create app' }).click()
-        await expect(page.getByRole('alert')).toHaveText('Your account is banned, so you can’t connect or create apps. Nothing changed.')
-        await page.getByRole('button', { name: 'Create app' }).click()
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori Two created.')
-        const fixed = { ...sent, redirect_uris: ['https://bot.example.test/callback'] }
-        expect(state.writes.map(write => write.body)).toEqual([sent, fixed, fixed, fixed])
-      } else {
-        const native = await nativePage(browser, testInfo)
-        await fill(native.page)
-        state.refuse = lineError
-        const refused = await native.submit('Create app')
-        await native.page.goto(refused.to)
-        await expect(native.page.getByText('Enter a valid redirect URL on line 3.')).toBeVisible()
-        await fill(native.page)
-        const created = await native.submit('Create app')
-        expect(created.posted.get('name')).toBe('Shiori Two')
-        expect(state.writes).toEqual([forwarded('POST', '/identity/oauth/apps', sent)])
-        expect(created.to).toBe(`/apps/${id(9)}?created=1`)
-        const [cookie] = created.cookies
-        expect(cookie).toMatch(/HttpOnly/i)
-        expect(cookie).toMatch(/SameSite=Strict/i)
-        expect(cookie).toMatch(new RegExp(`Path=/apps/${id(9)}(;|$)`))
-        expect(cookie).toMatch(/Max-Age=60/)
-        const [pair] = cookie.split(';')
-        const [name, value] = pair.split('=')
-        await page.context().addCookies([{ name, value, domain: '127.0.0.1', path: `/apps/${id(9)}` }])
-        await native.context.close()
-        await page.goto(created.to)
-      }
-
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori Two created.')
-      await expect(page.getByRole('main')).toContainText('tdk_app_newnewne')
-      await expect(page.getByRole('main')).toContainText('tdk_secret_created')
-      await expect(page.getByRole('main')).toContainText('Copy your client secret now. You won’t see it again.')
-      await expect(page.getByRole('main')).toContainText('Keep it on your server. Don’t include it in your app’s source code.')
-      await page.screenshot({ path: testInfo.outputPath(`app-created-${javaScriptEnabled ? 'hydrated' : 'native'}.png`), fullPage: true })
-      await page.getByRole('link', { name: 'Done' }).click()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori Two')
-      await page.reload()
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori Two')
-      await expect(page.getByRole('main')).not.toContainText('tdk_secret')
-      await page.goto(`/apps/${id(9)}?created=1`)
-      await expect(page.getByRole('main')).not.toContainText('tdk_secret')
-      expect(errors).toEqual([])
-    })
-
-    test('Edit saves permissions and redirect URLs and warns about each change', async ({ page, browser }, testInfo) => {
+    test('Edit changes permissions and redirect URLs, never the name, and lists each change', async ({ page, browser }, testInfo) => {
       const body = { scopes: ['profile:read', 'logs:read'], redirect_uris: ['https://bot.example.test/callback'] }
       const target = javaScriptEnabled ? { page, submit: undefined, context: undefined } : await nativePage(browser, testInfo)
       await target.page.goto(`/apps/${id(1)}?view=edit`)
       if (javaScriptEnabled) await waitForHydration(page)
       await expect(target.page.getByRole('heading', { level: 1 })).toHaveText('Edit Shiori')
-      await expect(target.page.getByLabel('Add, edit and delete logs')).toBeChecked()
-      await target.page.getByLabel('Add, edit and delete logs').uncheck()
-      await target.page.getByLabel('Redirect URLs').fill('https://bot.example.test/callback')
+      await expect(target.page.getByRole('textbox', { name: /name/i })).toHaveCount(0)
+      await expect(target.page.getByRole('radio')).toHaveCount(0)
+      await expect(target.page.getByRole('main')).toContainText('Runs on your server')
+      await expect(target.page.getByRole('checkbox', { name: 'logs:write' })).toBeChecked()
+      await target.page.getByRole('checkbox', { name: 'logs:write' }).uncheck()
       if (javaScriptEnabled) {
-        await expect(page.getByRole('main')).toContainText('As soon as you save, your app loses these permissions for all users.')
-        await expect(page.getByRole('main')).toContainText('Add, edit and delete logs')
+        const save = page.getByRole('button', { name: 'Save changes' })
+        await page.getByRole('checkbox', { name: 'logs:write' }).check()
+        await expect(save).toBeDisabled()
+        await page.getByRole('checkbox', { name: 'logs:write' }).uncheck()
+        await page.getByRole('button', { name: 'Add URL' }).click()
+        await page.getByRole('textbox', { name: 'Redirect URL 1' }).fill('https://bot.example.test/callback')
+        const changes = page.getByRole('list', { name: 'Changes' }).getByRole('listitem')
+        await expect(changes).toHaveText(['logs:write: removed for 3 users now', '1 redirect URL added'])
+        await page.getByRole('checkbox', { name: 'logs:read' }).uncheck()
+        await page.getByRole('checkbox', { name: 'logs:read' }).check()
         await page.screenshot({ path: testInfo.outputPath('app-edit.png'), fullPage: true })
-        await page.getByRole('button', { name: 'Save changes' }).click()
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Shiori')
+        await save.click()
+        await expect(heading(page)).toHaveText('Shiori')
         expect(state.writes).toEqual([{ method: 'PUT', path: `/identity/oauth/apps/${id(1)}`, body }])
       } else {
+        await target.page.getByRole('textbox', { name: 'Redirect URLs' }).fill('https://bot.example.test/callback')
         const saved = await target.submit!('Save changes')
         expect(state.writes).toEqual([forwarded('PUT', `/identity/oauth/apps/${id(1)}`, body)])
         expect(saved.to).toBe(`/apps/${id(1)}?saved=1`)
         await target.context!.close()
         await page.goto(saved.to)
       }
-      await expect(page.getByRole('status').filter({ hasText: 'Changes saved.' })).toBeVisible()
-      await expect(page.getByRole('main')).toContainText('See the user’s display name and user ID · Read and export logs')
-      await expect(page.getByRole('region', { name: 'Redirect URLs' })).toContainText('https://bot.example.test/callback')
+      await expect(page.getByRole('main')).toContainText('Changes saved.')
+      await expect(region(page, 'Permissions').getByRole('listitem')).toHaveCount(2)
+      await expect(region(page, 'Redirect URLs')).toContainText('https://bot.example.test/callback')
     })
 
-    test('Regenerate and Delete confirm first and then act', async ({ page, browser }, testInfo) => {
-      const target = javaScriptEnabled ? { page, submit: undefined, context: undefined } : await nativePage(browser, testInfo)
-      await target.page.goto(`/apps/${id(1)}?view=regenerate`)
-      if (javaScriptEnabled) await waitForHydration(page)
-      await expect(target.page.getByRole('heading', { level: 1 })).toHaveText('Regenerate the client secret for Shiori?')
-      await expect(target.page.getByRole('main')).toContainText('The old secret will stop working right away. Update your server with the new one.')
-      await expect(target.page.getByRole('main')).toContainText('Users will stay connected.')
-      await expect(target.page.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', `/apps/${id(1)}`)
-      if (javaScriptEnabled) {
-        await page.getByRole('button', { name: 'Regenerate secret' }).click()
-      } else {
-        const regenerated = await target.submit!('Regenerate secret')
+    test('Regenerate and Delete confirm on the app page and then act', async ({ page, browser }, testInfo) => {
+      const errors = watchErrors(page)
+      if (!javaScriptEnabled) {
+        const native = await nativePage(browser, testInfo)
+        await native.page.goto(`/apps/${id(1)}?view=regenerate`)
+        await expect(native.page.getByRole('heading', { level: 1 })).toHaveText('Regenerate the client secret for Shiori?')
+        await expect(native.page.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', `/apps/${id(1)}`)
+        const regenerated = await native.submit('Regenerate secret')
         expect(regenerated.to).toBe(`/apps/${id(1)}?regenerated=1`)
         const [name, value] = regenerated.cookies[0].split(';')[0].split('=')
         await page.context().addCookies([{ name, value, domain: '127.0.0.1', path: `/apps/${id(1)}` }])
         await page.goto(regenerated.to)
+        await expect(heading(page)).toHaveText('Shiori')
+        await expect(region(page, 'Credentials')).toContainText('tdk_secret_regenerated')
+        await expect(region(page, 'Credentials')).toContainText('Copy the client secret now. You won’t see it again.')
+        await native.page.goto(`/apps/${id(1)}?view=delete`)
+        await expect(native.page.getByRole('main')).toContainText('This will disconnect 3 users.')
+        const deleted = await native.submit('Delete app')
+        expect(deleted.to).toBe('/settings?tab=apps')
+        expect(state.writes).toEqual([forwarded('DELETE', `/identity/oauth/apps/${id(1)}`)])
+        await native.context.close()
+        return
       }
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('New client secret')
-      await expect(page.getByRole('main')).toContainText('tdk_secret_regenerated')
-      expect(state.writes).toEqual([javaScriptEnabled
-        ? { method: 'POST', path: `/identity/oauth/apps/${id(1)}/secret` }
-        : forwarded('POST', `/identity/oauth/apps/${id(1)}/secret`)])
+
+      await detail(page, 1)
+      // Paper's toasts are dialogs too; the confirmation is the one with a heading.
+      const dialog = page.getByRole('dialog').filter({ has: page.getByRole('heading') })
+      const regenerate = page.getByRole('link', { name: 'Regenerate' })
+      await regenerate.click()
+      await expect(dialog.getByRole('heading', { name: 'Regenerate the client secret for Shiori?' })).toBeVisible()
+      await expect(dialog).toContainText('The old secret will stop working right away. Update your server with the new one.')
+      await expect(dialog).toContainText('Users will stay connected.')
+      await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Shiori')
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(dialog).toHaveCount(0)
+      await expect(regenerate).toBeFocused()
+      await regenerate.click()
+      await dialog.getByRole('button', { name: 'Regenerate secret' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(page.getByRole('main')).toContainText('Client secret regenerated')
+      await expect(region(page, 'Credentials')).toContainText('tdk_secret_regenerated')
+      await expect(region(page, 'Credentials')).toContainText('Copy the client secret now. You won’t see it again.')
+      expect(state.writes).toEqual([{ method: 'POST', path: `/identity/oauth/apps/${id(1)}/secret` }])
       state.writes = []
 
-      await target.page.goto(`/apps/${id(1)}?view=delete`)
-      if (javaScriptEnabled) await waitForHydration(page)
-      await expect(target.page.getByRole('heading', { level: 1 })).toHaveText('Delete Shiori?')
-      await expect(target.page.getByRole('main')).toContainText('This will disconnect 3 users.')
-      await expect(target.page.getByRole('main')).toContainText('Deleting the app won’t delete the logs it added.')
-      await expect(target.page.getByRole('main')).toContainText('You can’t undo this.')
-      await target.page.screenshot({ path: testInfo.outputPath('app-delete.png'), fullPage: true })
-      if (javaScriptEnabled) {
-        await page.getByRole('button', { name: 'Delete app', exact: true }).click()
-        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your apps')
-        await expect(page.getByText('Shiori deleted.')).toBeVisible()
-      } else {
-        const deleted = await target.submit!('Delete app')
-        expect(deleted.to).toBe('/apps')
-        await target.context!.close()
-      }
-      expect(state.writes).toEqual([javaScriptEnabled
-        ? { method: 'DELETE', path: `/identity/oauth/apps/${id(1)}` }
-        : forwarded('DELETE', `/identity/oauth/apps/${id(1)}`)])
+      const remove = page.getByRole('link', { name: 'Delete app' })
+      await remove.click()
+      await expect(dialog.getByRole('heading', { name: 'Delete Shiori?' })).toBeVisible()
+      await expect(dialog).toContainText('This will disconnect 3 users.')
+      await expect(dialog).toContainText('Deleting the app won’t delete the logs it added.')
+      await expect(dialog).toContainText('You can’t undo this.')
+      await page.screenshot({ path: testInfo.outputPath('app-delete.png') })
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(remove).toBeFocused()
+      await expect(region(page, 'Credentials')).toContainText('tdk_secret_regenerated')
+      await remove.click()
+      await dialog.getByRole('button', { name: 'Delete app' }).click()
+      await expect(page).toHaveURL(/\/settings\?tab=apps$/)
+      await expect(page.getByText('Shiori deleted.')).toBeVisible()
+      expect(state.writes).toEqual([{ method: 'DELETE', path: `/identity/oauth/apps/${id(1)}` }])
 
-      await page.goto(`/apps/${id(2)}?view=delete`)
-      await expect(page.getByRole('main')).toContainText('This will disconnect 1 user.')
-      await expect(page.getByRole('main')).not.toContainText('logs it added')
-      await page.goto(`/apps/${id(3)}?view=delete`)
-      await expect(page.getByRole('main')).not.toContainText('disconnect')
+      await detail(page, 2, '?view=delete')
+      await expect(dialog).toContainText('This will disconnect 1 user.')
+      await expect(dialog).not.toContainText('logs it added')
+      await detail(page, 3, '?view=delete')
+      await expect(dialog).not.toContainText('disconnect')
+      expect(errors).toEqual([])
     })
   })
 }

@@ -63,7 +63,7 @@ export function settingValue(page: Page, name: string) {
   return settingRow(page, name).locator('.settings-row__value')
 }
 
-const settingTabs: Record<string, string> = { 'Display name': 'Profile', Email: 'Sign-in and security', Password: 'Sign-in and security' }
+const settingTabs: Record<string, string> = { 'Display name': 'Profile', Email: 'Security', Password: 'Security' }
 
 /** Opens a Settings tab through its link, with or without JavaScript. */
 export async function openSettingsTab(page: Page, name: string) {

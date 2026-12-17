@@ -1,6 +1,6 @@
 import { useLocation } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import type { IdentityOAuthApp, IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
+import type { IdentityOAuthApp, IdentityOAuthConnection, IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
 import { continuation, isCode, isOperation, withReturnTo, type Code, type Operation } from './identity'
 import { useIdentity } from './session'
 
@@ -54,6 +54,9 @@ export const getSignInPage = createServerFn({ method: 'GET' }).handler(async () 
 
 export const isAppId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
 
+/** Settings → Apps, the one page that lists connected apps and the account's own apps. */
+export const appsHref = '/settings?tab=apps'
+
 /** What a connection may do, in the consent screen's words. */
 export const consentScopes: Record<IdentityOAuthScope, string> = {
   'profile:read': 'See your display name and user ID',
@@ -61,17 +64,24 @@ export const consentScopes: Record<IdentityOAuthScope, string> = {
   'logs:write': 'Add, edit and delete any of your logs, including ones you added yourself',
 }
 
-/** What an app may ask for, in the New app form's words. */
-export const formScopes: Record<IdentityOAuthScope, string> = {
-  'profile:read': 'See the user’s display name and user ID',
-  'logs:read': 'Read and export logs',
-  'logs:write': 'Add, edit and delete logs',
+/** What each scope lets an app do, and what it doesn't, from the v1 API's contracts. */
+export const scopeAccess: Record<IdentityOAuthScope, { readonly summary: string; readonly grants: readonly string[]; readonly limits: readonly string[] }> = {
+  'profile:read': { summary: 'User ID and display name', grants: ['User ID and display name'], limits: ['Email, password and settings'] },
+  'logs:read': { summary: 'List, read and export logs', grants: ['List, read and export logs'], limits: [] },
+  'logs:write': {
+    summary: 'Create, edit and delete logs · score preview · contest submission',
+    grants: ['Create, edit and delete logs', 'Score preview', 'Contest submission: count a log toward contests the user joined'],
+    limits: ['Join contests'],
+  },
 }
+
+/** The scopes in the order every screen lists them. */
+export const allScopes = Object.keys(scopeAccess) as IdentityOAuthScope[]
 
 export type AppStatus = IdentityOAuthApp['status']
 
 export const statusLabels: Record<AppStatus, string> = {
-  needs_review: 'Not reviewed by Tadoku',
+  needs_review: 'Unreviewed',
   approved: 'Approved',
   suspended: 'Suspended',
   rejected: 'Rejected',
@@ -82,10 +92,13 @@ export const isActive = (status: AppStatus) => status === 'needs_review' || stat
 
 export const unreviewedLimit = 25
 
+/** How many users an app has, out of the limit while Tadoku hasn't reviewed it. */
 export function connectedUsers({ status, connected_users: count }: IdentityOAuthApp) {
-  if (status === 'needs_review') return `${count} of ${unreviewedLimit} users connected`
-  return count === 1 ? '1 user connected' : `${count} users connected`
+  if (status === 'needs_review') return `${count} of ${unreviewedLimit} users`
+  return count === 1 ? '1 user' : `${count} users`
 }
+
+export const clientType = (app: IdentityOAuthApp) => app.has_secret ? 'Server client' : 'Public client'
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -108,6 +121,15 @@ export function ago(timestamp: string, now: number) {
   const [unit, size] = units.find(([, length]) => minutes >= length) ?? ['second', 1 / 60]
   return relative.format(-Math.trunc(minutes / size), unit)
 }
+
+/** When a connection's app last used its access, as a sentence starts it. */
+export function lastUsed(connection: IdentityOAuthConnection, readAt: number) {
+  const used = connection.last_used_at ? ago(connection.last_used_at, readAt) : 'Not used yet'
+  return used.charAt(0).toUpperCase() + used.slice(1)
+}
+
+/** A suspension or rejection, as one word. */
+export const standing = (status: IdentityOAuthApp['status']) => status === 'suspended' ? 'Suspended' : status === 'rejected' ? 'Rejected' : null
 
 /** The search of the Apps pages: an open view, a native landing, and a native refusal with its form. */
 export type AppSearch = {
@@ -143,7 +165,7 @@ export function nativeError(search: AppSearch, form: Operation) {
   return search.form === form ? search.error : undefined
 }
 
-export const settingsBack = { href: '/settings?tab=apps', label: 'Back to account settings' }
+export const settingsBack = { href: appsHref, label: 'Apps' }
 
 /** Login that returns to this page, for a write only a fresh session can make. */
 export function useLoginAgain() {

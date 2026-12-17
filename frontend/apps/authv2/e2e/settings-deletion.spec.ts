@@ -123,7 +123,7 @@ test('a hydrated deletion waits for the address, ends the session and lands on /
   const page = await newPage(browser, testInfo, { viewport: { width: 1280, height: 900 } })
   await register(page, account)
   await waitForHydration(page)
-  await openSettingsTab(page, 'Sign-in and security')
+  await openSettingsTab(page, 'Security')
   await page.getByRole('link', { name: 'Delete account', exact: true }).click()
   await expectDeletePage(page)
 
@@ -174,7 +174,7 @@ test('a deletion without JavaScript refuses a mistyped address, then deletes and
   const account = disposable()
   const page = await newPage(browser, testInfo, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
   await register(page, account)
-  await openSettingsTab(page, 'Sign-in and security')
+  await openSettingsTab(page, 'Security')
   await page.getByRole('link', { name: 'Delete account', exact: true }).click()
   await expectDeletePage(page)
   await expectContained(page)
@@ -244,7 +244,7 @@ test('old logins log in again under the fresh-login banner and come back to the 
   await expect.poll(() => existsSync(`${directory}/deletion-aged`), { timeout: 600_000, intervals: [2_000] }).toBe(true)
 
   // Opening the page with an old login redirects during server rendering.
-  await openSettingsTab(arriving, 'Sign-in and security')
+  await openSettingsTab(arriving, 'Security')
   await arriving.getByRole('link', { name: 'Delete account', exact: true }).click()
   await expect(arriving).toHaveURL(reauth)
   await expectFreshLoginBanner(arriving, account.email)
@@ -270,7 +270,7 @@ test('old logins log in again under the fresh-login banner and come back to the 
   // A hydrated visit through the Settings link redirects in the browser too, and logging in comes back.
   await hydrated.goto('/')
   await waitForHydration(hydrated)
-  await openSettingsTab(hydrated, 'Sign-in and security')
+  await openSettingsTab(hydrated, 'Security')
   await hydrated.getByRole('link', { name: 'Delete account', exact: true }).click()
   await expect(hydrated).toHaveURL(reauth)
   await expectFreshLoginBanner(hydrated, account.email)

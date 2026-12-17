@@ -1,7 +1,7 @@
 import { notFound, redirect, type ParsedLocation } from '@tanstack/react-router'
 import { continuation, withReturnTo } from './identity'
-import { getConnections } from './oauth'
-import { accountSearch } from './search'
+import { getApps, getConnections } from './oauth'
+import { accountSearch, type AccountSearch } from './search'
 import type { Identity } from './session'
 
 /** Settings route options shared by `/`, the identity API's recovery target, and `/settings`. */
@@ -15,9 +15,15 @@ export const settingsRoute = {
     const here = withReturnTo(`${identity.origin}${location.pathname}`, next)
     throw redirect({ href: next && continuation(here, identity.origin) ? withReturnTo('/login', here) : '/login' })
   },
-  // Connected apps' count, which also tells whether the account has the Apps tab.
-  loader: ({ context }: { context: { identity: Identity } }) =>
-    context.identity.status === 'ready' ? getConnections() : Promise.resolve({ status: 'unavailable' as const }),
+  loaderDeps: ({ search }: { search: AccountSearch }) => ({ apps: search.tab === 'apps' }),
+  // Connected apps, which also tell whether the account has the Apps tab, and on that tab the account's own apps.
+  loader: async ({ context, deps }: { context: { identity: Identity }; deps: { apps: boolean } }) => {
+    const unavailable = { status: 'unavailable' as const }
+    const readAt = Date.now()
+    if (context.identity.status !== 'ready') return { connections: unavailable, apps: unavailable, readAt }
+    const [connections, apps] = await Promise.all([getConnections(), deps.apps ? getApps() : Promise.resolve(unavailable)])
+    return { connections, apps, readAt }
+  },
 }
 
 /**
@@ -28,4 +34,11 @@ export async function appsBeforeLoad(options: { context: { identity: Identity };
   const { identity } = options.context
   if (identity.status === 'ready' && !identity.session.account && (await getConnections()).status === 'hidden') throw notFound()
   settingsRoute.beforeLoad(options)
+}
+
+/** Sends an old Apps link to Settings → Apps; while oauth-apps is off for the account, it stays a 404. */
+export async function appsRedirect(options: { context: { identity: Identity }; location: ParsedLocation }, href: string): Promise<never> {
+  await appsBeforeLoad(options)
+  if ((await getConnections()).status === 'hidden') throw notFound()
+  throw redirect({ href })
 }

@@ -74,7 +74,9 @@ const closedObject = ctx =>
 /** @type {import('@hey-api/openapi-ts').UserConfig} */
 export default {
   input: '../../../services/tadoku-api/spec/openapi.yaml',
-  output: { path: 'src/generated' },
+  // Overwrite in place: the default deletes src/generated first, and a running dev-cli Vite keeps the failed load.
+  // ponytail: a file the generator stops writing stays behind; delete it by hand.
+  output: { path: 'src/generated', clean: false },
   parser: {
     filters: {
       // Oathkeeper callbacks; browsers and frontend servers never call them.

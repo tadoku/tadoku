@@ -53,22 +53,27 @@ type link struct {
 	token *oauth2.Token
 }
 
-func (s *Store) seal(plain, discordID string) []byte {
+// seal encrypts a token bound to its column and Discord user, so a sealed token opens only where it was stored.
+func (s *Store) seal(plain, column, discordID string) []byte {
 	nonce := make([]byte, s.aead.NonceSize())
 	rand.Read(nonce)
-	return s.aead.Seal(nonce, nonce, []byte(plain), []byte(discordID))
+	return s.aead.Seal(nonce, nonce, []byte(plain), []byte(column+":"+discordID))
 }
 
-func (s *Store) open(sealed []byte, discordID string) (string, error) {
+func (s *Store) open(sealed []byte, column, discordID string) (string, error) {
 	size := s.aead.NonceSize()
 	if len(sealed) < size {
 		return "", errors.New("stored token too short")
 	}
-	plain, err := s.aead.Open(nil, sealed[:size], sealed[size:], []byte(discordID))
+	plain, err := s.aead.Open(nil, sealed[:size], sealed[size:], []byte(column+":"+discordID))
 	return string(plain), err
 }
 
+// save stores the user's tokens. It finishes even if ctx ends, as during shutdown: Tadoku has already rotated the
+// refresh token, so losing the new one would end the connection.
 func (s *Store) save(ctx context.Context, discordID string, user User, token *oauth2.Token) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
 	_, err := s.pool.Exec(ctx, `insert into links (discord_user_id, tadoku_user_id, display_name, access_token,
 			refresh_token, expires_at)
 		values ($1, $2, $3, $4, $5, $6)
@@ -78,8 +83,8 @@ func (s *Store) save(ctx context.Context, discordID string, user User, token *oa
 			access_token = excluded.access_token,
 			refresh_token = excluded.refresh_token,
 			expires_at = excluded.expires_at`,
-		discordID, user.ID, user.DisplayName, s.seal(token.AccessToken, discordID),
-		s.seal(token.RefreshToken, discordID), token.Expiry)
+		discordID, user.ID, user.DisplayName, s.seal(token.AccessToken, "access", discordID),
+		s.seal(token.RefreshToken, "refresh", discordID), token.Expiry)
 	return err
 }
 
@@ -99,10 +104,10 @@ func (s *Store) find(ctx context.Context, discordID string) (link, error) {
 		return link{}, err
 	}
 	found.token = &oauth2.Token{TokenType: "Bearer", Expiry: expiry}
-	if found.token.AccessToken, err = s.open(access, discordID); err != nil {
+	if found.token.AccessToken, err = s.open(access, "access", discordID); err != nil {
 		return link{}, fmt.Errorf("open access token: %w", err)
 	}
-	if found.token.RefreshToken, err = s.open(refresh, discordID); err != nil {
+	if found.token.RefreshToken, err = s.open(refresh, "refresh", discordID); err != nil {
 		return link{}, fmt.Errorf("open refresh token: %w", err)
 	}
 	return found, nil

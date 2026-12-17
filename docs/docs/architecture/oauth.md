@@ -164,8 +164,8 @@ lifetime and a 5-second interval.
   reads the code's grant without a lock and, once the code is approved, locks
   the grant before the device row, as every writer of a grant's rows does;
   deleting a grant cascades to its device codes. It records each poll; a poll
-  sooner than the interval answers `slow_down` and raises the interval by 5
-  seconds (rule 11). A denied code answers `access_denied` even then. An
+  more than a second sooner than the interval (the second absorbs network
+  jitter) answers `slow_down` and raises the interval by 5 seconds (rule 11). A denied code answers `access_denied` even then. An
   approved code issues tokens once, with a new lineage.
 
 ## Token endpoint

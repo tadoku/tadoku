@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -132,33 +133,46 @@ func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interact
 	case discordgo.InteractionApplicationCommandAutocomplete:
 		suggest(ctx, shiori, s, interaction, user.ID)
 	case discordgo.InteractionApplicationCommand:
+		if !deferReply(s, interaction) {
+			return
+		}
 		switch interaction.ApplicationCommandData().Name {
 		case "link":
 			link(ctx, shiori, s, interaction, user.ID)
 		case "log":
-			reply(s, interaction, addLog(ctx, shiori, interaction, user.ID))
+			edit(s, interaction, addLog(ctx, shiori, interaction, user.ID))
 		case "unlink":
-			reply(s, interaction, unlink(ctx, shiori, user.ID))
+			edit(s, interaction, unlink(ctx, shiori, user.ID))
 		}
 	}
 }
 
-// reply answers privately: links, codes and logs are only for the person who asked.
-func reply(s *discordgo.Session, interaction *discordgo.Interaction, text string) {
+// deferReply acknowledges a command privately within Discord's 3 seconds, before any Tadoku call, so a slow call
+// cannot lose the answer after its effect happened. Links, codes and logs are only for the person who asked.
+func deferReply(s *discordgo.Session, interaction *discordgo.Interaction) bool {
 	err := s.InteractionRespond(interaction, &discordgo.InteractionResponse{
-		Type: discordgo.InteractionResponseChannelMessageWithSource,
-		Data: &discordgo.InteractionResponseData{Content: text, Flags: discordgo.MessageFlagsEphemeral},
+		Type: discordgo.InteractionResponseDeferredChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
 	})
 	if err != nil {
-		slog.Warn("reply failed", "error", err)
+		slog.Warn("acknowledge failed", "error", err)
 	}
+	return err == nil
 }
 
-func edit(s *discordgo.Session, interaction *discordgo.Interaction, text string) {
-	if _, err := s.InteractionResponseEdit(interaction, &discordgo.WebhookEdit{Content: &text}); err != nil {
+func edit(s *discordgo.Session, interaction *discordgo.Interaction, text string) bool {
+	_, err := s.InteractionResponseEdit(interaction, &discordgo.WebhookEdit{Content: &text})
+	if err != nil {
 		slog.Warn("edit failed", "error", err)
 	}
+	return err == nil
 }
+
+var polls sync.Map
+
+// poll is a user's running /link poll, kept in polls so a new /link ends the old one: a user never polls twice
+// against the app's shared token-endpoint budget.
+type poll struct{ cancel context.CancelFunc }
 
 func link(
 	ctx context.Context,
@@ -170,16 +184,27 @@ func link(
 	started, err := shiori.StartLink(ctx, discordID)
 	if err != nil {
 		slog.Warn("start link failed", "error", err)
-		reply(s, interaction, "Tadoku didn't answer. Try /link again in a moment.")
+		edit(s, interaction, "Tadoku didn't answer. Try /link again in a moment.")
 		return
 	}
-	reply(s, interaction, fmt.Sprintf("Open %s and enter this code: **%s**\nThe code works for %d minutes.",
-		started.VerificationURI, started.UserCode, int(time.Until(started.Expiry).Round(time.Minute).Minutes())))
+	if !edit(s, interaction, fmt.Sprintf("Open %s and enter this code: **%s**\nThe code works for %d minutes.",
+		started.VerificationURI, started.UserCode, int(time.Until(started.Expiry).Round(time.Minute).Minutes()))) {
+		return
+	}
+	pollCtx, cancel := context.WithCancel(ctx)
+	current := &poll{cancel}
+	if previous, ok := polls.Swap(discordID, current); ok {
+		previous.(*poll).cancel()
+	}
 	go func() {
-		linked, err := shiori.FinishLink(ctx, discordID, started)
+		defer polls.CompareAndDelete(discordID, current)
+		defer cancel()
+		linked, err := shiori.FinishLink(pollCtx, discordID, started)
 		switch {
 		case err == nil:
 			edit(s, interaction, fmt.Sprintf("Linked to %s on Tadoku.", linked.DisplayName))
+		case errors.Is(err, context.Canceled) && ctx.Err() == nil:
+			edit(s, interaction, "This code was replaced by a newer /link.")
 		case strings.Contains(err.Error(), "access_denied"):
 			edit(s, interaction, "You denied access, so nothing was linked.")
 		case strings.Contains(err.Error(), "expired_token"), errors.Is(err, context.DeadlineExceeded):

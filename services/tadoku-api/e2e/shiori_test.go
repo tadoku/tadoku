@@ -152,11 +152,6 @@ func TestShiori(t *testing.T) {
 
 	appPath := "/api/internal/identity/oauth/connections/" + url.PathEscape(shioriID)
 	g.account("bob removes Shiori in Connected apps", "DELETE", appPath, bobCookie, "", 204)
-	if _, err := pool.Exec(t.Context(), `update links
-		set expires_at = now() - interval '1 minute'
-		where discord_user_id = 'bob#2'`); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := shiori.Log(t.Context(), "bob#2", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("bob#2: log after removing the app: err %v, want not linked", err)
 	}

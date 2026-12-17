@@ -146,9 +146,12 @@ func TestOAuthDeviceGrant(t *testing.T) {
 	pollWaitsOnGrantOnly(t, g, basic, raced.DeviceCode)
 
 	denied := start("start to deny")
-	g.tokenBody("another app polls the code", "", http.Header{"Authorization": {"Basic " +
-		basicCredentials(other, knownSecret)}}, url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:device_code"},
-		"device_code": {denied.DeviceCode}}.Encode(), 400, `"error":"invalid_grant"`)
+	otherBasic := http.Header{"Authorization": {"Basic " + basicCredentials(other, knownSecret)}}
+	otherPoll := url.Values{
+		"grant_type":  {"urn:ietf:params:oauth:grant-type:device_code"},
+		"device_code": {denied.DeviceCode},
+	}
+	g.tokenBody("another app polls the code", "", otherBasic, otherPoll.Encode(), 400, `"error":"invalid_grant"`)
 	decide("deny", userCookie, denied.UserCode, false, 204)
 	poll("rule 11: after denial", denied.DeviceCode, 400, `"error":"access_denied"`)
 

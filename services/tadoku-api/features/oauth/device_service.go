@@ -22,10 +22,10 @@ const (
 )
 
 var (
-	errDeviceCodeInvalid = errx.NewInvalidInputError("the code is not one Tadoku issued").
+	errDeviceCodeInvalid = errx.NewInvalidInputError("user_code is not one Tadoku issued").
 				WithCode("device_code_invalid", 0)
-	errDeviceCodeExpired = errx.NewInvalidInputError("the code has expired").WithCode("device_code_expired", 0)
-	errDeviceCodeUsed    = errx.NewConflictError("the code has already been answered").WithCode("device_code_used", 0)
+	errDeviceCodeExpired = errx.NewInvalidInputError("user_code has expired").WithCode("device_code_expired", 0)
+	errDeviceCodeUsed    = errx.NewConflictError("user_code has already been answered").WithCode("device_code_used", 0)
 
 	errAuthorizationPending = errx.NewInvalidInputError("the user has not answered yet").
 				WithCode("authorization_pending", 0)
@@ -63,7 +63,8 @@ func (s *Service) AuthorizeDevice(
 	case client.appID == uuid.Nil:
 		return DeviceAuthorization{}, errInvalidClient
 	case request.Ambiguous:
-		return DeviceAuthorization{}, invalidRequest("parameters must appear once, in the form body")
+		return DeviceAuthorization{}, invalidRequest(
+			"client_id, client_secret and scope must each appear once, in the form body")
 	}
 	scopes, failure := requestedScopes(request.Scope, client.scopes)
 	if failure != "" {

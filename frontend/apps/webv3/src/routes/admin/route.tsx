@@ -3,6 +3,7 @@ import { Outlet, createFileRoute, notFound, rootRouteId } from '@tanstack/react-
 import { AdminShell } from '../../components/AdminShell'
 import { AppShell } from '../../components/AppShell'
 import { ErrorView, NotFoundView, PendingView } from '../../components/StatusViews'
+import { appsQuery } from '../../lib/admin-apps'
 import { readSidebarCollapsed } from '../../lib/admin-sidebar'
 import { noindex } from '../../lib/page-meta'
 import { pageUnavailable } from '../../lib/page-status'
@@ -26,7 +27,11 @@ export const Route = createFileRoute('/admin')({
   },
   // Split with the page so admin reads stay out of every page's entry scripts.
   codeSplitGroupings: [['loader', 'component']],
-  loader: async () => ({ sidebarCollapsed: await readSidebarCollapsed() }),
+  // The sidebar shows Applications only while the API answers its list, so the frame renders with it in place.
+  loader: async ({ context: { queryClient } }) => {
+    const [sidebarCollapsed] = await Promise.all([readSidebarCollapsed(), queryClient.prefetchQuery(appsQuery())])
+    return { sidebarCollapsed }
+  },
   component: AdminLayout,
   pendingComponent: AdminPending,
   notFoundComponent: () => <AdminShell><NotFoundView /></AdminShell>,

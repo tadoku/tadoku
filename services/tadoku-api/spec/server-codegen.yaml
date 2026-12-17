@@ -15,6 +15,9 @@ output-options:
     - ProfileUserDisplayNameUpdate
     - ProfileUserContestsParticipating
     - ProfileUserContestsOrganizing
+    - ProfileOAuthAppList
+    - ProfileOAuthAppFind
+    - ProfileOAuthAppModerate
     - ContentPageFindBySlug
     - ContentPageList
     - ContentPageNamespaceList

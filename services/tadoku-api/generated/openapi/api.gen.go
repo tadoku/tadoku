@@ -292,19 +292,19 @@ func (e IdentityOAuthErrorResponseCode) Valid() bool {
 
 // Defines values for IdentityOAuthScope.
 const (
-	LogsRead    IdentityOAuthScope = "logs:read"
-	LogsWrite   IdentityOAuthScope = "logs:write"
-	ProfileRead IdentityOAuthScope = "profile:read"
+	IdentityOAuthScopeLogsRead    IdentityOAuthScope = "logs:read"
+	IdentityOAuthScopeLogsWrite   IdentityOAuthScope = "logs:write"
+	IdentityOAuthScopeProfileRead IdentityOAuthScope = "profile:read"
 )
 
 // Valid indicates whether the value is a known member of the IdentityOAuthScope enum.
 func (e IdentityOAuthScope) Valid() bool {
 	switch e {
-	case LogsRead:
+	case IdentityOAuthScopeLogsRead:
 		return true
-	case LogsWrite:
+	case IdentityOAuthScopeLogsWrite:
 		return true
-	case ProfileRead:
+	case IdentityOAuthScopeProfileRead:
 		return true
 	default:
 		return false
@@ -578,6 +578,171 @@ func (e ProfileErrorResponseError) Valid() bool {
 	case ProfileErrorResponseErrorAccountDeletionInProgress:
 		return true
 	case ProfileErrorResponseErrorAdminAccount:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileOAuthAppScopes.
+const (
+	ProfileOAuthAppScopesLogsRead    ProfileOAuthAppScopes = "logs:read"
+	ProfileOAuthAppScopesLogsWrite   ProfileOAuthAppScopes = "logs:write"
+	ProfileOAuthAppScopesProfileRead ProfileOAuthAppScopes = "profile:read"
+)
+
+// Valid indicates whether the value is a known member of the ProfileOAuthAppScopes enum.
+func (e ProfileOAuthAppScopes) Valid() bool {
+	switch e {
+	case ProfileOAuthAppScopesLogsRead:
+		return true
+	case ProfileOAuthAppScopesLogsWrite:
+		return true
+	case ProfileOAuthAppScopesProfileRead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileOAuthAppStatus.
+const (
+	ProfileOAuthAppStatusApproved    ProfileOAuthAppStatus = "approved"
+	ProfileOAuthAppStatusNeedsReview ProfileOAuthAppStatus = "needs_review"
+	ProfileOAuthAppStatusRejected    ProfileOAuthAppStatus = "rejected"
+	ProfileOAuthAppStatusSuspended   ProfileOAuthAppStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the ProfileOAuthAppStatus enum.
+func (e ProfileOAuthAppStatus) Valid() bool {
+	switch e {
+	case ProfileOAuthAppStatusApproved:
+		return true
+	case ProfileOAuthAppStatusNeedsReview:
+		return true
+	case ProfileOAuthAppStatusRejected:
+		return true
+	case ProfileOAuthAppStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileOAuthAppDetailScopes.
+const (
+	ProfileOAuthAppDetailScopesLogsRead    ProfileOAuthAppDetailScopes = "logs:read"
+	ProfileOAuthAppDetailScopesLogsWrite   ProfileOAuthAppDetailScopes = "logs:write"
+	ProfileOAuthAppDetailScopesProfileRead ProfileOAuthAppDetailScopes = "profile:read"
+)
+
+// Valid indicates whether the value is a known member of the ProfileOAuthAppDetailScopes enum.
+func (e ProfileOAuthAppDetailScopes) Valid() bool {
+	switch e {
+	case ProfileOAuthAppDetailScopesLogsRead:
+		return true
+	case ProfileOAuthAppDetailScopesLogsWrite:
+		return true
+	case ProfileOAuthAppDetailScopesProfileRead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileOAuthAppDetailStatus.
+const (
+	ProfileOAuthAppDetailStatusApproved    ProfileOAuthAppDetailStatus = "approved"
+	ProfileOAuthAppDetailStatusNeedsReview ProfileOAuthAppDetailStatus = "needs_review"
+	ProfileOAuthAppDetailStatusRejected    ProfileOAuthAppDetailStatus = "rejected"
+	ProfileOAuthAppDetailStatusSuspended   ProfileOAuthAppDetailStatus = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the ProfileOAuthAppDetailStatus enum.
+func (e ProfileOAuthAppDetailStatus) Valid() bool {
+	switch e {
+	case ProfileOAuthAppDetailStatusApproved:
+		return true
+	case ProfileOAuthAppDetailStatusNeedsReview:
+		return true
+	case ProfileOAuthAppDetailStatusRejected:
+		return true
+	case ProfileOAuthAppDetailStatusSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileOAuthAppErrorError.
+const (
+	AppStatusChanged ProfileOAuthAppErrorError = "app_status_changed"
+)
+
+// Valid indicates whether the value is a known member of the ProfileOAuthAppErrorError enum.
+func (e ProfileOAuthAppErrorError) Valid() bool {
+	switch e {
+	case AppStatusChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileOAuthAppEventAction.
+const (
+	ApproveOauthApp          ProfileOAuthAppEventAction = "approve_oauth_app"
+	CreateOauthApp           ProfileOAuthAppEventAction = "create_oauth_app"
+	RegenerateOauthAppSecret ProfileOAuthAppEventAction = "regenerate_oauth_app_secret"
+	RejectOauthApp           ProfileOAuthAppEventAction = "reject_oauth_app"
+	SuspendOauthApp          ProfileOAuthAppEventAction = "suspend_oauth_app"
+	UnsuspendOauthApp        ProfileOAuthAppEventAction = "unsuspend_oauth_app"
+	UpdateOauthApp           ProfileOAuthAppEventAction = "update_oauth_app"
+)
+
+// Valid indicates whether the value is a known member of the ProfileOAuthAppEventAction enum.
+func (e ProfileOAuthAppEventAction) Valid() bool {
+	switch e {
+	case ApproveOauthApp:
+		return true
+	case CreateOauthApp:
+		return true
+	case RegenerateOauthAppSecret:
+		return true
+	case RejectOauthApp:
+		return true
+	case SuspendOauthApp:
+		return true
+	case UnsuspendOauthApp:
+		return true
+	case UpdateOauthApp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProfileOAuthAppModerationAction.
+const (
+	Approve   ProfileOAuthAppModerationAction = "approve"
+	Delete    ProfileOAuthAppModerationAction = "delete"
+	Reject    ProfileOAuthAppModerationAction = "reject"
+	Suspend   ProfileOAuthAppModerationAction = "suspend"
+	Unsuspend ProfileOAuthAppModerationAction = "unsuspend"
+)
+
+// Valid indicates whether the value is a known member of the ProfileOAuthAppModerationAction enum.
+func (e ProfileOAuthAppModerationAction) Valid() bool {
+	switch e {
+	case Approve:
+		return true
+	case Delete:
+		return true
+	case Reject:
+		return true
+	case Suspend:
+		return true
+	case Unsuspend:
 		return true
 	default:
 		return false
@@ -2076,6 +2241,106 @@ type ProfileErrorResponse struct {
 // ProfileErrorResponseError defines model for ProfileErrorResponse.Error.
 type ProfileErrorResponseError string
 
+// ProfileOAuthApp defines model for ProfileOAuthApp.
+type ProfileOAuthApp struct {
+	ConnectedUsers int                     `json:"connected_users"`
+	CreatedAt      time.Time               `json:"created_at"`
+	Id             openapi_types.UUID      `json:"id"`
+	Name           string                  `json:"name"`
+	Owner          ProfileOAuthAppOwner    `json:"owner"`
+	Scopes         []ProfileOAuthAppScopes `json:"scopes"`
+	Status         ProfileOAuthAppStatus   `json:"status"`
+}
+
+// ProfileOAuthAppScopes defines model for ProfileOAuthApp.Scopes.
+type ProfileOAuthAppScopes string
+
+// ProfileOAuthAppStatus defines model for ProfileOAuthApp.Status.
+type ProfileOAuthAppStatus string
+
+// ProfileOAuthAppDetail defines model for ProfileOAuthAppDetail.
+type ProfileOAuthAppDetail struct {
+	ClientId       string    `json:"client_id"`
+	ConnectedUsers int       `json:"connected_users"`
+	CreatedAt      time.Time `json:"created_at"`
+	HasSecret      bool      `json:"has_secret"`
+
+	// History The app's audit records, newest first.
+	History []ProfileOAuthAppEvent `json:"history"`
+	Id      openapi_types.UUID     `json:"id"`
+
+	// JoinedAt When the owner's account was created.
+	JoinedAt time.Time `json:"joined_at"`
+
+	// LastUsedAt The latest use of any of the app's connections; absent when none was used.
+	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
+
+	// LogsThisWeek Logs the app created in the last 7 days, deleted ones included.
+	LogsThisWeek int `json:"logs_this_week"`
+
+	// Moderation When and why the app was suspended or rejected; the owner sees it too.
+	Moderation   *ProfileOAuthAppModerationStatus `json:"moderation,omitempty"`
+	Name         string                           `json:"name"`
+	Owner        ProfileOAuthAppOwner             `json:"owner"`
+	RedirectUris []string                         `json:"redirect_uris"`
+	Scopes       []ProfileOAuthAppDetailScopes    `json:"scopes"`
+	Status       ProfileOAuthAppDetailStatus      `json:"status"`
+}
+
+// ProfileOAuthAppModerationStatus When and why the app was suspended or rejected; the owner sees it too.
+type ProfileOAuthAppModerationStatus struct {
+	At     time.Time `json:"at"`
+	Reason string    `json:"reason"`
+}
+
+// ProfileOAuthAppDetailScopes defines model for ProfileOAuthAppDetail.Scopes.
+type ProfileOAuthAppDetailScopes string
+
+// ProfileOAuthAppDetailStatus defines model for ProfileOAuthAppDetail.Status.
+type ProfileOAuthAppDetailStatus string
+
+// ProfileOAuthAppError defines model for ProfileOAuthAppError.
+type ProfileOAuthAppError struct {
+	Error ProfileOAuthAppErrorError `json:"error"`
+}
+
+// ProfileOAuthAppErrorError defines model for ProfileOAuthAppError.Error.
+type ProfileOAuthAppErrorError string
+
+// ProfileOAuthAppEvent defines model for ProfileOAuthAppEvent.
+type ProfileOAuthAppEvent struct {
+	Action     ProfileOAuthAppEventAction `json:"action"`
+	Actor      ProfileAuditEventUser      `json:"actor"`
+	Id         openapi_types.UUID         `json:"id"`
+	OccurredAt time.Time                  `json:"occurred_at"`
+	Reason     *string                    `json:"reason,omitempty"`
+}
+
+// ProfileOAuthAppEventAction defines model for ProfileOAuthAppEvent.Action.
+type ProfileOAuthAppEventAction string
+
+// ProfileOAuthAppList defines model for ProfileOAuthAppList.
+type ProfileOAuthAppList struct {
+	Apps []ProfileOAuthApp `json:"apps"`
+}
+
+// ProfileOAuthAppModeration defines model for ProfileOAuthAppModeration.
+type ProfileOAuthAppModeration struct {
+	Action ProfileOAuthAppModerationAction `json:"action"`
+
+	// Reason Required for every action but approve; at most 1000 characters.
+	Reason *string `json:"reason,omitempty"`
+}
+
+// ProfileOAuthAppModerationAction defines model for ProfileOAuthAppModeration.Action.
+type ProfileOAuthAppModerationAction string
+
+// ProfileOAuthAppOwner defines model for ProfileOAuthAppOwner.
+type ProfileOAuthAppOwner struct {
+	DisplayName string             `json:"display_name"`
+	Id          openapi_types.UUID `json:"id"`
+}
+
 // ProfileSignIn defines model for ProfileSignIn.
 type ProfileSignIn struct {
 	// Browser The browser family read from the User-Agent; other when none matched.
@@ -2665,6 +2930,9 @@ type ImmersionLogContestRegistrationUpdateJSONRequestBody ImmersionLogContestReg
 // ImmersionScoringRuleSetCreatePlatformJSONRequestBody defines body for ImmersionScoringRuleSetCreatePlatform for application/json ContentType.
 type ImmersionScoringRuleSetCreatePlatformJSONRequestBody = ImmersionScoringRuleSetDraft
 
+// ProfileOAuthAppModerateJSONRequestBody defines body for ProfileOAuthAppModerate for application/json ContentType.
+type ProfileOAuthAppModerateJSONRequestBody = ProfileOAuthAppModeration
+
 // ProfileAccountDeletionCreateJSONRequestBody defines body for ProfileAccountDeletionCreate for application/json ContentType.
 type ProfileAccountDeletionCreateJSONRequestBody = ProfileAccountDeletionRequest
 
@@ -3136,6 +3404,15 @@ type ServerInterface interface {
 	// ImmersionProfileListLogs Lists the logs of a user
 	// (GET /immersion/users/{user_id}/logs)
 	ImmersionProfileListLogs(w http.ResponseWriter, r *http.Request, userId openapi_types.UUID, params ImmersionProfileListLogsParams)
+	// ProfileOAuthAppList Lists every OAuth app (admin only)
+	// (GET /profile/oauth-apps)
+	ProfileOAuthAppList(w http.ResponseWriter, r *http.Request)
+	// ProfileOAuthAppFind Finds one OAuth app with its use and history (admin only)
+	// (GET /profile/oauth-apps/{id})
+	ProfileOAuthAppFind(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	// ProfileOAuthAppModerate Approves, suspends, unsuspends, rejects or deletes an OAuth app (admin only)
+	// (POST /profile/oauth-apps/{id}/moderation)
+	ProfileOAuthAppModerate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ProfileUsersList Lists all users (admin only)
 	// (GET /profile/users)
 	ProfileUsersList(w http.ResponseWriter, r *http.Request, params ProfileUsersListParams)
@@ -6651,6 +6928,72 @@ func (siw *ServerInterfaceWrapper) ImmersionProfileListLogs(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// ProfileOAuthAppList operation middleware
+func (siw *ServerInterfaceWrapper) ProfileOAuthAppList(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileOAuthAppList(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProfileOAuthAppFind operation middleware
+func (siw *ServerInterfaceWrapper) ProfileOAuthAppFind(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileOAuthAppFind(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ProfileOAuthAppModerate operation middleware
+func (siw *ServerInterfaceWrapper) ProfileOAuthAppModerate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ProfileOAuthAppModerate(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ProfileUsersList operation middleware
 func (siw *ServerInterfaceWrapper) ProfileUsersList(w http.ResponseWriter, r *http.Request) {
 
@@ -7226,6 +7569,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/profile/users/{id}/display-name", wrapper.ProfileUserDisplayNameUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/contests/participating", wrapper.ProfileUserContestsParticipating)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/users/{id}/contests/organizing", wrapper.ProfileUserContestsOrganizing)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/oauth-apps", wrapper.ProfileOAuthAppList)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/profile/oauth-apps/{id}", wrapper.ProfileOAuthAppFind)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/profile/oauth-apps/{id}/moderation", wrapper.ProfileOAuthAppModerate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/registration", wrapper.IdentityRegistrationCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/login", wrapper.IdentityLoginCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/logout", wrapper.IdentityLogout)
@@ -12769,6 +13115,192 @@ func (response ImmersionProfileListLogs500Response) VisitImmersionProfileListLog
 	return nil
 }
 
+type ProfileOAuthAppListRequestObject struct {
+}
+
+type ProfileOAuthAppListResponseObject interface {
+	VisitProfileOAuthAppListResponse(w http.ResponseWriter) error
+}
+
+type ProfileOAuthAppList200JSONResponse ProfileOAuthAppList
+
+func (response ProfileOAuthAppList200JSONResponse) VisitProfileOAuthAppListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileOAuthAppList401Response struct {
+}
+
+func (response ProfileOAuthAppList401Response) VisitProfileOAuthAppListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileOAuthAppList403Response struct {
+}
+
+func (response ProfileOAuthAppList403Response) VisitProfileOAuthAppListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileOAuthAppList404Response struct {
+}
+
+func (response ProfileOAuthAppList404Response) VisitProfileOAuthAppListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileOAuthAppList503Response struct {
+}
+
+func (response ProfileOAuthAppList503Response) VisitProfileOAuthAppListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
+type ProfileOAuthAppFindRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ProfileOAuthAppFindResponseObject interface {
+	VisitProfileOAuthAppFindResponse(w http.ResponseWriter) error
+}
+
+type ProfileOAuthAppFind200JSONResponse ProfileOAuthAppDetail
+
+func (response ProfileOAuthAppFind200JSONResponse) VisitProfileOAuthAppFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileOAuthAppFind400Response struct {
+}
+
+func (response ProfileOAuthAppFind400Response) VisitProfileOAuthAppFindResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileOAuthAppFind401Response struct {
+}
+
+func (response ProfileOAuthAppFind401Response) VisitProfileOAuthAppFindResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileOAuthAppFind403Response struct {
+}
+
+func (response ProfileOAuthAppFind403Response) VisitProfileOAuthAppFindResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileOAuthAppFind404Response struct {
+}
+
+func (response ProfileOAuthAppFind404Response) VisitProfileOAuthAppFindResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileOAuthAppFind503Response struct {
+}
+
+func (response ProfileOAuthAppFind503Response) VisitProfileOAuthAppFindResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
+type ProfileOAuthAppModerateRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *ProfileOAuthAppModerateJSONRequestBody
+}
+
+type ProfileOAuthAppModerateResponseObject interface {
+	VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error
+}
+
+type ProfileOAuthAppModerate204Response struct {
+}
+
+func (response ProfileOAuthAppModerate204Response) VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ProfileOAuthAppModerate400Response struct {
+}
+
+func (response ProfileOAuthAppModerate400Response) VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ProfileOAuthAppModerate401Response struct {
+}
+
+func (response ProfileOAuthAppModerate401Response) VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ProfileOAuthAppModerate403Response struct {
+}
+
+func (response ProfileOAuthAppModerate403Response) VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ProfileOAuthAppModerate404Response struct {
+}
+
+func (response ProfileOAuthAppModerate404Response) VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ProfileOAuthAppModerate409JSONResponse ProfileOAuthAppError
+
+func (response ProfileOAuthAppModerate409JSONResponse) VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ProfileOAuthAppModerate503Response struct {
+}
+
+func (response ProfileOAuthAppModerate503Response) VisitProfileOAuthAppModerateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 type ProfileUsersListRequestObject struct {
 	Params ProfileUsersListParams
 }
@@ -13573,6 +14105,15 @@ type StrictServerInterface interface {
 	// ImmersionProfileListLogs Lists the logs of a user
 	// (GET /immersion/users/{user_id}/logs)
 	ImmersionProfileListLogs(ctx context.Context, request ImmersionProfileListLogsRequestObject) (ImmersionProfileListLogsResponseObject, error)
+	// ProfileOAuthAppList Lists every OAuth app (admin only)
+	// (GET /profile/oauth-apps)
+	ProfileOAuthAppList(ctx context.Context, request ProfileOAuthAppListRequestObject) (ProfileOAuthAppListResponseObject, error)
+	// ProfileOAuthAppFind Finds one OAuth app with its use and history (admin only)
+	// (GET /profile/oauth-apps/{id})
+	ProfileOAuthAppFind(ctx context.Context, request ProfileOAuthAppFindRequestObject) (ProfileOAuthAppFindResponseObject, error)
+	// ProfileOAuthAppModerate Approves, suspends, unsuspends, rejects or deletes an OAuth app (admin only)
+	// (POST /profile/oauth-apps/{id}/moderation)
+	ProfileOAuthAppModerate(ctx context.Context, request ProfileOAuthAppModerateRequestObject) (ProfileOAuthAppModerateResponseObject, error)
 	// ProfileUsersList Lists all users (admin only)
 	// (GET /profile/users)
 	ProfileUsersList(ctx context.Context, request ProfileUsersListRequestObject) (ProfileUsersListResponseObject, error)
@@ -16430,6 +16971,89 @@ func (sh *strictHandler) ImmersionProfileListLogs(w http.ResponseWriter, r *http
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ImmersionProfileListLogsResponseObject); ok {
 		if err := validResponse.VisitImmersionProfileListLogsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileOAuthAppList operation middleware
+func (sh *strictHandler) ProfileOAuthAppList(w http.ResponseWriter, r *http.Request) {
+	var request ProfileOAuthAppListRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileOAuthAppList(ctx, request.(ProfileOAuthAppListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileOAuthAppList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileOAuthAppListResponseObject); ok {
+		if err := validResponse.VisitProfileOAuthAppListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileOAuthAppFind operation middleware
+func (sh *strictHandler) ProfileOAuthAppFind(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ProfileOAuthAppFindRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileOAuthAppFind(ctx, request.(ProfileOAuthAppFindRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileOAuthAppFind")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileOAuthAppFindResponseObject); ok {
+		if err := validResponse.VisitProfileOAuthAppFindResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ProfileOAuthAppModerate operation middleware
+func (sh *strictHandler) ProfileOAuthAppModerate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ProfileOAuthAppModerateRequestObject
+
+	request.Id = id
+
+	var body ProfileOAuthAppModerateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ProfileOAuthAppModerate(ctx, request.(ProfileOAuthAppModerateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ProfileOAuthAppModerate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ProfileOAuthAppModerateResponseObject); ok {
+		if err := validResponse.VisitProfileOAuthAppModerateResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

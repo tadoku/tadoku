@@ -66,7 +66,7 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 	}
 	check("revoked token", "/api/v1/me", bearer(revokedToken), "", 401, "")
 	check("expired token", "/api/v1/me", bearer(expiredToken), "", 401, "")
-	check("token of a suspended app", "/api/v1/me", bearer(suspendedToken), "", 401, "")
+	check("token of a suspended app", "/api/v1/me", bearer(suspendedToken), "", 403, `"app_suspended"`)
 	check("scope the app no longer allows", "/api/v1/me", bearer(narrowedToken), "", 403, `"insufficient_scope"`)
 	check("token in the query", "/api/v1/me?access_token="+strings.Replace(profileToken.Secret, "_", "%5F", 1),
 		"", "", 401, "")

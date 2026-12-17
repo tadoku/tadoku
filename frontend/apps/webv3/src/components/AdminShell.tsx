@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useRouterState } from '@tanstack/react-router'
 import { Loading, Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
-import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
+import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, ShieldCheckIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
+import { appsQuery } from '../lib/admin-apps'
 import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
 import { initialSidebarCollapsed, storeSidebarCollapsed } from '../lib/admin-sidebar'
@@ -20,14 +21,17 @@ const inSection = (path: string, section: string) => path === section || path.st
  * namespace of the CMS.
  */
 /** Sections laid out edge to edge as a list beside the selected item; see `AdminListDetail`. */
-const listDetailSections = ['/admin/users', '/admin/posts', '/admin/pages', '/admin/announcements', '/admin/languages']
+const listDetailSections = ['/admin/users', '/admin/apps', '/admin/posts', '/admin/pages', '/admin/announcements', '/admin/languages']
 
 /** An admin area: the first path segment under `/admin/` of the route tree's pages, such as `users`. */
 type AdminArea = Exclude<AreaOf<keyof FileRoutesByFullPath>, ''>
 type AreaOf<Path> = Path extends `/admin/${infer Area}/${string}` ? Area : Path extends `/admin/${infer Area}` ? Area : never
 
-/** The admin sections; `loading` puts a spinner in place of the current section's icon while its page loads. */
-function adminSections(currentPath: string, loading: boolean): SidebarSection[] {
+/**
+ * The admin sections; `loading` puts a spinner in place of the current section's icon while its page loads. Applications
+ * shows only with `apps`, while the oauth-apps flag is on for the administrator.
+ */
+function adminSections(currentPath: string, loading: boolean, apps: boolean): SidebarSection[] {
   const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => {
     const current = section === '/admin' ? currentPath === section : inSection(currentPath, section)
     return {
@@ -47,9 +51,10 @@ function adminSections(currentPath: string, loading: boolean): SidebarSection[] 
     announcements: area('content', 'announcements', 'Announcements', MegaphoneIcon, announcementHref.list(defaultNamespace)),
     languages: area('platform', 'languages', 'Languages', LanguageIcon),
     users: area('platform', 'users', 'Users', UsersIcon),
+    apps: area('platform', 'apps', 'Applications', ShieldCheckIcon),
   } satisfies Record<AdminArea, unknown>
   const linksIn = (section: 'content' | 'platform') =>
-    Object.values(areas).filter(entry => entry.section === section).map(entry => entry.link)
+    Object.values(areas).filter(entry => entry.section === section && (apps || entry !== areas.apps)).map(entry => entry.link)
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', HomeIcon, '/admin')] },
     { id: 'content', title: 'Content', links: linksIn('content') },
@@ -133,5 +138,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
 /** The admin sections; the desktop sidebar passes a `rail`, and the phone menu shows them in full. */
 function AdminNavigation({ currentPath, loading, rail }: { currentPath: string; loading: boolean; rail?: SidebarRail }) {
-  return <Sidebar sections={adminSections(currentPath, loading)} renderLink={renderExactLink} label="Admin sections" rail={rail} />
+  const apps = useQuery(appsQuery())
+  return (
+    <Sidebar
+      sections={adminSections(currentPath, loading, apps.data !== undefined && apps.data.kind !== 'not-found')}
+      renderLink={renderExactLink}
+      label="Admin sections"
+      rail={rail}
+    />
+  )
 }

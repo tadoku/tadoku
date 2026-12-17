@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 type Service struct {
@@ -280,4 +281,9 @@ func (s *Service) ExportUserLogs(ctx context.Context, userID uuid.UUID) ([]Expor
 		last := batch[len(batch)-1]
 		after = &exportCursor{createdAt: last.CreatedAt, id: last.ID}
 	}
+}
+
+// AppLogsThisWeek counts the logs appID created in the last 7 days, deleted ones included.
+func (s *Service) AppLogsThisWeek(ctx context.Context, appID uuid.UUID) (int, error) {
+	return s.logs.CountAppLogsSince(ctx, appID, timex.Now(ctx).AddDate(0, 0, -7))
 }

@@ -112,7 +112,8 @@ func (s *Service) IssueDevelopmentToken(
 }
 
 // Authenticate finds the live access token raw names and records the use on its grant, at most once a
-// grantUseResolution so a busy app does not write on every request; found is false for anything else.
+// grantUseResolution so a busy app does not write on every request; found is false for anything else. A token of a
+// suspended app is found, so its requests can be refused as such, but records no use.
 func (s *Service) Authenticate(ctx context.Context, raw string, at time.Time) (AccessToken, bool, error) {
 	if !strings.HasPrefix(raw, accessTokenPrefix) {
 		return AccessToken{}, false, nil
@@ -123,6 +124,9 @@ func (s *Service) Authenticate(ctx context.Context, raw string, at time.Time) (A
 		return AccessToken{}, false, err
 	}
 
+	if live.token.Suspended {
+		return live.token, true, nil
+	}
 	if err := s.repository.touchGrant(ctx, live.grantID, at, at.Add(-grantUseResolution)); err != nil {
 		return AccessToken{}, false, err
 	}

@@ -518,3 +518,10 @@ where logs.user_id = sqlc.arg('user_id')
   )
 order by logs.created_at, logs.id
 limit sqlc.arg('batch_size');
+
+-- name: CountAppLogsSince :one
+select count(*)
+from logs
+where tenant = current_setting('tadoku.tenant')
+  and app_id = @app_id
+  and created_at >= @since;

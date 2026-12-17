@@ -21,6 +21,7 @@ PATH_FRAGMENTS=(
   immersion-feature-flags
   immersion-languages
   profile
+  profile-oauth-apps
   authz-proxy
   identity
   identity-settings

@@ -70,19 +70,21 @@ type RevokedGrant struct {
 }
 
 // AccessToken is a live access token. Scopes are those it may use now: the ones it was issued with that its grant
-// and its app still allow.
+// and its app still allow. While Tadoku has Suspended its app, every request with it is refused.
 type AccessToken struct {
-	ID     uuid.UUID
-	UserID uuid.UUID
-	AppID  uuid.UUID
-	Scopes []Scope
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	AppID     uuid.UUID
+	Scopes    []Scope
+	Suspended bool
 }
 
 var (
 	errAppLimitReached = errx.NewConflictError("an account can own at most 5 apps").WithCode("app_limit_reached", 0)
 	errAppNotActive    = errx.NewConflictError("the app is suspended or rejected, or has no client secret").
 				WithCode("app_not_active", 0)
-	errAppNotFound = errx.NewNotFoundError("app not found")
+	errAppNotFound  = errx.NewNotFoundError("app not found")
+	ErrAppSuspended = errx.NewForbiddenError("app_suspended")
 )
 
 // AppStatus is AppNeedsReview, AppApproved, AppSuspended or AppRejected.

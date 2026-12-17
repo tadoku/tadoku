@@ -65,6 +65,26 @@ func (q *Queries) ActivityPerLanguageForContestProfile(ctx context.Context, arg 
 	return items, nil
 }
 
+const countAppLogsSince = `-- name: CountAppLogsSince :one
+select count(*)
+from logs
+where tenant = current_setting('tadoku.tenant')
+  and app_id = $1
+  and created_at >= $2
+`
+
+type CountAppLogsSinceParams struct {
+	AppID pgtype.UUID
+	Since pgtype.Timestamp
+}
+
+func (q *Queries) CountAppLogsSince(ctx context.Context, arg CountAppLogsSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAppLogsSince, arg.AppID, arg.Since)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createContestLog = `-- name: CreateContestLog :execrows
 insert into contest_logs (
   contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,

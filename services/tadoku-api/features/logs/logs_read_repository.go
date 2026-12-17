@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -247,4 +248,20 @@ func appliedRules(ruleIDs []pgtype.UUID, rates []float32) []logscore.AppliedRule
 		rules = append(rules, logscore.AppliedRule{RuleID: uuid.UUID(id.Bytes), Rate: rates[i]})
 	}
 	return rules
+}
+
+func (r *LogsRepository) CountAppLogsSince(ctx context.Context, appID uuid.UUID, since time.Time) (int, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return 0, err
+	}
+
+	count, err := queries.New(executor).CountAppLogsSince(ctx, queries.CountAppLogsSinceParams{
+		AppID: postgres.UUID(appID),
+		Since: postgres.Timestamp(since),
+	})
+	if err != nil {
+		return 0, fmt.Errorf("count logs of app %s: %w", appID, err)
+	}
+	return int(count), nil
 }

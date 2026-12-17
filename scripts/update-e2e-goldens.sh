@@ -13,8 +13,9 @@ if [[ ${1:-} == -h || ${1:-} == --help ]]; then
 fi
 cd "$(git rev-parse --show-toplevel)"
 testdata="$PWD/services/tadoku-api/e2e/testdata"
-TADOKU_GOLDEN_SOURCE_ROOT="$testdata" bazel test //services/tadoku-api/e2e:e2e_test \
-  --test_env=TADOKU_GOLDEN_SOURCE_ROOT \
+# By value: tools/bazel passes Bazel only an allowlisted environment.
+bazel test //services/tadoku-api/e2e:e2e_test \
+  --test_env=TADOKU_GOLDEN_SOURCE_ROOT="$testdata" \
   --test_arg=-update-goldens \
   --sandbox_writable_path="$testdata" \
   --cache_test_results=no \

@@ -165,6 +165,34 @@ where oauth_tokens.tenant = current_setting('tadoku.tenant')
   and oauth_grants.app_id = @app_id
   and oauth_tokens.revoked_at is null;
 
+-- name: RevokeUserGrants :many
+with locked as (
+  select active.id
+  from oauth_grants as active
+  where active.tenant = current_setting('tadoku.tenant')
+    and active.user_id = @user_id
+    and active.state = 'active'
+  order by active.id
+  for update
+)
+update oauth_grants
+set state = 'revoked',
+  revoked_at = @revoked_at
+from locked
+where oauth_grants.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.id = locked.id
+returning oauth_grants.id, oauth_grants.app_id;
+
+-- name: RevokeUserTokens :exec
+update oauth_tokens
+set revoked_at = @revoked_at
+from oauth_grants
+where oauth_tokens.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.tenant = oauth_tokens.tenant
+  and oauth_grants.id = oauth_tokens.grant_id
+  and oauth_grants.user_id = @user_id
+  and oauth_tokens.revoked_at is null;
+
 -- name: AppSuspended :one
 select exists (
   select 1

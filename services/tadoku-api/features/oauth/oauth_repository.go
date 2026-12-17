@@ -179,6 +179,40 @@ func (r *Repository) revokeGrant(ctx postgres.TxContext, id uuid.UUID, at time.T
 	})
 }
 
+// revokeUserGrants ends every active grant of the user, locking them in id order, and returns them.
+func (r *Repository) revokeUserGrants(ctx postgres.TxContext, userID uuid.UUID, at time.Time) ([]EndedGrant, error) {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := q.RevokeUserGrants(ctx, queries.RevokeUserGrantsParams{
+		UserID:    postgres.UUID(userID),
+		RevokedAt: postgres.Timestamptz(at),
+	})
+	if err != nil {
+		return nil, err
+	}
+	ended := make([]EndedGrant, 0, len(rows))
+	for _, row := range rows {
+		ended = append(ended, EndedGrant{GrantID: row.ID.Bytes, UserID: userID, AppID: row.AppID.Bytes})
+	}
+	return ended, nil
+}
+
+// revokeUserTokens revokes every live token in the user's grants.
+func (r *Repository) revokeUserTokens(ctx postgres.TxContext, userID uuid.UUID, at time.Time) error {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return err
+	}
+
+	return q.RevokeUserTokens(ctx, queries.RevokeUserTokensParams{
+		UserID:    postgres.UUID(userID),
+		RevokedAt: postgres.Timestamptz(at),
+	})
+}
+
 // findLiveAccessToken reads without a lock: a revocation that commits after the read ends the token on the next
 // request, and only the grant's last use is written from the result.
 func (r *Repository) findLiveAccessToken(ctx context.Context, hash string, at time.Time) (liveToken, bool, error) {

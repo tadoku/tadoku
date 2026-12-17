@@ -17,6 +17,7 @@ const (
 	DeviceGrantType    = "urn:ietf:params:oauth:grant-type:device_code"
 	deviceCodeLifetime = 10 * time.Minute
 	devicePollInterval = 5 * time.Second
+	devicePollJitter   = time.Second
 	devicePath         = "/device"
 	userCodeLetters    = "BCDFGHJKLMNPQRSTVWXYZ"
 )
@@ -214,8 +215,9 @@ func checkDevice(device deviceRow, app authorizeApp, found bool, at time.Time) (
 // redeemDevice answers a poll. Once the user allowed, it locks the grant before the device code, the order of every
 // writer of a grant's rows, then issues tokens once; a code allowed after the unlocked read answers
 // authorization_pending until the next poll. Locking the device code makes polls and the user's answer go one at a
-// time. Each poll records its time: one sooner than the interval gets slow_down and raises the interval by 5 seconds
-// for every later poll. Refusals are sent after the poll commits.
+// time. Each poll records its time: one more than a second sooner than the interval gets slow_down and raises the
+// interval by 5 seconds for every later poll. The second absorbs network jitter for clients that poll on a fixed
+// ticker, as golang.org/x/oauth2 does. Refusals are sent after the poll commits.
 func (s *Service) redeemDevice(ctx postgres.TxContext, client Client, request TokenRequest) (TokenResult, error) {
 	if request.DeviceCode == "" {
 		return TokenResult{}, invalidRequest("device_code is required")
@@ -241,7 +243,7 @@ func (s *Service) redeemDevice(ctx postgres.TxContext, client Client, request To
 	}
 
 	interval := device.interval
-	early := device.lastPolledAt != nil && now.Sub(*device.lastPolledAt) < interval
+	early := device.lastPolledAt != nil && now.Sub(*device.lastPolledAt) < interval-devicePollJitter
 	if early {
 		interval += devicePollInterval
 	}

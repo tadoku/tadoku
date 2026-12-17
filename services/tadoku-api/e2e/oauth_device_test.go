@@ -125,6 +125,8 @@ func TestOAuthDeviceGrant(t *testing.T) {
 	poll("rule 11: sooner than the raised interval", allowed.DeviceCode, 400, `"error":"slow_down"`)
 	lastPoll(allowed.DeviceCode, 16)
 	poll("rule 11: after the raised interval", allowed.DeviceCode, 400, `"error":"authorization_pending"`)
+	lastPoll(allowed.DeviceCode, 14)
+	poll("rule 11: jitter under a second", allowed.DeviceCode, 400, `"error":"authorization_pending"`)
 
 	find("lowercase code with a space", userCookie, entered(allowed.UserCode), 200, `"app_name":"Bot"`,
 		`"scopes":["profile:read"]`)

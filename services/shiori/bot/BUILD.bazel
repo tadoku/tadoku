@@ -1,0 +1,17 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "bot",
+    srcs = [
+        "bot.go",
+        "logs.go",
+        "store.go",
+    ],
+    importpath = "github.com/tadoku/tadoku/services/shiori/bot",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+        "@org_golang_x_oauth2//:oauth2",
+    ],
+)

@@ -173,6 +173,7 @@ go_test(
         "scoring_rule_set_list_test.go",
         "serial_test.go",
         "sharding_test.go",
+        "shiori_test.go",
         "tenant_isolation_test.go",
         "user_journeys_test.go",
         "valkey_test.go",
@@ -214,6 +215,7 @@ go_test(
     ],
     deps = [
         "//services/common/postgresconfig",
+        "//services/shiori/bot",
         "//services/tadoku-api/app/api",
         "//services/tadoku-api/app/permissionmodel",
         "//services/tadoku-api/app/tenantlifecycle",

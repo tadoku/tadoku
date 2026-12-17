@@ -57,3 +57,13 @@ sends only the client ID, so an app with a secret adds it to the request:
 ```go
 response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", config.ClientSecret))
 ```
+
+## Example: Shiori
+
+Shiori, Tadoku's Discord bot, links a Discord user with the device grant. For
+`/link` it asks for a code with `profile:read` and `logs:write`, replies
+privately with the verification address and user code, and polls with
+`DeviceAccessToken` until the user answers. It stores each user's tokens
+encrypted and lets `golang.org/x/oauth2` refresh them; `/unlink` revokes the
+refresh token. Its source is in
+[`services/shiori`](https://github.com/tadoku/tadoku/tree/main/services/shiori).

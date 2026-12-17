@@ -1,0 +1,208 @@
+package bot
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/oauth2"
+)
+
+var ErrNotLinked = errors.New("not linked to Tadoku")
+
+// Config names the Tadoku issuer and API, Shiori's app credentials, and the HTTP client to reach them with.
+type Config struct {
+	Issuer, API            string
+	ClientID, ClientSecret string
+	HTTP                   *http.Client
+}
+
+// Bot acts for linked Discord users. Each user's requests run one at a time, so two commands never spend the same
+// refresh token.
+type Bot struct {
+	oauth      oauth2.Config
+	api        string
+	revocation string
+	http       *http.Client
+	store      *Store
+	users      sync.Map
+}
+
+// User is the Tadoku account a Discord user linked.
+type User struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
+}
+
+// New reads the issuer's RFC 8414 metadata document for its endpoints.
+func New(ctx context.Context, config Config, store *Store) (*Bot, error) {
+	client := config.HTTP
+	if client == nil {
+		client = &http.Client{Timeout: 30 * time.Second}
+	}
+	var metadata struct {
+		Issuer                      string `json:"issuer"`
+		TokenEndpoint               string `json:"token_endpoint"`
+		DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint"`
+		RevocationEndpoint          string `json:"revocation_endpoint"`
+	}
+	request, err := http.NewRequestWithContext(ctx, "GET", config.Issuer+"/.well-known/oauth-authorization-server", nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := send(client, request, http.StatusOK, &metadata); err != nil {
+		return nil, fmt.Errorf("metadata: %w", err)
+	}
+	if metadata.Issuer != config.Issuer || metadata.DeviceAuthorizationEndpoint == "" {
+		return nil, fmt.Errorf("metadata: issuer %q without the device grant", metadata.Issuer)
+	}
+	return &Bot{
+		oauth: oauth2.Config{
+			ClientID:     config.ClientID,
+			ClientSecret: config.ClientSecret,
+			Endpoint: oauth2.Endpoint{
+				TokenURL:      metadata.TokenEndpoint,
+				DeviceAuthURL: metadata.DeviceAuthorizationEndpoint,
+				AuthStyle:     oauth2.AuthStyleInHeader,
+			},
+			Scopes: []string{"profile:read", "logs:write"},
+		},
+		api:        strings.TrimSuffix(config.API, "/"),
+		revocation: metadata.RevocationEndpoint,
+		http:       client,
+		store:      store,
+	}, nil
+}
+
+func (b *Bot) context(ctx context.Context) context.Context {
+	return context.WithValue(ctx, oauth2.HTTPClient, b.http)
+}
+
+func (b *Bot) lock(discordID string) func() {
+	value, _ := b.users.LoadOrStore(discordID, &sync.Mutex{})
+	mutex := value.(*sync.Mutex)
+	mutex.Lock()
+	return mutex.Unlock
+}
+
+// StartLink asks Tadoku for a device sign-in. Show the user its VerificationURI and UserCode privately, then call
+// FinishLink. golang.org/x/oauth2 sends only the client ID to this endpoint, so the secret goes in the form, as
+// client_secret_post.
+func (b *Bot) StartLink(ctx context.Context, discordID string) (*oauth2.DeviceAuthResponse, error) {
+	return b.oauth.DeviceAuth(b.context(ctx), oauth2.SetAuthURLParam("client_secret", b.oauth.ClientSecret))
+}
+
+// FinishLink polls until the user allows or denies the sign-in, then stores the connection and returns whom it
+// links. A user who links again replaces their connection.
+func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.DeviceAuthResponse) (User, error) {
+	token, err := b.oauth.DeviceAccessToken(b.context(ctx), started)
+	if err != nil {
+		return User{}, err
+	}
+	var user User
+	if err := b.call(ctx, token, "GET", "/me", nil, http.StatusOK, &user); err != nil {
+		return User{}, err
+	}
+	defer b.lock(discordID)()
+	return user, b.store.save(ctx, discordID, user, token)
+}
+
+// Unlink revokes the user's connection at Tadoku and forgets it. It reports whether there was one.
+func (b *Bot) Unlink(ctx context.Context, discordID string) (bool, error) {
+	defer b.lock(discordID)()
+	found, err := b.store.find(ctx, discordID)
+	if errors.Is(err, ErrNotLinked) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	form := url.Values{"token": {found.token.RefreshToken}, "token_type_hint": {"refresh_token"}}
+	request, err := http.NewRequestWithContext(ctx, "POST", b.revocation, strings.NewReader(form.Encode()))
+	if err != nil {
+		return false, err
+	}
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.SetBasicAuth(url.QueryEscape(b.oauth.ClientID), url.QueryEscape(b.oauth.ClientSecret))
+	if err := send(b.http, request, http.StatusOK, nil); err != nil {
+		return false, fmt.Errorf("revoke: %w", err)
+	}
+	return true, b.store.remove(ctx, discordID)
+}
+
+// do calls the API as the linked user. It refreshes an expired access token, and once more when the API answers 401,
+// storing each new pair. A refresh Tadoku refuses means the connection ended, so it is forgotten.
+func (b *Bot) do(ctx context.Context, discordID, method, path string, body any, want int, into any) error {
+	defer b.lock(discordID)()
+	found, err := b.store.find(ctx, discordID)
+	if err != nil {
+		return err
+	}
+	for attempt := 0; ; attempt++ {
+		token, err := b.oauth.TokenSource(b.context(ctx), found.token).Token()
+		var refused *oauth2.RetrieveError
+		if errors.As(err, &refused) && refused.ErrorCode == "invalid_grant" {
+			return errors.Join(ErrNotLinked, b.store.remove(ctx, discordID))
+		}
+		if err != nil {
+			return err
+		}
+		if token.AccessToken != found.token.AccessToken {
+			if err := b.store.save(ctx, discordID, found.user, token); err != nil {
+				return err
+			}
+			found.token = token
+		}
+		err = b.call(ctx, token, method, path, body, want, into)
+		var status statusError
+		if attempt > 0 || !errors.As(err, &status) || status != http.StatusUnauthorized {
+			return err
+		}
+		found.token.Expiry = time.Now().Add(-time.Minute)
+	}
+}
+
+func (b *Bot) call(ctx context.Context, token *oauth2.Token, method, path string, body any, want int, into any) error {
+	var payload bytes.Buffer
+	if body != nil {
+		if err := json.NewEncoder(&payload).Encode(body); err != nil {
+			return err
+		}
+	}
+	request, err := http.NewRequestWithContext(ctx, method, b.api+path, &payload)
+	if err != nil {
+		return err
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	token.SetAuthHeader(request)
+	return send(b.http, request, want, into)
+}
+
+// statusError is an answer other than the one a call wanted.
+type statusError int
+
+func (s statusError) Error() string { return fmt.Sprintf("Tadoku answered %d", int(s)) }
+
+func send(client *http.Client, request *http.Request, want int, into any) error {
+	response, err := client.Do(request)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != want {
+		return statusError(response.StatusCode)
+	}
+	if into == nil {
+		return nil
+	}
+	return json.NewDecoder(response.Body).Decode(into)
+}

@@ -1,0 +1,119 @@
+package bot
+
+import (
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/oauth2"
+)
+
+// Store keeps one Tadoku connection per Discord user: the Tadoku user and their tokens, encrypted with AES-GCM.
+type Store struct {
+	pool *pgxpool.Pool
+	aead cipher.AEAD
+}
+
+// OpenStore creates the links table if it is missing. key is the 32-byte token-encryption key.
+func OpenStore(ctx context.Context, pool *pgxpool.Pool, key []byte) (*Store, error) {
+	if len(key) != 32 {
+		return nil, errors.New("token key: want 32 bytes")
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	aead, err := cipher.NewGCM(block)
+	if err != nil {
+		return nil, err
+	}
+	_, err = pool.Exec(ctx, `create table if not exists links (
+		discord_user_id text primary key,
+		tadoku_user_id text not null,
+		display_name text not null,
+		access_token bytea not null,
+		refresh_token bytea not null,
+		expires_at timestamptz not null,
+		linked_at timestamptz not null default now()
+		)`)
+	if err != nil {
+		return nil, fmt.Errorf("create links: %w", err)
+	}
+	return &Store{pool: pool, aead: aead}, nil
+}
+
+type link struct {
+	user  User
+	token *oauth2.Token
+}
+
+// seal encrypts a token bound to its column and Discord user, so a sealed token opens only where it was stored.
+func (s *Store) seal(plain, column, discordID string) []byte {
+	nonce := make([]byte, s.aead.NonceSize())
+	rand.Read(nonce)
+	return s.aead.Seal(nonce, nonce, []byte(plain), []byte(column+":"+discordID))
+}
+
+func (s *Store) open(sealed []byte, column, discordID string) (string, error) {
+	size := s.aead.NonceSize()
+	if len(sealed) < size {
+		return "", errors.New("stored token too short")
+	}
+	plain, err := s.aead.Open(nil, sealed[:size], sealed[size:], []byte(column+":"+discordID))
+	return string(plain), err
+}
+
+// save stores the user's tokens. It finishes even if ctx ends, as during shutdown: Tadoku has already rotated the
+// refresh token, so losing the new one would end the connection.
+func (s *Store) save(ctx context.Context, discordID string, user User, token *oauth2.Token) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	_, err := s.pool.Exec(ctx, `insert into links (discord_user_id, tadoku_user_id, display_name, access_token,
+			refresh_token, expires_at)
+		values ($1, $2, $3, $4, $5, $6)
+		on conflict (discord_user_id) do update
+		set tadoku_user_id = excluded.tadoku_user_id,
+			display_name = excluded.display_name,
+			access_token = excluded.access_token,
+			refresh_token = excluded.refresh_token,
+			expires_at = excluded.expires_at`,
+		discordID, user.ID, user.DisplayName, s.seal(token.AccessToken, "access", discordID),
+		s.seal(token.RefreshToken, "refresh", discordID), token.Expiry)
+	return err
+}
+
+// find returns the user's connection, or ErrNotLinked.
+func (s *Store) find(ctx context.Context, discordID string) (link, error) {
+	var found link
+	var access, refresh []byte
+	var expiry time.Time
+	err := s.pool.QueryRow(ctx, `select tadoku_user_id, display_name, access_token, refresh_token, expires_at
+		from links
+		where discord_user_id = $1`, discordID).
+		Scan(&found.user.ID, &found.user.DisplayName, &access, &refresh, &expiry)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return link{}, ErrNotLinked
+	}
+	if err != nil {
+		return link{}, err
+	}
+	found.token = &oauth2.Token{TokenType: "Bearer", Expiry: expiry}
+	if found.token.AccessToken, err = s.open(access, "access", discordID); err != nil {
+		return link{}, fmt.Errorf("open access token: %w", err)
+	}
+	if found.token.RefreshToken, err = s.open(refresh, "refresh", discordID); err != nil {
+		return link{}, fmt.Errorf("open refresh token: %w", err)
+	}
+	return found, nil
+}
+
+func (s *Store) remove(ctx context.Context, discordID string) error {
+	_, err := s.pool.Exec(ctx, "delete from links where discord_user_id = $1", discordID)
+	return err
+}

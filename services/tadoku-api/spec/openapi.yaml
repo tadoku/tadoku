@@ -4461,6 +4461,93 @@ paths:
           $ref: '#/components/responses/IdentityOAuthRejected'
         '503':
           $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/device:
+    get:
+      operationId: IdentityOAuthDeviceFind
+      summary: Check the code of a device sign-in and describe the consent it needs
+      description: >-
+        For the device page at /device. The code is the one the app shows, with or without its dash,
+        in any case. Every entry, right or wrong, counts against the account's 10 a quarter hour
+        (throttled, with Retry-After). An unknown code, or one whose app is suspended, rejected or no
+        longer allowed what it asked, is device_code_invalid; an answered one device_code_used; one
+        older than 10 minutes device_code_expired. The page always asks, even when the user already
+        allowed these scopes. Behind the oauth-apps flag. While it is off for the caller, or for a
+        guest, the operation answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/device
+      x-legacy-operation-id: IdentityOAuthDeviceFind
+      parameters:
+      - name: user_code
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 32
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityOAuthConsent'
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '409':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '429':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+    post:
+      operationId: IdentityOAuthDeviceDecide
+      summary: Allow or deny a device sign-in
+      description: >-
+        Checks the code again as the find operation does, and counts as an entry too. Allowing connects
+        the app with the scopes it asked for, as an authorize request does, including stale_session and
+        app_full; the app gets its tokens on its next poll. Denying makes its next poll access_denied.
+        A banned account can deny but not allow. Behind the oauth-apps flag. While it is off for the
+        caller, or for a guest, the operation answers 404; otherwise a request without a session gets
+        401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/device
+      x-legacy-operation-id: IdentityOAuthDeviceDecide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdentityOAuthDeviceDecision'
+      responses:
+        '204':
+          description: Answered
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '409':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '429':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
   /emails:
     get:
       operationId: EmailList
@@ -6840,6 +6927,10 @@ components:
           - unknown_client
           - stale_session
           - app_full
+          - device_code_invalid
+          - device_code_expired
+          - device_code_used
+          - throttled
         line:
           type: integer
           minimum: 1
@@ -7106,6 +7197,18 @@ components:
           type: boolean
       required:
       - query
+      - allow
+    IdentityOAuthDeviceDecision:
+      type: object
+      properties:
+        user_code:
+          description: The code as the user entered it.
+          type: string
+          maxLength: 32
+        allow:
+          type: boolean
+      required:
+      - user_code
       - allow
     EmailErrorResponse:
       type: object

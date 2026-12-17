@@ -61,3 +61,8 @@ code, and a mutant for each that TLC must catch:
 - A code's binding to its app, redirect URI and PKCE challenge: a mismatched
   request fails before it uses the code, so it never reaches the steps
   modelled here. The rule 3 negative E2E tests cover it.
+- Device codes (RFC 8628): once a code is approved, `redeemDevice` locks the
+  grant before the device code row and reads both after locking, so concurrent
+  polls take turns, and a revoked grant refuses the redemption. An approved code
+  issues tokens once and starts a new lineage, which the refresh actions here
+  then cover.

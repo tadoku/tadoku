@@ -759,7 +759,11 @@ export const zIdentityOAuthErrorResponse = z.object({
         'invalid_origin',
         'unknown_client',
         'stale_session',
-        'app_full'
+        'app_full',
+        'device_code_invalid',
+        'device_code_expired',
+        'device_code_used',
+        'throttled'
     ]).optional(),
     line: z.int().gte(1).optional(),
     message: z.string().regex(/^[\s\S]{0,1000}$/u)
@@ -871,6 +875,11 @@ export const zIdentityOAuthAuthorization = z.object({
 
 export const zIdentityOAuthAuthorizationDecision = z.object({
     query: z.string().regex(/^[\s\S]{0,8192}$/u),
+    allow: z.boolean()
+});
+
+export const zIdentityOAuthDeviceDecision = z.object({
+    user_code: z.string().regex(/^[\s\S]{0,32}$/u),
     allow: z.boolean()
 });
 
@@ -1939,6 +1948,22 @@ export const zIdentityOAuthAuthorizationDecideBody = zIdentityOAuthAuthorization
  * Success
  */
 export const zIdentityOAuthAuthorizationDecideResponse = zIdentityOAuthRedirect;
+
+export const zIdentityOAuthDeviceFindQuery = z.object({
+    user_code: z.string().regex(/^[\s\S]{0,32}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthDeviceFindResponse = zIdentityOAuthConsent;
+
+export const zIdentityOAuthDeviceDecideBody = zIdentityOAuthDeviceDecision;
+
+/**
+ * Answered
+ */
+export const zIdentityOAuthDeviceDecideResponse = z.void();
 
 export const zEmailListQuery = z.object({
     recipient: z.string().regex(/^[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*@(?:[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+(?:\.[!#-'*+\-\/-9=?A-Z^-~\u{80}-\u{d7ff}\u{e000}-\u{10ffff}]+)*|\[(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}|(?:[\dA-Fa-f]{1,4}:){6}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|::(?:[\dA-Fa-f]{1,4}:){5}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){4}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,1}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){3}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,2}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:){2}(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,3}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}:(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,4}[\dA-Fa-f]{1,4})?::(?:[\dA-Fa-f]{1,4}:[\dA-Fa-f]{1,4}|(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3})|(?:(?:[\dA-Fa-f]{1,4}:){0,5}[\dA-Fa-f]{1,4})?::[\dA-Fa-f]{1,4}|(?:(?:[\dA-Fa-f]{1,4}:){0,6}[\dA-Fa-f]{1,4})?::)\])$/u).regex(/^[\s\S]{0,320}$/u).refine(value => new TextEncoder().encode(value).length <= 320).optional(),

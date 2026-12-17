@@ -107,6 +107,8 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'DELETE /identity/oauth/connections/{app_id}': { 204: false },
   'GET /identity/oauth/authorization': { 200: true },
   'POST /identity/oauth/authorization': { 200: true },
+  'GET /identity/oauth/device': { 200: true },
+  'POST /identity/oauth/device': { 204: false },
   'GET /emails': { 200: true },
   'GET /emails/{id}': { 200: true },
   'GET /identity/internal/v1/session': { 200: true },

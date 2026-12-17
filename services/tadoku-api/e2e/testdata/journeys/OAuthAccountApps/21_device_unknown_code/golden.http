@@ -1,0 +1,7 @@
+>>> GET /identity/oauth/device?user_code=BCDFGHJK
+HTTP/1.1 400 Bad Request
+Content-Length: 78
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"code":"device_code_invalid","message":"user_code is not one Tadoku issued"}

@@ -112,6 +112,8 @@ output-options:
     - IdentityOAuthConnectionDelete
     - IdentityOAuthAuthorizationFind
     - IdentityOAuthAuthorizationDecide
+    - IdentityOAuthDeviceFind
+    - IdentityOAuthDeviceDecide
     - EmailList
     - EmailGet
   nullable-type: true

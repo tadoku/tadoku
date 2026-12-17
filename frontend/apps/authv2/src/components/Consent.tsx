@@ -1,11 +1,11 @@
 import type { IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
-import { Button, buttonClassName } from 'paper-ui'
+import { Button, buttonClassName, usePaperForm } from 'paper-ui'
 import { useSyncExternalStore } from 'react'
 import { continuation, type Code } from '../lib/identity'
 import { consentLimits, consentScopes, oauthProblem, type CodeHandOff } from '../lib/oauth'
 import { useIdentity } from '../lib/session'
 import { CardPage } from '../patterns/CardPage'
-import { ReturnTo } from './AccountForm'
+import { FormProblem, ReturnTo } from './AccountForm'
 import { CopyButton } from './YourApps'
 
 function Permissions({ id, title, scopes }: { readonly id: string; readonly title: string; readonly scopes: readonly IdentityOAuthScope[] }) {
@@ -22,16 +22,24 @@ function Permissions({ id, title, scopes }: { readonly id: string; readonly titl
   )
 }
 
-/** Asks the signed-in user to allow or deny an app's request, listing only what the request needs. */
-export function Consent({ consent, query }: { readonly consent: IdentityOAuthConsent; readonly query: string }) {
+/**
+ * Asks the signed-in user to allow or deny an app's request, listing only what the request needs: an authorize
+ * request by its query string, or a device sign-in by the code the user entered, shown to compare with the device's.
+ */
+export function Consent({ consent, query, userCode }: {
+  readonly consent: IdentityOAuthConsent
+  readonly query?: string
+  readonly userCode?: string
+}) {
   const { origin, session } = useIdentity()
   const { app_name: app, granted_scopes: granted } = consent
   const added = consent.scopes.filter(scope => !granted.includes(scope))
+  const more = granted.length > 0 && added.length > 0
   const after = [...new Set([...granted, ...consent.scopes])]
-  const here = continuation(`${origin}/oauth/authorize?${query}`, origin)
+  const here = continuation(userCode ? `${origin}/device?${new URLSearchParams({ user_code: userCode })}` : `${origin}/oauth/authorize?${query}`, origin)
   return (
     <CardPage
-      title={granted.length ? `Give ${app} more access?` : `Allow ${app} to access your Tadoku account?`}
+      title={more ? `Give ${app} more access?` : `Allow ${app} to access your Tadoku account?`}
       lead={`By ${consent.owner_display_name}${consent.reviewed ? '' : ' · Not reviewed by Tadoku'}`}
     >
       <form className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-1" method="post" action="/actions/logout">
@@ -39,8 +47,15 @@ export function Consent({ consent, query }: { readonly consent: IdentityOAuthCon
         <ReturnTo value={here} />
         <Button variant="ghost" type="submit">Switch account</Button>
       </form>
+      {userCode ? (
+        <section className="mb-7 grid gap-2 *:m-0 *:leading-170">
+          <h2 className="font-body text-body font-semibold">Does {app} show this code?</h2>
+          <p><code className="text-lg">{userCode}</code></p>
+          <p>If the codes don’t match, choose Deny.</p>
+        </section>
+      ) : null}
       <div className="mb-7 grid gap-6">
-        {granted.length ? (
+        {more ? (
           <>
             <Permissions id="consent-new" title="New permissions" scopes={added} />
             <Permissions id="consent-current" title="Already allowed" scopes={granted} />
@@ -48,13 +63,13 @@ export function Consent({ consent, query }: { readonly consent: IdentityOAuthCon
         ) : <Permissions id="consent-requested" title="Requested permissions" scopes={consent.scopes} />}
         <div className="m-0 grid gap-4 *:m-0 *:leading-170">
           {consentLimits(after).map(line => <p key={line}>{line}</p>)}
-          {consent.code_page ? <p className="font-semibold">Only continue if you started this in {app}.</p> : null}
+          {consent.code_page || userCode ? <p className="font-semibold">Only continue if you started this in {app}.</p> : null}
         </div>
       </div>
-      <form method="post" action="/actions/oauth-decide" className="grid gap-5">
-        <input type="hidden" name="query" value={query} />
+      <form method="post" action={userCode ? '/actions/device-decide' : '/actions/oauth-decide'} className="grid gap-5">
+        {userCode ? <input type="hidden" name="user_code" value={userCode} /> : <input type="hidden" name="query" value={query} />}
         <input type="hidden" name="app_name" value={app} />
-        {granted.length ? <input type="hidden" name="more" value="1" /> : null}
+        {more ? <input type="hidden" name="more" value="1" /> : null}
         <ReturnTo value={here} />
         <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3 *:shrink-0">
           <Button type="submit" name="allow" value="false" variant="outline">Deny</Button>
@@ -150,4 +165,45 @@ export function CodePage({ code, error, handOff, readAt }: {
       </div>
     </CardPage>
   )
+}
+
+/** The device page's entry form, a plain GET so it works before hydration, with the reason a code was refused. */
+export function DeviceEntry({ entered, problem }: { readonly entered?: string; readonly problem?: string }) {
+  const form = usePaperForm({ defaultValues: { user_code: entered ?? '' } })
+  return (
+    <CardPage title="Connect an app or device">
+      <form.AppForm>
+        <form method="get" action="/device" className="grid min-w-0 gap-5">
+          <FormProblem problem={problem ? { code: 'unavailable', message: problem } : undefined} />
+          <form.AppField name="user_code">
+            {field => (
+              <field.Input
+                label="Code"
+                hint="Enter the code from the app or device you’re connecting."
+                required
+                maxLength={32}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                autoFocus
+              />
+            )}
+          </form.AppField>
+          <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3 *:shrink-0">
+            <a className={buttonClassName({ variant: 'outline' })} href="/">Cancel</a>
+            <Button type="submit">Continue</Button>
+          </div>
+        </form>
+      </form.AppForm>
+    </CardPage>
+  )
+}
+
+/** Where a device decision lands: the app connected, denied, or not given more. */
+export function DeviceResult({ result, app = 'this app' }: { readonly result: 'connected' | 'denied' | 'unchanged'; readonly app?: string }) {
+  if (result === 'connected') return <CardPage title={`You’ve connected ${app}.`} lead={`You can close this tab and go back to ${app}.`} />
+  const title = result === 'unchanged'
+    ? `You didn’t give ${app} any new permissions. Its existing access hasn’t changed.`
+    : `You denied access to ${app}.`
+  return <CardPage title={title} lead="You can close this tab." />
 }

@@ -51,7 +51,7 @@ func (s *Service) AuthenticateClient(ctx context.Context, credentials ClientCred
 	case !secretMatches(presented.secret, row.secretHash) || !appActive(row.status):
 		return owner, errInvalidClient
 	}
-	return Client{appID: row.appID, ownerID: row.ownerID}, nil
+	return Client{appID: row.appID, ownerID: row.ownerID, scopes: row.scopes}, nil
 }
 
 // Token answers a token request from the client AuthenticateClient returned.
@@ -65,6 +65,8 @@ func (s *Service) Token(ctx postgres.TxContext, client Client, request TokenRequ
 		return s.exchangeCode(ctx, client, request)
 	case request.GrantType == "refresh_token":
 		return s.refresh(ctx, client, request)
+	case request.GrantType == DeviceGrantType:
+		return s.redeemDevice(ctx, client, request)
 	case request.GrantType == "":
 		return TokenResult{}, invalidRequest("grant_type is required")
 	}

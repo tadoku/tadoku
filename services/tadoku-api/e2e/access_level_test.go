@@ -40,6 +40,8 @@ var operationAccess = map[string]accessLevel{
 	"IdentityOAuthConnectionDelete":    accessPublic,
 	"IdentityOAuthAuthorizationFind":   accessPublic,
 	"IdentityOAuthAuthorizationDecide": accessPublic,
+	"IdentityOAuthDeviceFind":          accessPublic,
+	"IdentityOAuthDeviceDecide":        accessPublic,
 	"EmailList":                        accessAdmin,
 	"EmailGet":                         accessAdmin,
 	"IdentityProxySessionCheck":        accessCallback,

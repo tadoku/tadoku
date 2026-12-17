@@ -20,6 +20,8 @@ func TestIdentityOAuthHidden(t *testing.T) {
 		"connection_delete",
 		"authorization_find",
 		"authorization_decide",
+		"device_find",
+		"device_decide",
 	} {
 		name := APITestName("IdentityOAuthHidden", http.StatusNotFound, description)
 		t.Run(name, func(t *testing.T) {

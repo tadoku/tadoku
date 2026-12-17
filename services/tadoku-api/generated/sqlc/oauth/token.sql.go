@@ -44,7 +44,7 @@ func (q *Queries) FindAuthorizationCode(ctx context.Context, codeHash string) (F
 }
 
 const findClient = `-- name: FindClient :one
-select id, owner_user_id, status, client_secret_hash
+select id, owner_user_id, status, scopes, client_secret_hash
 from oauth_apps
 where tenant = current_setting('tadoku.tenant')
   and client_id = $1
@@ -54,6 +54,7 @@ type FindClientRow struct {
 	ID               pgtype.UUID
 	OwnerUserID      pgtype.UUID
 	Status           string
+	Scopes           []string
 	ClientSecretHash pgtype.Text
 }
 
@@ -64,6 +65,7 @@ func (q *Queries) FindClient(ctx context.Context, clientID string) (FindClientRo
 		&i.ID,
 		&i.OwnerUserID,
 		&i.Status,
+		&i.Scopes,
 		&i.ClientSecretHash,
 	)
 	return i, err

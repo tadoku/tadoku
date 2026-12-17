@@ -81,7 +81,7 @@ export const state = {
   apps: seedApps(),
   connections: seedConnections(Date.now()),
   /** The next write's answer instead of the fixture's own, once. */
-  refuse: undefined as { status: number; body?: unknown } | undefined,
+  refuse: undefined as Answer | undefined,
   writes: [] as Write[],
   guest: false,
   /** The session read fails, as in an identity API outage. */
@@ -91,6 +91,10 @@ export const state = {
   finds: [] as string[],
   /** The authorize page's decide answer. */
   decide: { status: 200, body: { location: 'http://127.0.0.1:8765/callback?code=c0de&state=s&iss=https%3A%2F%2Faccount.tadoku.lab' } } as Answer,
+  /** The device page's find answer, the user codes it was asked about, and its decide answer. */
+  device: { status: 200, body: seedConsent() } as Answer,
+  deviceFinds: [] as string[],
+  deviceDecide: { status: 204 } as Answer,
 }
 
 /** The authorize request the consent and code-page specs send, with a repeated, encoded state. */
@@ -117,6 +121,9 @@ function reset() {
   state.find = { status: 200, body: { consent: seedConsent() } }
   state.finds = []
   state.decide = { status: 200, body: { location: 'http://127.0.0.1:8765/callback?code=c0de&state=s&iss=https%3A%2F%2Faccount.tadoku.lab' } }
+  state.device = { status: 200, body: seedConsent() }
+  state.deviceFinds = []
+  state.deviceDecide = { status: 204 }
   state.flag = true
   state.apps = seedApps()
   state.connections = seedConnections(Date.now())
@@ -124,7 +131,7 @@ function reset() {
   state.writes = []
 }
 
-export type Answer = { status: number; body?: unknown }
+export type Answer = { status: number; body?: unknown; headers?: Record<string, string> }
 
 /** The identity OAuth operations as the API answers them, for the server's reads and writes and the browser's writes. */
 function answer(method: string, url: string, body: unknown, headers: { origin?: string; cookie?: string }): Answer {
@@ -137,6 +144,10 @@ function answer(method: string, url: string, body: unknown, headers: { origin?: 
     state.finds.push(new URLSearchParams(search).get('query') ?? '')
     return state.find
   }
+  if (path === '/identity/oauth/device' && method === 'GET') {
+    state.deviceFinds.push(new URLSearchParams(search).get('user_code') ?? '')
+    return state.device
+  }
   if (method !== 'GET') {
     state.writes.push({ method, path, ...headers, ...(body === undefined ? {} : { body }) })
     if (state.refuse) {
@@ -146,6 +157,7 @@ function answer(method: string, url: string, body: unknown, headers: { origin?: 
     }
   }
   if (path === '/identity/oauth/authorization') return state.decide
+  if (path === '/identity/oauth/device') return state.deviceDecide
   if (path === '/identity/logout') return { status: 204 }
   if (path === '/identity/oauth/connections') return { status: 200, body: { connections: state.connections } }
   const connection = /^\/identity\/oauth\/connections\/([^/]+)$/.exec(path)
@@ -201,8 +213,8 @@ const fixture = createServer((request, response) => {
     const result = answer(request.method ?? 'GET', path, text ? JSON.parse(text) : undefined, {
       origin: header(request.headers, 'origin'), cookie: header(request.headers, 'cookie'),
     })
-    if (result.body === undefined) return response.writeHead(result.status).end()
-    response.writeHead(result.status, { 'Content-Type': 'application/json' }).end(JSON.stringify(result.body))
+    if (result.body === undefined) return response.writeHead(result.status, result.headers).end()
+    response.writeHead(result.status, { 'Content-Type': 'application/json', ...result.headers }).end(JSON.stringify(result.body))
   })
 })
 

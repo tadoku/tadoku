@@ -124,6 +124,18 @@ const sidebar: SidebarsConfig = {
           label: "Allow or deny an authorize request and get the location to send the browser to",
           className: "api-method post",
         },
+        {
+          type: "doc",
+          id: "api/identity/identity-o-auth-device-find",
+          label: "Check the code of a device sign-in and describe the consent it needs",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/identity/identity-o-auth-device-decide",
+          label: "Allow or deny a device sign-in",
+          className: "api-method post",
+        },
       ],
     },
   ],

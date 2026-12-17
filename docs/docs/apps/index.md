@@ -47,8 +47,10 @@ can connect it, and they see "Not reviewed by Tadoku" when they do.
 | Runs on the user's computer and can listen on a local port | [Redirect to a loopback address](./sign-in.md#loopback) |
 | A web app on your server, or a mobile app | [Redirect to your registered URL](./sign-in.md#redirect) |
 | Can't receive a redirect, but the user can paste a code into it | [The Tadoku code page](./sign-in.md#code-page) |
+| A bot or device without a browser | [Device sign-in](./device.md) |
 
-Every flow is OAuth 2.1 Authorization Code with PKCE. Use a maintained OAuth
+The redirect and code-page flows are OAuth 2.1 Authorization Code with PKCE;
+device sign-in is the RFC 8628 device grant. Use a maintained OAuth
 client library and configure it from the metadata document:
 
 ```sh

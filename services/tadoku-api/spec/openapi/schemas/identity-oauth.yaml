@@ -32,6 +32,10 @@ components:
           - unknown_client
           - stale_session
           - app_full
+          - device_code_invalid
+          - device_code_expired
+          - device_code_used
+          - throttled
         line:
           type: integer
           minimum: 1
@@ -298,4 +302,16 @@ components:
           type: boolean
       required:
       - query
+      - allow
+    IdentityOAuthDeviceDecision:
+      type: object
+      properties:
+        user_code:
+          description: The code as the user entered it.
+          type: string
+          maxLength: 32
+        allow:
+          type: boolean
+      required:
+      - user_code
       - allow

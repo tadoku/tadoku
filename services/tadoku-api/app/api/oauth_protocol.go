@@ -10,6 +10,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	requestidentity "github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 type (
@@ -17,7 +18,11 @@ type (
 	OAuthTokenRequest      = oauth.TokenRequest
 	OAuthRevokeRequest     = oauth.RevokeRequest
 	OAuthTokens            = oauth.Tokens
+	OAuthDeviceRequest     = oauth.DeviceRequest
+	OAuthDevice            = oauth.DeviceAuthorization
 )
+
+const OAuthDeviceGrantType = oauth.DeviceGrantType
 
 // OAuthToken answers the token endpoint for a client at address. It answers 404 while oauth-apps is off for the app's
 // owner, or for a guest when the request names no app, before it reports anything about the request. A failure to
@@ -46,6 +51,24 @@ func (a *Application) OAuthToken(
 		return OAuthTokens{}, err
 	}
 	return result.Tokens, result.Refusal
+}
+
+// OAuthDeviceAuthorization starts a device sign-in for a client at address, hidden like OAuthToken.
+func (a *Application) OAuthDeviceAuthorization(
+	ctx context.Context,
+	credentials OAuthClientCredentials,
+	request OAuthDeviceRequest,
+	address string,
+) (OAuthDevice, error) {
+	client, err := a.oauthClient(ctx, credentials, address)
+	if err != nil {
+		return OAuthDevice{}, err
+	}
+	issuer, err := a.identity.AccountOrigin(ctx)
+	if err != nil {
+		return OAuthDevice{}, err
+	}
+	return a.oauth.AuthorizeDevice(ctx, client, request, issuer, timex.Now(ctx))
 }
 
 // OAuthRevoke answers the revocation endpoint for a client at address, hidden like OAuthToken.

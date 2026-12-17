@@ -15,6 +15,7 @@ type clientRow struct {
 	appID      uuid.UUID
 	ownerID    uuid.UUID
 	status     AppStatus
+	scopes     []Scope
 	secretHash *string
 }
 
@@ -65,6 +66,7 @@ func (r *Repository) findClient(ctx context.Context, clientID string) (clientRow
 		appID:   row.ID.Bytes,
 		ownerID: row.OwnerUserID.Bytes,
 		status:  status,
+		scopes:  scopesFromStrings(row.Scopes),
 	}
 	if row.ClientSecretHash.Valid {
 		found.secretHash = &row.ClientSecretHash.String

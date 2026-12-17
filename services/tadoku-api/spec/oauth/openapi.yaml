@@ -223,6 +223,10 @@ paths:
           $ref: "#/components/responses/ProtocolError"
         "401":
           $ref: "#/components/responses/InvalidClient"
+        "404":
+          description: >-
+            The oauth-apps feature flag is off for the app's owner, or the request names no app
+            and the flag is off for guests.
         "429":
           $ref: "#/components/responses/TooManyRequests"
   /oauth/revoke:

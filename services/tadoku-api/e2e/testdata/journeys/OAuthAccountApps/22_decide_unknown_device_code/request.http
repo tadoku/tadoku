@@ -1,0 +1,8 @@
+POST /identity/oauth/device HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Origin: https://account.tadoku.lab
+Cookie: tadoku_session=UlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlI
+Content-Length: 37
+
+{"user_code":"BCDFGHJK","allow":true}

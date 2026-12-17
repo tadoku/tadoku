@@ -25,6 +25,7 @@ PATH_FRAGMENTS=(
   identity
   identity-settings
   identity-oauth
+  identity-oauth-authorize
   email
   identity-proxy
   oauth-proxy

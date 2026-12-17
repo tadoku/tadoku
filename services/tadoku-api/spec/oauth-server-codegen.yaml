@@ -8,4 +8,5 @@ output-options:
     - OAuthMetadata
     - OAuthToken
     - OAuthRevoke
+    - OAuthDeviceAuthorization
   nullable-type: true

@@ -25,6 +25,7 @@ func (s oauthProtocolServer) OAuthToken(
 		RedirectURI:  formValue(form.RedirectUri),
 		CodeVerifier: formValue(form.CodeVerifier),
 		RefreshToken: formValue(form.RefreshToken),
+		DeviceCode:   formValue(form.DeviceCode),
 		Scope:        formValue(form.Scope),
 	}, input.address)
 	if err != nil {
@@ -41,6 +42,30 @@ func (s oauthProtocolServer) OAuthToken(
 		ExpiresIn:    tokens.ExpiresIn,
 		RefreshToken: tokens.RefreshToken,
 		Scope:        strings.Join(scopes, " "),
+	}}, nil
+}
+
+func (s oauthProtocolServer) OAuthDeviceAuthorization(
+	ctx context.Context,
+	request oauthserver.OAuthDeviceAuthorizationRequestObject,
+) (oauthserver.OAuthDeviceAuthorizationResponseObject, error) {
+	input, _ := ctx.Value(oauthTokenInputKey{}).(oauthTokenInput)
+	form := request.Body
+	device, err := s.application.OAuthDeviceAuthorization(ctx, api.OAuthClientCredentials{
+		Authorization: input.authorization,
+		FormID:        formValue(form.ClientId),
+		FormSecret:    formValue(form.ClientSecret),
+	}, api.OAuthDeviceRequest{Ambiguous: input.ambiguous, Scope: form.Scope}, input.address)
+	if err != nil {
+		s.logOperationError(ctx, "OAuth device authorization", err)
+		return nil, err
+	}
+	return oauthserver.OAuthDeviceAuthorization200JSONResponse{Body: oauthserver.DeviceAuthorizationResponse{
+		DeviceCode:      device.DeviceCode,
+		UserCode:        device.UserCode,
+		VerificationUri: device.VerificationURI,
+		ExpiresIn:       device.ExpiresIn,
+		Interval:        device.Interval,
 	}}, nil
 }
 
@@ -72,18 +97,23 @@ func (s oauthProtocolServer) OAuthMetadata(
 		return nil, err
 	}
 	clientAuth := []string{"none", "client_secret_basic", "client_secret_post"}
-	revocation := issuer + "/oauth/revoke"
+	revocation, device := issuer+"/oauth/revoke", issuer+"/oauth/device_authorization"
 	return oauthserver.OAuthMetadata200JSONResponse{
-		Issuer:                issuer,
-		AuthorizationEndpoint: issuer + "/oauth/authorize",
-		TokenEndpoint:         issuer + "/oauth/token",
-		RevocationEndpoint:    &revocation,
+		Issuer:                      issuer,
+		AuthorizationEndpoint:       issuer + "/oauth/authorize",
+		TokenEndpoint:               issuer + "/oauth/token",
+		RevocationEndpoint:          &revocation,
+		DeviceAuthorizationEndpoint: &device,
 		ScopesSupported: []oauthserver.Scope{
 			oauthserver.ProfileRead, oauthserver.LogsRead, oauthserver.LogsWrite,
 		},
-		ResponseTypesSupported:                     []string{"code"},
-		ResponseModesSupported:                     []string{"query"},
-		GrantTypesSupported:                        []string{"authorization_code", "refresh_token"},
+		ResponseTypesSupported: []string{"code"},
+		ResponseModesSupported: []string{"query"},
+		GrantTypesSupported: []string{
+			"authorization_code",
+			"refresh_token",
+			api.OAuthDeviceGrantType,
+		},
 		TokenEndpointAuthMethodsSupported:          clientAuth,
 		RevocationEndpointAuthMethodsSupported:     &clientAuth,
 		CodeChallengeMethodsSupported:              []string{"S256"},

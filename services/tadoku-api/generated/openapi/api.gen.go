@@ -235,11 +235,15 @@ const (
 	IdentityOAuthErrorResponseCodeAppNameRequired     IdentityOAuthErrorResponseCode = "app_name_required"
 	IdentityOAuthErrorResponseCodeAppNotActive        IdentityOAuthErrorResponseCode = "app_not_active"
 	IdentityOAuthErrorResponseCodeBannedAccount       IdentityOAuthErrorResponseCode = "banned_account"
+	IdentityOAuthErrorResponseCodeDeviceCodeExpired   IdentityOAuthErrorResponseCode = "device_code_expired"
+	IdentityOAuthErrorResponseCodeDeviceCodeInvalid   IdentityOAuthErrorResponseCode = "device_code_invalid"
+	IdentityOAuthErrorResponseCodeDeviceCodeUsed      IdentityOAuthErrorResponseCode = "device_code_used"
 	IdentityOAuthErrorResponseCodeInvalidAppName      IdentityOAuthErrorResponseCode = "invalid_app_name"
 	IdentityOAuthErrorResponseCodeInvalidOrigin       IdentityOAuthErrorResponseCode = "invalid_origin"
 	IdentityOAuthErrorResponseCodeInvalidRedirectUri  IdentityOAuthErrorResponseCode = "invalid_redirect_uri"
 	IdentityOAuthErrorResponseCodeScopesRequired      IdentityOAuthErrorResponseCode = "scopes_required"
 	IdentityOAuthErrorResponseCodeStaleSession        IdentityOAuthErrorResponseCode = "stale_session"
+	IdentityOAuthErrorResponseCodeThrottled           IdentityOAuthErrorResponseCode = "throttled"
 	IdentityOAuthErrorResponseCodeUnknownClient       IdentityOAuthErrorResponseCode = "unknown_client"
 	IdentityOAuthErrorResponseCodeWildcardRedirectUri IdentityOAuthErrorResponseCode = "wildcard_redirect_uri"
 )
@@ -259,6 +263,12 @@ func (e IdentityOAuthErrorResponseCode) Valid() bool {
 		return true
 	case IdentityOAuthErrorResponseCodeBannedAccount:
 		return true
+	case IdentityOAuthErrorResponseCodeDeviceCodeExpired:
+		return true
+	case IdentityOAuthErrorResponseCodeDeviceCodeInvalid:
+		return true
+	case IdentityOAuthErrorResponseCodeDeviceCodeUsed:
+		return true
 	case IdentityOAuthErrorResponseCodeInvalidAppName:
 		return true
 	case IdentityOAuthErrorResponseCodeInvalidOrigin:
@@ -268,6 +278,8 @@ func (e IdentityOAuthErrorResponseCode) Valid() bool {
 	case IdentityOAuthErrorResponseCodeScopesRequired:
 		return true
 	case IdentityOAuthErrorResponseCodeStaleSession:
+		return true
+	case IdentityOAuthErrorResponseCodeThrottled:
 		return true
 	case IdentityOAuthErrorResponseCodeUnknownClient:
 		return true
@@ -1121,6 +1133,14 @@ type IdentityOAuthConsent struct {
 
 	// Scopes The permissions the app asks for.
 	Scopes []IdentityOAuthScope `json:"scopes"`
+}
+
+// IdentityOAuthDeviceDecision defines model for IdentityOAuthDeviceDecision.
+type IdentityOAuthDeviceDecision struct {
+	Allow bool `json:"allow"`
+
+	// UserCode The code as the user entered it.
+	UserCode string `json:"user_code"`
 }
 
 // IdentityOAuthErrorResponse defines model for IdentityOAuthErrorResponse.
@@ -2227,6 +2247,11 @@ type IdentityOAuthAuthorizationFindParams struct {
 	Query string `form:"query" json:"query"`
 }
 
+// IdentityOAuthDeviceFindParams defines parameters for IdentityOAuthDeviceFind.
+type IdentityOAuthDeviceFindParams struct {
+	UserCode string `form:"user_code" json:"user_code"`
+}
+
 // IdentityRecoveryConsumeParams defines parameters for IdentityRecoveryConsume.
 type IdentityRecoveryConsumeParams struct {
 	// ReturnTo Allowlisted continuation after Settings completion, preserved in the tenant authv2 Settings URL. Rejected before token consumption if the complete Settings URL exceeds 2048 bytes.
@@ -2589,6 +2614,9 @@ type IdentityOAuthAppUpdateJSONRequestBody = IdentityOAuthAppUpdate
 // IdentityOAuthAuthorizationDecideJSONRequestBody defines body for IdentityOAuthAuthorizationDecide for application/json ContentType.
 type IdentityOAuthAuthorizationDecideJSONRequestBody = IdentityOAuthAuthorizationDecision
 
+// IdentityOAuthDeviceDecideJSONRequestBody defines body for IdentityOAuthDeviceDecide for application/json ContentType.
+type IdentityOAuthDeviceDecideJSONRequestBody = IdentityOAuthDeviceDecision
+
 // IdentityRecoveryCreateJSONRequestBody defines body for IdentityRecoveryCreate for application/json ContentType.
 type IdentityRecoveryCreateJSONRequestBody = IdentityRecovery
 
@@ -2922,6 +2950,12 @@ type ServerInterface interface {
 	// IdentityOAuthConnectionDelete Remove an app's access to the signed-in account, ending all its tokens
 	// (DELETE /identity/oauth/connections/{app_id})
 	IdentityOAuthConnectionDelete(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// IdentityOAuthDeviceFind Check the code of a device sign-in and describe the consent it needs
+	// (GET /identity/oauth/device)
+	IdentityOAuthDeviceFind(w http.ResponseWriter, r *http.Request, params IdentityOAuthDeviceFindParams)
+	// IdentityOAuthDeviceDecide Allow or deny a device sign-in
+	// (POST /identity/oauth/device)
+	IdentityOAuthDeviceDecide(w http.ResponseWriter, r *http.Request)
 	// IdentityRecoveryCreate Request recovery without revealing account existence
 	// (POST /identity/recovery)
 	IdentityRecoveryCreate(w http.ResponseWriter, r *http.Request)
@@ -4335,6 +4369,53 @@ func (siw *ServerInterfaceWrapper) IdentityOAuthConnectionDelete(w http.Response
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.IdentityOAuthConnectionDelete(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthDeviceFind operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthDeviceFind(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params IdentityOAuthDeviceFindParams
+
+	// ------------- Required query parameter "user_code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "user_code", r.URL.Query(), &params.UserCode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "user_code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "user_code", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthDeviceFind(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthDeviceDecide operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthDeviceDecide(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthDeviceDecide(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7164,6 +7245,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/identity/oauth/connections/{app_id}", wrapper.IdentityOAuthConnectionDelete)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/authorization", wrapper.IdentityOAuthAuthorizationFind)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/authorization", wrapper.IdentityOAuthAuthorizationDecide)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/device", wrapper.IdentityOAuthDeviceFind)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/device", wrapper.IdentityOAuthDeviceDecide)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/emails", wrapper.EmailList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/emails/{id}", wrapper.EmailGet)
 
@@ -9401,6 +9484,230 @@ func (response IdentityOAuthConnectionDelete404JSONResponse) VisitIdentityOAuthC
 type IdentityOAuthConnectionDelete503JSONResponse IdentityOAuthErrorResponse
 
 func (response IdentityOAuthConnectionDelete503JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceFindRequestObject struct {
+	Params IdentityOAuthDeviceFindParams
+}
+
+type IdentityOAuthDeviceFindResponseObject interface {
+	VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthDeviceFind200JSONResponse IdentityOAuthConsent
+
+func (response IdentityOAuthDeviceFind200JSONResponse) VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceFind400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthDeviceFind400JSONResponse) VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceFind401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceFind401JSONResponse) VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceFind404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceFind404JSONResponse) VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceFind409JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceFind409JSONResponse) VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceFind429JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceFind429JSONResponse) VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceFind503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceFind503JSONResponse) VisitIdentityOAuthDeviceFindResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceDecideRequestObject struct {
+	Body *IdentityOAuthDeviceDecideJSONRequestBody
+}
+
+type IdentityOAuthDeviceDecideResponseObject interface {
+	VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthDeviceDecide204Response struct {
+}
+
+func (response IdentityOAuthDeviceDecide204Response) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type IdentityOAuthDeviceDecide400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthDeviceDecide400JSONResponse) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceDecide401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceDecide401JSONResponse) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceDecide403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceDecide403JSONResponse) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceDecide404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceDecide404JSONResponse) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceDecide409JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceDecide409JSONResponse) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceDecide429JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceDecide429JSONResponse) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthDeviceDecide503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthDeviceDecide503JSONResponse) VisitIdentityOAuthDeviceDecideResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -13080,6 +13387,12 @@ type StrictServerInterface interface {
 	// IdentityOAuthConnectionDelete Remove an app's access to the signed-in account, ending all its tokens
 	// (DELETE /identity/oauth/connections/{app_id})
 	IdentityOAuthConnectionDelete(ctx context.Context, request IdentityOAuthConnectionDeleteRequestObject) (IdentityOAuthConnectionDeleteResponseObject, error)
+	// IdentityOAuthDeviceFind Check the code of a device sign-in and describe the consent it needs
+	// (GET /identity/oauth/device)
+	IdentityOAuthDeviceFind(ctx context.Context, request IdentityOAuthDeviceFindRequestObject) (IdentityOAuthDeviceFindResponseObject, error)
+	// IdentityOAuthDeviceDecide Allow or deny a device sign-in
+	// (POST /identity/oauth/device)
+	IdentityOAuthDeviceDecide(ctx context.Context, request IdentityOAuthDeviceDecideRequestObject) (IdentityOAuthDeviceDecideResponseObject, error)
 	// IdentityRecoveryCreate Request recovery without revealing account existence
 	// (POST /identity/recovery)
 	IdentityRecoveryCreate(ctx context.Context, request IdentityRecoveryCreateRequestObject) (IdentityRecoveryCreateResponseObject, error)
@@ -14401,6 +14714,63 @@ func (sh *strictHandler) IdentityOAuthConnectionDelete(w http.ResponseWriter, r 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IdentityOAuthConnectionDeleteResponseObject); ok {
 		if err := validResponse.VisitIdentityOAuthConnectionDeleteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthDeviceFind operation middleware
+func (sh *strictHandler) IdentityOAuthDeviceFind(w http.ResponseWriter, r *http.Request, params IdentityOAuthDeviceFindParams) {
+	var request IdentityOAuthDeviceFindRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthDeviceFind(ctx, request.(IdentityOAuthDeviceFindRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthDeviceFind")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthDeviceFindResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthDeviceFindResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthDeviceDecide operation middleware
+func (sh *strictHandler) IdentityOAuthDeviceDecide(w http.ResponseWriter, r *http.Request) {
+	var request IdentityOAuthDeviceDecideRequestObject
+
+	var body IdentityOAuthDeviceDecideJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthDeviceDecide(ctx, request.(IdentityOAuthDeviceDecideRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthDeviceDecide")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthDeviceDecideResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthDeviceDecideResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

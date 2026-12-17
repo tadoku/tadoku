@@ -1,0 +1,1 @@
+{"parameters":[{"name":"user_code","in":"query","required":true,"schema":{"type":"string","maxLength":32}}]}

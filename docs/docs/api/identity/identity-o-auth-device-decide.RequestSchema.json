@@ -1,0 +1,1 @@
+{"title":"Body","body":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"user_code":{"description":"The code as the user entered it.","type":"string","maxLength":32},"allow":{"type":"boolean"}},"required":["user_code","allow"],"title":"OAuthDeviceDecision"}}}}}

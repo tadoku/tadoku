@@ -13,6 +13,7 @@ const llmsSections: [string, string][] = [
   ['Tadoku API', 'tadoku-api'],
   ['Frontend', 'frontend'],
   ['Operations', 'operations'],
+  ['Build an app', 'apps'],
   ['API reference', 'api'],
 ];
 

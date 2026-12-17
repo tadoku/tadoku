@@ -17,7 +17,8 @@ remove the app's access at any time.
 :::note Not open yet
 
 Apps are behind a feature flag while Tadoku tests them. Until the flag is on
-for your account, the pages and endpoints below answer `404`.
+for your account, the pages and endpoints below answer `404`. The metadata
+document is always public.
 
 :::
 
@@ -55,9 +56,8 @@ curl https://account.tadoku.app/.well-known/oauth-authorization-server
 ```
 
 It names the issuer, every endpoint, and the grants and client
-authentication methods Tadoku supports. Tadoku tests its server with
-[golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2) and
-[oauth4webapi](https://github.com/panva/oauth4webapi). Tadoku is not an
+authentication methods Tadoku supports. Tadoku's tests sign in with
+[golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2). Tadoku is not an
 OpenID Connect provider: there are no ID tokens and no "Sign in with Tadoku".
 
 ## Permissions

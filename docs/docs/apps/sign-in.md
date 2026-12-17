@@ -29,8 +29,10 @@ Create a new random `code_verifier` (43 to 128 characters) and `state` for
 every sign-in, and keep both until the code returns. OAuth libraries do this
 for you.
 
-If `client_id` or `redirect_uri` is wrong, Tadoku shows the user an error
-page and never redirects. Every other failure redirects back with `error`,
+If `client_id` or `redirect_uri` is wrong, the app is suspended or rejected,
+an unreviewed app already has 25 users, or the user's account is banned,
+Tadoku shows the user an error page and never redirects. Every other failure
+redirects back with `error`,
 for example `access_denied` when the user chooses Deny, or `invalid_scope`.
 
 ## Where the code goes

@@ -38,6 +38,10 @@ const drawer = tv({
       bottom: {
         viewport: "items-end",
         popup: "h-auto max-h-5/6 w-full border-x-0 border-b-0 data-starting-style:translate-y-sheet data-ending-style:translate-y-sheet",
+        // A full-width sheet keeps the page's side gutter, so its content lines up with the page behind it.
+        header: "px-gutter",
+        body: "px-gutter",
+        footer: "px-gutter pb-5",
       },
       start: {
         viewport: "justify-start",

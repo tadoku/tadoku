@@ -104,7 +104,7 @@ export function ConnectionSheet({ connection, readAt, onClose, onRemove }: {
         <a href={removeHref(connection)} onClick={onRemove} className={buttonClassName({ variant: 'destructive', className: 'w-full' })}>Remove access</a>
       ) : null}
     >
-      {connection ? <DescriptionList layout="inline" items={access(connection, readAt)} /> : null}
+      {connection ? <DescriptionList layout="inline" items={access(connection, readAt)} className="[&>div]:grid-cols-mark-label [&>div]:gap-x-3 [&>div]:border-b-0 [&>div]:py-0.5 [&_dt]:min-w-22 [&_dd]:text-body [&_dd]:leading-body" /> : null}
     </Drawer>
   )
 }
@@ -113,7 +113,7 @@ export function ConnectionSheet({ connection, readAt, onClose, onRemove }: {
 export function ConnectionPage({ connection, readAt }: { readonly connection: IdentityOAuthConnection; readonly readAt: number }) {
   return (
     <CardPage title={connection.app_name} lead={byOwner(connection)}>
-      <DescriptionList layout="inline" items={access(connection, readAt)} />
+      <DescriptionList layout="inline" items={access(connection, readAt)} className="[&>div]:grid-cols-mark-label [&>div]:gap-x-3 [&>div]:border-b-0 [&>div]:py-0.5 [&_dt]:min-w-22 [&_dd]:text-body [&_dd]:leading-body" />
       <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
         <a href={appsHref} className={buttonClassName({ variant: 'ghost' })}>Close</a>
         <a href={removeHref(connection)} className={buttonClassName({ variant: 'destructive' })}>Remove access</a>

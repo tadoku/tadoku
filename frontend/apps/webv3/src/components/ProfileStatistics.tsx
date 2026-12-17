@@ -66,7 +66,6 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
           />
         </div>
         <div className="p-8 max-tablet:p-4">
-          <p className="mb-5 mt-0 text-metadata text-muted max-tablet:sr-only">Counts every log, including logs outside contests. The leaderboard counts official contests only.</p>
           {empty ? (
             <EmptyState
               variant="plain"

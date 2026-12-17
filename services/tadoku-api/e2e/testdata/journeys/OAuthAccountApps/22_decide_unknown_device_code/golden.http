@@ -1,0 +1,7 @@
+>>> POST /identity/oauth/device
+HTTP/1.1 400 Bad Request
+Content-Length: 77
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"code":"device_code_invalid","message":"the code is not one Tadoku issued"}

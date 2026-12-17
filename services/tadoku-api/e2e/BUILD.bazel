@@ -120,6 +120,7 @@ go_test(
         "oauth_account_journey_test.go",
         "oauth_apps_test.go",
         "oauth_authorize_test.go",
+        "oauth_device_test.go",
         "oauth_gateway_fixture_test.go",
         "oauth_gateway_test.go",
         "oauth_interop_test.go",

@@ -74,6 +74,25 @@ type AuthorizationServerMetadata struct {
 	TokenEndpointAuthMethodsSupported      []string  `json:"token_endpoint_auth_methods_supported"`
 }
 
+// DeviceAuthorizationResponse defines model for DeviceAuthorizationResponse.
+type DeviceAuthorizationResponse struct {
+	DeviceCode string `json:"device_code"`
+
+	// ExpiresIn Seconds until both codes expire; 600.
+	ExpiresIn int `json:"expires_in"`
+
+	// Interval Minimum seconds between token requests; 5.
+	Interval int `json:"interval"`
+
+	// UserCode Eight letters without vowels, shown as two groups of four.
+	//
+	// Example: WDJB-MJHT
+	UserCode string `json:"user_code"`
+
+	// VerificationUri Example: https://account.tadoku.app/device
+	VerificationUri string `json:"verification_uri"`
+}
+
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse struct {
 	Error            string  `json:"error"`
@@ -110,6 +129,15 @@ type ProtocolError = ErrorResponse
 // TooManyRequests defines model for TooManyRequests.
 type TooManyRequests = ErrorResponse
 
+// OAuthDeviceAuthorizationFormdataBody defines parameters for OAuthDeviceAuthorization.
+type OAuthDeviceAuthorizationFormdataBody struct {
+	ClientId     *string `form:"client_id,omitempty" json:"client_id,omitempty"`
+	ClientSecret *string `form:"client_secret,omitempty" json:"client_secret,omitempty"`
+
+	// Scope Space-separated scopes, each one the app is allowed to request.
+	Scope string `form:"scope" json:"scope"`
+}
+
 // OAuthRevokeFormdataBody defines parameters for OAuthRevoke.
 type OAuthRevokeFormdataBody struct {
 	ClientId     *string `form:"client_id,omitempty" json:"client_id,omitempty"`
@@ -137,6 +165,9 @@ type OAuthTokenFormdataBody struct {
 	Scope        *string `form:"scope,omitempty" json:"scope,omitempty"`
 }
 
+// OAuthDeviceAuthorizationFormdataRequestBody defines body for OAuthDeviceAuthorization for application/x-www-form-urlencoded ContentType.
+type OAuthDeviceAuthorizationFormdataRequestBody OAuthDeviceAuthorizationFormdataBody
+
 // OAuthRevokeFormdataRequestBody defines body for OAuthRevoke for application/x-www-form-urlencoded ContentType.
 type OAuthRevokeFormdataRequestBody OAuthRevokeFormdataBody
 
@@ -148,6 +179,9 @@ type ServerInterface interface {
 	// OAuthMetadata Authorization server metadata (RFC 8414)
 	// (GET /.well-known/oauth-authorization-server)
 	OAuthMetadata(w http.ResponseWriter, r *http.Request)
+	// OAuthDeviceAuthorization Starts a device sign-in
+	// (POST /oauth/device_authorization)
+	OAuthDeviceAuthorization(w http.ResponseWriter, r *http.Request)
 	// OAuthRevoke Ends the grant a token belongs to
 	// (POST /oauth/revoke)
 	OAuthRevoke(w http.ResponseWriter, r *http.Request)
@@ -170,6 +204,20 @@ func (siw *ServerInterfaceWrapper) OAuthMetadata(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.OAuthMetadata(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OAuthDeviceAuthorization operation middleware
+func (siw *ServerInterfaceWrapper) OAuthDeviceAuthorization(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OAuthDeviceAuthorization(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -328,6 +376,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth/token", wrapper.OAuthToken)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth/device_authorization", wrapper.OAuthDeviceAuthorization)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/oauth/revoke", wrapper.OAuthRevoke)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/.well-known/oauth-authorization-server", wrapper.OAuthMetadata)
 
@@ -380,6 +429,103 @@ func (response OAuthMetadata200JSONResponse) VisitOAuthMetadataResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthDeviceAuthorizationRequestObject struct {
+	Body *OAuthDeviceAuthorizationFormdataRequestBody
+}
+
+type OAuthDeviceAuthorizationResponseObject interface {
+	VisitOAuthDeviceAuthorizationResponse(w http.ResponseWriter) error
+}
+
+type OAuthDeviceAuthorization200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type OAuthDeviceAuthorization200JSONResponse struct {
+	Body    DeviceAuthorizationResponse
+	Headers OAuthDeviceAuthorization200ResponseHeaders
+}
+
+func (response OAuthDeviceAuthorization200JSONResponse) VisitOAuthDeviceAuthorizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthDeviceAuthorization400JSONResponse struct{ ProtocolErrorJSONResponse }
+
+func (response OAuthDeviceAuthorization400JSONResponse) VisitOAuthDeviceAuthorizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthDeviceAuthorization401JSONResponse struct{ InvalidClientJSONResponse }
+
+func (response OAuthDeviceAuthorization401JSONResponse) VisitOAuthDeviceAuthorizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthDeviceAuthorization404Response struct {
+}
+
+func (response OAuthDeviceAuthorization404Response) VisitOAuthDeviceAuthorizationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type OAuthDeviceAuthorization429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response OAuthDeviceAuthorization429JSONResponse) VisitOAuthDeviceAuthorizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -567,6 +713,9 @@ type StrictServerInterface interface {
 	// OAuthMetadata Authorization server metadata (RFC 8414)
 	// (GET /.well-known/oauth-authorization-server)
 	OAuthMetadata(ctx context.Context, request OAuthMetadataRequestObject) (OAuthMetadataResponseObject, error)
+	// OAuthDeviceAuthorization Starts a device sign-in
+	// (POST /oauth/device_authorization)
+	OAuthDeviceAuthorization(ctx context.Context, request OAuthDeviceAuthorizationRequestObject) (OAuthDeviceAuthorizationResponseObject, error)
 	// OAuthRevoke Ends the grant a token belongs to
 	// (POST /oauth/revoke)
 	OAuthRevoke(ctx context.Context, request OAuthRevokeRequestObject) (OAuthRevokeResponseObject, error)
@@ -631,6 +780,41 @@ func (sh *strictHandler) OAuthMetadata(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(OAuthMetadataResponseObject); ok {
 		if err := validResponse.VisitOAuthMetadataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OAuthDeviceAuthorization operation middleware
+func (sh *strictHandler) OAuthDeviceAuthorization(w http.ResponseWriter, r *http.Request) {
+	var request OAuthDeviceAuthorizationRequestObject
+
+	if err := r.ParseForm(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode formdata: %w", err))
+		return
+	}
+	var body OAuthDeviceAuthorizationFormdataRequestBody
+	if err := runtime.BindForm(&body, r.Form, nil, nil); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't bind formdata: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.OAuthDeviceAuthorization(ctx, request.(OAuthDeviceAuthorizationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OAuthDeviceAuthorization")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OAuthDeviceAuthorizationResponseObject); ok {
+		if err := validResponse.VisitOAuthDeviceAuthorizationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

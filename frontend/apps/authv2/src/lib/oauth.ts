@@ -47,6 +47,45 @@ export const getAuthorization = createServerFn({ method: 'GET' }).handler(async 
 /** What the code page knows about the approval that sent it the code: the app, whether it asked for more, and when the code expires. */
 export type CodeHandOff = { readonly app: string; readonly more: boolean; readonly expires_at: number }
 
+/** The device page's step: the entry form with its refusal, or the app's consent. `app` names the app a decision answered. */
+export type Device =
+  | { readonly status: 'hidden' | 'unavailable' | 'login' }
+  | { readonly status: 'entry'; readonly problem?: Code | 'required'; readonly wait?: number; readonly app?: string }
+  | { readonly status: 'consent'; readonly consent: IdentityOAuthConsent }
+
+export const getDevice = createServerFn({ method: 'GET' })
+  .inputValidator((code: unknown) => (typeof code === 'string' ? code.slice(0, 32) : undefined))
+  .handler(async ({ data }) => {
+    const { readDevice } = await import('./oauth.server')
+    return readDevice(data)
+  })
+
+/** A user code as devices show it, `BCDF-GHJK`, from what the user typed. */
+export function displayUserCode(entered: string) {
+  const letters = entered.toUpperCase().replace(/[\s-]/g, '')
+  return letters.length === 8 ? `${letters.slice(0, 4)}-${letters.slice(4)}` : letters
+}
+
+const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`
+
+/** Why the device page refused a code, with the wait Tadoku answered for too many attempts. */
+export function deviceProblem(problem: Code | 'required', wait = 900) {
+  switch (problem) {
+    case 'required':
+      return 'Enter a code.'
+    case 'device_code_invalid':
+      return 'Check the code in your app or on your device and try again.'
+    case 'device_code_expired':
+      return 'This code has expired. Get a new one from the app or device.'
+    case 'device_code_used':
+      return 'This code has already been used. Get a new one from the app or device.'
+    case 'throttled':
+      return `Too many attempts. Try again in ${wait < 60 ? count(wait, 'second') : count(Math.ceil(wait / 60), 'minute')}.`
+    default:
+      return 'Something went wrong on our side. Try again in a moment.'
+  }
+}
+
 export const getSignInPage = createServerFn({ method: 'GET' }).handler(async () => {
   const { readSignInPage } = await import('./oauth.server')
   return readSignInPage()
@@ -192,11 +231,16 @@ export function oauthProblem(code: Code | undefined, decided: boolean, app = 'Th
       return { message: 'Your account is banned, so you can’t connect or create apps. Nothing changed.' }
     case 'app_full':
       return { message: `${app} can’t accept more than 25 users until Tadoku approves it. Nothing was shared with it.` }
-    case 'unconfirmed':
-      return { message: 'Something went wrong on our side. Try again in a moment.', retry: true }
     default:
-      return { message: 'We couldn’t connect the app. Nothing changed. Try again.', retry: true }
+      return confirmedFailure(code)
+        ? { message: 'We couldn’t connect the app. Nothing changed. Try again.', retry: true }
+        : { message: 'Something went wrong on our side. Try again in a moment.', retry: true }
   }
+}
+
+/** Whether a failed write was refused by the API, so nothing changed, rather than left without an answer. */
+export function confirmedFailure(code: Code | undefined) {
+  return code !== undefined && code !== 'unconfirmed' && code !== 'unavailable'
 }
 
 /** What the app still can't do once approved, from the permissions it would then have. */

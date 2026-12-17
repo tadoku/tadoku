@@ -6,6 +6,8 @@ go_library(
         "authorize.go",
         "authorize_repository.go",
         "authorize_service.go",
+        "device_repository.go",
+        "device_service.go",
         "domain.go",
         "oauth_apps_repository.go",
         "oauth_apps_service.go",

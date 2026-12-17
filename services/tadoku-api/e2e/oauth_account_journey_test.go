@@ -7,8 +7,9 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 )
 
-// TestOAuthAccountAppsJourney manages an app in Your apps, answers an authorize request and removes a connection in
-// Connected apps with oauth-apps on for Reader One. TestOAuthAccountApps covers the refusals through Oathkeeper.
+// TestOAuthAccountAppsJourney manages an app in Your apps, answers an authorize request, enters an unknown device
+// code and removes a connection in Connected apps with oauth-apps on for Reader One. TestOAuthAccountApps covers the
+// refusals through Oathkeeper.
 func TestOAuthAccountAppsJourney(t *testing.T) {
 	runScenarioJourneyWithSetup(t, api.handler, "OAuthAccountApps", func(t *testing.T, s *fixtureScenario) {
 		err := flipt.Grant(s.tenant(t, primaryRole).Key(), featureflags.OauthApps,
@@ -37,5 +38,7 @@ func TestOAuthAccountAppsJourney(t *testing.T) {
 		{request: "delete", as: guest, want: http.StatusNoContent},
 		{request: "deleted", as: guest, want: http.StatusNotFound},
 		{request: "someone_elses_app", as: guest, want: http.StatusNotFound},
+		{request: "device_unknown_code", as: guest, want: http.StatusBadRequest},
+		{request: "decide_unknown_device_code", as: guest, want: http.StatusBadRequest},
 	})
 }

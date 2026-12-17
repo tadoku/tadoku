@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto'
 import { getRequest, getRequestHeader, setResponseHeader } from '@tanstack/react-start/server'
 import {
-  identityOAuthAppFind, identityOAuthAppList, identityOAuthAuthorizationFind, identityOAuthConnectionList,
+  identityOAuthAppFind, identityOAuthAppList, identityOAuthAuthorizationFind, identityOAuthConnectionList, identityOAuthDeviceFind,
 } from 'api-client'
 import { isCode, sendIdentity } from './identity'
-import type { Authorization, CodeHandOff, Read } from './oauth'
+import type { Authorization, CodeHandOff, Device, Read } from './oauth'
 import { requestUrls } from './urls.server'
 
 const secretName = 'tadoku-app-secret'
@@ -139,4 +139,34 @@ export async function readSignInPage(): Promise<Read<CodeHandOff | null>> {
   if (connections.status === 'hidden') return connections
   guard()
   return { status: 'ready', data: readHandOff() }
+}
+
+const deviceName = 'tadoku-oauth-device'
+
+/** Hands the app's name to the device page's answer after a native decision, for a minute. It holds nothing secret. */
+export const deviceCookie = (app: string) =>
+  `${deviceName}=${Buffer.from(app).toString('base64url')}; Max-Age=60; Path=/device; HttpOnly; SameSite=Strict; Secure`
+
+function deviceApp() {
+  const value = new RegExp(`(?:^|;\\s*)${deviceName}=([\\w-]+)(?:;|$)`).exec(getRequestHeader('cookie') ?? '')?.[1]
+  return value ? Buffer.from(value, 'base64url').toString() : undefined
+}
+
+/** The device page's step for the code the user entered, sent to the API as typed, or the entry form without one. */
+export async function readDevice(entered: string | undefined): Promise<Device> {
+  if (!entered?.trim()) {
+    const connections = await readConnections()
+    if (connections.status === 'hidden') return connections
+    guard()
+    return { status: 'entry', problem: entered === undefined ? undefined : 'required', app: deviceApp() }
+  }
+  setResponseHeader('Cache-Control', 'private, no-store')
+  const { data, error, response } = await identityOAuthDeviceFind({ ...request(), query: { user_code: entered } })
+    .catch(() => ({ data: undefined, error: undefined, response: undefined }))
+  if (response?.status === 404) return { status: 'hidden' }
+  if (response?.status === 401) return { status: 'login' }
+  guard()
+  if (data) return { status: 'consent', consent: data }
+  const code = (error as { code?: unknown } | undefined)?.code
+  return { status: 'entry', problem: isCode(code) ? code : 'unavailable', wait: Number(response?.headers.get('Retry-After')) || undefined }
 }

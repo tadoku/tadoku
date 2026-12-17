@@ -3,7 +3,7 @@ import { isThemeChoice, themeCookie } from 'paper-ui'
 import {
   continuation, deleteAccountLogin, isOperation, operations, problemFor, sendIdentity, withReturnTo, type Operation,
 } from './identity'
-import { codeCookie, secretCookie } from './oauth.server'
+import { codeCookie, deviceCookie, secretCookie } from './oauth.server'
 import { requestUrls } from './urls.server'
 
 async function readForm(request: Request) {
@@ -57,6 +57,8 @@ function success(operation: Operation, next: string | undefined, values: Record<
       return '/settings?tab=apps'
     case 'oauth-decide':
       return (data as { location: string }).location
+    case 'device-decide':
+      return `/device?result=${values.allow === 'true' ? 'connected' : values.more === '1' ? 'unchanged' : 'denied'}`
   }
 }
 
@@ -119,7 +121,7 @@ export async function handleNativeAction(request: Request, name: string) {
     if (name === 'delete-account' && problemFor(result.code, name).reauthenticate) {
       return redirect(deleteAccountLogin(urls.origin, next, true))
     }
-    if (name === 'oauth-decide') {
+    if (name === 'oauth-decide' || name === 'device-decide') {
       // Consent comes back to the request: after a fresh login, or to show that the app is now full.
       if (result.code === 'stale_session') return redirect(withReturnTo('/login?reauth=1', next))
       if (result.code === 'unauthorized') return redirect(withReturnTo('/login', next))
@@ -133,6 +135,7 @@ export async function handleNativeAction(request: Request, name: string) {
   const location = success(name, next, values, result.data)
   const code = name === 'oauth-decide' && codeCookie(location, urls.origin, values.app_name ?? '', values.more === '1')
   if (code) headers.append('Set-Cookie', code)
+  if (name === 'device-decide') headers.append('Set-Cookie', deviceCookie(values.app_name ?? ''))
   return redirect(location)
 }
 

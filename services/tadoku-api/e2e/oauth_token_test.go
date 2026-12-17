@@ -145,7 +145,9 @@ func TestOAuthMetadata(t *testing.T) {
 	raw, _ := io.ReadAll(response.Body)
 	want := `{"authorization_endpoint":"` + gatewayIssuer + `/oauth/authorize",` +
 		`"authorization_response_iss_parameter_supported":true,"code_challenge_methods_supported":["S256"],` +
-		`"grant_types_supported":["authorization_code","refresh_token"],"issuer":"` + gatewayIssuer + `",` +
+		`"device_authorization_endpoint":"` + gatewayIssuer + `/oauth/device_authorization",` +
+		`"grant_types_supported":["authorization_code","refresh_token",` +
+		`"urn:ietf:params:oauth:grant-type:device_code"],"issuer":"` + gatewayIssuer + `",` +
 		`"response_modes_supported":["query"],"response_types_supported":["code"],` +
 		`"revocation_endpoint":"` + gatewayIssuer + `/oauth/revoke",` +
 		`"revocation_endpoint_auth_methods_supported":["none","client_secret_basic","client_secret_post"],` +

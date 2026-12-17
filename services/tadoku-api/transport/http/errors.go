@@ -3,7 +3,9 @@ package http
 import (
 	"context"
 	"errors"
+	"math"
 	stdhttp "net/http"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -39,6 +41,9 @@ func writeResponseError(w stdhttp.ResponseWriter, request *stdhttp.Request, err 
 		}
 		if item > 0 {
 			response.Line = &item
+		}
+		if wait, ok := errx.RetryAfter(err); ok {
+			w.Header().Set("Retry-After", strconv.Itoa(max(int(math.Ceil(wait.Seconds())), 1)))
 		}
 		writeJSON(w, errorStatus(request.Context(), err), response)
 	case errors.As(err, &identityError) && strings.HasPrefix(request.URL.Path, "/identity/"):

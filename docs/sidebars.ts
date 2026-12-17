@@ -106,7 +106,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Build an app',
       link: {type: 'doc', id: 'apps/index'},
-      items: ['apps/sign-in', 'apps/tokens', 'apps/cli-example'],
+      items: ['apps/sign-in', 'apps/device', 'apps/tokens', 'apps/cli-example'],
     },
     {
       type: 'category',

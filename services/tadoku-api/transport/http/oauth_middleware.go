@@ -33,7 +33,7 @@ func (s oauthProtocolServer) withOAuthTokenInput(
 	next oauthserver.StrictHandlerFunc,
 	operationID string,
 ) oauthserver.StrictHandlerFunc {
-	if operationID != "OAuthToken" && operationID != "OAuthRevoke" {
+	if operationID == "OAuthMetadata" {
 		return next
 	}
 	return func(ctx context.Context, w stdhttp.ResponseWriter, r *stdhttp.Request, request any) (any, error) {

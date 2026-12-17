@@ -102,7 +102,7 @@ test('an approval without asking that fails keeps the request', async ({ page, r
   state.decide = { status: 503, body: { message: 'down' } }
   await asAccountHost(page)
   await page.goto(authorize)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t connect the app. Nothing changed. Try again.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Something went wrong on our side. Try again in a moment.')
   await expect(page.getByRole('link', { name: 'Try again' })).toHaveAttribute('href', `https://${host}${authorize}`)
 })
 
@@ -244,8 +244,10 @@ test('a refused approval explains itself and offers a retry only when one can he
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your account is banned, so you can’t connect or create apps. Nothing changed.')
   await expect(page.getByRole('link', { name: 'Try again' })).toHaveCount(0)
   await page.goto(`/oauth/error?error=unavailable&form=oauth-decide&return_to=${back}`)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t connect the app. Nothing changed. Try again.')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Something went wrong on our side. Try again in a moment.')
   await expect(page.getByRole('link', { name: 'Try again' })).toHaveAttribute('href', `https://${host}${authorize}`)
+  await page.goto(`/oauth/error?error=device_code_used&form=oauth-decide&return_to=${back}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We couldn’t connect the app. Nothing changed. Try again.')
   await page.goto('/oauth/error?error=unavailable&return_to=https%3A%2F%2Faccount.tadoku.lab%2Fsettings')
   await expect(page.getByRole('link', { name: 'Try again' })).toHaveCount(0)
   state.flag = false

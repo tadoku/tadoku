@@ -1,5 +1,5 @@
 -- name: FindClient :one
-select id, owner_user_id, status, client_secret_hash
+select id, owner_user_id, status, scopes, client_secret_hash
 from oauth_apps
 where tenant = current_setting('tadoku.tenant')
   and client_id = @client_id;

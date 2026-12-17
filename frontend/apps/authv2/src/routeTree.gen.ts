@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectedAppsRouteImport } from './routes/connected-apps'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DeletedRouteImport } from './routes/deleted'
+import { Route as DeviceRouteImport } from './routes/device'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecoveryRouteImport } from './routes/recovery'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -44,6 +45,11 @@ const DeleteAccountRoute = DeleteAccountRouteImport.update({
 const DeletedRoute = DeletedRouteImport.update({
   id: '/deleted',
   path: '/deleted',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeviceRoute = DeviceRouteImport.update({
+  id: '/device',
+  path: '/device',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/connected-apps': typeof ConnectedAppsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/deleted': typeof DeletedRoute
+  '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/recovery': typeof RecoveryRoute
   '/register': typeof RegisterRoute
@@ -130,6 +137,7 @@ export interface FileRoutesByTo {
   '/connected-apps': typeof ConnectedAppsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/deleted': typeof DeletedRoute
+  '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/recovery': typeof RecoveryRoute
   '/register': typeof RegisterRoute
@@ -149,6 +157,7 @@ export interface FileRoutesById {
   '/connected-apps': typeof ConnectedAppsRoute
   '/delete-account': typeof DeleteAccountRoute
   '/deleted': typeof DeletedRoute
+  '/device': typeof DeviceRoute
   '/login': typeof LoginRoute
   '/recovery': typeof RecoveryRoute
   '/register': typeof RegisterRoute
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/connected-apps'
     | '/delete-account'
     | '/deleted'
+    | '/device'
     | '/login'
     | '/recovery'
     | '/register'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/connected-apps'
     | '/delete-account'
     | '/deleted'
+    | '/device'
     | '/login'
     | '/recovery'
     | '/register'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/connected-apps'
     | '/delete-account'
     | '/deleted'
+    | '/device'
     | '/login'
     | '/recovery'
     | '/register'
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   ConnectedAppsRoute: typeof ConnectedAppsRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   DeletedRoute: typeof DeletedRoute
+  DeviceRoute: typeof DeviceRoute
   LoginRoute: typeof LoginRoute
   RecoveryRoute: typeof RecoveryRoute
   RegisterRoute: typeof RegisterRoute
@@ -266,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/deleted'
       fullPath: '/deleted'
       preLoaderRoute: typeof DeletedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/device': {
+      id: '/device'
+      path: '/device'
+      fullPath: '/device'
+      preLoaderRoute: typeof DeviceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -360,6 +380,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectedAppsRoute: ConnectedAppsRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   DeletedRoute: DeletedRoute,
+  DeviceRoute: DeviceRoute,
   LoginRoute: LoginRoute,
   RecoveryRoute: RecoveryRoute,
   RegisterRoute: RegisterRoute,

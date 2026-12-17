@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: OAuth and the public API
-description: Tadoku's OAuth 2.1 authorization server and the /api/v1 public API, covering their contracts, the scope vocabulary, v1 compatibility and the threat model that maps each protocol rule to its mitigation and negative E2E scenario.
+description: Tadoku's OAuth 2.1 authorization server and the /api/v1 public API, covering their contracts, the scope vocabulary, v1 compatibility, the token endpoint and the token gateway.
 ---
 
 # OAuth and the public API
@@ -138,10 +138,40 @@ Both need a session; authv2 sends a guest to log in first.
   lives 60 seconds, or five minutes on the code page. Each answer writes an
   audit record in the same transaction.
 
+## Device sign-in
+
+A device or bot that can't open a browser uses the RFC 8628 device grant.
+`POST /oauth/device_authorization` authenticates the client as the token
+endpoint does and returns a hashed device code, an eight-letter user code
+without vowels, `verification_uri` `<account origin>/device`, a 10-minute
+lifetime and a 5-second interval.
+
+- The device page at `/device` belongs to authv2. The user types the code in
+  a native GET form; `IdentityOAuthDeviceFind` normalizes it (case, spaces,
+  hyphen) and answers the consent, which shows the code to compare with the
+  device's. `IdentityOAuthDeviceDecide` allows or denies it. Both need a
+  session and the flag, as authorize does, and an already granted app is still
+  asked, because the user must confirm the code matches.
+- Every find and decide counts against the user's budget of ten code entries
+  in 15 minutes; past it they get 429 `throttled` with `Retry-After` (rule
+  10). An unknown code, an expired one and a used one have their own codes.
+- `DecideDevice` in `features/oauth/device_service.go` locks the app, then the
+  device row, then the grant, and checks the code again before it decides. The
+  code is still pending, so no grant references it yet.
+  Allowing connects the app as authorize does, under the same rules for
+  `logs:write`, banned accounts and full apps.
+- The token endpoint's `urn:ietf:params:oauth:grant-type:device_code` grant
+  reads the code's grant without a lock and, once the code is approved, locks
+  the grant before the device row, as every writer of a grant's rows does;
+  deleting a grant cascades to its device codes. It records each poll; a poll
+  sooner than the interval answers `slow_down` and raises the interval by 5
+  seconds (rule 11). A denied code answers `access_denied` even then. An
+  approved code issues tokens once, with a new lineage.
+
 ## Token endpoint
 
-`POST /oauth/token`, `POST /oauth/revoke` and
-`GET /.well-known/oauth-authorization-server` live at the issuer. Oathkeeper's `tadoku:oauth:protocol` rule passes them to Tadoku API
+`POST /oauth/token`, `POST /oauth/device_authorization`, `POST /oauth/revoke`
+and `GET /.well-known/oauth-authorization-server` live at the issuer. Oathkeeper's `tadoku:oauth:protocol` rule passes them to Tadoku API
 with a JWT of type `client` that has no subject, which the API treats as a
 guest. The rule authenticates nobody, so the app's own `Authorization` header
 can carry HTTP Basic; the rule forwards it as `X-Client-Authorization` and
@@ -176,39 +206,16 @@ JWT is a client JWT, so no other route can deliver app credentials.
   unknown token, an ended grant's, or another app's answers 200 and changes
   nothing (rule 12). A grant deleted while a token request waits for its lock
   is `invalid_grant`.
-- Each app gets 30 token and revocation requests a minute from one client
-  address, counted in Valkey after the client authenticates; more get 429
+- Each app gets 30 token, device authorization and revocation requests a
+  minute from one client address, shared across its users, counted in Valkey after the client authenticates; more get 429
   `temporarily_unavailable` with `Retry-After`.
 - The metadata document answers everyone, with the issuer of the branch's
   account origin. It lists only the grants and endpoints that exist.
 
 ## Threat model
 
-Each rule comes from OAuth 2.1, the Security BCP (RFC 9700) or the grant's own
-RFC. Each has a negative E2E scenario run against a branch tenant, and a flow
-is not enabled until the scenarios of every rule it touches pass.
-
-| # | Rule and threat | Mitigation | Negative E2E scenario |
-| --- | --- | --- | --- |
-| 1 | PKCE with S256 for every client. Threat: an intercepted code is redeemed by another app | Authorize refuses a missing `code_challenge` and any method but `S256`. The code stores the challenge; the token endpoint compares `BASE64URL(SHA256(code_verifier))` in constant time | `plain`, no method or no challenge redirects with `invalid_request`; a missing verifier gets `invalid_request` and a wrong one `invalid_grant` |
-| 2 | Redirect URIs match exactly. Threat: a code delivered to an attacker's URL | Byte-exact comparison with the app's URLs, without wildcards, prefixes or normalization. Apps without a secret may also use `http://127.0.0.1` and `http://[::1]` with any port and path, and the code page, without registering them. A fragment or userinfo is always refused | Against a registered URL, a trailing slash, extra query, other path or `http` for `https` each get the error page and no redirect; so do `localhost`, a fragment, userinfo, and loopback for an app with a secret |
-| 3 | Codes are single-use, short-lived and bound to app, redirect URI and challenge. Threat: code replay | One transaction marks the code used. A second redemption fails and revokes the tokens the first issued | Redeeming twice gets `invalid_grant` and the first access token then gets 401; an expired code, another `client_id` or another `redirect_uri` gets `invalid_grant` |
-| 4 | Tokens never travel in URLs. Threat: tokens leaked through history, logs and referrers | Only `response_type=code`. The API reads a token only from the `Authorization` header | `response_type=token` redirects with `unsupported_response_type`; `access_token` in a query or form gets 401 |
-| 5 | Refresh tokens rotate and reuse revokes the grant. Threat: a stolen refresh token | Each refresh issues a new pair; the previous token is accepted only for 30 seconds. Later reuse ends the grant and writes an audit record | Reusing a rotated token after the grace gets `invalid_grant`, the grant's access token gets 401 and an audit record exists |
-| 6 | Apps with a secret authenticate at the token endpoint. Threat: impersonating a server app | Secrets are stored hashed and compared in constant time; one authentication method per request | No secret, a wrong secret or a regenerated old secret gets 401 `invalid_client`; Basic and form credentials together get `invalid_request` |
-| 7 | `state` returns unchanged, responses carry `iss` and metadata is published. Threat: mix-up and CSRF against the app | Success and error redirects carry `state` byte for byte and `iss`; the metadata document names every endpoint | An error redirect carries `state` and `iss`; `issuer` in the metadata equals the branch's account origin |
-| 8 | No open redirect. Threat: Tadoku used to send users to an attacker | An unknown app, a missing or unregistered redirect URI, or a suspended or rejected app shows an error page and never redirects | Each case answers the error page without a `Location` header |
-| 9 | Consent cannot be framed and its approval is CSRF-protected. Threat: clickjacking or a forged approval | The consent page sends `frame-ancestors 'none'`. Approval needs the session and passes the same-origin check of every authv2 form action | The page carries the header; an approval from another origin or without a session issues no code |
-| 10 | Device codes are high-entropy and hashed; user codes are short, unambiguous, expire and are throttled. Threat: guessing a user code | User codes are eight letters without vowels; ten wrong entries in 15 minutes are refused, as login does | The eleventh wrong entry gets 429; an expired user code is refused |
-| 11 | Polling honours the interval and answers with the RFC 8628 errors. Threat: polling floods | The device code records the last poll and its interval; an early poll answers `slow_down` and raises the interval by 5 seconds for every later poll | Polling before approval gets `authorization_pending`, too fast `slow_down`, again sooner than the raised interval `slow_down`, after denial `access_denied`, after expiry `expired_token` |
-| 12 | Revocation ends the grant's tokens and answers 200 for unknown tokens. Threat: an unlinked app keeps access | Revoking any token of a grant ends the grant; unknown tokens and other apps' tokens answer 200 and change nothing | After revoking the refresh token the access token gets 401; an unknown token gets 200; another app's token gets 200 and keeps working |
-| 13 | Token responses are `no-store` and errors use the standard codes. Threat: cached tokens; clients that misread errors | Every token, device and revocation response, success, error or 429, sends `Cache-Control: no-store`; only RFC error codes | Each response carries the header; an unknown grant type gets `unsupported_grant_type` |
-| 14 | A token never carries more than the user approved or the app is allowed. Threat: scope escalation | Authorize checks scopes against the app's set; refresh may only narrow; each v1 operation checks its scope | A scope outside the app's set gets `invalid_scope`; a wider refresh gets `invalid_scope`; a `logs:read` token creating a log gets 403 `insufficient_scope`; any token on `/api/internal` gets 401 |
-
-The existing pipeline also applies to every token: the ban gate refuses a
-banned user's token, account deletion removes grants with the account,
-password recovery removes every grant, and a suspended app's requests get 403
-`app_suspended`.
+Each protocol rule, the threat it answers, its mitigation and its negative E2E
+scenario are in [OAuth threat model](oauth-threat-model.md).
 
 ## Token gateway
 

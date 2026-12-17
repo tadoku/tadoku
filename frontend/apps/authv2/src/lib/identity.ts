@@ -8,6 +8,7 @@ import {
   identityOAuthAppUpdate,
   identityOAuthAuthorizationDecide,
   identityOAuthConnectionDelete,
+  identityOAuthDeviceDecide,
   identityPasswordUpdate,
   identityProfileUpdate,
   identityRecoveryCreate,
@@ -129,6 +130,10 @@ export const operations = {
   'oauth-decide': {
     page: '/oauth/error',
     send: (request, v) => identityOAuthAuthorizationDecide({ ...request, body: { query: v.query ?? '', allow: v.allow === 'true' } }),
+  },
+  'device-decide': {
+    page: v => `/device?${new URLSearchParams({ user_code: v.user_code ?? '' })}`,
+    send: (request, v) => identityOAuthDeviceDecide({ ...request, body: { user_code: v.user_code ?? '', allow: v.allow === 'true' } }),
   },
 } satisfies Record<string, { page: string | ((values: Values) => string); send: Send }>
 

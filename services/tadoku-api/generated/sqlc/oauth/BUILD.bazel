@@ -6,6 +6,7 @@ go_library(
         "apps.sql.go",
         "authorize.sql.go",
         "db.go",
+        "device.sql.go",
         "models.go",
         "oauth.sql.go",
         "token.sql.go",

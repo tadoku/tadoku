@@ -1,0 +1,68 @@
+---
+id: identity-o-auth-device-decide
+title: "Allow or deny a device sign-in"
+description: "Checks the code again as the find operation does, and counts as an entry too. Allowing connects the app with the scopes it asked for, as an authorize request does, including stale_session and app_full; the app gets its tokens on its next poll. Denying makes its next poll access_denied. A banned account can deny but not allow. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Allow or deny a device sign-in"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Allow or deny a device sign-in"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/identity/oauth/device"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Checks the code again as the find operation does, and counts as an entry too. Allowing connects the app with the scopes it asked for, as an authorize request does, including stale_session and app_full; the app gets its tokens on its next poll. Denying makes its next poll access_denied. A banned account can deny but not allow. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-device-decide.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-device-decide.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

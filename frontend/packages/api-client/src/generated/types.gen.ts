@@ -926,7 +926,7 @@ export type IdentityOAuthErrorResponse = {
     /**
      * app_name_required, invalid_app_name (not 3 to 40 characters) and app_name_format (control characters) concern name; scopes_required concerns scopes; invalid_redirect_uri and wildcard_redirect_uri concern the redirect URL at line, counted from 1. app_limit_reached: the account already owns 5 apps. app_not_active: the app is suspended or rejected, or has no client secret to replace. banned_account: a banned account cannot create or change apps. invalid_origin: a write came from another site. For an authorize request, unknown_client: client_id is missing, repeated or unknown; invalid_redirect_uri: redirect_uri is missing, repeated or not one the app may use; app_not_active: the app is suspended or rejected; stale_session: log in again to allow logs:write; app_full: the app has 25 connected users and Tadoku has not approved it.
      */
-    code?: 'app_name_required' | 'invalid_app_name' | 'app_name_format' | 'scopes_required' | 'invalid_redirect_uri' | 'wildcard_redirect_uri' | 'app_limit_reached' | 'app_not_active' | 'banned_account' | 'invalid_origin' | 'unknown_client' | 'stale_session' | 'app_full';
+    code?: 'app_name_required' | 'invalid_app_name' | 'app_name_format' | 'scopes_required' | 'invalid_redirect_uri' | 'wildcard_redirect_uri' | 'app_limit_reached' | 'app_not_active' | 'banned_account' | 'invalid_origin' | 'unknown_client' | 'stale_session' | 'app_full' | 'device_code_invalid' | 'device_code_expired' | 'device_code_used' | 'throttled';
     line?: number;
     message: string;
 };
@@ -1081,6 +1081,14 @@ export type IdentityOAuthAuthorizationDecision = {
      * The authorize request's query string, as the find operation received it.
      */
     query: string;
+    allow: boolean;
+};
+
+export type IdentityOAuthDeviceDecision = {
+    /**
+     * The code as the user entered it.
+     */
+    user_code: string;
     allow: boolean;
 };
 
@@ -4931,6 +4939,102 @@ export type IdentityOAuthAuthorizationDecideResponses = {
 };
 
 export type IdentityOAuthAuthorizationDecideResponse = IdentityOAuthAuthorizationDecideResponses[keyof IdentityOAuthAuthorizationDecideResponses];
+
+export type IdentityOAuthDeviceFindData = {
+    body?: never;
+    path?: never;
+    query: {
+        user_code: string;
+    };
+    url: '/identity/oauth/device';
+};
+
+export type IdentityOAuthDeviceFindErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    409: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    429: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthDeviceFindError = IdentityOAuthDeviceFindErrors[keyof IdentityOAuthDeviceFindErrors];
+
+export type IdentityOAuthDeviceFindResponses = {
+    /**
+     * Success
+     */
+    200: IdentityOAuthConsent;
+};
+
+export type IdentityOAuthDeviceFindResponse = IdentityOAuthDeviceFindResponses[keyof IdentityOAuthDeviceFindResponses];
+
+export type IdentityOAuthDeviceDecideData = {
+    body: IdentityOAuthDeviceDecision;
+    path?: never;
+    query?: never;
+    url: '/identity/oauth/device';
+};
+
+export type IdentityOAuthDeviceDecideErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    409: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    429: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthDeviceDecideError = IdentityOAuthDeviceDecideErrors[keyof IdentityOAuthDeviceDecideErrors];
+
+export type IdentityOAuthDeviceDecideResponses = {
+    /**
+     * Answered
+     */
+    204: void;
+};
+
+export type IdentityOAuthDeviceDecideResponse = IdentityOAuthDeviceDecideResponses[keyof IdentityOAuthDeviceDecideResponses];
 
 export type EmailListData = {
     body?: never;

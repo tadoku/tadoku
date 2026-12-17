@@ -30,24 +30,33 @@ func (s *Service) Authorize(ctx context.Context, userID uuid.UUID, query, issuer
 		return Authorization{Redirect: request.location(issuer, "error", request.failure)}, nil
 	}
 
-	granted, others, err := s.repository.findConsent(ctx, app.id, userID)
+	consent, err := s.consent(ctx, userID, app, request.scopes)
 	if err != nil {
 		return Authorization{}, err
 	}
+	consent.CodePage = request.redirectURI == issuer+codePagePath
+	return Authorization{Consent: &consent}, nil
+}
+
+// consent describes asking the user to let the app use scopes.
+func (s *Service) consent(ctx context.Context, userID uuid.UUID, app authorizeApp, scopes []Scope) (Consent, error) {
+	granted, others, err := s.repository.findConsent(ctx, app.id, userID)
+	if err != nil {
+		return Consent{}, err
+	}
 	allowed := effectiveScopes(granted, app.scopes)
-	return Authorization{Consent: &Consent{
+	return Consent{
 		AppID:    app.id,
 		AppName:  app.name,
 		OwnerID:  app.ownerID,
 		Reviewed: app.status == AppApproved{},
-		Scopes:   request.scopes,
-		CodePage: request.redirectURI == issuer+codePagePath,
-		Granted: granted != nil && !slices.ContainsFunc(request.scopes, func(scope Scope) bool {
+		Scopes:   scopes,
+		Granted: granted != nil && !slices.ContainsFunc(scopes, func(scope Scope) bool {
 			return !slices.Contains(allowed, scope)
 		}),
 		GrantedScopes: allowed,
 		Full:          appFull(app, granted, others),
-	}}, nil
+	}, nil
 }
 
 // Decide answers an authorize request the user allowed or denied, checking it again with the app locked. Allowing
@@ -85,8 +94,7 @@ func (s *Service) Decide(
 	return s.connect(ctx, userID, app, request, issuer, recentLogin, at)
 }
 
-// connect grants the app access and issues a code. It locks the user's grant before reading it, so a connection removed
-// meanwhile cannot pass the recent-login and user-cap checks.
+// connect grants the app access and issues a code.
 func (s *Service) connect(
 	ctx postgres.TxContext,
 	userID uuid.UUID,
@@ -96,22 +104,7 @@ func (s *Service) connect(
 	recentLogin bool,
 	at time.Time,
 ) (Decision, error) {
-	if _, _, err := s.repository.lockGrant(ctx, userID, app.id); err != nil {
-		return Decision{}, err
-	}
-	granted, others, err := s.repository.findConsent(ctx, app.id, userID)
-	if err != nil {
-		return Decision{}, err
-	}
-	if !recentLogin && slices.Contains(request.scopes, logsWrite) &&
-		!slices.Contains(effectiveScopes(granted, app.scopes), logsWrite) {
-		return Decision{}, errConsentNeedsRecentLogin
-	}
-	if appFull(app, granted, others) {
-		return Decision{}, errAppFull
-	}
-
-	grantID, err := s.grant(ctx, userID, app.id, request.scopes, app.scopes, at)
+	grantID, err := s.allow(ctx, userID, app, request.scopes, recentLogin, at)
 	if err != nil {
 		return Decision{}, err
 	}
@@ -130,6 +123,33 @@ func (s *Service) connect(
 		GrantID:  &grantID,
 		Scopes:   request.scopes,
 	}, nil
+}
+
+// allow widens or replaces the user's grant to the app with scopes. It locks the user's grant before reading it, so a
+// connection removed meanwhile cannot pass the recent-login and user-cap checks.
+func (s *Service) allow(
+	ctx postgres.TxContext,
+	userID uuid.UUID,
+	app authorizeApp,
+	scopes []Scope,
+	recentLogin bool,
+	at time.Time,
+) (uuid.UUID, error) {
+	if _, _, err := s.repository.lockGrant(ctx, userID, app.id); err != nil {
+		return uuid.Nil, err
+	}
+	granted, others, err := s.repository.findConsent(ctx, app.id, userID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !recentLogin && slices.Contains(scopes, logsWrite) &&
+		!slices.Contains(effectiveScopes(granted, app.scopes), logsWrite) {
+		return uuid.Nil, errConsentNeedsRecentLogin
+	}
+	if appFull(app, granted, others) {
+		return uuid.Nil, errAppFull
+	}
+	return s.grant(ctx, userID, app.id, scopes, app.scopes, at)
 }
 
 func checkAuthorize(values url.Values, app authorizeApp, found bool, issuer string) (authorizeRequest, error) {

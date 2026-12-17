@@ -51,6 +51,7 @@ type TokenRequest struct {
 	RedirectURI  string
 	CodeVerifier string
 	RefreshToken string
+	DeviceCode   string
 	Scope        string
 }
 
@@ -64,6 +65,7 @@ type RevokeRequest struct {
 // carries the app; the zero value authenticates nothing.
 type Client struct {
 	appID, ownerID uuid.UUID
+	scopes         []Scope
 }
 
 // OwnerID is the user who owns the app, or uuid.Nil when the request named no app.

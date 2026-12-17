@@ -64,5 +64,5 @@ AUTHV2_SETTINGS_FIXTURE=true \
   pnpm --filter authv2 exec playwright test e2e/settings-email.spec.ts e2e/settings-rows.spec.ts \
     e2e/settings-avatar.spec.ts e2e/settings-appearance.spec.ts \
     e2e/oauth-connected-apps.spec.ts e2e/oauth-your-apps.spec.ts e2e/oauth-app-form.spec.ts e2e/oauth-consent.spec.ts \
-    e2e/oauth-code-page.spec.ts e2e/oauth-apps-outage.spec.ts
+    e2e/oauth-code-page.spec.ts e2e/oauth-apps-outage.spec.ts e2e/oauth-device.spec.ts
 ```

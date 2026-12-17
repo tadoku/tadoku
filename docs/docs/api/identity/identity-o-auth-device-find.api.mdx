@@ -1,0 +1,70 @@
+---
+id: identity-o-auth-device-find
+title: "Check the code of a device sign-in and describe the consent it needs"
+description: "For the device page at /device. The code is the one the app shows, with or without its dash, in any case. Every entry, right or wrong, counts against the account's 10 a quarter hour (throttled, with Retry-After). An unknown code, or one whose app is suspended, rejected or no longer allowed what it asked, is device_code_invalid; an answered one device_code_used; one older than 10 minutes device_code_expired. The page always asks, even when the user already allowed these scopes. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Check the code of a device sign-in and describe the consent it needs"
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Check the code of a device sign-in and describe the consent it needs"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/identity/oauth/device"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+For the device page at /device. The code is the one the app shows, with or without its dash, in any case. Every entry, right or wrong, counts against the account's 10 a quarter hour (throttled, with Retry-After). An unknown code, or one whose app is suspended, rejected or no longer allowed what it asked, is device_code_invalid; an answered one device_code_used; one older than 10 minutes device_code_expired. The page always asks, even when the user already allowed these scopes. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./identity-o-auth-device-find.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-device-find.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-device-find.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

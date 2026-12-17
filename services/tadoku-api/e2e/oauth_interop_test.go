@@ -15,7 +15,8 @@ import (
 
 // TestOAuthInterop signs in with golang.org/x/oauth2, unmodified and configured only from the RFC 8414 metadata
 // document: a server app by redirect and an app without a secret through the code page. Each exchanges its code,
-// calls /api/v1, refreshes, revokes and then reads the standard error the library parses.
+// calls /api/v1, refreshes, revokes and then reads the standard error the library parses. The server app then signs
+// in again with the library's device flow.
 func TestOAuthInterop(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user := g.user(true), g.user(true)
@@ -31,9 +32,10 @@ func TestOAuthInterop(t *testing.T) {
 	browser := &http.Client{Timeout: 3 * time.Second, Transport: branchTransport{g.proxyURL}}
 	ctx := context.WithValue(t.Context(), oauth2.HTTPClient, browser)
 	var metadata struct {
-		AuthorizationEndpoint string `json:"authorization_endpoint"`
-		TokenEndpoint         string `json:"token_endpoint"`
-		RevocationEndpoint    string `json:"revocation_endpoint"`
+		AuthorizationEndpoint       string `json:"authorization_endpoint"`
+		TokenEndpoint               string `json:"token_endpoint"`
+		DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint"`
+		RevocationEndpoint          string `json:"revocation_endpoint"`
 	}
 	response, err := browser.Get(gatewayIssuer + "/.well-known/oauth-authorization-server")
 	if err != nil {
@@ -109,6 +111,25 @@ func TestOAuthInterop(t *testing.T) {
 			t.Errorf("%s: refresh after revoke: %v, want the library to report invalid_grant", app.name, err)
 		}
 	}
+
+	device := &oauth2.Config{
+		ClientID:     bot,
+		ClientSecret: knownSecret,
+		Endpoint: oauth2.Endpoint{DeviceAuthURL: metadata.DeviceAuthorizationEndpoint, TokenURL: metadata.TokenEndpoint,
+			AuthStyle: oauth2.AuthStyleInHeader},
+		Scopes: []string{"profile:read"},
+	}
+	started, err := device.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", knownSecret))
+	if err != nil {
+		t.Fatalf("device authorization: %v", err)
+	}
+	g.account("device sign-in: allow", "POST", devicePath, userCookie,
+		`{"user_code":"`+started.UserCode+`","allow":true}`, 204)
+	token, err := device.DeviceAccessToken(ctx, started)
+	if err != nil {
+		t.Fatalf("device token: %v", err)
+	}
+	me(t, g, "device sign-in: access token", oauth2.NewClient(ctx, oauth2.StaticTokenSource(token)), 200)
 }
 
 // me calls GET /api/v1/me with client and wants status.

@@ -90,6 +90,62 @@ func (a *Application) DecideOAuthAuthorization(
 	return location, nil
 }
 
+// OAuthDevice describes the consent for the device sign-in whose code the user entered, with the app owner's display
+// name.
+func (a *Application) OAuthDevice(
+	ctx context.Context,
+	header identity.CookieHeader,
+	userCode string,
+) (OAuthAuthorization, error) {
+	userID, err := a.oauthAccount(ctx, header, false)
+	if err != nil {
+		return OAuthAuthorization{}, err
+	}
+	consent, err := a.oauth.FindDevice(ctx, userID, userCode)
+	if err != nil {
+		return OAuthAuthorization{}, err
+	}
+	names, err := a.profile.DisplayNames(ctx, []uuid.UUID{consent.OwnerID})
+	if err != nil {
+		return OAuthAuthorization{}, err
+	}
+	return OAuthAuthorization{Consent: &consent, OwnerDisplayName: names[consent.OwnerID]}, nil
+}
+
+// DecideOAuthDevice answers the device sign-in whose code the user entered. A banned account can deny but not allow.
+func (a *Application) DecideOAuthDevice(
+	ctx context.Context,
+	header identity.CookieHeader,
+	userCode string,
+	allow bool,
+) error {
+	session, signedIn, err := a.oauthSession(ctx, header)
+	if err != nil {
+		return err
+	}
+	if !signedIn {
+		return errx.NewUnauthorizedError("a valid session is required")
+	}
+	userID := session.Account.ID
+	if allow {
+		if err := a.roles.RequireNotBanned(ctx, userID); err != nil {
+			return err
+		}
+	}
+	code, err := a.oauth.ChargeUserCode(ctx, userID, userCode)
+	if err != nil {
+		return err
+	}
+	now := timex.Now(ctx)
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+		decision, err := a.oauth.DecideDevice(ctx, userID, code, allow, session.RecentLogin(now), now)
+		if err != nil {
+			return err
+		}
+		return a.recordConsent(ctx, userID, decision)
+	})
+}
+
 func (a *Application) recordConsent(ctx postgres.TxContext, userID uuid.UUID, decision oauth.Decision) error {
 	event := audit.Event{
 		ActorID:  userID,

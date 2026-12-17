@@ -180,6 +180,17 @@ func (s *Service) RemoveConnection(
 	return RevokedGrant{ID: grant.id, UserID: userID, AppID: appID, Revoked: true}, nil
 }
 
+// EndUserGrants ends every active grant of the user and every token in them, whether or not oauth-apps is on, as a
+// password recovery must. Revoking the grants first takes their locks in the order every grant writer uses and waits
+// out any writer issuing tokens in them, so the token statement that follows sees and revokes their tokens too.
+func (s *Service) EndUserGrants(ctx postgres.TxContext, userID uuid.UUID, at time.Time) ([]EndedGrant, error) {
+	ended, err := s.repository.revokeUserGrants(ctx, userID, at)
+	if err != nil {
+		return nil, err
+	}
+	return ended, s.repository.revokeUserTokens(ctx, userID, at)
+}
+
 func effectiveScopes(granted, allowed []Scope) []Scope {
 	return slices.DeleteFunc(slices.Clone(granted), func(scope Scope) bool { return !slices.Contains(allowed, scope) })
 }

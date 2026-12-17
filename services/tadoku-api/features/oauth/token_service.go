@@ -20,7 +20,7 @@ type TokenResult struct {
 	Reused  *EndedGrant
 }
 
-// EndedGrant is a grant a token request or revocation ended.
+// EndedGrant is a grant a token request, revocation or password recovery ended.
 type EndedGrant struct {
 	GrantID, UserID, AppID uuid.UUID
 }

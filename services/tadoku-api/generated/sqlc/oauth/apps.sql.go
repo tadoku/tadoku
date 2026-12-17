@@ -429,6 +429,76 @@ func (q *Queries) RevokeAppTokens(ctx context.Context, arg RevokeAppTokensParams
 	return err
 }
 
+const revokeUserGrants = `-- name: RevokeUserGrants :many
+with locked as (
+  select active.id
+  from oauth_grants as active
+  where active.tenant = current_setting('tadoku.tenant')
+    and active.user_id = $2
+    and active.state = 'active'
+  order by active.id
+  for update
+)
+update oauth_grants
+set state = 'revoked',
+  revoked_at = $1
+from locked
+where oauth_grants.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.id = locked.id
+returning oauth_grants.id, oauth_grants.app_id
+`
+
+type RevokeUserGrantsParams struct {
+	RevokedAt pgtype.Timestamptz
+	UserID    pgtype.UUID
+}
+
+type RevokeUserGrantsRow struct {
+	ID    pgtype.UUID
+	AppID pgtype.UUID
+}
+
+func (q *Queries) RevokeUserGrants(ctx context.Context, arg RevokeUserGrantsParams) ([]RevokeUserGrantsRow, error) {
+	rows, err := q.db.Query(ctx, revokeUserGrants, arg.RevokedAt, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RevokeUserGrantsRow{}
+	for rows.Next() {
+		var i RevokeUserGrantsRow
+		if err := rows.Scan(&i.ID, &i.AppID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const revokeUserTokens = `-- name: RevokeUserTokens :exec
+update oauth_tokens
+set revoked_at = $1
+from oauth_grants
+where oauth_tokens.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.tenant = oauth_tokens.tenant
+  and oauth_grants.id = oauth_tokens.grant_id
+  and oauth_grants.user_id = $2
+  and oauth_tokens.revoked_at is null
+`
+
+type RevokeUserTokensParams struct {
+	RevokedAt pgtype.Timestamptz
+	UserID    pgtype.UUID
+}
+
+func (q *Queries) RevokeUserTokens(ctx context.Context, arg RevokeUserTokensParams) error {
+	_, err := q.db.Exec(ctx, revokeUserTokens, arg.RevokedAt, arg.UserID)
+	return err
+}
+
 const touchGrant = `-- name: TouchGrant :exec
 update oauth_grants
 set last_used_at = $1

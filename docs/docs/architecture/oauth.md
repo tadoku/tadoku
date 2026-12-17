@@ -106,6 +106,9 @@ them.
 - A connection is an active grant. Connected apps hides rejected apps and
   shows each connection's scopes narrowed to what the app still allows.
   Removing one revokes the grant and its tokens.
+- Completing a password recovery ends every grant of the account and its
+  tokens in the recovery's transaction, with `oauth-apps` on or off, and
+  audits each with source `password_recovery`.
 - The token callback records a grant's `last_used_at` at most once a minute.
 - Creating, editing, regenerating the secret of and deleting an app, and
   removing a connection, each write an audit record in the same transaction.

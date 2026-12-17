@@ -7,6 +7,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 func (a *Application) IdentityRequestRecovery(ctx context.Context, recovery identity.Recovery) error {
@@ -33,6 +34,8 @@ func (a *Application) IdentityRequestRecovery(ctx context.Context, recovery iden
 	})
 }
 
+// IdentityConsumeRecovery signs the account in from a recovery link and, in the same transaction, ends every OAuth
+// grant of the account with an audit record for each.
 func (a *Application) IdentityConsumeRecovery(
 	ctx context.Context,
 	token identity.RecoveryToken,
@@ -47,7 +50,19 @@ func (a *Application) IdentityConsumeRecovery(
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
 		result, err = a.identity.ConsumeRecovery(ctx, token, device)
-		return err
+		if err != nil {
+			return err
+		}
+		ended, err := a.oauth.EndUserGrants(ctx, result.Login.Session.Account.ID, timex.Now(ctx))
+		if err != nil {
+			return err
+		}
+		for _, grant := range ended {
+			if err := a.recordEndedGrant(ctx, grant, "password_recovery"); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	result.RedirectTo = redirect
 	return result, err

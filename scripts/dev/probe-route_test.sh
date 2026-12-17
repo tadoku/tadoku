@@ -34,7 +34,7 @@ prints() {
 }
 check "a frontend-only route on the base API passes and prints the headers" prints
 check "an API overlay on the base backend refuses" says 'not the API overlay' probe --api-overlay
-headers "X-Dev-Selected: $route" "X-Dev-Backend: tadoku-api-$route" >"$STUB/headers"
+headers "X-Dev-Selected: $route" "X-Dev-Backend: tadoku-api-dev-$route.tdk-dev-tadoku-api.svc.cluster.local" >"$STUB/headers"
 check "an API overlay backend passes --api-overlay" probe --api-overlay
 headers "x-dev-backend: tadoku-api" >"$STUB/headers"
 check "a missing X-Dev-Selected refuses" says 'X-Dev-Selected' probe
@@ -42,7 +42,7 @@ headers "x-dev-selected: ${route}0" "x-dev-backend: tadoku-api" >"$STUB/headers"
 check "another route's selection refuses" says "does not name $route" probe
 headers "x-dev-selected: other-$route" "x-dev-backend: tadoku-api" >"$STUB/headers"
 check "a selection that only ends with the route refuses" says "does not name $route" probe
-headers "x-dev-selected: $route" "x-dev-backend: tadoku-api-other-$route" >"$STUB/headers"
+headers "x-dev-selected: $route" "x-dev-backend: tadoku-api-dev-other-$route.tdk-dev-tadoku-api.svc.cluster.local" >"$STUB/headers"
 check "another route's API overlay refuses --api-overlay" says 'not the API overlay' probe --api-overlay
 rm "$STUB/headers"
 check "a failed request refuses" says 'request failed' probe

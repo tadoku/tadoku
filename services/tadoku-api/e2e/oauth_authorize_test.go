@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -229,16 +230,9 @@ func codeLifetimes(t *testing.T, g *oauthGateway, want []int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got []int
-	for rows.Next() {
-		var seconds int
-		if err := rows.Scan(&seconds); err != nil {
-			t.Fatal(err)
-		}
-		got = append(got, seconds)
-	}
-	if rows.Err() != nil || len(got) != len(want) {
-		t.Fatalf("code lifetimes %v (err %v), want %v", got, rows.Err(), want)
+	got, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil || len(got) != len(want) {
+		t.Fatalf("code lifetimes %v (err %v), want %v", got, err, want)
 	}
 	for i := range want {
 		if got[i] < want[i]-1 || got[i] > want[i] {

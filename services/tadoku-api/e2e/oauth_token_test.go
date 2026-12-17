@@ -2,7 +2,6 @@ package e2e_test
 
 import (
 	"encoding/base64"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -43,13 +42,7 @@ func TestOAuthTokenExchange(t *testing.T) {
 
 	code := func(clientID, redirect string) string {
 		t.Helper()
-		body := fmt.Sprintf(`{"query":%q,"allow":true}`, authorizeQuery(clientID, redirect, "profile:read"))
-		_, got := g.account("allow", "POST", authorization, userCookie, body, 200)
-		match := issuedCode.FindStringSubmatch(got)
-		if match == nil {
-			t.Fatalf("allow issued no code: %s", got)
-		}
-		return match[1]
+		return g.authorizationCode(userCookie, clientID, redirect, "profile:read")
 	}
 	exchange := func(code, redirect string, changes ...string) url.Values {
 		return changed(url.Values{

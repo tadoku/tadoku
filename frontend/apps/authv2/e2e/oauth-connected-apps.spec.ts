@@ -43,7 +43,7 @@ test('a guest gets 404 on every Apps page while the API hides them, and logs in 
 test('the API hiding the operations hides the Apps tab and every Apps page', async ({ page, request }) => {
   state.flag = false
   await open(page, page_)
-  await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link')).toHaveText(['Profile', 'Appearance', 'Sign-in and security'])
+  await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link')).toHaveText(['Profile', 'Appearance', 'Security'])
   await expect(page.getByRole('link', { name: 'Profile', exact: true })).toHaveAttribute('aria-current', 'page')
   for (const path of ['/connected-apps', '/apps', '/apps/new', `/apps/${id(1)}`, `/apps/${id(1)}?view=edit`]) {
     const response = await request.get(path)

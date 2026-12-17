@@ -51,7 +51,7 @@ function useShowSaved(next: string | undefined) {
 const allTabs: readonly { readonly id: SettingsTab; readonly label: string }[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'appearance', label: 'Appearance' },
-  { id: 'security', label: 'Sign-in and security' },
+  { id: 'security', label: 'Security' },
   { id: 'apps', label: 'Apps' },
 ]
 

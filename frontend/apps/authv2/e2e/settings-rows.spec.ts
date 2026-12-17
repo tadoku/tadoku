@@ -52,7 +52,7 @@ const rows = [
 ] as const
 type Editor = (typeof rows)[number][0]
 const tabOf = (editor?: Editor) => rows.find(row => row[0] === editor)?.[2] ?? 'profile'
-const tabNames = { profile: 'Profile', security: 'Sign-in and security' } as const
+const tabNames = { profile: 'Profile', security: 'Security' } as const
 
 type State = {
   readonly path: string

@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { IdentityOAuthApp, IdentityOAuthConnection } from 'api-client'
 import { DescriptionList, Drawer, Surface, buttonClassName, listRows, type DescriptionListItem } from 'paper-ui'
 import { ChevronRightIcon, iconClassName } from 'paper-ui/icons'
-import type { MouseEvent, ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { appsHref, connectedUsers, lastUsed, standing } from '../lib/oauth'
 import { CardPage } from '../patterns/CardPage'
 
@@ -25,8 +25,9 @@ const byOwner = (connection: IdentityOAuthConnection) => {
 }
 
 /** A phone's list of records on a card: each row a link with the record's name and one fact. */
-function PhoneList<Row>({ rows, empty, row }: {
+function PhoneList<Row>({ rows, getRowKey, empty, row }: {
   readonly rows: readonly Row[]
+  readonly getRowKey: (row: Row) => string
   readonly empty: string
   readonly row: (row: Row, content: (name: string, fact: ReactNode) => ReactNode) => ReactNode
 }) {
@@ -34,6 +35,7 @@ function PhoneList<Row>({ rows, empty, row }: {
   const content = (name: string, fact: ReactNode) => (
     <>
       <span className="min-w-0 flex-auto font-semibold">{name}</span>
+      <span className="sr-only">, </span>
       <span className="whitespace-nowrap text-metadata text-muted">{fact}</span>
       <ChevronRightIcon className={iconClassName('compact')} aria-hidden="true" />
     </>
@@ -41,7 +43,7 @@ function PhoneList<Row>({ rows, empty, row }: {
   return (
     <Surface elevation="floating" className="tablet:hidden">
       {rows.length ? (
-        <ul className={slots.root()}>{rows.map((each, index) => <li key={index} className={slots.item()}>{row(each, content)}</li>)}</ul>
+        <ul className={slots.root()}>{rows.map(each => <li key={getRowKey(each)} className={slots.item()}>{row(each, content)}</li>)}</ul>
       ) : <p className="m-0 text-muted">{empty}</p>}
     </Surface>
   )
@@ -61,9 +63,10 @@ export function ConnectionList({ connections, readAt, open }: {
   return (
     <PhoneList
       rows={connections}
+      getRowKey={connection => connection.app_id}
       empty="No connected apps"
       row={(connection, content) => (
-        <a id={`connection-${connection.app_id}`} href={`${appsHref}&app=${connection.app_id}`} onClick={open(connection.app_id)} className="flex min-h-control items-center gap-3 text-ink no-underline">
+        <a href={`${appsHref}&app=${connection.app_id}`} onClick={open(connection.app_id)} className="flex min-h-control items-center gap-3 text-ink no-underline">
           {content(connection.app_name, flagged(connection.status) ?? lastUsed(connection, readAt))}
         </a>
       )}
@@ -76,6 +79,7 @@ export function AppList({ apps }: { readonly apps: readonly IdentityOAuthApp[] }
   return (
     <PhoneList
       rows={apps}
+      getRowKey={app => app.id}
       empty="No apps yet"
       row={(app, content) => (
         <Link to="/apps/$id" params={{ id: app.id }} className="flex min-h-control items-center gap-3 text-ink no-underline">{content(app.name, flagged(app.status) ?? connectedUsers(app))}</Link>
@@ -93,18 +97,22 @@ export function ConnectionSheet({ connection, readAt, onClose, onRemove }: {
   readonly onClose: () => void
   readonly onRemove: Opener
 }) {
+  // The last app shown stays in the sheet while it slides away.
+  const [shown, setShown] = useState(connection)
+  if (connection && connection !== shown) setShown(connection)
+  const sheet = connection ?? shown
   return (
     <Drawer
       placement="bottom"
       open={Boolean(connection)}
       onOpenChange={open => { if (!open) onClose() }}
-      title={connection?.app_name}
-      description={connection ? byOwner(connection) : undefined}
-      footer={connection ? (
-        <a href={removeHref(connection)} onClick={onRemove} className={buttonClassName({ variant: 'destructive', className: 'w-full' })}>Remove access</a>
+      title={sheet?.app_name}
+      description={sheet ? byOwner(sheet) : undefined}
+      footer={sheet ? (
+        <a href={removeHref(sheet)} onClick={onRemove} className={buttonClassName({ variant: 'destructive', className: 'w-full' })}>Remove access</a>
       ) : null}
     >
-      {connection ? <DescriptionList layout="inline" items={access(connection, readAt)} className="[&>div]:grid-cols-mark-label [&>div]:gap-x-3 [&>div]:border-b-0 [&>div]:py-0.5 [&_dt]:min-w-22 [&_dd]:text-body [&_dd]:leading-body" /> : null}
+      {sheet ? <DescriptionList layout="inline" items={access(sheet, readAt)} className="[&>div]:grid-cols-mark-label [&>div]:gap-x-3 [&>div]:border-b-0 [&>div]:py-0.5 [&_dt]:min-w-22 [&_dd]:text-body [&_dd]:leading-body" /> : null}
     </Drawer>
   )
 }

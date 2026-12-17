@@ -176,7 +176,8 @@ func handleLeaderboard(
 ) {
 	t.Helper()
 
-	handlers, err := registrations(contest, official, application.sendEmail, application.deleteAccount)
+	handlers, err := registrations(contest, official, application.sendEmail, application.deleteAccount,
+		application.announceOAuthApp)
 	if err != nil {
 		t.Fatal(err)
 	}

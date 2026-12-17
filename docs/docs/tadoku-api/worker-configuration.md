@@ -1,6 +1,6 @@
 ---
 title: Job worker configuration
-description: Where the job worker's settings, private listeners, metrics and email delivery are configured, and the operational rules for them.
+description: Where the job worker's settings, private listeners, metrics, email delivery and Discord notices are configured, and the operational rules for them.
 sidebar_position: 9.1
 ---
 
@@ -31,3 +31,15 @@ Production manifests and the namespace-local Secret prerequisite belong in
 `tadoku-argocd`; the maintainer controls activation. See
 [Development email](../operations/development-base.md#development-email) and
 [Retained email](./email.md).
+
+## Discord notices
+
+`WORKER_DISCORD_WEBHOOK_URL` is the webhook of the Discord channel that
+receives deploy notifications; only the worker holds it. Creating an
+[OAuth app](../architecture/oauth.md) in the production tenant enqueues
+`oauth.announce_app.v1` in the same transaction; test tenants enqueue nothing.
+The worker posts the app's name, owner, scopes and kind as literal text that
+mentions no one, retrying a failed post like any other job. Without the
+setting a notice completes without a post, so development and branch workers
+never need it.
+Production manifests and the Secret belong in `tadoku-argocd`.

@@ -18,6 +18,7 @@ var (
 		"services/common/migrate-recovery/",
 		"services/common/migrate-runner/",
 		"services/common/postgresconfig/",
+		apiDir + "infra/discord/",
 		apiDir + "infra/postgres/",
 		apiDir + "infra/smtp/",
 	}
@@ -93,8 +94,8 @@ func typeRules(s *source, rel string) {
 				!s.revealConsumer(parent, grandparent, node) &&
 				!s.writesTextCall(parent) {
 				s.report(node.Pos(), "secret-reveal",
-					"hand a revealed secret straight to pgxpool.ParseConfig, smtp.PlainAuth, the migration factory "+
-						"or a strings.TrimSpace emptiness check")
+					"hand a revealed secret straight to pgxpool.ParseConfig, smtp.PlainAuth, url.Parse, "+
+						"http.NewRequestWithContext, the migration factory or a strings.TrimSpace emptiness check")
 			}
 			if !s.test && hasPrefix(rel, revealers) && s.writesText(node) {
 				ast.Inspect(node, func(inner ast.Node) bool {
@@ -145,8 +146,8 @@ func typeRules(s *source, rel string) {
 }
 
 const (
-	revealMessage = "pass the postgresconfig.Secret to its provider; only infra/postgres, infra/smtp, the migration " +
-		"tools and postgresconfig reveal it"
+	revealMessage = "pass the postgresconfig.Secret to its provider; only infra/postgres, infra/smtp, " +
+		"infra/discord, the migration tools and postgresconfig reveal it"
 	txContextMessage    = "only postgres.RunInTransaction makes a TxContext; a zero one panics on first use"
 	serviceTokenMessage = "only s2s reads the projected service account token, to exchange it at Oathkeeper " +
 		"for a target-scoped service JWT; pass the path with s2s.WithTokenPath"
@@ -198,6 +199,8 @@ func (s *source) revealConsumer(parent, grandparent ast.Node, call *ast.CallExpr
 	}
 	return s.is(outer.Fun, "github.com/jackc/pgx/v5/pgxpool", "ParseConfig") ||
 		s.is(outer.Fun, "net/smtp", "PlainAuth") ||
+		s.is(outer.Fun, "net/url", "Parse") ||
+		s.is(outer.Fun, "net/http", "NewRequestWithContext") ||
 		isIdent(outer.Fun, "factory")
 }
 

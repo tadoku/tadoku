@@ -7,6 +7,26 @@ description: How to run the frozen queryclimb SQL measurement tooling, how to re
 
 Read this before collecting SQL measurements or judging a candidate with queryclimb.
 
+queryclimb only connects to its own PostgreSQL on `127.0.0.1:55436`. Start it
+once per host; `docker ps` shows whether another checkout already did:
+
+```sh
+docker run -d --name tadoku-query-climb -p 127.0.0.1:55436:5432 \
+  -e POSTGRES_PASSWORD=queryclimb \
+  postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 \
+  -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=top \
+  -c compute_query_id=on -c track_io_timing=on
+```
+
+A plain server computes no query identifiers, so measurements fail with
+`EXPLAIN did not return a query identifier`, and timed batches read
+`pg_stat_statements`, which only works preloaded. The journeys
+find the server by the container name `tadoku-query-climb`. A new server then
+needs `queryclimb init` and `queryclimb seed`, as
+[Performance](performance.md) describes.
+
+- Run each checkout's own `tools/queryclimb/run.sh`. It works on the checkout it
+  lives in, so another checkout's copy builds and regenerates files there.
 - Wrap external builds, tests and data loads in `tools/queryclimb/run.sh` so they
   share the host lock with timed batches.
 - Size each case to a target batch duration with `--batch-ms` (default `50` ms)

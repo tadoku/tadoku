@@ -64,10 +64,9 @@ acts for the user who authorized the app, within the scopes the reference lists
 per operation. `/api/v1` accepts nothing else: no session cookie, no API key
 and no personal access token. A token is refused on `/api/internal`.
 
-The public API is not open yet. Its routes sit behind the `oauth-apps` feature
-flag and answer `404` for every user the flag does not enable. Until the
-authorization endpoints ship, an app has no way to get a token; see
-[OAuth and the public API](../architecture/oauth.md).
+[Build an app](../apps/index.md) explains how an app gets a token. The public API is
+not open yet: its routes sit behind the `oauth-apps` feature flag and answer
+`404` for every user the flag does not enable.
 
 Anonymous read operations on `/api/internal` need no credentials:
 

@@ -216,7 +216,7 @@ func whileGrantDeleted(t *testing.T, g *oauthGateway, appID string, send func())
 	<-done
 }
 
-// TestOAuthTokenRateLimit spends an app's 30 token requests a minute from one address.
+// TestOAuthTokenRateLimit spends an app's 30 token and revocation requests a minute from one address.
 func TestOAuthTokenRateLimit(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner := g.user(true)
@@ -231,6 +231,8 @@ func TestOAuthTokenRateLimit(t *testing.T) {
 	if response.Header.Get("Retry-After") == "" {
 		t.Error("rate limited token request has no Retry-After")
 	}
+	g.revokeBody("rule 13: revocation over the same limit", nil, url.Values{"token": {"tdk_ort_unknown"},
+		"client_id": {cli}}.Encode(), 429, `"error":"temporarily_unavailable"`)
 }
 
 // authorizationCode allows an authorize request for scope as the signed-in user and returns its code.

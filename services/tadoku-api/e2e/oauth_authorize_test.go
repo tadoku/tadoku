@@ -2,6 +2,8 @@ package e2e_test
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -103,7 +105,7 @@ func TestOAuthAuthorizeRequests(t *testing.T) {
 	for _, redirect := range []string{
 		"https://bot.example/cb/", "https://bot.example/cb?y=2", "https://bot.example/other", "http://bot.example/cb",
 		"http://localhost:8080/cb", "https://bot.example/cb#f", "https://u@bot.example/cb", "http://127.0.0.1:9/cb",
-		gatewayCodePage,
+		"http://[::1]:9/cb", gatewayCodePage,
 	} {
 		errorPage("rule 2: "+redirect, authorizeQuery(bot, redirect, "logs:read"), "invalid_redirect_uri")
 	}
@@ -169,6 +171,12 @@ func TestOAuthAuthorizeDecisions(t *testing.T) {
 	}
 	loopback := authorizeQuery(cli, "http://127.0.0.1:53682/cb", "logs:read")
 
+	decide("rule 9: allow without a session, as a guest the flag hides the route from", "", loopback, true, 404)
+	allow := fmt.Sprintf(`{"query":%q,"allow":true}`, loopback)
+	for _, origin := range []string{"https://evil.example", "null", ""} {
+		forgedAllow(t, g, origin, userCookie, allow)
+	}
+	codeLifetimes(t, g, nil)
 	decide("deny", userCookie, loopback, false, 200,
 		`{"location":"http://127.0.0.1:53682/cb?error=access_denied`+jsonAmp+`state=s1`+jsonAmp+encodedIssuerParam+
 			`"}`)
@@ -270,5 +278,32 @@ func connectUsers(t *testing.T, g *oauthGateway, appID string, count int) {
 		from fixture_accounts`, g.key.String(), appID, count)
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// forgedAllow sends an allow with the user's session cookie from origin, as a form on another site would, and wants
+// the same-origin check to refuse it.
+func forgedAllow(t *testing.T, g *oauthGateway, origin, cookie, body string) {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), "POST", g.proxyURL+authorization, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Host = "tadoku.lab"
+	request.Header.Set("X-Dev-Branch", "gateway-0123abcd")
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Cookie", cookie)
+	if origin != "" {
+		request.Header.Set("Origin", origin)
+	}
+	response, err := g.client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	if response.StatusCode != http.StatusForbidden || !strings.Contains(string(raw), `"code":"invalid_origin"`) {
+		t.Errorf("rule 9: allow from origin %q: status=%d body=%s, want 403 invalid_origin", origin,
+			response.StatusCode, raw)
 	}
 }

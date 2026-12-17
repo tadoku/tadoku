@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
@@ -177,13 +178,14 @@ func (a *Application) PublishScoringRuleSet(ctx context.Context, id uuid.UUID) (
 	if err != nil {
 		return nil, err
 	}
-	if err := a.authorizeScoringRuleSetChange(ctx, *ruleSet); err != nil {
+	at := timex.Now(ctx)
+	if err := a.authorizeScoringRuleSetChange(ctx, *ruleSet, at); err != nil {
 		return nil, err
 	}
 
 	var published *ScoringRuleSet
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
-		published, err = a.scoring.PublishRuleSet(ctx, *ruleSet, timex.Now(ctx))
+		published, err = a.scoring.PublishRuleSet(ctx, *ruleSet, at)
 		return err
 	})
 	return published, err
@@ -198,14 +200,15 @@ func (a *Application) ActivateScoringRuleSet(ctx context.Context, id uuid.UUID) 
 	if err != nil {
 		return err
 	}
-	if err := a.authorizeScoringRuleSetChange(ctx, *ruleSet); err != nil {
+	at := timex.Now(ctx)
+	if err := a.authorizeScoringRuleSetChange(ctx, *ruleSet, at); err != nil {
 		return err
 	}
 
-	return a.scoring.ActivateRuleSet(ctx, *ruleSet, timex.Now(ctx))
+	return a.scoring.ActivateRuleSet(ctx, *ruleSet, at)
 }
 
-func (a *Application) authorizeScoringRuleSetChange(ctx context.Context, ruleSet ScoringRuleSet) error {
+func (a *Application) authorizeScoringRuleSetChange(ctx context.Context, ruleSet ScoringRuleSet, at time.Time) error {
 	switch scope := ruleSet.Scope.(type) {
 	case scoring.ContestScope:
 		contest, err := a.contests.FindContestByID(ctx, scope.ContestID, false)
@@ -215,7 +218,7 @@ func (a *Application) authorizeScoringRuleSetChange(ctx context.Context, ruleSet
 		if err := a.requireOwnerOrAdmin(ctx, contest.OwnerUserID); err != nil {
 			return err
 		}
-		return a.scoring.RequireContestScoringChangeable(contest.ContestStart, timex.Now(ctx))
+		return a.scoring.RequireContestScoringChangeable(contest.ContestStart, at)
 	default:
 		return a.roles.RequireAdmin(ctx)
 	}

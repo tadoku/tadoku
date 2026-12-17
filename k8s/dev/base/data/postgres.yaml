@@ -8,6 +8,7 @@ metadata:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   teamId: tadoku
+  dockerImage: ghcr.io/zalando/spilo-18:4.1-p2
   numberOfInstances: 1
   # The operator generates each role's credentials in tdk-dev-data. The owner/runtime role split is cooperative
   # isolation, not hostile multi-tenancy.
@@ -19,7 +20,7 @@ spec:
     tadoku: tadoku_owner
     keto: keto
   postgresql:
-    version: "17"
+    version: "18"
   volume:
     size: 2Gi
   resources:

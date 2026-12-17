@@ -4,6 +4,7 @@ go_library(
     name = "leaderboard",
     srcs = [
         "domain.go",
+        "facets_cache.go",
         "leaderboard_cache.go",
         "leaderboard_repository.go",
         "leaderboard_service.go",
@@ -18,6 +19,7 @@ go_library(
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/paging",
         "//services/tadoku-api/internal/tenant",
+        "//services/tadoku-api/internal/timex",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//pgtype",
         "@com_github_jackc_pgx_v5//pgxpool",
@@ -29,6 +31,7 @@ go_library(
 go_test(
     name = "leaderboard_test",
     srcs = [
+        "facets_cache_test.go",
         "leaderboard_cache_test.go",
         "leaderboard_lifecycle_test.go",
         "leaderboard_service_test.go",

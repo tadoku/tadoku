@@ -77,8 +77,10 @@ named-user Flipt access use the selected branch tenant and its
 not change shared credentials or canonical roles through a branch test. Feature
 access is distinct from global Flipt flag policy. Don't modify
 global flags or expose its administration interface to make a UI test pass.
-Webv3's `/admin` has no feature-access control. Use the protected Flipt
-operator UI for rollout policy changes.
+Webv3's `/admin` has no feature-access control. To grant fixture accounts a
+gated feature in your branch, follow
+[Development data](../../../../../docs/docs/develop/development-data.md#feature-flags-for-fixture-accounts).
+Use the protected Flipt operator UI for rollout policy changes.
 CMS copy-only requests are not application-code tasks; obey `AGENTS.md` rather
 than checking those edits into Git. Record retained test records instead of
 deleting data you did not create.

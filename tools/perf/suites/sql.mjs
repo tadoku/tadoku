@@ -44,7 +44,7 @@ export async function sql({ root, out, budgets, baseline, scale }) {
       ...verdict({ kind: 'timed', floor, aa: pairs(find(aa)), ab: pairs(find(ab)), finished: runs.length === (ab ? 2 : 1),
         probes: runs.map(s => ({ baseline: s.probe_ms[0], candidate: s.probe_ms[1] })) }) }
   })
-  return { environment: 'queryclimb loopback PostgreSQL 17 on the runner', dataset: `queryclimb generator, ${scale}x`, measures,
+  return { environment: 'queryclimb loopback PostgreSQL 18 on the runner', dataset: `queryclimb generator, ${scale}x`, measures,
     limits: ['Generated data on a loopback PostgreSQL, not PlanetScale with production data.'] }
 }
 

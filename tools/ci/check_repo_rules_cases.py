@@ -77,4 +77,17 @@ def more_cases(TLA, RAPID_TEST, BASE):
         ("fail", "pnpm prerelease in packageManager", {"docs/package.json": '{"packageManager": "pnpm@10.10.0-rc.1"}\n'}, "pnpm"),
         ("fail", "dotted path fragment name", {"services/tadoku-api/spec/openapi/paths/authz.v2.yaml":
          "paths:\n  /x:\n    get:\n      x-tadoku-source: Immersion\n"}, "x-tadoku-source"),
+        ("pass", "a dev Job on CI's PostgreSQL", {".dev/x.yaml": "image: docker.io/library/postgres:17@sha256:aa\n",
+         "x.cjs": "const server = 'postgres://postgres:postgres@db/postgres'\n"}, ""),
+        ("fail", "a dev Job on another PostgreSQL digest",
+         {".dev/x.yaml": "image: docker.io/library/postgres@sha256:bb\n"}, "PostgreSQL"),
+        ("fail", "an unpinned PostgreSQL tag", {"k8s/x.cjs": "run('docker', ['pull', 'postgres:18'])\n"}, "PostgreSQL"),
+        ("fail", "the tenant image on another PostgreSQL", {"MODULE.bazel": BASE["MODULE.bazel"] +
+         'oci.pull(\n    digest = "sha256:aa",\n    image = "index.docker.io/library/postgres",\n    tag = "18",\n)\n'},
+         "PostgreSQL"),
+        ("fail", "an unpinned PostgreSQL tag behind a registry",
+         {".dev/x.yaml": "image: mirror.gcr.io/library/postgres:18\n"}, "PostgreSQL"),
+        ("pass", "a PostgreSQL host and port", {"x.sh": "url=postgres://u:p@postgres:5432/db host=postgres:5432\n"}, ""),
+        ("pass", "the tenant image on CI's PostgreSQL under its major tag", {"MODULE.bazel": BASE["MODULE.bazel"] +
+         'oci.pull(\n    digest = "sha256:aa",\n    image = "index.docker.io/library/postgres",\n    tag = "17",\n)\n'}, ""),
     ]

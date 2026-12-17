@@ -21,6 +21,9 @@ Checks rules that hold for the whole tree, tracked and untracked files alike:
   directly, no model uses PlusCal, and no model has a clock variable: let a lease or deadline lapse through its
   own action so TLC tries it at every point.
 - race-bazel.yaml's service images equal build-bazel.yaml's, which the runner Pods pre-pull.
+- Every PostgreSQL image (CI, tools/test-services.sh, perf, the dev Jobs and their E2E, migration-incident, the dev
+  tenant image in MODULE.bazel, under its major tag only) is build-bazel.yaml's, pinned by digest to the version
+  production runs.
 - OpenAPI fragments are named paths/<source>[-<area>].yaml and schemas/<source>[-<area>].yaml after a key of root.yaml's
   x-tadoku-sources in kebab case: every operation in a paths fragment has that x-tadoku-source, and every schema in a
   schemas fragment carries that source's prefix. scripts/generate-openapi.sh lists them and their headers.
@@ -38,6 +41,8 @@ import subprocess
 import sys
 
 import yaml
+
+from check_repo_rules_postgres import postgres_pins
 
 
 SERVICES = {"common", "image-webhook-gateway", "tadoku-api", "tadoku-email", "token-reflector"}
@@ -239,6 +244,9 @@ def main():
     if images(".github/workflows/race-bazel.yaml") != images(".github/workflows/build-bazel.yaml"):
         errors.append(".github/workflows/race-bazel.yaml: its service images differ from build-bazel.yaml's; keep them "
                       "identical, since the runner Pods pre-pull those.")
+
+    postgres = [image for image in images(".github/workflows/build-bazel.yaml") if image.startswith("postgres:")]
+    errors += postgres_pins(files, read, postgres[0]) if postgres else []
 
     def env(node):  # every env entry in a parsed YAML document
         if isinstance(node, dict):

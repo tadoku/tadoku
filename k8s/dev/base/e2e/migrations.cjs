@@ -12,7 +12,9 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
   const postgres = docs.find(d => d.kind === 'postgresql' && d.metadata.name === 'tadoku-dev-db')
   const ownership = jobs.find(j => j.metadata.name === 'tadoku-api-ownership')
   const grants = jobs.find(j => j.metadata.name === 'tadoku-api-grants')
-  for (const image of ['postgres:17', ...jobs.map(j => j.spec.template.spec.containers[0].image)]) {
+  // The PostgreSQL that CI tests against; tools/ci/check_repo_rules.py keeps every other pin equal to it.
+  const server = fs.readFileSync(path.join(root, '.github/workflows/build-bazel.yaml'), 'utf8').match(/image: (postgres:\S+)/)[1]
+  for (const image of [server, ...jobs.map(j => j.spec.template.spec.containers[0].image)]) {
     // Use an existing resolved artifact; avoid an unnecessary large base pull
     // on the shared T3 disk. Missing images still use the normal registry path.
     const cached = spawnSync('docker', ['image', 'inspect', image], { stdio: 'ignore', timeout: 30000 })
@@ -21,7 +23,7 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
   }
   createNetwork()
   const db = `${prefix}-db`
-  run('docker', ['create', '--name', db, '--network', prefix, '--label', `tadoku.dev/test=${prefix}`, '--cpus', '0.5', '--memory', '512m', '--tmpfs', '/var/lib/postgresql/data:rw', '-e', 'POSTGRES_PASSWORD=disposable-test-only', 'postgres:17'])
+  run('docker', ['create', '--name', db, '--network', prefix, '--label', `tadoku.dev/test=${prefix}`, '--cpus', '0.5', '--memory', '512m', '--tmpfs', '/var/lib/postgresql:rw', '-e', 'POSTGRES_PASSWORD=disposable-test-only', server])
   containers.push(db)
   run('docker', ['start', db])
   run('docker', ['exec', db, 'sh', '-ec', 'for i in $(seq 1 60); do pg_isready -h 127.0.0.1 -U postgres && exit 0; sleep 1; done; exit 1'])

@@ -102,6 +102,7 @@ go_test(
         "language_create_test.go",
         "language_list_test.go",
         "language_update_test.go",
+        "leaderboard_facets_cache_test.go",
         "leaderboard_filters_test.go",
         "leaderboard_reads_test.go",
         "leaderboard_service_test.go",

@@ -18,8 +18,9 @@ export default function BottomSheetExample() {
         {books.map(each => (
           <li key={each.id} className={rows.item()}>
             {/* The row stays a link, so it still leads somewhere without JavaScript. */}
-            <a href={`#${each.id}`} onClick={event => { event.preventDefault(); setOpen(each.id) }} className="flex items-center gap-3 text-ink no-underline">
+            <a href={`#${each.id}`} onClick={event => { event.preventDefault(); event.currentTarget.focus(); setOpen(each.id) }} className="flex items-center gap-3 text-ink no-underline">
               <span className="min-w-0 flex-auto font-semibold">{each.title}</span>
+              <span className="sr-only">, </span>
               <span className="whitespace-nowrap text-metadata text-muted">{each.read}</span>
               <ChevronRightIcon className={iconClassName('compact')} aria-hidden="true" />
             </a>

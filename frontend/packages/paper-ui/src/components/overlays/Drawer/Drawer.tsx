@@ -132,6 +132,11 @@ export function Drawer({
 }: DrawerProps) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const slots = drawer({ placement, size });
+  const capture = (node: HTMLElement | null) => {
+    if (node && node.ownerDocument.body !== portalContainer) {
+      setPortalContainer(node.ownerDocument.body);
+    }
+  };
 
   return (
     <Dialog.Root
@@ -140,18 +145,9 @@ export function Drawer({
       open={open}
       onOpenChange={(nextOpen) => onOpenChange?.(nextOpen)}
     >
-      {trigger ? (
-        <Dialog.Trigger
-          render={trigger}
-          ref={(node: HTMLElement | null) => {
-            if (node && node.ownerDocument.body !== portalContainer) {
-              setPortalContainer(node.ownerDocument.body);
-            }
-          }}
-        />
-      ) : null}
-      {/* A trigger names the document to portal into, such as a catalogue iframe; without one, the current document. */}
-      <Dialog.Portal container={trigger ? portalContainer : undefined}>
+      {/* The trigger, or without one a hidden marker, names the document to portal into, such as a catalogue iframe. */}
+      {trigger ? <Dialog.Trigger render={trigger} ref={capture} /> : <span hidden ref={capture} />}
+      <Dialog.Portal container={portalContainer}>
         <Dialog.Backdrop className={slots.backdrop()} />
         <Dialog.Viewport
           className={slots.viewport()}

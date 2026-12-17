@@ -121,6 +121,25 @@ describe("Drawer", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(row).toHaveFocus();
   });
+  it("keeps a drawer with no trigger in its own document, such as a catalogue iframe", () => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const frameDocument = frame.contentDocument!;
+    const container = frameDocument.createElement("div");
+    frameDocument.body.append(container);
+    const { unmount } = render(
+      <Drawer placement="bottom" open onOpenChange={() => {}} title="Kiki">
+        <p>Details</p>
+      </Drawer>,
+      { container, baseElement: frameDocument.body },
+    );
+
+    expect(within(frameDocument.body).getByRole("dialog", { name: "Kiki" })).toBeInTheDocument();
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull();
+
+    unmount();
+    frame.remove();
+  });
 });
 
   it("applies drawer filters and restores its trigger, while dismissal leaves committed filters unchanged", async () => {

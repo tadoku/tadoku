@@ -6,21 +6,21 @@ import (
 	"maps"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 )
 
 const (
 	facetsTTL      = time.Minute
-	facetsCapacity = 4096
+	facetsCapacity = 1024
 )
 
 // facetsCache keeps the filter counts this process read, for facetsTTL, and runs one load for simultaneous misses of
 // the same key. facetsTTL bounds how long counts lag a write that keeps the board's version, such as a tag-only edit;
 // a write that changes the board's scores moves its version and so the key, and the next read counts it.
 // facetsCapacity bounds the entries one process keeps, because filter values are free text and callers can name any
-// number of keys.
+// number of keys. Entries are per process: a test tenant deleted and created again under the same key within facetsTTL
+// can be served its predecessor's counts, since its versions restart.
 type facetsCache struct {
 	now func(context.Context) time.Time
 
@@ -49,9 +49,9 @@ func newFacetsCache(now func(context.Context) time.Time) *facetsCache {
 	}
 }
 
-// get returns the counts kept under key, or loads them. The load runs without the caller's cancellation, so the
-// callers that wait on it are served even if the first one leaves. A failed load is not kept. Callers must not modify
-// the counts.
+// get returns the counts kept under key, or loads them. The load keeps the caller's deadline but not its cancellation,
+// so the callers that wait on it are served even if the first one leaves. A failed or panicking load is not kept, and
+// its waiters get its error. Callers must not modify the counts.
 func (c *facetsCache) get(
 	ctx context.Context,
 	key string,
@@ -72,12 +72,23 @@ func (c *facetsCache) get(
 			return nil, ctx.Err()
 		}
 	}
-	running := &facetsLoad{done: make(chan struct{})}
+	running := &facetsLoad{done: make(chan struct{}), err: errFacetsLoadPanicked}
 	c.inflight[key] = running
 	c.mu.Unlock()
+	defer c.finish(ctx, key, running)
 
-	running.facets, running.err = load(context.WithoutCancel(ctx))
+	loadCtx := context.WithoutCancel(ctx)
+	if deadline, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		loadCtx, cancel = context.WithDeadline(loadCtx, deadline)
+		defer cancel()
+	}
+	running.facets, running.err = load(loadCtx)
+	return running.facets, running.err
+}
 
+// finish ends the load running for key, also when it panicked: it keeps a successful result and wakes the waiters.
+func (c *facetsCache) finish(ctx context.Context, key string, running *facetsLoad) {
 	c.mu.Lock()
 	delete(c.inflight, key)
 	if running.err == nil {
@@ -85,27 +96,19 @@ func (c *facetsCache) get(
 	}
 	c.mu.Unlock()
 	close(running.done)
-	return running.facets, running.err
 }
 
-// keep stores facets under key, first dropping expired entries when the cache is full; c.mu must be held.
-// ponytail: when every entry is still fresh, all are forgotten; evict the least recently read instead if hit rates
-// show it matters.
+// keep stores facets under key, first dropping expired entries when the cache is full; c.mu must be held. When every
+// entry is still fresh, it keeps nothing, so a run of new filters cannot evict the counts people read.
+// ponytail: new keys go uncached until entries expire; evict the least recently read instead if hit rates show it
+// matters.
 func (c *facetsCache) keep(now time.Time, key string, facets *Facets) {
 	if len(c.entries) >= facetsCapacity {
 		maps.DeleteFunc(c.entries, func(_ string, entry facetsEntry) bool { return !now.Before(entry.expires) })
 	}
-	if len(c.entries) >= facetsCapacity {
-		clear(c.entries)
+	if len(c.entries) < facetsCapacity {
+		c.entries[key] = facetsEntry{facets: facets, expires: now.Add(facetsTTL)}
 	}
-	c.entries[key] = facetsEntry{facets: facets, expires: now.Add(facetsTTL)}
-}
-
-// forget drops every entry whose key starts with prefix.
-func (c *facetsCache) forget(prefix string) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	maps.DeleteFunc(c.entries, func(key string, _ facetsEntry) bool { return strings.HasPrefix(key, prefix) })
 }
 
 // facetsKey names the counts of board b at version under filter f in the context's tenant. Each list is sorted, so

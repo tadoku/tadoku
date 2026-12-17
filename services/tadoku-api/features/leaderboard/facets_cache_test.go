@@ -157,27 +157,6 @@ func TestFacetsCacheKeepsNoFailure(t *testing.T) {
 	}
 }
 
-func TestFacetsCacheLoadOutlivesACanceledCaller(t *testing.T) {
-	cache, _ := newFacetsFixture()
-	ctx, cancel := context.WithCancel(t.Context())
-	cancel()
-	var loads atomic.Int32
-	load := func(ctx context.Context) (*Facets, error) {
-		loads.Add(1)
-		return &Facets{}, ctx.Err()
-	}
-
-	if _, err := cache.get(ctx, "key", load); err != nil {
-		t.Fatalf("get with a canceled caller: %v; want the shared load to run to completion", err)
-	}
-	if _, err := cache.get(t.Context(), "key", load); err != nil {
-		t.Fatal(err)
-	}
-	if got := loads.Load(); got != 1 {
-		t.Errorf("loads = %d; want 1, kept for the next caller", got)
-	}
-}
-
 func TestFacetsCacheHoldsAtMostItsCapacity(t *testing.T) {
 	cache, _ := newFacetsFixture()
 	var loads atomic.Int32
@@ -190,6 +169,153 @@ func TestFacetsCacheHoldsAtMostItsCapacity(t *testing.T) {
 		if got := cache.size(); got > facetsCapacity {
 			t.Fatalf("after %d keys the cache holds %d entries; want at most %d", i+1, got, facetsCapacity)
 		}
+	}
+}
+
+func TestFacetsCacheServesWaitersWhenTheFirstCallerLeaves(t *testing.T) {
+	cache, _ := newFacetsFixture()
+	leaderCtx, leave := context.WithCancel(t.Context())
+	started, release := make(chan struct{}), make(chan struct{})
+	want := &Facets{}
+	var loads atomic.Int32
+	load := func(ctx context.Context) (*Facets, error) {
+		loads.Add(1)
+		close(started)
+		<-release
+		return want, ctx.Err()
+	}
+
+	leader := make(chan error, 1)
+	go func() {
+		_, err := cache.get(leaderCtx, "key", load)
+		leader <- err
+	}()
+	<-started
+	waiter := make(chan error, 1)
+	go func() {
+		got, err := cache.get(t.Context(), "key", load)
+		if err == nil && got != want {
+			err = fmt.Errorf("got %+v; want the shared result", got)
+		}
+		waiter <- err
+	}()
+	waitFor(t, func() bool { return cache.waiting("key") == 1 })
+	leave()
+	close(release)
+
+	if err := <-waiter; err != nil {
+		t.Errorf("waiter after the first caller left: %v; want the shared result", err)
+	}
+	if err := <-leader; err != nil {
+		t.Errorf("first caller: %v; want the load to finish despite its cancellation", err)
+	}
+	if _, err := cache.get(t.Context(), "key", load); err != nil || loads.Load() != 1 {
+		t.Errorf("next caller: error %v after %d loads; want the kept result from one load", err, loads.Load())
+	}
+}
+
+func TestFacetsCacheReleasesACanceledWaiter(t *testing.T) {
+	cache, _ := newFacetsFixture()
+	started, release := make(chan struct{}), make(chan struct{})
+	defer close(release)
+	go func() {
+		_, _ = cache.get(t.Context(), "key", func(context.Context) (*Facets, error) {
+			close(started)
+			<-release
+			return &Facets{}, nil
+		})
+	}()
+	<-started
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := cache.get(ctx, "key", nil); !errors.Is(err, context.Canceled) {
+		t.Errorf("canceled waiter: error = %v; want %v without waiting for the load", err, context.Canceled)
+	}
+}
+
+func TestFacetsCacheLoadKeepsTheCallerDeadline(t *testing.T) {
+	cache, _ := newFacetsFixture()
+	want := time.Now().Add(time.Hour)
+	ctx, cancel := context.WithDeadline(t.Context(), want)
+	defer cancel()
+
+	_, err := cache.get(ctx, "key", func(ctx context.Context) (*Facets, error) {
+		if got, ok := ctx.Deadline(); !ok || !got.Equal(want) {
+			return nil, fmt.Errorf("load deadline = %v, %t; want %v", got, ok, want)
+		}
+		return &Facets{}, nil
+	})
+	if err != nil {
+		t.Error(err)
+	}
+}
+
+func TestFacetsCachePanickingLoadReleasesItsKey(t *testing.T) {
+	cache, _ := newFacetsFixture()
+	started, release := make(chan struct{}), make(chan struct{})
+	panicked := make(chan any, 1)
+	go func() {
+		defer func() { panicked <- recover() }()
+		_, _ = cache.get(t.Context(), "key", func(context.Context) (*Facets, error) {
+			close(started)
+			<-release
+			panic("query failed")
+		})
+	}()
+	<-started
+	waiter := make(chan error, 1)
+	go func() {
+		_, err := cache.get(t.Context(), "key", nil)
+		waiter <- err
+	}()
+	waitFor(t, func() bool { return cache.waiting("key") == 1 })
+	close(release)
+
+	if got := <-panicked; got == nil {
+		t.Error("the panic did not reach the first caller")
+	}
+	if err := <-waiter; !errors.Is(err, errFacetsLoadPanicked) {
+		t.Errorf("waiter: error = %v; want %v", err, errFacetsLoadPanicked)
+	}
+	var loads atomic.Int32
+	if _, err := cache.get(t.Context(), "key", countingLoad(&loads, &Facets{})); err != nil || loads.Load() != 1 {
+		t.Errorf("next caller: error %v after %d loads; want a fresh load", err, loads.Load())
+	}
+}
+
+func TestFacetsCacheWhenFullKeepsFreshEntries(t *testing.T) {
+	cache, clock := newFacetsFixture()
+	var loads atomic.Int32
+	load := countingLoad(&loads, &Facets{})
+	get := func(key string) {
+		t.Helper()
+		if _, err := cache.get(t.Context(), key, load); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for i := range facetsCapacity / 2 {
+		get(fmt.Sprintf("old-%d", i))
+	}
+	clock.Advance(facetsTTL / 2)
+	for i := range facetsCapacity / 2 {
+		get(fmt.Sprintf("hot-%d", i))
+	}
+	get("spray")
+	if got := cache.size(); got != facetsCapacity {
+		t.Fatalf("a new key in a full, fresh cache: size %d; want it uncached at %d", got, facetsCapacity)
+	}
+
+	clock.Advance(facetsTTL/2 + time.Second)
+	before := loads.Load()
+	get("new")
+	get("hot-0")
+	if got := cache.size(); got != facetsCapacity/2+1 {
+		t.Errorf("after the old half expired: size %d; want the hot half plus the new key, %d", got, facetsCapacity/2+1)
+	}
+	if got := loads.Load() - before; got != 1 {
+		t.Errorf("loads for a new key and a hot one = %d; want 1, the hot one kept", got)
 	}
 }
 
@@ -258,38 +384,6 @@ func TestFacetsKeySeparatesTenantsBoardsVersionsAndFilters(t *testing.T) {
 
 	if _, err := cache.facetsKey(t.Context(), globalBoard, 1, filter{}); err == nil {
 		t.Error("a key without a tenant: want an error")
-	}
-}
-
-func TestDeleteTestTenantForgetsItsFacets(t *testing.T) {
-	client := newLeaderboardTestClient(t)
-	cache := NewCache(client, time.Second)
-	deleted := newFacetsTestTenant(t)
-	kept := newFacetsTestTenant(t)
-	var loads atomic.Int32
-	load := countingLoad(&loads, &Facets{})
-
-	get := func(key tenant.TestKey) {
-		t.Helper()
-		ctx := tenant.WithKey(t.Context(), key.Key())
-		k, err := cache.facetsKey(ctx, globalBoard, 1, filter{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := cache.facets.get(ctx, k, load); err != nil {
-			t.Fatal(err)
-		}
-	}
-	get(deleted)
-	get(kept)
-	if err := cache.DeleteTestTenant(t.Context(), deleted); err != nil {
-		t.Fatal(err)
-	}
-	get(deleted)
-	get(kept)
-
-	if got := loads.Load(); got != 3 {
-		t.Errorf("loads = %d; want 3: the deleted tenant loads again, the kept one stays cached", got)
 	}
 }
 

@@ -89,7 +89,6 @@ func (c *Cache) DeleteTestTenant(ctx context.Context, key tenant.TestKey) error 
 	if err != nil {
 		return err
 	}
-	c.facets.forget(prefix)
 
 	ctx, cancel := context.WithTimeout(ctx, c.operationTimeout)
 	defer cancel()

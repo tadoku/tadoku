@@ -101,6 +101,7 @@ func (s *Service) FetchContestEntry(ctx context.Context, request ContestEntryReq
 	return &entries[0], nil
 }
 
+// FetchContestFacets may return counts shared with other callers; callers must not modify them.
 func (s *Service) FetchContestFacets(ctx context.Context, request ContestFacetsRequest) (*Facets, error) {
 	filter, err := request.Filters.parse()
 	if err != nil {
@@ -157,6 +158,7 @@ func (s *Service) FetchGlobal(ctx context.Context, request Request) (*Leaderboar
 	})
 }
 
+// FetchYearlyFacets may return counts shared with other callers; callers must not modify them.
 func (s *Service) FetchYearlyFacets(ctx context.Context, request YearlyFacetsRequest) (*Facets, error) {
 	if err := validateYear(request.Year); err != nil {
 		return nil, err
@@ -171,6 +173,7 @@ func (s *Service) FetchYearlyFacets(ctx context.Context, request YearlyFacetsReq
 	})
 }
 
+// FetchGlobalFacets may return counts shared with other callers; callers must not modify them.
 func (s *Service) FetchGlobalFacets(ctx context.Context, filters Filters) (*Facets, error) {
 	filter, err := filters.parse()
 	if err != nil {

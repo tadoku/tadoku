@@ -14,7 +14,10 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
-var ErrEntryNotFound = errx.NewNotFoundError("leaderboard entry not found")
+var (
+	ErrEntryNotFound      = errx.NewNotFoundError("leaderboard entry not found")
+	errFacetsLoadPanicked = errx.NewUnavailableError("leaderboard facets unavailable", nil)
+)
 
 // A board names one unfiltered leaderboard: the same name keys its leaderboard_versions row and its cache keys.
 type board string

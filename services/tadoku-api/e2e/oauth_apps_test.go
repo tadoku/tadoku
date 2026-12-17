@@ -30,14 +30,7 @@ func TestOAuthAccountApps(t *testing.T) {
 	}
 	appID := func(name string) string {
 		t.Helper()
-		var id string
-		err := api.db.Pool.QueryRow(t.Context(), `select id
-			from oauth_apps
-			where tenant = $1
-				and name = $2`, g.key.String(), name).Scan(&id)
-		if err != nil {
-			t.Fatal(err)
-		}
+		id, _ := g.clientID(name)
 		return id
 	}
 	const apps = "/api/internal/identity/oauth/apps"

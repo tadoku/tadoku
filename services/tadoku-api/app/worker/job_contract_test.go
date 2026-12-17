@@ -66,6 +66,7 @@ func TestJobContracts(t *testing.T) {
 		recordJob[jobs.InvalidateOfficialLeaderboardV1](&got),
 		recordJob[jobs.SendEmailV1](&got),
 		recordJob[jobs.DeleteAccountV1](&got),
+		recordJob[jobs.AnnounceOAuthAppV1](&got),
 	)
 	if err != nil {
 		t.Fatal(err)

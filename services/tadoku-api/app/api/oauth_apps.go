@@ -109,6 +109,9 @@ func (a *Application) CreateOAuthApp(
 		if err != nil {
 			return err
 		}
+		if err := a.jobqueue.Enqueue(ctx, created.Jobs...); err != nil {
+			return err
+		}
 		return a.audit.Record(ctx, audit.Event{
 			ActorID: userID,
 			Subject: &userID,

@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
@@ -147,10 +148,12 @@ type AppChange struct {
 	RedirectURIs []string
 }
 
-// CreatedApp carries the only copy of a server app's client secret; Secret is empty for an app without one.
+// CreatedApp carries the only copy of a server app's client secret; Secret is empty for an app without one. Jobs
+// announce a production app to moderators.
 type CreatedApp struct {
 	App    App
 	Secret string
+	Jobs   []jobs.Job
 }
 
 // Connection is an active grant as its user sees it. Status is never AppRejected, and Scopes are those the app may

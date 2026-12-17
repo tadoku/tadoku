@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
@@ -19,7 +21,8 @@ const (
 	clientSecretPrefix = "tdk_secret_"
 )
 
-// CreateApp serializes concurrent creations for one owner, so an owner never exceeds 5 apps.
+// CreateApp serializes concurrent creations for one owner, so an owner never exceeds 5 apps. Only an app created in the
+// production tenant is announced to moderators, so test tenants never reach their channel.
 func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewApp, at time.Time) (CreatedApp, error) {
 	name, err := parseAppName(form.Name)
 	if err != nil {
@@ -63,7 +66,19 @@ func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewA
 	if err := s.repository.insertApp(ctx, ownerID, created.App, secretHash); err != nil {
 		return CreatedApp{}, err
 	}
+	if Announced(ctx) {
+		created.Jobs = []jobs.Job{jobs.AnnounceOAuthAppV1{
+			OwnerID: ownerID, Name: name, Scopes: scopeStrings(scopes), Server: form.Server,
+		}}
+	}
 	return created, nil
+}
+
+// Announced reports whether apps created in the context's tenant are announced on Discord. Only production's are, so
+// branch and test tenants never reach the real channel.
+func Announced(ctx context.Context) bool {
+	key, _ := tenant.FromContext(ctx)
+	return key == tenant.Production()
 }
 
 func (s *Service) OwnedApps(ctx context.Context, ownerID uuid.UUID) ([]App, error) {

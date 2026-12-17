@@ -28,6 +28,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/discord"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
@@ -35,9 +36,11 @@ import (
 )
 
 type config struct {
-	Email                  emailConfig
-	Branch                 string `envconfig:"branch"`
-	Component              string `envconfig:"component"`
+	Email emailConfig
+	// DiscordWebhookURL receives new-app notices; without it they complete unposted.
+	DiscordWebhookURL      postgresconfig.Secret `envconfig:"discord_webhook_url"`
+	Branch                 string                `envconfig:"branch"`
+	Component              string                `envconfig:"component"`
 	scope                  jobqueue.Scope
 	Concurrency            int                   `envconfig:"concurrency" default:"4"`
 	Port                   int                   `default:"8000"`
@@ -123,6 +126,12 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("configure worker email renderer: %w", err)
 	}
+	var webhook *discord.Webhook
+	if cfg.DiscordWebhookURL != (postgresconfig.Secret{}) {
+		if webhook, err = discord.New(cfg.DiscordWebhookURL); err != nil {
+			return fmt.Errorf("configure WORKER_DISCORD_WEBHOOK_URL: %w", err)
+		}
+	}
 	startupCtx, cancelStartup := context.WithTimeout(ctx, cfg.DialTimeout)
 	pool, err := postgres.Open(
 		startupCtx,
@@ -167,6 +176,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 			ShutdownTimeout: cfg.ShutdownTimeout,
 			Logger:          logger,
 			Metrics:         metrics,
+			Discord:         webhook,
 		},
 	)
 	if err != nil {

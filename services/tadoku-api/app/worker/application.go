@@ -17,6 +17,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/discord"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 )
@@ -41,6 +42,8 @@ type Config struct {
 	ShutdownTimeout time.Duration
 	Logger          *slog.Logger
 	Metrics         *Metrics
+	// Discord receives new-app notices; nil leaves them unposted.
+	Discord *discord.Webhook
 }
 
 type Application struct {
@@ -55,6 +58,7 @@ type Application struct {
 	relationships    *permissions.Relationships
 	audit            *audit.Service
 	contestEvents    *contestevents.Service
+	discord          *discord.Webhook
 }
 
 func NewApplication(deps Dependencies, config Config) (*Application, error) {
@@ -87,12 +91,14 @@ func NewApplication(deps Dependencies, config Config) (*Application, error) {
 		relationships:    deps.Relationships,
 		audit:            deps.Audit,
 		contestEvents:    deps.ContestEvents,
+		discord:          config.Discord,
 	}
 	handlers, err := registrations(
 		ignoreJob[jobs.InvalidateContestLeaderboardV1],
 		ignoreJob[jobs.InvalidateOfficialLeaderboardV1],
 		a.sendEmail,
 		a.deleteAccount,
+		a.announceOAuthApp,
 	)
 	if err != nil {
 		return nil, err
@@ -148,6 +154,7 @@ func registrations(
 	invalidateOfficial func(context.Context, jobs.InvalidateOfficialLeaderboardV1) error,
 	sendEmail func(context.Context, jobs.SendEmailV1) error,
 	deleteAccount func(context.Context, jobs.DeleteAccountV1) error,
+	announceOAuthApp func(context.Context, jobs.AnnounceOAuthAppV1) error,
 ) (*registry, error) {
 	leaderboardPolicy := policy{
 		Concurrency: 2,
@@ -159,6 +166,7 @@ func registrations(
 		handle(invalidateOfficial, leaderboardPolicy),
 		handle(sendEmail, policy{Concurrency: 2, Timeout: 20 * time.Second, MaxAttempts: 5}),
 		handle(deleteAccount, policy{Concurrency: 1, Timeout: 60 * time.Second, MaxAttempts: 5}),
+		handle(announceOAuthApp, policy{Concurrency: 1, Timeout: 10 * time.Second, MaxAttempts: 5}),
 	)
 }
 
@@ -196,6 +204,7 @@ func RegisteredTypes() ([]jobs.Type, error) {
 		ignoreJob[jobs.InvalidateOfficialLeaderboardV1],
 		ignoreJob[jobs.SendEmailV1],
 		ignoreJob[jobs.DeleteAccountV1],
+		ignoreJob[jobs.AnnounceOAuthAppV1],
 	)
 	if err != nil {
 		return nil, err

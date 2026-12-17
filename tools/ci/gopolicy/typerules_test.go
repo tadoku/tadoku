@@ -62,6 +62,15 @@ func TestAnalyzeTypeRules(t *testing.T) {
 			want:   []string{"secret-reveal"},
 		},
 		{
+			name: "the Discord webhook reveals its URL only to url.Parse and the request",
+			path: api + "infra/discord/discord.go",
+			source: "package discord\n\nimport (\n\t\"net/http\"\n\t\"net/url\"\n)\n\n" +
+				"func f(hook Secret) {\n\t_, _ = url.Parse(hook.Reveal())\n" +
+				"\t_, _ = http.NewRequestWithContext(ctx, http.MethodPost, hook.Reveal(), nil)\n" +
+				"\tsend(hook.Reveal())\n}\n",
+			want: []string{"secret-reveal"},
+		},
+		{
 			name: "the pool reveals its URL",
 			path: api + "infra/postgres/pool.go",
 			source: "package postgres\n\nimport \"github.com/jackc/pgx/v5/pgxpool\"\n\n" +

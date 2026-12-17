@@ -70,6 +70,22 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 	check("scope the app no longer allows", "/api/v1/me", bearer(narrowedToken), "", 403, `"insufficient_scope"`)
 	check("token in the query", "/api/v1/me?access_token="+strings.Replace(profileToken.Secret, "_", "%5F", 1),
 		"", "", 401, "")
+	form, err := http.NewRequestWithContext(t.Context(), "POST", g.proxyURL+"/api/v1/logs",
+		strings.NewReader("access_token="+logsToken.Secret))
+	if err != nil {
+		t.Fatal(err)
+	}
+	form.Host = "tadoku.lab"
+	form.Header.Set("X-Dev-Branch", "gateway-0123abcd")
+	form.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	posted, err := g.client.Do(form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	posted.Body.Close()
+	if posted.StatusCode != http.StatusUnauthorized {
+		t.Errorf("rule 4: token in a form body: status=%d, want 401", posted.StatusCode)
+	}
 	check("cookie on v1", "/api/v1/me", "", g.cookie, 401, "")
 	check("cookie beside a foreign bearer on v1", "/api/v1/me", "Bearer tdk_at_other", g.cookie, 401, "")
 	g.do("GET", "/api/v1/me", bearer(profileToken), "", "")

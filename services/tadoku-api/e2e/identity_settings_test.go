@@ -154,6 +154,74 @@ func TestIdentitySettingsDisplayNameDoesNotRequireFreshLogin(t *testing.T) {
 	requireIdentityStatus(t, response, http.StatusOK)
 }
 
+func TestIdentitySettingsMixedCaseEmailIsNoOp(t *testing.T) {
+	t.Parallel()
+	s := newIdentityScenario(t)
+	tenantKey := s.tenant(t, "identity-a").String()
+	const mixedEmail = "Imported@Tadoku.app"
+
+	cookie := s.identityLoginCookie(t, "identity-a")
+	_, err := api.db.Pool.Exec(t.Context(), `update accounts
+		set email = $2, email_normalized = lower($2)
+		where tenant = $1
+		  and email_normalized = 'reader@example.test'`, tenantKey, mixedEmail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = api.db.Pool.Exec(t.Context(), `update sessions
+		set authenticated_at = $2::timestamptz - interval '2 hours'
+		where tenant = $1`, tenantKey, fixtureInstant)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, body := range []string{
+		`{"email":"Imported@Tadoku.app","display_name":"Same Address"}`,
+		`{"email":"imported@tadoku.app","display_name":"Same Address Lower"}`,
+	} {
+		response := s.identityRequest(t, api.handler, "identity-a", "PATCH", "/identity/settings/profile",
+			body, cookie, nil)
+		requireIdentityStatus(t, response, http.StatusOK)
+	}
+
+	var email, normalized string
+	var notices int
+	err = api.db.Pool.QueryRow(t.Context(), `select a.email, a.email_normalized,
+		(select count(*) from emails where tenant = $1)
+		from accounts a
+		where a.tenant = $1
+		  and a.email_normalized = lower($2)`, tenantKey, mixedEmail).Scan(&email, &normalized, &notices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if email != mixedEmail || normalized != "imported@tadoku.app" || notices != 0 {
+		t.Fatalf("mixed-case email no-op failed: email=%q normalized=%q notices=%d",
+			email, normalized, notices)
+	}
+
+	response := s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/login",
+		`{"email":"imported@tadoku.app","password":"Fixture-login-482!"}`, "", nil)
+	requireIdentityStatus(t, response, http.StatusOK)
+	cookie = response.Result().Cookies()[0].String()
+
+	response = s.identityRequest(t, api.handler, "identity-a", "PATCH", "/identity/settings/profile",
+		`{"email":"changed@example.test"}`, cookie, nil)
+	requireIdentityStatus(t, response, http.StatusOK)
+
+	err = api.db.Pool.QueryRow(t.Context(), `select a.email, a.email_normalized,
+		(select count(*) from emails where tenant = $1)
+		from accounts a
+		where a.tenant = $1
+		  and a.email_normalized = 'changed@example.test'`, tenantKey).Scan(&email, &normalized, &notices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if email != "changed@example.test" || normalized != "changed@example.test" || notices != 1 {
+		t.Fatalf("different email change path failed: email=%q normalized=%q notices=%d",
+			email, normalized, notices)
+	}
+}
+
 func TestIdentityRecoveryAndEmailSettingsRollbackOnQueueFailure(t *testing.T) {
 	serialtest.Require(t, "a schema fault")
 	for _, operation := range []string{"recovery", "email settings"} {

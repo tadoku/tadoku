@@ -133,7 +133,7 @@ func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, 
 		return err
 	}
 	if created == 0 {
-		return fmt.Errorf("create contest log: log %s not found", logID)
+		return ErrLogNotFound
 	}
 	return nil
 }

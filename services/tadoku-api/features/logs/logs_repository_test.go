@@ -485,6 +485,24 @@ func TestLogsRepositoryTagRoundTrip(t *testing.T) {
 	}
 }
 
+func TestLogsRepositoryCreateContestLogMissingLog(t *testing.T) {
+	t.Parallel()
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+	repository, _ := newTestLogsRepository(t)
+
+	duration := int32(600)
+	err := repository.CreateContestLog(tenantCtx, uuid.New(), logscore.ContestTracking{
+		RegistrationID: uuid.MustParse("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1"),
+		Tracking: logscore.Tracking{
+			DurationSeconds: &duration,
+			Score:           4,
+		},
+	})
+	if !errors.Is(err, ErrLogNotFound) {
+		t.Errorf("missing log error=%v, want not found", err)
+	}
+}
+
 func TestLogsRepositoryModerateDetachClearsOfficialEligibility(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())

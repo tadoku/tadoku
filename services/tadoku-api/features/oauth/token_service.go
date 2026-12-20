@@ -125,14 +125,22 @@ func (s *Service) issueTokens(
 	scopes []Scope,
 	now time.Time,
 ) (Tokens, error) {
+	accessSecret, err := randomText(32)
+	if err != nil {
+		return Tokens{}, err
+	}
+	refreshSecret, err := randomText(32)
+	if err != nil {
+		return Tokens{}, err
+	}
 	access := issuedToken{
 		id: uuidx.New(ctx), grantID: grantID, lineageID: lineageID, kind: "access",
-		secret: accessTokenPrefix + randomText(32), scopes: scopes,
+		secret: accessTokenPrefix + accessSecret, scopes: scopes,
 		createdAt: now, expiresAt: now.Add(accessTokenLifetime),
 	}
 	refresh := access
 	refresh.id, refresh.kind = uuidx.New(ctx), "refresh"
-	refresh.secret, refresh.expiresAt = refreshTokenPrefix+randomText(32), now.Add(refreshTokenIdleLifetime)
+	refresh.secret, refresh.expiresAt = refreshTokenPrefix+refreshSecret, now.Add(refreshTokenIdleLifetime)
 
 	for _, token := range []issuedToken{access, refresh} {
 		if err := s.repository.insertToken(ctx, token); err != nil {

@@ -74,9 +74,15 @@ func (s *Service) AuthorizeDevice(
 			WithCode(failure, 0)
 	}
 
-	deviceCode := randomText(32)
+	deviceCode, err := randomText(32)
+	if err != nil {
+		return DeviceAuthorization{}, err
+	}
 	for attempt := 0; ; attempt++ {
-		userCode := randomUserCode()
+		userCode, err := randomUserCode()
+		if err != nil {
+			return DeviceAuthorization{}, err
+		}
 		inserted, err := s.repository.insertDeviceCode(ctx, tokenHash(deviceCode), userCode, client.appID, scopes,
 			at.Add(deviceCodeLifetime))
 		if err != nil || (!inserted && attempt == 4) {
@@ -96,16 +102,18 @@ func (s *Service) AuthorizeDevice(
 
 // randomUserCode is eight letters without vowels, uniformly random (about 35 bits): a byte counts only below 252, the
 // largest multiple of 21 under 256.
-func randomUserCode() string {
+func randomUserCode() (string, error) {
 	var code strings.Builder
 	for code.Len() < 8 {
 		var b [1]byte
-		_, _ = rand.Read(b[:])
+		if _, err := rand.Read(b[:]); err != nil {
+			return "", err
+		}
 		if b[0] < 252 {
 			code.WriteByte(userCodeLetters[b[0]%21])
 		}
 	}
-	return code.String()
+	return code.String(), nil
 }
 
 // FindDevice describes the consent for the device sign-in whose code the user entered. Every entry counts against the

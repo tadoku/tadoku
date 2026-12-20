@@ -75,7 +75,11 @@ func (s *Service) IssueDevelopmentToken(
 	allowed := scopes
 	if request.App == nil {
 		issued.AppID = uuidx.New(ctx)
-		clientID := "tdk_app_dev_" + randomText(16)
+		clientIDSuffix, err := randomText(16)
+		if err != nil {
+			return IssuedToken{}, err
+		}
+		clientID := "tdk_app_dev_" + clientIDSuffix
 		err = s.repository.insertDevelopmentApp(ctx, issued.AppID, request.UserID, clientID, scopes, at)
 		if err != nil {
 			return IssuedToken{}, err
@@ -102,7 +106,11 @@ func (s *Service) IssueDevelopmentToken(
 		return IssuedToken{}, err
 	}
 
-	issued.ID, issued.GrantID, issued.Secret = uuidx.New(ctx), grantID, accessTokenPrefix+randomText(32)
+	secret, err := randomText(32)
+	if err != nil {
+		return IssuedToken{}, err
+	}
+	issued.ID, issued.GrantID, issued.Secret = uuidx.New(ctx), grantID, accessTokenPrefix+secret
 	err = s.repository.insertAccessToken(ctx, issued, uuidx.New(ctx), tokenHash(issued.Secret), at)
 	if err != nil {
 		return IssuedToken{}, err
@@ -195,10 +203,12 @@ func (s *Service) grant(
 	return id, s.repository.insertGrant(ctx, id, userID, appID, requested, at)
 }
 
-func randomText(bytes int) string {
+func randomText(bytes int) (string, error) {
 	secret := make([]byte, bytes)
-	_, _ = rand.Read(secret)
-	return base64.RawURLEncoding.EncodeToString(secret)
+	if _, err := rand.Read(secret); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(secret), nil
 }
 
 func tokenHash(raw string) string {

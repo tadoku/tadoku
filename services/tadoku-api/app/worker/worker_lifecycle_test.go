@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +15,68 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
+
+func TestRunReturnsScopeErrorAndIgnoresCancellation(t *testing.T) {
+	t.Run("scope failure", func(t *testing.T) {
+		application := &Application{runner: &runner{
+			logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
+			metrics:         NewMetrics(prometheus.NewRegistry()),
+			shutdownTimeout: time.Second,
+			concurrency:     1,
+		}}
+
+		err := application.Run(t.Context())
+		if err == nil || !strings.Contains(err.Error(), "queue scope") {
+			t.Fatalf("Run() error = %v, want queue scope failure", err)
+		}
+		if application.Ready() {
+			t.Fatal("Ready() after scope failure")
+		}
+	})
+
+	t.Run("cancelled context", func(t *testing.T) {
+		handlers, err := newRegistry(handle(
+			func(context.Context, jobs.InvalidateOfficialLeaderboardV1) error { return nil },
+			policy{Concurrency: 1, Timeout: time.Second, MaxAttempts: 1},
+		))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		f, err := newWorkerFixture(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := f.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+		deps := workerDependencies(t, f.db)
+
+		application := &Application{runner: &runner{
+			scope:           baseWorkerScope(t),
+			email:           deps.Email,
+			identity:        deps.IdentityExpiry,
+			queue:           deps.JobQueue,
+			handlers:        handlers,
+			logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
+			metrics:         NewMetrics(prometheus.NewRegistry()),
+			shutdownTimeout: time.Second,
+			concurrency:     1,
+		}}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		if err := application.Run(ctx); err != nil {
+			t.Fatalf("Run() with cancelled context = %v, want nil", err)
+		}
+		if application.Ready() {
+			t.Fatal("Ready() after cancelled Run")
+		}
+	})
+}
 
 func TestWorkerJobLifecycle(t *testing.T) {
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())

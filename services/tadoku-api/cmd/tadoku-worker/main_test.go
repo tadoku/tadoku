@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -18,6 +19,84 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
+
+func TestAwaitWorkerReceivesDoneExactlyOnce(t *testing.T) {
+	t.Run("nil worker result does not hang", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		workerDone := make(chan error, 1)
+		workerDone <- nil
+		serverErrors := make(chan error, 1)
+		canceled := false
+
+		done := make(chan error, 1)
+		go func() {
+			done <- awaitWorker(ctx, workerDone, serverErrors, func() { canceled = true })
+		}()
+
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("awaitWorker() = %v, want nil", err)
+			}
+			if !canceled {
+				t.Fatal("cancelWork was not called")
+			}
+		case <-time.After(time.Second):
+			t.Fatal("awaitWorker hung after receiving a nil worker result")
+		}
+	})
+
+	t.Run("scope error exits with that error", func(t *testing.T) {
+		scopeErr := errors.New("worker requires a queue scope")
+		workerDone := make(chan error, 1)
+		workerDone <- scopeErr
+		serverErrors := make(chan error, 1)
+
+		done := make(chan error, 1)
+		go func() {
+			done <- awaitWorker(t.Context(), workerDone, serverErrors, func() {})
+		}()
+
+		select {
+		case err := <-done:
+			if !errors.Is(err, scopeErr) {
+				t.Fatalf("awaitWorker() = %v, want %v", err, scopeErr)
+			}
+		case <-time.After(time.Second):
+			t.Fatal("awaitWorker hung after a scope error")
+		}
+	})
+
+	t.Run("signal then nil worker result succeeds", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		workerDone := make(chan error, 1)
+		serverErrors := make(chan error, 1)
+		canceled := make(chan struct{})
+
+		done := make(chan error, 1)
+		go func() {
+			done <- awaitWorker(ctx, workerDone, serverErrors, func() { close(canceled) })
+		}()
+
+		cancel()
+		select {
+		case <-canceled:
+		case <-time.After(time.Second):
+			t.Fatal("cancelWork was not called after signal")
+		}
+		workerDone <- nil
+
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatalf("awaitWorker() = %v, want nil after signal shutdown", err)
+			}
+		case <-time.After(time.Second):
+			t.Fatal("awaitWorker hung waiting for worker after signal")
+		}
+	})
+}
 
 func workerTestDatabase(t *testing.T) *testpostgres.Database {
 	t.Helper()

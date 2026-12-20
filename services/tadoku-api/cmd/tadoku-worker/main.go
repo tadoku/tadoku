@@ -234,18 +234,36 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 
 	logger.Info("tadoku-worker started", "address", privateListener.Addr(), "postgres_max_connections", cfg.PostgresMaxConnections)
 
-	var runErr error
-	select {
-	case <-ctx.Done():
-	case runErr = <-serverErrors:
-	}
-
-	cancelWork()
-	runErr = errors.Join(runErr, <-workerDone)
+	runErr := awaitWorker(ctx, workerDone, serverErrors, cancelWork)
 
 	shutdownCtx, stop := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer stop()
 	return errors.Join(runErr, privateServer.Shutdown(shutdownCtx), metricsServer.Shutdown(shutdownCtx))
+}
+
+// awaitWorker waits for a signal, server failure, or worker exit, then cancels work and joins
+// the worker result. workerDone is received exactly once: a nil result must not be treated as
+// "not yet received", or a successful early exit hangs on a second receive.
+func awaitWorker(
+	ctx context.Context,
+	workerDone <-chan error,
+	serverErrors <-chan error,
+	cancelWork context.CancelFunc,
+) error {
+	var runErr, workerErr error
+	receivedWorker := false
+	select {
+	case <-ctx.Done():
+	case runErr = <-serverErrors:
+	case workerErr = <-workerDone:
+		receivedWorker = true
+	}
+
+	cancelWork()
+	if !receivedWorker {
+		workerErr = <-workerDone
+	}
+	return errors.Join(runErr, workerErr)
 }
 
 func main() {

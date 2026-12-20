@@ -41,14 +41,14 @@ type runner struct {
 	ready           atomic.Bool
 }
 
-func (r *runner) run(ctx context.Context) {
+func (r *runner) run(ctx context.Context) error {
 	workCtx, cancelWork := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancelWork()
 
 	queueCtx, err := r.scope.Context(ctx)
 	if err != nil {
 		r.logger.ErrorContext(ctx, "scope worker queue", "error", err)
-		return
+		return err
 	}
 
 	capacity := 0
@@ -155,6 +155,7 @@ func (r *runner) run(ctx context.Context) {
 		cancelWork()
 		<-done
 	}
+	return nil
 }
 
 func (r *runner) cleanupCompleted(ctx context.Context) {

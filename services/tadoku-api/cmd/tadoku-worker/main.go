@@ -234,14 +234,18 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 
 	logger.Info("tadoku-worker started", "address", privateListener.Addr(), "postgres_max_connections", cfg.PostgresMaxConnections)
 
-	var runErr error
+	var runErr, workerErr error
 	select {
 	case <-ctx.Done():
 	case runErr = <-serverErrors:
+	case workerErr = <-workerDone:
 	}
 
 	cancelWork()
-	runErr = errors.Join(runErr, <-workerDone)
+	if workerErr == nil {
+		workerErr = <-workerDone
+	}
+	runErr = errors.Join(runErr, workerErr)
 
 	shutdownCtx, stop := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer stop()

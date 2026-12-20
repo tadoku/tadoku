@@ -173,8 +173,7 @@ func registrations(
 func (a *Application) Ready() bool { return a.runner.ready.Load() }
 
 func (a *Application) Run(ctx context.Context) error {
-	a.runner.run(ctx)
-	return nil
+	return a.runner.run(ctx)
 }
 
 func Replay(

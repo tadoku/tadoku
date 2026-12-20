@@ -48,6 +48,7 @@ func storedDeliveryCases() []storedDeliveryCase {
 			stored:  "Stored@Example.Test",
 			login:   "stored@example.test",
 			mailbox: "Stored@Example.Test",
+			keeps:   true,
 		},
 		{
 			name:    "leading space",
@@ -68,6 +69,7 @@ func storedDeliveryCases() []storedDeliveryCase {
 			stored:  "\tStored@Example.Test",
 			login:   "stored@example.test",
 			mailbox: "Stored@Example.Test",
+			keeps:   true,
 		},
 		{
 			name:    "leading space at the 320-byte recipient limit",
@@ -81,41 +83,49 @@ func storedDeliveryCases() []storedDeliveryCase {
 			stored:  "　stored@example.test",
 			login:   "stored@example.test",
 			mailbox: "　stored@example.test",
+			keeps:   true,
 		},
 		{
 			name:   "leading vertical tab",
 			stored: "\vstored@example.test",
 			login:  "stored@example.test",
+			keeps:  true,
 		},
 		{
 			name:   "leading form feed",
 			stored: "\fstored@example.test",
 			login:  "stored@example.test",
+			keeps:  true,
 		},
 		{
 			name:   "leading CRLF",
 			stored: "\r\nstored@example.test",
 			login:  "stored@example.test",
+			keeps:  true,
 		},
 		{
 			name:   "trailing LF",
 			stored: "stored@example.test\n",
 			login:  "stored@example.test",
+			keeps:  true,
 		},
 		{
 			name:   "kelvin sign",
 			stored: kelvin,
 			login:  strings.Repeat("a", 316) + "k@x",
+			keeps:  true,
 		},
 		{
 			name:   "dotted capital I",
 			stored: dottedI,
 			login:  strings.Repeat("a", 317) + "i@x",
+			keeps:  true,
 		},
 		{
 			name:   "long ideographic prefix",
 			stored: longPrefix,
 			login:  "stored@example.test",
+			keeps:  true,
 		},
 	}
 }
@@ -225,20 +235,24 @@ func TestIdentityStoredAccountEmailChange(t *testing.T) {
 				`{"email":`+strconv.Quote(tc.login)+`,"display_name":"Renamed Reader"}`, cookie, nil)
 
 			switch {
-			case tc.mailbox == "":
-				requireStoredMailRejected(t, tenantKey, response)
-				checkStoredRow(t, tenantKey, original, "Stored Reader")
-				if seededStoredTokenUsed(t, tenantKey) {
-					t.Error("rejected email change invalidated recovery links")
-				}
 			case tc.keeps:
-				checkStoredAccount(t, "profile", response, tc.mailbox, "Renamed Reader")
+				wire := tc.mailbox
+				if wire == "" {
+					wire = tc.stored
+				}
+				checkStoredAccount(t, "profile", response, wire, "Renamed Reader")
 				checkStoredRow(t, tenantKey, original, "Renamed Reader")
 				if seededStoredTokenUsed(t, tenantKey) {
 					t.Error("unchanged email invalidated recovery links")
 				}
 				if messages := storedMessages(t, tenantKey, "account.email_changed"); len(messages) != 0 {
 					t.Errorf("unchanged email sent notices %+v", messages)
+				}
+			case tc.mailbox == "":
+				requireStoredMailRejected(t, tenantKey, response)
+				checkStoredRow(t, tenantKey, original, "Stored Reader")
+				if seededStoredTokenUsed(t, tenantKey) {
+					t.Error("rejected email change invalidated recovery links")
 				}
 			default:
 				checkStoredAccount(t, "profile", response, tc.login, "Renamed Reader")

@@ -34,7 +34,7 @@ func (s *Service) UpdateProfile(
 		if err != nil {
 			return ProfileResult{}, err
 		}
-		if parsed.value != account.Email.recipient() {
+		if parsed.value != normalizeEmail(account.Email.recipient()) {
 			if err := recentSession(ctx, session); err != nil {
 				return ProfileResult{}, err
 			}

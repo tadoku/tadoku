@@ -112,7 +112,10 @@ func (s *Service) connect(
 	if request.redirectURI == issuer+codePagePath {
 		lifetime = codePageCodeLifetime
 	}
-	code := randomText(32)
+	code, err := randomText(32)
+	if err != nil {
+		return Decision{}, err
+	}
 	err = s.repository.insertAuthorizationCode(ctx, tokenHash(code), grantID, request, at.Add(lifetime))
 	if err != nil {
 		return Decision{}, err

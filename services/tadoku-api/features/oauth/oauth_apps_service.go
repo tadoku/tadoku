@@ -58,7 +58,11 @@ func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewA
 	}}
 	var secretHash *string
 	if form.Server {
-		created.Secret = clientSecretPrefix + randomText(32)
+		secret, err := randomText(32)
+		if err != nil {
+			return CreatedApp{}, err
+		}
+		created.Secret = clientSecretPrefix + secret
 		hash := tokenHash(created.Secret)
 		secretHash = &hash
 	}
@@ -132,7 +136,11 @@ func (s *Service) RegenerateSecret(ctx postgres.TxContext, ownerID, appID uuid.U
 		return "", errAppNotActive
 	}
 
-	secret := clientSecretPrefix + randomText(32)
+	secretSuffix, err := randomText(32)
+	if err != nil {
+		return "", err
+	}
+	secret := clientSecretPrefix + secretSuffix
 	if err := s.repository.updateAppSecret(ctx, appID, tokenHash(secret)); err != nil {
 		return "", err
 	}

@@ -9,6 +9,7 @@ go_library(
         "logs.sql.go",
         "models.go",
         "profile_summary.sql.go",
+        "user_contest_logs.sql.go",
         "user_removal.sql.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/logs",

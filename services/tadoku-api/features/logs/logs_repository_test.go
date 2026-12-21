@@ -399,12 +399,19 @@ func TestLogsRepositoryContestLogs(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			list, err := repository.ListContestLogs(tenantCtx, ContestLogsParameters{
+			parameters := ContestLogsParameters{
 				ContestID:      contestID,
-				UserID:         tt.userID,
 				IncludeDeleted: tt.includeDeleted,
 				Page:           testPage(t, 2, tt.page),
-			})
+			}
+
+			var list *LogList
+			var err error
+			if tt.userID == nil {
+				list, err = repository.ListContestLogs(tenantCtx, parameters)
+			} else {
+				list, err = repository.ListUserContestLogs(tenantCtx, *tt.userID, parameters)
+			}
 			if err != nil {
 				t.Fatal(err)
 			}

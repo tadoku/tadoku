@@ -8,7 +8,7 @@ the OAuth endpoints and `/api/v1`, through `golang.org/x/oauth2`.
 | Command | What it does | Scope |
 | --- | --- | --- |
 | `/link` | Replies privately with the sign-in link and code, then names the linked Tadoku account | `profile:read` |
-| `/log` | Adds a log: language, activity, amount and unit or minutes, and a description | `logs:write` |
+| `/log` | Adds a log: language, activity, amount and unit or minutes, and a description. The reply links to the log on Tadoku | `logs:write` |
 | `/unlink` | Revokes the user's connection at Tadoku and deletes their tokens | none |
 
 `bot/` is the Tadoku side and `main.go` the Discord side. Shiori stores one row
@@ -25,7 +25,7 @@ values belong in the private GitOps repository.
 | --- | --- |
 | `DISCORD_BOT_TOKEN` | The Discord application's bot token |
 | `TADOKU_ISSUER` | The account origin, which serves the metadata document |
-| `TADOKU_API` | The public API v1 base URL |
+| `TADOKU_API` | The public API v1 base URL. Log links use its origin, where the web app serves log pages |
 | `TADOKU_CLIENT_ID`, `TADOKU_CLIENT_SECRET` | Shiori's app in Your apps: a server app with `profile:read` and `logs:write` |
 | `SHIORI_TOKEN_KEY` | 32 random bytes, base64, that encrypt stored tokens |
 | `DATABASE_URL` | Shiori's own Postgres database; it creates its table on start |

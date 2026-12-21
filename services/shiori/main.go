@@ -216,6 +216,7 @@ func link(
 	}()
 }
 
+// addLog answers with a link to the new log. The angle brackets keep Discord from unfurling its page into an embed.
 func addLog(ctx context.Context, shiori *bot.Bot, interaction *discordgo.Interaction, discordID string) string {
 	entry := bot.LogInput{}
 	for _, option := range interaction.ApplicationCommandData().Options {
@@ -249,7 +250,8 @@ func addLog(ctx context.Context, shiori *bot.Bot, interaction *discordgo.Interac
 	if saved.DurationSeconds > 0 {
 		amount += fmt.Sprintf("%d min, ", saved.DurationSeconds/60)
 	}
-	return fmt.Sprintf("Logged %s%s in %s. Score: %g", amount, saved.Activity.Name, saved.Language.Name, saved.Score)
+	return fmt.Sprintf("[Logged %s%s in %s](<%s>). Score: %g",
+		amount, saved.Activity.Name, saved.Language.Name, saved.URL, saved.Score)
 }
 
 func unlink(ctx context.Context, shiori *bot.Bot, discordID string) string {

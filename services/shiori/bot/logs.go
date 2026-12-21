@@ -34,6 +34,8 @@ type Log struct {
 	} `json:"unit"`
 	DurationSeconds int     `json:"duration_seconds"`
 	Score           float64 `json:"score"`
+	// URL is the log's page on Tadoku.
+	URL string `json:"-"`
 }
 
 // Options are the languages, activities and units a log can use.
@@ -61,7 +63,11 @@ func (b *Bot) Log(ctx context.Context, discordID string, entry LogInput) (Log, e
 		entry.Tags = []string{}
 	}
 	var saved Log
-	return saved, b.do(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved)
+	if err := b.do(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved); err != nil {
+		return saved, err
+	}
+	saved.URL = b.web + "/logs/" + saved.ID
+	return saved, nil
 }
 
 // Options lists what a new log can use, read as the linked user.

@@ -75,6 +75,9 @@ func TestShiori(t *testing.T) {
 		if err != nil || owner != want || saved.Score <= 0 || saved.Language.Name == "" {
 			t.Fatalf("%s: log %+v saved for %v (err %v), want %v with a score", name, saved, owner, err, want)
 		}
+		if want := "https://gateway-0123abcd.tadoku.lab/logs/" + saved.ID; saved.URL != want {
+			t.Fatalf("%s: log URL %q, want %q", name, saved.URL, want)
+		}
 	}
 	stored := func(discordID string) (access, refresh []byte) {
 		t.Helper()

@@ -29,6 +29,7 @@ type Config struct {
 type Bot struct {
 	oauth      oauth2.Config
 	api        string
+	web        string
 	revocation string
 	http       *http.Client
 	store      *Store
@@ -41,7 +42,8 @@ type User struct {
 	DisplayName string `json:"display_name"`
 }
 
-// New reads the issuer's RFC 8414 metadata document for its endpoints.
+// New reads the issuer's RFC 8414 metadata document for its endpoints. Log pages are on the API's origin, where the
+// web app serves them.
 func New(ctx context.Context, config Config, store *Store) (*Bot, error) {
 	client := config.HTTP
 	if client == nil {
@@ -63,6 +65,10 @@ func New(ctx context.Context, config Config, store *Store) (*Bot, error) {
 	if metadata.Issuer != config.Issuer || metadata.DeviceAuthorizationEndpoint == "" {
 		return nil, fmt.Errorf("metadata: issuer %q without the device grant", metadata.Issuer)
 	}
+	api, err := url.Parse(config.API)
+	if err != nil || api.Host == "" {
+		return nil, fmt.Errorf("API %q is not a URL", config.API)
+	}
 	return &Bot{
 		oauth: oauth2.Config{
 			ClientID:     config.ClientID,
@@ -75,6 +81,7 @@ func New(ctx context.Context, config Config, store *Store) (*Bot, error) {
 			Scopes: []string{"profile:read", "logs:write"},
 		},
 		api:        strings.TrimSuffix(config.API, "/"),
+		web:        api.Scheme + "://" + api.Host,
 		revocation: metadata.RevocationEndpoint,
 		http:       client,
 		store:      store,

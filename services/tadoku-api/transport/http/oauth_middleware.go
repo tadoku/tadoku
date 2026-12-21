@@ -81,7 +81,8 @@ func writeOAuthProtocolError(w stdhttp.ResponseWriter, request *stdhttp.Request,
 }
 
 // writeOAuthProtocolRequestError answers a token request the generated binding could not read: 404 while the
-// endpoint is hidden from guests, otherwise invalid_request.
+// endpoint is hidden from guests, 413 with an empty body for an oversized body once the endpoint is visible, and
+// otherwise invalid_request.
 func (s oauthProtocolServer) writeOAuthProtocolRequestError(
 	w stdhttp.ResponseWriter,
 	request *stdhttp.Request,
@@ -90,7 +91,11 @@ func (s oauthProtocolServer) writeOAuthProtocolRequestError(
 	var tooLarge *stdhttp.MaxBytesError
 	if admitErr := s.application.AdmitOAuthProtocol(request.Context()); admitErr != nil {
 		err = admitErr
-	} else if !errors.As(err, &tooLarge) {
+	} else if errors.As(err, &tooLarge) {
+		s.logOperationError(request.Context(), "OAuth request", err)
+		w.WriteHeader(stdhttp.StatusRequestEntityTooLarge)
+		return
+	} else {
 		err = errx.NewInvalidInputError("the request body is not a valid form")
 	}
 	s.logOperationError(request.Context(), "OAuth request", err)

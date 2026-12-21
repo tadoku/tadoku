@@ -8,6 +8,9 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 const (
@@ -125,6 +128,34 @@ func TestOAuthTokenExchange(t *testing.T) {
 		"client_id=tdk_app_unknown"), 404)
 	g.token("no app while guests have the flag off", "", "", exchange("x", cliRedirect), 404)
 	g.tokenBody("unreadable form while guests have the flag off", "", nil, "code=%zz", 404)
+}
+
+// TestOAuthProtocolOversizedBody proves an oversized OAuth protocol body answers 404 while oauth-apps hides the
+// endpoint from guests, and 413 with an empty body once the endpoint is visible. Token, revocation and device
+// authorization share writeOAuthProtocolRequestError.
+func TestOAuthProtocolOversizedBody(t *testing.T) {
+	serialtest.Require(t, "OauthApps safe default")
+	g := startOAuthGateway(t)
+	oversized := "padding=" + strings.Repeat("a", documentedRequestBodyLimit+1)
+	paths := []string{"/oauth/token", "/oauth/revoke", "/oauth/device_authorization"}
+
+	for _, path := range paths {
+		_, got := g.protocolRequest("hidden "+path, path, nil, oversized, http.StatusNotFound)
+		if got != "" {
+			t.Errorf("hidden %s: body=%q, want empty", path, got)
+		}
+	}
+
+	restore := featureflags.OverrideOauthAppsSafeDefault(true)
+	t.Cleanup(restore)
+	for _, path := range paths {
+		_, got := g.protocolRequest("visible "+path, path, nil, oversized, http.StatusRequestEntityTooLarge)
+		if got != "" {
+			t.Errorf("visible %s: body=%q, want empty", path, got)
+		}
+	}
+	g.protocolRequest("visible unreadable form", "/oauth/token", nil, "code=%zz", http.StatusBadRequest,
+		`"error":"invalid_request"`)
 }
 
 // TestOAuthMetadata reads the RFC 8414 document, which answers while oauth-apps is off.

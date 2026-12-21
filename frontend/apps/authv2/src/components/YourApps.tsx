@@ -28,9 +28,10 @@ export function CopyButton({ value, label, copied, failed }: {
   return (
     <>
       <Button variant="outline" aria-label={label} onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
-        {/* The invisible ::after reserves the wider label's width, so the button never resizes. */}
-        <span className="grid justify-items-center after:invisible after:col-start-1 after:row-start-1 after:h-0 after:content-['Copied'] *:col-start-1 *:row-start-1">
+        {/* The hidden Copied reserves the wider label's width, so the button never resizes. */}
+        <span className="grid justify-items-center *:col-start-1 *:row-start-1">
           <span>{state === 'copied' ? 'Copied' : 'Copy'}</span>
+          <span aria-hidden="true" className="invisible">Copied</span>
         </span>
       </Button>
       <p role="status" className={state === 'failed' ? 'm-0 basis-full text-metadata text-danger' : 'sr-only'}>

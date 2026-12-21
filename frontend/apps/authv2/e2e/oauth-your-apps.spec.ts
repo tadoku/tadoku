@@ -51,11 +51,11 @@ for (const javaScriptEnabled of [true, false]) {
       // The visible label stays short, so the button doesn't grow or shrink when it shows Copied.
       if (javaScriptEnabled) {
         const copyId = page.getByRole('button', { name: 'Copy client ID' })
-        await expect(copyId).toHaveText('Copy')
+        await expect(copyId).toHaveText('Copy', { useInnerText: true })
         const before = (await copyId.boundingBox())?.width
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
         await copyId.click()
-        await expect(copyId).toHaveText('Copied')
+        await expect(copyId).toHaveText('Copied', { useInnerText: true })
         expect((await copyId.boundingBox())?.width).toBe(before)
       }
       await page.screenshot({ path: testInfo.outputPath('app-detail.png'), fullPage: true })

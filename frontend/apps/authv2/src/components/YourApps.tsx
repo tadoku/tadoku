@@ -12,7 +12,8 @@ import { AppsPage, DeleteApp, ScopeName, Standing, appDelete } from './Apps'
 import { ConfirmWrite, useConfirmWrite, useConfirmation, useHydrated } from './Confirm'
 import { BuiltInCallbacks } from './RedirectUris'
 
-/** Copies a value once hydrated; without JavaScript the value stays selectable on its own. */
+/** Copies a value once hydrated; without JavaScript the value stays selectable on its own. `label` names the button for assistive
+ * tech; the visible text is only Copy or Copied. */
 export function CopyButton({ value, label, copied, failed }: {
   readonly value: string
   readonly label: string
@@ -26,8 +27,12 @@ export function CopyButton({ value, label, copied, failed }: {
   const copy = () => Promise.resolve().then(() => navigator.clipboard.writeText(value)).then(() => setState('copied'), () => setState('failed'))
   return (
     <>
-      <Button variant="outline" onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
-        {state === 'copied' ? 'Copied' : label}
+      <Button variant="outline" aria-label={label} onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
+        {/* The hidden Copied reserves the wider label's width, so the button never resizes. */}
+        <span className="grid justify-items-center *:col-start-1 *:row-start-1">
+          <span>{state === 'copied' ? 'Copied' : 'Copy'}</span>
+          <span aria-hidden="true" className="invisible">Copied</span>
+        </span>
       </Button>
       <p role="status" className={state === 'failed' ? 'm-0 basis-full text-metadata text-danger' : 'sr-only'}>
         {state === 'copied' ? copied : state === 'failed' ? failed : ''}

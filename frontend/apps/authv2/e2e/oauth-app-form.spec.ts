@@ -210,6 +210,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(credentials).toContainText('tdk_secret_created')
       await expect(credentials).toContainText('Copy the client secret now. You won’t see it again.')
       await expect(page.getByRole('button', { name: 'Copy client secret' })).toHaveCount(javaScriptEnabled ? 1 : 0)
+      if (javaScriptEnabled) await expect(page.getByRole('button', { name: 'Copy client secret', exact: true })).toHaveText('Copy', { useInnerText: true })
       await page.screenshot({ path: testInfo.outputPath(`app-created-${javaScriptEnabled ? 'hydrated' : 'native'}.png`), fullPage: true })
       await page.goto(`/apps/${id(9)}`)
       await expect(heading(page)).toHaveText('Shiori Two')

@@ -36,7 +36,7 @@ test('the code page shows the code for the app that asked, and its time left', a
   await expect(main(page)).toContainText('Only paste this into Reading Tracker CLI, where you started. Don’t send it to anyone.')
   await expect(main(page)).toContainText('This code works once and expires in 5 minutes.')
   await expect(main(page)).toContainText(/[45]:\d\d left/)
-  await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy code', exact: true })).toHaveText('Copy', { useInnerText: true })
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const [width, height] of [[1280, 900], [390, 844]]) {
       await page.emulateMedia({ colorScheme })

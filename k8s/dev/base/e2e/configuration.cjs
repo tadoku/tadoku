@@ -72,7 +72,7 @@ function checkConfiguration({ root, report }, docs) {
   report.migrationProfile = { name: migrationProfile.name, whenChanged: migrationProfile.whenChanged, database: migrationProfile.variables.DATABASE, beforeUp: migrationProfile.hooks.beforeUp, afterDown: devConfig.hooks.afterDown, namespace: migrationTask.namespace }
   for (const name of ['tenant', 'tenant-teardown', 'worker-override-set', 'worker-override-clear']) {
     const task = devConfig.tasks.find(task => task.name === name)
-    if (!task || task.namespace !== 'tdk-dev-data' || task.dependencies?.length || task.target !== 'tadoku-dev-db.tdk-dev-data/tadoku-${DEV_ROUTE}') throw new Error(`Lifecycle task ${name} must serialize by route without a database dependency`)
+    if (!task || task.namespace !== 'tdk-dev-data' || (task.dependencies || []).join(',') !== (name === 'tenant' ? 'oauth-routes' : '') || task.target !== 'tadoku-dev-db.tdk-dev-data/tadoku-${DEV_ROUTE}') throw new Error(`Lifecycle task ${name} must serialize by route without a database dependency`)
     const job = Y.parse(fs.readFileSync(path.join(root, task.manifest), 'utf8'))
     const pod = job.spec.template.spec
     const container = pod.containers.find(container => container.name === task.container)
@@ -81,6 +81,10 @@ function checkConfiguration({ root, report }, docs) {
     if (!security?.runAsNonRoot || security.runAsUser !== 65532 || security.allowPrivilegeEscalation !== false || security.seccompProfile?.type !== 'RuntimeDefault' || !security.capabilities?.drop?.includes('ALL')) throw new Error(`Lifecycle task ${name} must satisfy restricted Pod security`)
     if (envValue(container, 'PGHOST') !== 'tadoku-dev-db.tdk-dev-data' || envValue(container, 'PGDATABASE') !== '${DEV_VAR_DATABASE}' || envValue(container, 'TENANT_FLIPT_ENVIRONMENT') !== 'test') throw new Error(`Lifecycle task ${name} must use the resolved database and isolated Flipt environment`)
   }
+  const oauthRoutes = devConfig.dependencies.find(dependency => dependency.name === 'oauth-routes')
+  const branchOAuthRoute = Y.parse(fs.readFileSync(path.join(root, oauthRoutes.manifest), 'utf8'))
+  const exactPaths = route => route.spec.rules.flatMap(rule => rule.matches).filter(match => match.path.type === 'Exact').map(match => match.path.value).sort().join(',')
+  if (oauthRoutes.retention !== 'down' || exactPaths(branchOAuthRoute) !== exactPaths(proxyRoute)) throw new Error('Branch account hosts must route the same OAuth protocol paths as the base, only while the branch runs')
   const lifecycleIngress = docs.find(doc => doc.kind === 'NetworkPolicy' && doc.metadata.namespace === 'tdk-dev-flipt' && doc.metadata.name === 'allow-tenant-lifecycle-ingress')
   if (!lifecycleIngress?.spec.ingress.some(rule => rule.ports?.some(port => port.port === 8080 && port.protocol === 'TCP') && rule.from?.some(source => source.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === 'tdk-dev-data' && source.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'tadoku-tenant'))) throw new Error('Only lifecycle-labelled data Jobs must receive direct Flipt management access')
   const flipt = Y.parse(docs.find(doc => doc.kind === 'ConfigMap' && doc.metadata.namespace === 'tdk-dev-flipt' && doc.metadata.name === 'flipt')?.data['default.yml'] ?? 'null')

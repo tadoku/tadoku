@@ -55,6 +55,10 @@ dependencies:
         name: tadoku-${DEV_ROUTE}
         condition: Complete
         timeout: 300s
+  - name: oauth-routes
+    namespace: tdk-dev-routing
+    manifest: .dev/oauth-routes.yaml
+    retention: down
 tasks:
   - name: migrate
     namespace: tdk-dev-data
@@ -70,6 +74,8 @@ tasks:
     namespace: tdk-dev-data
     manifest: .dev/tenant.yaml
     target: tadoku-dev-db.tdk-dev-data/tadoku-${DEV_ROUTE}
+    dependencies:
+      - oauth-routes
     timeout: 5m
     imageName: tenant
     pushTarget: //.dev:tenant_push

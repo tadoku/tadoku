@@ -1,5 +1,6 @@
 import type { IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
-import { Button, buttonClassName, usePaperForm } from 'paper-ui'
+import { Button, buttonClassName, StatusTag, usePaperForm } from 'paper-ui'
+import { CheckIcon, ExclamationTriangleIcon, iconClassName, XMarkIcon } from 'paper-ui/icons'
 import { useSyncExternalStore } from 'react'
 import { continuation, type Code } from '../lib/identity'
 import { consentLimits, consentScopes, oauthProblem, type CodeHandOff } from '../lib/oauth'
@@ -8,19 +9,34 @@ import { CardPage } from '../patterns/CardPage'
 import { FormProblem, ReturnTo } from './AccountForm'
 import { CopyButton } from './YourApps'
 
-function Permissions({ id, title, scopes }: { readonly id: string; readonly title: string; readonly scopes: readonly IdentityOAuthScope[] }) {
+/** One side of the decision: what the app can do, ticked, or can't, crossed out in muted ink. */
+function Permissions({ id, title, items, allowed = true }: {
+  readonly id: string
+  readonly title: string
+  readonly items: readonly string[]
+  readonly allowed?: boolean
+}) {
+  const Icon = allowed ? CheckIcon : XMarkIcon
   return (
     <section>
-      <h2 id={id} className="mb-2 mt-0 font-body text-body leading-body font-semibold">{title}</h2>
-      <ul aria-labelledby={id} className="m-0 grid gap-2 ps-5 *:leading-170">
-        {scopes.flatMap(scope => [
-          <li key={scope}>{consentScopes[scope]}</li>,
-          ...(scope === 'logs:write' ? [<li key="contests">Choose which of your logs count toward contests you’ve joined</li>] : []),
-        ])}
+      <h2 id={id} className="mb-3 mt-0 font-body text-body leading-body font-semibold">{title}</h2>
+      <ul aria-labelledby={id} className="m-0 grid list-none gap-2 p-0">
+        {items.map(item => (
+          <li key={item} className="flex gap-3 leading-150">
+            <Icon aria-hidden className={iconClassName('default', allowed ? 'mt-0.5 text-success' : 'mt-0.5 text-muted')} />
+            {item}
+          </li>
+        ))}
       </ul>
     </section>
   )
 }
+
+/** The scopes' descriptions, with contest submission spelled out under log writing. */
+const described = (scopes: readonly IdentityOAuthScope[]) => scopes.flatMap(scope => [
+  consentScopes[scope],
+  ...(scope === 'logs:write' ? ['Choose which of your logs count toward contests you’ve joined'] : []),
+])
 
 /**
  * Asks the signed-in user to allow or deny an app's request, listing only what the request needs: an authorize
@@ -39,43 +55,54 @@ export function Consent({ consent, query, userCode }: {
   const here = continuation(userCode ? `${origin}/device?${new URLSearchParams({ user_code: userCode })}` : `${origin}/oauth/authorize?${query}`, origin)
   return (
     <CardPage
+      wide
       title={more ? `Give ${app} more access?` : `Allow ${app} to access your Tadoku account?`}
-      lead={`By ${consent.owner_display_name}${consent.reviewed ? '' : ' · Not reviewed by Tadoku'}`}
+      lead={(
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          By {consent.owner_display_name}
+          {consent.reviewed ? null : <StatusTag tone="warning">Not reviewed by Tadoku</StatusTag>}
+        </span>
+      )}
+      footer={<>You can remove access in <a href="/settings?tab=apps">Connected apps</a>.</>}
     >
-      <form className="mb-7 flex flex-wrap items-center gap-x-3 gap-y-1" method="post" action="/actions/logout">
-        <p className="m-0">You’re logged in as {session.account?.display_name}.</p>
+      <form className="mb-7 flex flex-wrap items-baseline gap-x-2 text-ui text-muted" method="post" action="/actions/logout">
+        <span>Logged in as <span className="font-semibold text-ink">{session.account?.display_name}</span></span>
+        <span aria-hidden>·</span>
         <ReturnTo value={here} />
-        <Button variant="ghost" type="submit">Switch account</Button>
+        <Button variant="link" type="submit">Switch account</Button>
       </form>
       {userCode ? (
-        <section className="mb-7 grid gap-2 *:m-0 *:leading-170">
-          <h2 className="font-body text-body font-semibold">Does {app} show this code?</h2>
-          <p><code className="text-lg">{userCode}</code></p>
-          <p>If the codes don’t match, choose Deny.</p>
+        <section aria-labelledby="consent-code" className="mb-7">
+          <h2 id="consent-code" className="mb-3 mt-0 font-body text-body leading-body font-semibold">Does {app} show this code?</h2>
+          <p className="m-0 border border-rule-subtle bg-canvas px-5 py-4 text-center">
+            <code className="font-mono text-3xl leading-130 font-semibold tracking-label text-ink">{userCode}</code>
+          </p>
         </section>
       ) : null}
       <div className="mb-7 grid gap-6">
         {more ? (
           <>
-            <Permissions id="consent-new" title="New permissions" scopes={added} />
-            <Permissions id="consent-current" title="Already allowed" scopes={granted} />
+            <Permissions id="consent-new" title="New permissions" items={described(added)} />
+            <Permissions id="consent-current" title="Already allowed" items={described(granted)} />
           </>
-        ) : <Permissions id="consent-requested" title="Requested permissions" scopes={consent.scopes} />}
-        <div className="m-0 grid gap-4 *:m-0 *:leading-170">
-          {consentLimits(after).map(line => <p key={line}>{line}</p>)}
-          {consent.code_page || userCode ? <p className="font-semibold">Only continue if you started this in {app}.</p> : null}
-        </div>
+        ) : <Permissions id="consent-can" title={`${app} can`} items={described(consent.scopes)} />}
+        <Permissions id="consent-cannot" title={`${app} can’t`} items={consentLimits(after)} allowed={false} />
       </div>
       <form method="post" action={userCode ? '/actions/device-decide' : '/actions/oauth-decide'} className="grid gap-5">
         {userCode ? <input type="hidden" name="user_code" value={userCode} /> : <input type="hidden" name="query" value={query} />}
         <input type="hidden" name="app_name" value={app} />
         {more ? <input type="hidden" name="more" value="1" /> : null}
         <ReturnTo value={here} />
+        {consent.code_page || userCode ? (
+          <p className="m-0 flex gap-3 leading-150 font-semibold">
+            <ExclamationTriangleIcon aria-hidden className={iconClassName('default', 'mt-0.5 text-warning')} />
+            Only continue if you started this in {app}.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3 *:shrink-0">
           <Button type="submit" name="allow" value="false" variant="outline">Deny</Button>
           <Button type="submit" name="allow" value="true">Allow</Button>
         </div>
-        <p className="m-0 text-ui text-muted">You can remove access in <a href="/settings?tab=apps">Connected apps</a>.</p>
       </form>
     </CardPage>
   )

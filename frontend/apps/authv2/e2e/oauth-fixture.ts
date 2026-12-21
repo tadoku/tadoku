@@ -199,7 +199,7 @@ const session = JSON.stringify({
 
 const header = (headers: IncomingHttpHeaders, name: string) => headers[name]?.toString()
 
-const fixture = createServer((request, response) => {
+export const fixture = createServer((request, response) => {
   const path = (request.url ?? '').replace(/^\/api\/internal/, '')
   if (path === '/identity/session') {
     if (state.sessionDown) return void response.writeHead(503).end()

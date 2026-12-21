@@ -66,3 +66,18 @@ AUTHV2_SETTINGS_FIXTURE=true \
     e2e/oauth-connected-apps.spec.ts e2e/oauth-your-apps.spec.ts e2e/oauth-app-form.spec.ts e2e/oauth-consent.spec.ts \
     e2e/oauth-code-page.spec.ts e2e/oauth-apps-outage.spec.ts e2e/oauth-device.spec.ts
 ```
+
+### Consent preview
+
+To look at the consent and device pages by hand, serve the fixture API on its own on a free port and point a
+server at it (from `frontend/`):
+
+```sh
+PORT=5295 node_modules/.bin/jiti apps/authv2/e2e/oauth-preview.ts
+TADOKU_WEB_URL=https://tadoku.lab TADOKU_API_URL=http://127.0.0.1:5295/api/internal \
+  HOST=127.0.0.1 PORT=5284 pnpm authv2
+```
+
+Open it over HTTPS (for example with `t3-preview`) so Allow and Deny work. `/device?user_code=XMHT-FKJH` is a first
+connection, `MORE-ACCS` asks for more access and `EXPD-CODE` has expired; `/oauth/authorize?scope=profile%3Aread+logs%3Awrite`
+is a return visit from the code page, any other authorize query a first sign-in. Allow lands on `/device?result=connected`.

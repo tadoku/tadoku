@@ -5,7 +5,7 @@ import { accountHeaders, forwarded, host, nativePage, seedConsent, serveOAuthFix
 // The device page at /device, where a user enters the code a device sign-in shows, behind the oauth-apps flag.
 // Failure modes: a page that shows while the API hides the operations; a guest who isn't sent to log in and back; a
 // page that can be framed or sends its URL on; a code that reaches the API other than as typed, or an empty one sent
-// at all; a consent that doesn't show the code to compare, the remote warning or the match instruction; a refusal
+// at all; a consent that doesn't set apart the code to compare or show the remote warning; a result card with empty space under its text; a refusal
 // (unknown, expired, used, throttled with its wait) that loses the form or shows the wrong words; a full app that
 // offers Allow; a decision sent with anything but the code and the answer; a decision that doesn't land on a page
 // naming the app, or a stale session that loses the code; a decision refusal that shows nothing.
@@ -65,9 +65,12 @@ test('the code is entered natively, reaches the API as typed, and the consent sh
   await native.page.getByRole('button', { name: 'Continue' }).click()
   await expect(heading(native.page)).toHaveText('Allow Reading Tracker CLI to access your Tadoku account?')
   expect(state.deviceFinds).toEqual(['bcdf ghjk'])
-  await expect(main(native.page)).toContainText('Does Reading Tracker CLI show this code?')
-  await expect(main(native.page).getByText('BCDF-GHJK', { exact: true })).toBeVisible()
-  await expect(main(native.page)).toContainText('If the codes don’t match, choose Deny.')
+  // The code to compare stands apart under its question: monospace and larger than the text around it.
+  const code = main(native.page).getByRole('region', { name: 'Does Reading Tracker CLI show this code?' }).getByText('BCDF-GHJK', { exact: true })
+  await expect(code).toBeVisible()
+  await expect(code).toHaveCSS('font-family', /monospace/)
+  expect(parseFloat(await code.evaluate(element => getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(24)
+  await expect(main(native.page)).not.toContainText('If the codes don’t match')
   await expect(main(native.page)).toContainText('Only continue if you started this in Reading Tracker CLI.')
   await expect(main(native.page)).toContainText('See your display name and user ID')
   await expect(main(native.page)).toContainText('Read and export your logs')
@@ -124,6 +127,13 @@ test('allowing sends only the code and the answer and names the app afterwards',
   await page.goto('/device?result=connected')
   await expect(heading(page)).toHaveText('You’ve connected Reading Tracker CLI.')
   await expect(main(page)).toContainText('You can close this tab and go back to Reading Tracker CLI.')
+  // The card ends with its text: the space under the lead matches the space above the title.
+  const [above, below] = await heading(page).evaluate(title => {
+    const card = title.closest('.paper-surface-card')!.getBoundingClientRect()
+    const header = title.closest('.paper-page-header')!.getBoundingClientRect()
+    return [header.top - card.top, card.bottom - header.bottom]
+  })
+  expect(Math.abs(below - above)).toBeLessThanOrEqual(2)
   await page.goto('/device?result=denied')
   await expect(heading(page)).toHaveText('You denied access to Reading Tracker CLI.')
   await expect(main(page)).toContainText('You can close this tab.')

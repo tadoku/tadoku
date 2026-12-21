@@ -71,6 +71,8 @@ export const layoutContainer = {
   content: '72.5rem',
   frame: 'calc(var(--container-content) + var(--spacing-gutter) * 2)',
   card: 'min(100%, 27.5rem)',
+  /** A card that asks for a decision with lists to read, such as an app's consent. */
+  'card-wide': 'min(100%, 36rem)',
   settings: 'min(100%, 47.5rem)',
   'settings-editor': '26rem',
   'account-label': '12rem',

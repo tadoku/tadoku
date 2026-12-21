@@ -10,7 +10,7 @@ export function CardPage({ title, lead, footer, wide, children }: {
   readonly children?: ReactNode
 }) {
   return (
-    <div className={wide ? 'mx-auto w-card-wide' : 'mx-auto w-card'}>
+    <div className={wide ? 'mx-auto w-full max-w-panel-narrow' : 'mx-auto w-card'}>
       <Surface className="p-card-pad max-sm:px-5 max-sm:py-6">
         <PageHeader title={title} lead={lead} className={children ? 'mb-7' : 'mb-0'} />
         {children}

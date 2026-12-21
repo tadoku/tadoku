@@ -1,6 +1,6 @@
 import { createServer, request as forward } from 'node:http'
 import { connect } from 'node:net'
-import { fixture, host, seedConsent, state, type Answer, type Scope } from './oauth-fixture'
+import { consent, fixture, host, seedConsent, state, type Answer, type Scope } from './oauth-fixture'
 
 // The OAuth fixture API on its own, for looking at the consent and device pages by hand (see README.md). Never a test.
 // Device codes pick the case: XMHT-FKJH a first connection, MORE-ACCS more access, EXPD-CODE an expired code;
@@ -15,14 +15,9 @@ const devices: Record<string, Answer> = {
 Object.defineProperties(state, {
   device: { get: () => devices[(state.deviceFinds.at(-1) ?? '').toUpperCase().replace(/[^A-Z]/g, '')] ?? devices.XMHTFKJH },
   find: {
-    get: () => ({
-      status: 200,
-      body: {
-        consent: decodeURIComponent(state.finds.at(-1) ?? '').includes('logs:write')
-          ? { ...seedConsent(), reviewed: true, scopes: ['profile:read', 'logs:write'], granted_scopes: ['profile:read'], code_page: true }
-          : seedConsent(),
-      },
-    }),
+    get: () => consent(decodeURIComponent(state.finds.at(-1) ?? '').includes('logs:write')
+      ? { reviewed: true, scopes: ['profile:read', 'logs:write'], granted_scopes: ['profile:read'], code_page: true }
+      : {}),
   },
 })
 const port = Number(process.env.PORT || 5195)

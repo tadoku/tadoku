@@ -1,9 +1,9 @@
-import type { IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
+import type { IdentityOAuthConsent } from 'api-client'
 import { Button, buttonClassName, StatusTag, usePaperForm } from 'paper-ui'
 import { ArrowRightIcon, CheckIcon, ExclamationTriangleIcon, iconClassName, XMarkIcon } from 'paper-ui/icons'
 import { useSyncExternalStore } from 'react'
 import { continuation, type Code } from '../lib/identity'
-import { consentLimits, consentScopes, oauthProblem, type CodeHandOff } from '../lib/oauth'
+import { appsHref, consentLimits, consentScopes, oauthProblem, type CodeHandOff } from '../lib/oauth'
 import { useIdentity } from '../lib/session'
 import { CardPage } from '../patterns/CardPage'
 import { FormProblem, ReturnTo } from './AccountForm'
@@ -32,12 +32,6 @@ function Permissions({ id, title, items, allowed = true }: {
   )
 }
 
-/** The scopes' descriptions, with contest submission spelled out under log writing. */
-const described = (scopes: readonly IdentityOAuthScope[]) => scopes.flatMap(scope => [
-  consentScopes[scope],
-  ...(scope === 'logs:write' ? ['Choose which of your logs count toward contests you’ve joined'] : []),
-])
-
 /**
  * Asks the signed-in user to allow or deny an app's request, listing only what the request needs: an authorize
  * request by its query string, or a device sign-in by the code the user entered, shown to compare with the device's.
@@ -51,16 +45,16 @@ export function Consent({ consent, query, userCode }: {
   const { app_name: app, granted_scopes: granted } = consent
   const added = consent.scopes.filter(scope => !granted.includes(scope))
   const more = granted.length > 0 && added.length > 0
-  const after = [...new Set([...granted, ...consent.scopes])]
+  const after = [...granted, ...added]
   const here = continuation(userCode ? `${origin}/device?${new URLSearchParams({ user_code: userCode })}` : `${origin}/oauth/authorize?${query}`, origin)
   return (
     <CardPage
       wide
       title={more ? 'Give this app more access' : 'Connect an app to your account'}
-      footer={<>You can remove access in <a href="/settings?tab=apps">Connected apps</a>.</>}
+      footer={<>You can remove access in <a href={appsHref}>Connected apps</a>.</>}
     >
-      <div className="mb-7 flex items-center gap-3 max-sm:flex-col max-sm:items-stretch">
-        <section aria-labelledby="consent-app" className="min-w-0 flex-1 basis-0 self-stretch border border-rule-subtle px-4 py-3">
+      <div className="mb-7 flex gap-3 max-sm:flex-col">
+        <section aria-labelledby="consent-app" className="min-w-0 flex-1 basis-0 border border-rule-subtle px-4 py-3">
           <h2 id="consent-app" className="m-0 mb-2 font-body text-fine leading-150 font-semibold tracking-label uppercase text-muted">App</h2>
           <p className="m-0 truncate text-lg leading-130 font-semibold" title={app}>{app}</p>
           <p className="m-0 mt-1 truncate text-ui leading-150 text-muted">by {consent.owner_display_name}</p>
@@ -69,7 +63,7 @@ export function Consent({ consent, query, userCode }: {
           </p>
         </section>
         <ArrowRightIcon aria-hidden className={iconClassName('default', 'self-center text-muted max-sm:rotate-quarter')} />
-        <section aria-labelledby="consent-account" className="min-w-0 flex-1 basis-0 self-stretch border border-rule-subtle bg-canvas px-4 py-3">
+        <section aria-labelledby="consent-account" className="min-w-0 flex-1 basis-0 border border-rule-subtle bg-canvas px-4 py-3">
           <h2 id="consent-account" className="m-0 mb-2 font-body text-fine leading-150 font-semibold tracking-label uppercase text-muted">Your account</h2>
           <p className="m-0 truncate text-lg leading-130 font-semibold">{account?.display_name}</p>
           <p className="m-0 mt-1 truncate text-ui leading-150 text-muted">{account?.email}</p>
@@ -90,10 +84,10 @@ export function Consent({ consent, query, userCode }: {
       <div className="mb-7 grid gap-6">
         {more ? (
           <>
-            <Permissions id="consent-new" title="New permissions" items={described(added)} />
-            <Permissions id="consent-current" title="Already allowed" items={described(granted)} />
+            <Permissions id="consent-new" title="New permissions" items={added.flatMap(scope => consentScopes[scope])} />
+            <Permissions id="consent-current" title="Already allowed" items={granted.flatMap(scope => consentScopes[scope])} />
           </>
-        ) : <Permissions id="consent-can" title={`${app} can`} items={described(consent.scopes)} />}
+        ) : <Permissions id="consent-can" title={`${app} can`} items={consent.scopes.flatMap(scope => consentScopes[scope])} />}
         <Permissions id="consent-cannot" title={`${app} can’t`} items={consentLimits(after)} allowed={false} />
       </div>
       <form method="post" action={userCode ? '/actions/device-decide' : '/actions/oauth-decide'} className="grid gap-5">

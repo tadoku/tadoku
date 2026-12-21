@@ -144,10 +144,16 @@ func (b *Bot) Unlink(ctx context.Context, discordID string) (bool, error) {
 	return true, b.store.remove(ctx, discordID)
 }
 
-// do calls the API as the linked user. It refreshes an expired access token, and once more when the API answers 401,
-// storing each new pair. A refresh Tadoku refuses means the connection ended, so it is forgotten.
+// do calls the API as the linked user, holding the user's lock.
 func (b *Bot) do(ctx context.Context, discordID, method, path string, body any, want int, into any) error {
 	defer b.lock(discordID)()
+	return b.doLocked(ctx, discordID, method, path, body, want, into)
+}
+
+// doLocked calls the API as the linked user, whose lock the caller holds. It refreshes an expired access token, and
+// once more when the API answers 401, storing each new pair. A refresh Tadoku refuses means the connection ended, so
+// it is forgotten.
+func (b *Bot) doLocked(ctx context.Context, discordID, method, path string, body any, want int, into any) error {
 	found, err := b.store.find(ctx, discordID)
 	if err != nil {
 		return err

@@ -9,6 +9,9 @@
 \*   services/tadoku-api/features/leaderboard/leaderboard_repository.go
 \*   services/tadoku-api/sql/leaderboard/leaderboard.sql
 \*   services/tadoku-api/migrations/0076_leaderboard_versions.up.sql
+\*   services/tadoku-api/migrations/0107_leaderboard_versions_contest_log_copies.up.sql
+\*   services/tadoku-api/features/contests/contests_service.go (ContestEnd)
+\*   services/tadoku-api/features/leaderboard/facets_cache.go
 \*   services/tadoku-api/sql/profile/profile.sql (LockUser)
 \*   services/tadoku-api/app/tenantlifecycle/lifecycle.go (Teardown)
 \*   k8s/dev/base/data/cache.yaml (allkeys-lru, no persistence)
@@ -33,7 +36,7 @@
 \* size, and the process remembers it. Pages and contest entries are cut from
 \* the board. Only the production tenant's boards are remembered, and its
 \* versions never go backwards. On a miss it loads the board (one statement
-\* that sees the writes committed when it starts; ContestExists is folded into
+\* that sees the writes committed when it starts; ContestEnd is folded into
 \* it) and runs rebuildScript, which publishes the board under the version the
 \* request read unless the marker names a later version. Reading the version
 \* before the board is what keeps a published board at least as new as the
@@ -41,8 +44,9 @@
 \* writes it made before an error. rebuildScript deletes the marker and the
 \* set before it adds the scores, and only a NaN score fails after the DELs,
 \* leaving a truncated set without a marker. Any Valkey error sends a request
-\* to PostgreSQL, which changes no cache state. Filtered reads only read
-\* PostgreSQL and are not modelled.
+\* to PostgreSQL, which changes no cache state. Filtered boards only read
+\* PostgreSQL. Each process keeps filter counts for a minute under the board's
+\* version, so they may lag a write by design. Neither is modelled.
 \*
 \* Faults lists what may go wrong in Valkey, and MaxFaults bounds how often:
 \* eviction of one key ("data" or "marker"), since allkeys-lru evicts keys one

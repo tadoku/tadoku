@@ -92,11 +92,16 @@ func (b *Bot) context(ctx context.Context) context.Context {
 	return context.WithValue(ctx, oauth2.HTTPClient, b.http)
 }
 
-func (b *Bot) lock(discordID string) func() {
-	value, _ := b.users.LoadOrStore(discordID, &sync.Mutex{})
-	mutex := value.(*sync.Mutex)
-	mutex.Lock()
-	return mutex.Unlock
+// lock waits for the user's turn and returns the function that ends it, or gives up when ctx ends.
+func (b *Bot) lock(ctx context.Context, discordID string) (func(), error) {
+	value, _ := b.users.LoadOrStore(discordID, make(chan struct{}, 1))
+	turn := value.(chan struct{})
+	select {
+	case turn <- struct{}{}:
+		return func() { <-turn }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // StartLink asks Tadoku for a device sign-in. Show the user its VerificationURI and UserCode privately, then call
@@ -117,13 +122,18 @@ func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.
 	if err := b.call(ctx, token, "GET", "/me", nil, http.StatusOK, &user); err != nil {
 		return User{}, err
 	}
-	defer b.lock(discordID)()
+	unlock, _ := b.lock(context.WithoutCancel(ctx), discordID)
+	defer unlock()
 	return user, b.store.save(ctx, discordID, user, token)
 }
 
 // Unlink revokes the user's connection at Tadoku and forgets it. It reports whether there was one.
 func (b *Bot) Unlink(ctx context.Context, discordID string) (bool, error) {
-	defer b.lock(discordID)()
+	unlock, err := b.lock(ctx, discordID)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
 	found, err := b.store.find(ctx, discordID)
 	if errors.Is(err, ErrNotLinked) {
 		return false, nil
@@ -144,22 +154,22 @@ func (b *Bot) Unlink(ctx context.Context, discordID string) (bool, error) {
 	return true, b.store.remove(ctx, discordID)
 }
 
-// do calls the API as the linked user, holding the user's lock.
-func (b *Bot) do(ctx context.Context, discordID, method, path string, body any, want int, into any) error {
-	defer b.lock(discordID)()
-	return b.doLocked(ctx, discordID, method, path, body, want, into)
-}
-
 // doLocked calls the API as the linked user, whose lock the caller holds. It refreshes an expired access token, and
 // once more when the API answers 401, storing each new pair. A refresh Tadoku refuses means the connection ended, so
-// it is forgotten.
+// it is forgotten. A refresh doesn't start once ctx has ended, and once started it runs to the end, up to 10 seconds,
+// even if ctx ends: Tadoku spends the old refresh token as it answers, so losing the new one would end the connection.
 func (b *Bot) doLocked(ctx context.Context, discordID, method, path string, body any, want int, into any) error {
 	found, err := b.store.find(ctx, discordID)
 	if err != nil {
 		return err
 	}
 	for attempt := 0; ; attempt++ {
-		token, err := b.oauth.TokenSource(b.context(ctx), found.token).Token()
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		refreshCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		token, err := b.oauth.TokenSource(b.context(refreshCtx), found.token).Token()
+		cancel()
 		var refused *oauth2.RetrieveError
 		if errors.As(err, &refused) && refused.ErrorCode == "invalid_grant" {
 			return errors.Join(ErrNotLinked, b.store.remove(ctx, discordID))

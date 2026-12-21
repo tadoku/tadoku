@@ -4,11 +4,14 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"os/signal"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -66,12 +69,57 @@ func run() error {
 		return fmt.Errorf("connect to Discord: %w", err)
 	}
 	defer session.Close()
-	if _, err := session.ApplicationCommandBulkOverwrite(session.State.User.ID, "", commands); err != nil {
+	if err := register(session, session.State.User.ID); err != nil {
 		return fmt.Errorf("register commands: %w", err)
 	}
 	slog.Info("shiori is running", "user", session.State.User.Username)
 	<-ctx.Done()
 	return nil
+}
+
+// register makes Discord's commands match commands. It overwrites them only when a field Shiori sets differs: an
+// overwrite that changes a command makes Discord refuse it from clients that haven't reloaded it yet.
+func register(s *discordgo.Session, appID string) error {
+	have, err := s.ApplicationCommands(appID, "")
+	if err != nil {
+		return err
+	}
+	if definition(have) == definition(commands) {
+		return nil
+	}
+	slog.Info("registering commands")
+	_, err = s.ApplicationCommandBulkOverwrite(appID, "", commands)
+	return err
+}
+
+// definition is the JSON of the fields Shiori sets on its commands, in name order. A command without a type is a
+// chat input command, as Discord returns it.
+func definition(commands []*discordgo.ApplicationCommand) string {
+	type option struct {
+		Type                   discordgo.ApplicationCommandOptionType
+		Name, Description      string
+		Required, Autocomplete bool
+		MinValue               *float64
+		MaxValue               float64
+		MaxLength              int
+	}
+	type command struct {
+		Type              discordgo.ApplicationCommandType
+		Name, Description string
+		Options           []option
+	}
+	var list []command
+	for _, c := range commands {
+		each := command{Type: max(c.Type, discordgo.ChatApplicationCommand), Name: c.Name, Description: c.Description}
+		for _, o := range c.Options {
+			each.Options = append(each.Options,
+				option{o.Type, o.Name, o.Description, o.Required, o.Autocomplete, o.MinValue, o.MaxValue, o.MaxLength})
+		}
+		list = append(list, each)
+	}
+	slices.SortFunc(list, func(a, b command) int { return strings.Compare(a.Name, b.Name) })
+	out, _ := json.Marshal(list)
+	return string(out)
 }
 
 var commands = []*discordgo.ApplicationCommand{
@@ -164,7 +212,7 @@ func deferReply(s *discordgo.Session, interaction *discordgo.Interaction) bool {
 		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
 	})
 	if err != nil {
-		slog.Warn("acknowledge failed", "error", err)
+		slog.Warn("acknowledge failed", "error", discordError(err))
 	}
 	return err == nil
 }
@@ -181,7 +229,7 @@ func edit(
 	}
 	_, err := s.InteractionResponseEdit(interaction, reply)
 	if err != nil {
-		slog.Warn("edit failed", "error", err)
+		slog.Warn("edit failed", "error", discordError(err))
 	}
 	return err == nil
 }
@@ -329,7 +377,7 @@ func openLog(s *discordgo.Session, interaction *discordgo.Interaction, discordID
 		response = logModal(value.(pending).draft)
 	}
 	if err := s.InteractionRespond(interaction, response); err != nil {
-		slog.Warn("open log failed", "error", err)
+		slog.Warn("open log failed", "error", discordError(err))
 		_ = s.InteractionRespond(interaction, message("Shiori couldn't open the log. Run /log again."))
 	}
 }
@@ -398,7 +446,9 @@ func unlink(ctx context.Context, shiori *bot.Bot, discordID string) string {
 	}
 }
 
-// suggest offers the languages, activities and units Tadoku allows, read with the user's own access.
+// suggest offers the languages, activities and units Tadoku allows, read with the user's own access. It answers within
+// Discord's three seconds even when Tadoku, the database or the user's lock is slow, and sends the choices field even
+// when empty, which discordgo's InteractionResponseData omits.
 func suggest(
 	ctx context.Context,
 	shiori *bot.Bot,
@@ -406,52 +456,87 @@ func suggest(
 	interaction *discordgo.Interaction,
 	discordID string,
 ) {
-	var choices []*discordgo.ApplicationCommandOptionChoice
-	options, err := shiori.Options(ctx, discordID)
-	if err == nil {
-		chosen := map[string]string{}
-		var focused *discordgo.ApplicationCommandInteractionDataOption
-		for _, option := range interaction.ApplicationCommandData().Options {
-			chosen[option.Name] = fmt.Sprint(option.Value)
-			if option.Focused {
-				focused = option
-			}
+	choices := []*discordgo.ApplicationCommandOptionChoice{}
+	optionsCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	options, err := shiori.Options(optionsCtx, discordID)
+	cancel()
+	switch {
+	case errors.Is(err, bot.ErrNotLinked):
+		choices = append(choices, &discordgo.ApplicationCommandOptionChoice{
+			Name:  "Link your Tadoku account first with /link",
+			Value: "link",
+		})
+	case err != nil:
+		slog.Warn("autocomplete options failed", "error", err)
+	default:
+		choices = matches(options, interaction.ApplicationCommandData().Options)
+	}
+	var answer struct {
+		Type discordgo.InteractionResponseType `json:"type"`
+		Data struct {
+			Choices []*discordgo.ApplicationCommandOptionChoice `json:"choices"`
+		} `json:"data"`
+	}
+	answer.Type = discordgo.InteractionApplicationCommandAutocompleteResult
+	answer.Data.Choices = choices
+	endpoint := discordgo.EndpointInteractionResponse(interaction.ID, interaction.Token)
+	if _, err := s.Request("POST", endpoint, answer); err != nil {
+		slog.Warn("autocomplete failed", "error", discordError(err))
+	}
+}
+
+// matches returns up to 25 choices for the focused option whose names contain what the user typed. Units fit the
+// chosen activity and language, when the user chose them.
+func matches(
+	options bot.Options,
+	typed []*discordgo.ApplicationCommandInteractionDataOption,
+) []*discordgo.ApplicationCommandOptionChoice {
+	choices := []*discordgo.ApplicationCommandOptionChoice{}
+	chosen := map[string]string{}
+	var focused *discordgo.ApplicationCommandInteractionDataOption
+	for _, option := range typed {
+		chosen[option.Name] = fmt.Sprint(option.Value)
+		if option.Focused {
+			focused = option
 		}
-		if focused != nil {
-			typed := strings.ToLower(chosen[focused.Name])
-			add := func(name, value string) {
-				if len(choices) < 25 && strings.Contains(strings.ToLower(name), typed) {
-					choices = append(choices, &discordgo.ApplicationCommandOptionChoice{Name: name, Value: value})
-				}
-			}
-			switch focused.Name {
-			case "language":
-				for _, language := range options.Languages {
-					add(language.Name, language.Code)
-				}
-			case "activity":
-				for _, activity := range options.Activities {
-					add(activity.Name, strconv.Itoa(activity.ID))
-				}
-			case "unit":
-				seen := map[string]bool{}
-				for _, unit := range options.Units {
-					language, activity := chosen["language"], chosen["activity"]
-					fits := (activity == "" || strconv.Itoa(unit.ActivityID) == activity) &&
-						(language == "" || unit.LanguageCode == nil || *unit.LanguageCode == language)
-					if fits && !seen[unit.Key] {
-						seen[unit.Key] = true
-						add(unit.Name, unit.Key)
-					}
-				}
+	}
+	if focused == nil {
+		return choices
+	}
+	text := strings.ToLower(chosen[focused.Name])
+	add := func(name, value string) {
+		if len(choices) < 25 && strings.Contains(strings.ToLower(name), text) {
+			choices = append(choices, &discordgo.ApplicationCommandOptionChoice{Name: name, Value: value})
+		}
+	}
+	switch focused.Name {
+	case "language":
+		for _, language := range options.Languages {
+			add(language.Name, language.Code)
+		}
+	case "activity":
+		for _, activity := range options.Activities {
+			add(activity.Name, strconv.Itoa(activity.ID))
+		}
+	case "unit":
+		seen := map[string]bool{}
+		language, activity := chosen["language"], chosen["activity"]
+		for _, unit := range options.Units {
+			fits := (activity == "" || strconv.Itoa(unit.ActivityID) == activity) &&
+				(language == "" || unit.LanguageCode == nil || *unit.LanguageCode == language)
+			if fits && !seen[unit.Key] {
+				seen[unit.Key] = true
+				add(unit.Name, unit.Key)
 			}
 		}
 	}
-	err = s.InteractionRespond(interaction, &discordgo.InteractionResponse{
-		Type: discordgo.InteractionApplicationCommandAutocompleteResult,
-		Data: &discordgo.InteractionResponseData{Choices: choices},
-	})
-	if err != nil {
-		slog.Warn("autocomplete failed", "error", err)
+	return choices
+}
+
+// discordError drops the URL from a failed Discord call: its path holds the interaction's token.
+func discordError(err error) error {
+	if failed, ok := errors.AsType[*url.Error](err); ok {
+		return fmt.Errorf("%s: %w", failed.Op, failed.Err)
 	}
+	return err
 }

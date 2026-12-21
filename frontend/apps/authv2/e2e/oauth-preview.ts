@@ -19,7 +19,7 @@ Object.defineProperties(state, {
       status: 200,
       body: {
         consent: decodeURIComponent(state.finds.at(-1) ?? '').includes('logs:write')
-          ? { ...seedConsent(), scopes: ['profile:read', 'logs:write'], granted_scopes: ['profile:read'], code_page: true }
+          ? { ...seedConsent(), reviewed: true, scopes: ['profile:read', 'logs:write'], granted_scopes: ['profile:read'], code_page: true }
           : seedConsent(),
       },
     }),

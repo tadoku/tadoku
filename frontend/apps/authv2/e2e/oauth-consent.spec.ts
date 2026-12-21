@@ -7,8 +7,9 @@ import {
 // The authorize page at /oauth/authorize: consent for an app's sign-in, behind the oauth-apps flag.
 // Failure modes: a page that shows while the API hides the operations; a guest who isn't sent to log in and back; a
 // query string that reaches the API altered; an unknown app or redirect URL that redirects anywhere (rule 8); a
-// consent that lists more or fewer permissions than asked, misses the review notice, the limits as a list, the paste-back
-// warning or the return-visit split; a full app that offers Allow; a page that can be framed or a decision accepted
+// consent whose title wraps, that hides the app's maker, review status or the account it reaches, lists more or fewer
+// permissions than asked, misses the limits as a list, the paste-back warning or the return-visit split; a full app
+// that offers Allow; a page that can be framed or a decision accepted
 // from another site (rule 9); an allowed request asked again, or an approval without asking that loses the request
 // when it fails; a decision sent with anything but the query and the answer; a code-page answer without its hand-off
 // cookie; a refusal that loses the request or the user.
@@ -21,6 +22,9 @@ const sameLine = async (a: Locator, b: Locator) => {
   return one.y < two.y + two.height && two.y < one.y + one.height
 }
 /** The width of the box the page's title sits in: its nearest ancestor drawn with a border. */
+/** Whether the page's title takes a single line. */
+const oneLine = (page: Page) => page.getByRole('heading', { level: 1 }).evaluate(title =>
+  title.getBoundingClientRect().height < parseFloat(getComputedStyle(title).lineHeight) * 1.5)
 const cardWidth = (page: Page) => page.getByRole('heading', { level: 1 }).evaluate(title => {
   let card = title
   while (card.parentElement && getComputedStyle(card).borderTopStyle === 'none') card = card.parentElement
@@ -134,16 +138,20 @@ for (const javaScriptEnabled of [true, false]) {
       if (javaScriptEnabled) await waitForHydration(page)
       // Reloading must send the same request, so the router may not rewrite the address.
       expect(new URL(page.url()).search).toBe(`?${query}`)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Allow Reading Tracker CLI to access your Tadoku account?')
-      await expect(main(page)).toContainText('By kana_dev')
-      await expect(main(page).getByText('Not reviewed by Tadoku', { exact: true })).toBeVisible()
-      // The account and its switch read as one line, the switch as a link rather than a second button row.
-      const account = main(page).getByText('Logged in as Reader')
-      const switchAccount = page.getByRole('button', { name: 'Switch account' })
-      await expect(account).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Allow access?')
+      // Under the short title, the app asking names its maker and review status, apart from the account it would reach.
+      const app = main(page).getByRole('region', { name: 'Reading Tracker CLI', exact: true })
+      await expect(app.getByRole('heading', { level: 2 })).toHaveText('Reading Tracker CLI')
+      await expect(app).toContainText('by kana_dev')
+      await expect(app.getByText('Not reviewed by Tadoku', { exact: true })).toBeVisible()
+      // The account shows by name and email, with a quiet switch on the same row.
+      const account = main(page).getByRole('region', { name: 'Your account', exact: true })
+      const switchAccount = account.getByRole('button', { name: 'Switch account' })
+      await expect(account.getByText('Reader', { exact: true })).toBeVisible()
+      await expect(account.getByText('reader@example.test', { exact: true })).toBeVisible()
       await expect(switchAccount).toBeVisible()
-      await expect(switchAccount).toHaveCSS('text-decoration-line', 'underline')
-      expect(await sameLine(switchAccount, account)).toBe(true)
+      expect(await sameLine(switchAccount, account.getByText('Reader', { exact: true }))).toBe(true)
+      await expect(main(page)).not.toContainText('Logged in as')
       await expect(list(page, 'Reading Tracker CLI can').getByRole('listitem')).toHaveText(['See your display name and user ID', 'Read and export your logs'])
       await expect(list(page, 'Reading Tracker CLI can’t').getByRole('listitem')).toHaveText([
         'Add, edit or delete logs', 'See your email or password', 'Change your settings or delete your account',
@@ -160,6 +168,7 @@ for (const javaScriptEnabled of [true, false]) {
           await expectContained(page)
           // The consent card has room for its lists on a wide screen instead of a login-form column.
           if (width === 1280) expect(await cardWidth(page)).toBeGreaterThanOrEqual(560)
+          expect(await oneLine(page)).toBe(true)
           await page.screenshot({ path: testInfo.outputPath(`consent-${colorScheme}-${width}.png`), fullPage: true })
         }
       }
@@ -170,7 +179,10 @@ for (const javaScriptEnabled of [true, false]) {
       state.find = consent({ reviewed: true, scopes: ['profile:read', 'logs:write'], granted_scopes: ['profile:read'], code_page: true })
       await page.goto(authorize)
       if (javaScriptEnabled) await waitForHydration(page)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Give Reading Tracker CLI more access?')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Allow more access?')
+      expect(await oneLine(page)).toBe(true)
+      const app = main(page).getByRole('region', { name: 'Reading Tracker CLI', exact: true })
+      await expect(app.getByText('Reviewed by Tadoku', { exact: true })).toBeVisible()
       await expect(main(page)).not.toContainText('Not reviewed')
       await expect(list(page, 'New permissions').getByRole('listitem')).toHaveText([
         'Add, edit and delete any of your logs, including ones you added yourself',

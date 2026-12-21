@@ -2,7 +2,7 @@ import type { IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
 import { Button, buttonClassName, StatusTag, usePaperForm } from 'paper-ui'
 import { CheckIcon, ExclamationTriangleIcon, iconClassName, XMarkIcon } from 'paper-ui/icons'
 import { useSyncExternalStore } from 'react'
-import { continuation, type Code } from '../lib/identity'
+import { continuation, initials, type Code } from '../lib/identity'
 import { consentLimits, consentScopes, oauthProblem, type CodeHandOff } from '../lib/oauth'
 import { useIdentity } from '../lib/session'
 import { CardPage } from '../patterns/CardPage'
@@ -47,7 +47,7 @@ export function Consent({ consent, query, userCode }: {
   readonly query?: string
   readonly userCode?: string
 }) {
-  const { origin, session } = useIdentity()
+  const { origin, session: { account } } = useIdentity()
   const { app_name: app, granted_scopes: granted } = consent
   const added = consent.scopes.filter(scope => !granted.includes(scope))
   const more = granted.length > 0 && added.length > 0
@@ -56,21 +56,38 @@ export function Consent({ consent, query, userCode }: {
   return (
     <CardPage
       wide
-      title={more ? `Give ${app} more access?` : `Allow ${app} to access your Tadoku account?`}
-      lead={(
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          By {consent.owner_display_name}
-          {consent.reviewed ? null : <StatusTag tone="warning">Not reviewed by Tadoku</StatusTag>}
-        </span>
-      )}
+      title={more ? 'Allow more access?' : 'Allow access?'}
       footer={<>You can remove access in <a href="/settings?tab=apps">Connected apps</a>.</>}
     >
-      <form className="mb-7 flex flex-wrap items-baseline gap-x-2 text-ui text-muted" method="post" action="/actions/logout">
-        <span>Logged in as <span className="font-semibold text-ink">{session.account?.display_name}</span></span>
-        <span aria-hidden>·</span>
-        <ReturnTo value={here} />
-        <Button variant="link" type="submit">Switch account</Button>
-      </form>
+      <div className="mb-7 border border-rule-subtle">
+        <section aria-labelledby="consent-app" className="flex items-center gap-4 px-4 py-4">
+          <span aria-hidden className="grid size-target flex-none place-items-center bg-action-soft font-body text-ui leading-none font-bold text-link">
+            {initials(app)}
+          </span>
+          <div className="grid min-w-0 gap-1">
+            <h2 id="consent-app" className="m-0 font-body text-lg leading-130 font-semibold wrap-anywhere">{app}</h2>
+            <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui leading-150 text-muted">
+              by {consent.owner_display_name}
+              <StatusTag tone={consent.reviewed ? 'success' : 'warning'}>
+                {consent.reviewed ? 'Reviewed by Tadoku' : 'Not reviewed by Tadoku'}
+              </StatusTag>
+            </p>
+          </div>
+        </section>
+        <section aria-label="Your account" className="flex items-center gap-4 border-t border-rule-subtle px-4 py-4">
+          <span aria-hidden className="grid size-target flex-none place-items-center rounded-pill border border-rule bg-paper font-body text-ui leading-none font-semibold">
+            {initials(account?.display_name ?? '')}
+          </span>
+          <div className="grid min-w-0 flex-1 gap-0.5">
+            <p className="m-0 truncate leading-150 font-semibold">{account?.display_name}</p>
+            <p className="m-0 truncate text-ui leading-150 text-muted">{account?.email}</p>
+          </div>
+          <form className="shrink-0" method="post" action="/actions/logout">
+            <ReturnTo value={here} />
+            <Button variant="link" type="submit">Switch<span className="sr-only"> account</span></Button>
+          </form>
+        </section>
+      </div>
       {userCode ? (
         <section aria-labelledby="consent-code" className="mb-7">
           <h2 id="consent-code" className="mb-3 mt-0 font-body text-body leading-body font-semibold">Does {app} show this code?</h2>

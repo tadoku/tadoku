@@ -3,7 +3,7 @@ import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, useToast, typ
 import { ArrowLeftIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  continuation, displayNameProblem, emailProblem, initials, passwordProblem, problemFor, withReturnTo, type Code,
+  continuation, displayNameProblem, emailProblem, passwordProblem, problemFor, withReturnTo, type Code,
 } from '../lib/identity'
 import { navigate, useAccountForm } from '../lib/account-form'
 import {
@@ -131,6 +131,12 @@ function SettingRow({ editor, label, value, view, next, children }: {
       )}
     </section>
   )
+}
+
+/** The first letters of the first two words, or the first two letters of a one-word name. */
+function initials(name: string) {
+  const words = name.trim().split(/\s+/)
+  return (words.length > 1 ? words[0][0] + words[1][0] : name.trim().slice(0, 2)).toLocaleUpperCase()
 }
 
 /**

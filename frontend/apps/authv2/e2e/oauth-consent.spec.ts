@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test'
 import { expectContained, waitForHydration } from './support'
 import {
   accountHeaders, asAccountHost, authorize, codePage, consent, forwarded, handOffCookie, host, nativePage, query, serveOAuthFixture, state, watchErrors,
@@ -7,20 +7,16 @@ import {
 // The authorize page at /oauth/authorize: consent for an app's sign-in, behind the oauth-apps flag.
 // Failure modes: a page that shows while the API hides the operations; a guest who isn't sent to log in and back; a
 // query string that reaches the API altered; an unknown app or redirect URL that redirects anywhere (rule 8); a
-// consent whose title wraps, that hides the app's maker, review status or the account it reaches, lists more or fewer
-// permissions than asked, misses the limits as a list, the paste-back warning or the return-visit split; a full app
-// that offers Allow; a page that can be framed or a decision accepted
-// from another site (rule 9); an allowed request asked again, or an approval without asking that loses the request
-// when it fails; a decision sent with anything but the query and the answer; a code-page answer without its hand-off
-// cookie; a refusal that loses the request or the user.
+// consent whose title wraps, that hides the app's maker, review status or the account it reaches, doesn't set the app
+// and the account apart, shows an app icon or lets a long name overflow, lists more or fewer permissions than asked,
+// misses the limits as a list, the paste-back warning or the return-visit split; a full app that offers Allow; a page
+// that can be framed or a decision accepted from another site (rule 9); an allowed request asked again, or an approval
+// without asking that loses the request when it fails; a decision sent with anything but the query and the answer; a
+// code-page answer without its hand-off cookie; a refusal that loses the request or the user.
 serveOAuthFixture()
 
 const main = (page: Page) => page.getByRole('main')
 const list = (page: Page, name: string) => main(page).getByRole('list', { name, exact: true })
-const sameLine = async (a: Locator, b: Locator) => {
-  const [one, two] = [(await a.boundingBox())!, (await b.boundingBox())!]
-  return one.y < two.y + two.height && two.y < one.y + one.height
-}
 /** The width of the box the page's title sits in: its nearest ancestor drawn with a border. */
 /** Whether the page's title takes a single line. */
 const oneLine = (page: Page) => page.getByRole('heading', { level: 1 }).evaluate(title =>
@@ -138,19 +134,19 @@ for (const javaScriptEnabled of [true, false]) {
       if (javaScriptEnabled) await waitForHydration(page)
       // Reloading must send the same request, so the router may not rewrite the address.
       expect(new URL(page.url()).search).toBe(`?${query}`)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Allow access?')
-      // Under the short title, the app asking names its maker and review status, apart from the account it would reach.
-      const app = main(page).getByRole('region', { name: 'Reading Tracker CLI', exact: true })
-      await expect(app.getByRole('heading', { level: 2 })).toHaveText('Reading Tracker CLI')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connect an app to your account')
+      // Two labelled parties: the app asking, with its maker and review status and no icon, and the account it reaches.
+      const app = main(page).getByRole('region', { name: 'App', exact: true })
+      await expect(app.getByText('Reading Tracker CLI', { exact: true })).toBeVisible()
       await expect(app).toContainText('by kana_dev')
       await expect(app.getByText('Not reviewed by Tadoku', { exact: true })).toBeVisible()
-      // The account shows by name and email, with a quiet switch on the same row.
+      await expect(app.locator('img, svg')).toHaveCount(0)
       const account = main(page).getByRole('region', { name: 'Your account', exact: true })
       const switchAccount = account.getByRole('button', { name: 'Switch account' })
       await expect(account.getByText('Reader', { exact: true })).toBeVisible()
       await expect(account.getByText('reader@example.test', { exact: true })).toBeVisible()
-      await expect(switchAccount).toBeVisible()
-      expect(await sameLine(switchAccount, account.getByText('Reader', { exact: true }))).toBe(true)
+      // Signing out stays a POST, so the switch is a submit button drawn as a link.
+      await expect(switchAccount).toHaveCSS('text-decoration-line', 'underline')
       await expect(main(page)).not.toContainText('Logged in as')
       await expect(list(page, 'Reading Tracker CLI can').getByRole('listitem')).toHaveText(['See your display name and user ID', 'Read and export your logs'])
       await expect(list(page, 'Reading Tracker CLI can’t').getByRole('listitem')).toHaveText([
@@ -168,7 +164,11 @@ for (const javaScriptEnabled of [true, false]) {
           await expectContained(page)
           // The consent card has room for its lists on a wide screen instead of a login-form column.
           if (width === 1280) expect(await cardWidth(page)).toBeGreaterThanOrEqual(560)
-          expect(await oneLine(page)).toBe(true)
+          if (width === 1280) expect(await oneLine(page)).toBe(true)
+          // Side by side on a wide screen, the app first; stacked on a phone.
+          const [appBox, accountBox] = [(await app.boundingBox())!, (await account.boundingBox())!]
+          if (width === 1280) expect(appBox.x + appBox.width).toBeLessThan(accountBox.x)
+          else expect(appBox.y + appBox.height).toBeLessThan(accountBox.y)
           await page.screenshot({ path: testInfo.outputPath(`consent-${colorScheme}-${width}.png`), fullPage: true })
         }
       }
@@ -179,9 +179,9 @@ for (const javaScriptEnabled of [true, false]) {
       state.find = consent({ reviewed: true, scopes: ['profile:read', 'logs:write'], granted_scopes: ['profile:read'], code_page: true })
       await page.goto(authorize)
       if (javaScriptEnabled) await waitForHydration(page)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Allow more access?')
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Give this app more access')
       expect(await oneLine(page)).toBe(true)
-      const app = main(page).getByRole('region', { name: 'Reading Tracker CLI', exact: true })
+      const app = main(page).getByRole('region', { name: 'App', exact: true })
       await expect(app.getByText('Reviewed by Tadoku', { exact: true })).toBeVisible()
       await expect(main(page)).not.toContainText('Not reviewed')
       await expect(list(page, 'New permissions').getByRole('listitem')).toHaveText([
@@ -197,6 +197,18 @@ for (const javaScriptEnabled of [true, false]) {
     })
   })
 }
+
+test('a long app name is cut off in its box and keeps the title on one line', async ({ page }, testInfo) => {
+  const name = 'Reading Tracker CLI for Extensive Reading Clubs and Their Many Members'
+  state.find = consent({ app_name: name })
+  await page.goto(authorize)
+  expect(await oneLine(page)).toBe(true)
+  const shown = main(page).getByRole('region', { name: 'App', exact: true }).getByText(name, { exact: true })
+  await expect(shown).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await shown.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
+  await expectContained(page)
+  await page.screenshot({ path: testInfo.outputPath('consent-long-name.png'), fullPage: true })
+})
 
 test('Allow and Deny send the query and the answer from the account host only', async ({ browser, request }, testInfo) => {
   const native = await nativePage(browser, testInfo)

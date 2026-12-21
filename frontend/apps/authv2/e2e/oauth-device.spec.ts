@@ -63,9 +63,11 @@ test('the code is entered natively, reaches the API as typed, and the consent sh
   await expect(native.page.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/')
   await native.page.getByLabel('Code').fill('bcdf ghjk')
   await native.page.getByRole('button', { name: 'Continue' }).click()
-  await expect(heading(native.page)).toHaveText('Allow access?')
+  await expect(heading(native.page)).toHaveText('Connect an app to your account')
   expect(state.deviceFinds).toEqual(['bcdf ghjk'])
-  await expect(main(native.page).getByRole('region', { name: 'Reading Tracker CLI', exact: true })).toContainText('by kana_dev')
+  const app = main(native.page).getByRole('region', { name: 'App', exact: true })
+  await expect(app.getByText('Reading Tracker CLI', { exact: true })).toBeVisible()
+  await expect(app).toContainText('by kana_dev')
   await expect(main(native.page).getByRole('region', { name: 'Your account', exact: true })).toContainText('Reader')
   // The code to compare stands apart under its question: monospace and larger than the text around it.
   const code = main(native.page).getByRole('region', { name: 'Does Reading Tracker CLI show this code?' }).getByText('BCDF-GHJK', { exact: true })
@@ -156,7 +158,7 @@ test('denying sends the answer, and a denial of more access says nothing changed
 
   state.device = { status: 200, body: { ...seedConsent(), granted_scopes: ['profile:read'], scopes: ['profile:read', 'logs:read'] } }
   await native.page.goto(withCode)
-  await expect(heading(native.page)).toHaveText('Allow more access?')
+  await expect(heading(native.page)).toHaveText('Give this app more access')
   expect((await native.submit('Deny')).to).toBe('/device?result=unchanged')
   await native.page.goto('/device?result=unchanged')
   await expect(heading(native.page)).toHaveText('You didn’t give this app any new permissions. Its existing access hasn’t changed.')
@@ -166,7 +168,7 @@ test('denying sends the answer, and a denial of more access says nothing changed
 test('a code the user already allowed is still confirmed, as a first connection', async ({ page }) => {
   state.device = { status: 200, body: { ...seedConsent(), granted: true, granted_scopes: ['profile:read', 'logs:read'] } }
   await page.goto(withCode)
-  await expect(heading(page)).toHaveText('Allow access?')
+  await expect(heading(page)).toHaveText('Connect an app to your account')
   await expect(page.getByRole('button', { name: 'Allow' })).toBeVisible()
 })
 

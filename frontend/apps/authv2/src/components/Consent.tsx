@@ -1,8 +1,8 @@
 import type { IdentityOAuthConsent, IdentityOAuthScope } from 'api-client'
 import { Button, buttonClassName, StatusTag, usePaperForm } from 'paper-ui'
-import { CheckIcon, ExclamationTriangleIcon, iconClassName, XMarkIcon } from 'paper-ui/icons'
+import { ArrowRightIcon, CheckIcon, ExclamationTriangleIcon, iconClassName, XMarkIcon } from 'paper-ui/icons'
 import { useSyncExternalStore } from 'react'
-import { continuation, initials, type Code } from '../lib/identity'
+import { continuation, type Code } from '../lib/identity'
 import { consentLimits, consentScopes, oauthProblem, type CodeHandOff } from '../lib/oauth'
 import { useIdentity } from '../lib/session'
 import { CardPage } from '../patterns/CardPage'
@@ -56,35 +56,26 @@ export function Consent({ consent, query, userCode }: {
   return (
     <CardPage
       wide
-      title={more ? 'Allow more access?' : 'Allow access?'}
+      title={more ? 'Give this app more access' : 'Connect an app to your account'}
       footer={<>You can remove access in <a href="/settings?tab=apps">Connected apps</a>.</>}
     >
-      <div className="mb-7 border border-rule-subtle">
-        <section aria-labelledby="consent-app" className="flex items-center gap-4 px-4 py-4">
-          <span aria-hidden className="grid size-target flex-none place-items-center bg-action-soft font-body text-ui leading-none font-bold text-link">
-            {initials(app)}
-          </span>
-          <div className="grid min-w-0 gap-1">
-            <h2 id="consent-app" className="m-0 font-body text-lg leading-130 font-semibold wrap-anywhere">{app}</h2>
-            <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui leading-150 text-muted">
-              by {consent.owner_display_name}
-              <StatusTag tone={consent.reviewed ? 'success' : 'warning'}>
-                {consent.reviewed ? 'Reviewed by Tadoku' : 'Not reviewed by Tadoku'}
-              </StatusTag>
-            </p>
-          </div>
+      <div className="mb-7 flex items-center gap-3 max-sm:flex-col max-sm:items-stretch">
+        <section aria-labelledby="consent-app" className="min-w-0 flex-1 basis-0 self-stretch border border-rule-subtle px-4 py-3">
+          <h2 id="consent-app" className="m-0 mb-2 font-body text-fine leading-150 font-semibold tracking-label uppercase text-muted">App</h2>
+          <p className="m-0 truncate text-lg leading-130 font-semibold" title={app}>{app}</p>
+          <p className="m-0 mt-1 truncate text-ui leading-150 text-muted">by {consent.owner_display_name}</p>
+          <p className="m-0 mt-2">
+            <StatusTag tone={consent.reviewed ? 'success' : 'warning'}>{consent.reviewed ? 'Reviewed by Tadoku' : 'Not reviewed by Tadoku'}</StatusTag>
+          </p>
         </section>
-        <section aria-label="Your account" className="flex items-center gap-4 border-t border-rule-subtle px-4 py-4">
-          <span aria-hidden className="grid size-target flex-none place-items-center rounded-pill border border-rule bg-paper font-body text-ui leading-none font-semibold">
-            {initials(account?.display_name ?? '')}
-          </span>
-          <div className="grid min-w-0 flex-1 gap-0.5">
-            <p className="m-0 truncate leading-150 font-semibold">{account?.display_name}</p>
-            <p className="m-0 truncate text-ui leading-150 text-muted">{account?.email}</p>
-          </div>
-          <form className="shrink-0" method="post" action="/actions/logout">
+        <ArrowRightIcon aria-hidden className={iconClassName('default', 'self-center text-muted max-sm:rotate-quarter')} />
+        <section aria-labelledby="consent-account" className="min-w-0 flex-1 basis-0 self-stretch border border-rule-subtle bg-canvas px-4 py-3">
+          <h2 id="consent-account" className="m-0 mb-2 font-body text-fine leading-150 font-semibold tracking-label uppercase text-muted">Your account</h2>
+          <p className="m-0 truncate text-lg leading-130 font-semibold">{account?.display_name}</p>
+          <p className="m-0 mt-1 truncate text-ui leading-150 text-muted">{account?.email}</p>
+          <form className="mt-2 text-ui" method="post" action="/actions/logout">
             <ReturnTo value={here} />
-            <Button variant="link" type="submit">Switch<span className="sr-only"> account</span></Button>
+            <Button variant="link" type="submit">Switch account</Button>
           </form>
         </section>
       </div>

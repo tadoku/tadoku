@@ -55,7 +55,12 @@ oci_push(
 
 go_test(
     name = "shiori_test",
-    srcs = ["main_test.go"],
+    srcs = [
+        "autocomplete_test.go",
+        "fakes_test.go",
+        "main_test.go",
+        "register_test.go",
+    ],
     embed = [":shiori_lib"],
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
     tags = [

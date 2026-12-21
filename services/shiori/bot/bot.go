@@ -92,11 +92,16 @@ func (b *Bot) context(ctx context.Context) context.Context {
 	return context.WithValue(ctx, oauth2.HTTPClient, b.http)
 }
 
-func (b *Bot) lock(discordID string) func() {
-	value, _ := b.users.LoadOrStore(discordID, &sync.Mutex{})
-	mutex := value.(*sync.Mutex)
-	mutex.Lock()
-	return mutex.Unlock
+// lock waits for the user's turn and returns the function that ends it, or gives up when ctx ends.
+func (b *Bot) lock(ctx context.Context, discordID string) (func(), error) {
+	value, _ := b.users.LoadOrStore(discordID, make(chan struct{}, 1))
+	turn := value.(chan struct{})
+	select {
+	case turn <- struct{}{}:
+		return func() { <-turn }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // StartLink asks Tadoku for a device sign-in. Show the user its VerificationURI and UserCode privately, then call
@@ -117,13 +122,18 @@ func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.
 	if err := b.call(ctx, token, "GET", "/me", nil, http.StatusOK, &user); err != nil {
 		return User{}, err
 	}
-	defer b.lock(discordID)()
+	unlock, _ := b.lock(context.WithoutCancel(ctx), discordID)
+	defer unlock()
 	return user, b.store.save(ctx, discordID, user, token)
 }
 
 // Unlink revokes the user's connection at Tadoku and forgets it. It reports whether there was one.
 func (b *Bot) Unlink(ctx context.Context, discordID string) (bool, error) {
-	defer b.lock(discordID)()
+	unlock, err := b.lock(ctx, discordID)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
 	found, err := b.store.find(ctx, discordID)
 	if errors.Is(err, ErrNotLinked) {
 		return false, nil
@@ -146,7 +156,11 @@ func (b *Bot) Unlink(ctx context.Context, discordID string) (bool, error) {
 
 // do calls the API as the linked user, holding the user's lock.
 func (b *Bot) do(ctx context.Context, discordID, method, path string, body any, want int, into any) error {
-	defer b.lock(discordID)()
+	unlock, err := b.lock(ctx, discordID)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	return b.doLocked(ctx, discordID, method, path, body, want, into)
 }
 

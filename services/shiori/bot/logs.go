@@ -80,7 +80,11 @@ type Unit struct {
 // user to fix or repeat. It holds the user's lock throughout, so a /link to another account can't change whose
 // defaults it reads, posts with or remembers.
 func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draft, error) {
-	defer b.lock(discordID)()
+	unlock, err := b.lock(ctx, discordID)
+	if err != nil {
+		return Log{}, draft, err
+	}
+	defer unlock()
 	var options Options
 	if err := b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options); err != nil {
 		return Log{}, draft, err
@@ -193,5 +197,6 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 // Options lists what a new log can use, read as the linked user.
 func (b *Bot) Options(ctx context.Context, discordID string) (Options, error) {
 	var options Options
-	return options, b.do(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options)
+	err := b.do(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options)
+	return options, err
 }

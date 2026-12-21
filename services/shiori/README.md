@@ -16,6 +16,11 @@ per Discord user in its own Postgres database, with both tokens encrypted. It
 needs no public route: every connection is outbound.
 `services/tadoku-api/e2e/shiori_test.go` runs `bot/` against the API.
 
+## Icon
+
+`assets/shiori.svg` is the source; `assets/shiori.png` is a 1024 px render of it for
+the Discord application and bot avatar.
+
 ## Deployment
 
 Every setting is required; the repository provides no defaults. Deployment

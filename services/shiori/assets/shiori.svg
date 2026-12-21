@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Shiori">
+  <path fill="#5747b8" d="M0 0H512V512H0Z"/>
+  <g transform="translate(250 249) rotate(-10) translate(-256 -256)">
+    <path fill="#302271" transform="translate(17 22)" stroke="#302271" stroke-width="12" stroke-linejoin="round" d="M174 98 H300 Q314 98 324 108 L391 177 Q400 186 400 201 V377 Q400 410 371 394 L327 369 Q315 362 304 370 L266 398 Q255 406 243 398 L204 370 Q193 362 180 369 L131 395 Q101 411 104 375 L130 144 Q133 98 174 98Z"/>
+    <path fill="#fffefa" d="M174 98 H300 Q314 98 324 108 L391 177 Q400 186 400 201 V377 Q400 410 371 394 L327 369 Q315 362 304 370 L266 398 Q255 406 243 398 L204 370 Q193 362 180 369 L131 395 Q101 411 104 375 L130 144 Q133 98 174 98Z"/>
+    <path fill="#e1dbf9" d="M304 111 L296 167 Q292 200 325 200 L396 194 V188 L310 110Z"/>
+    <path fill="#ffb62e" d="M300 98 Q314 98 324 108 L391 177 Q400 186 400 201 Q400 192 383 192 H334 Q304 192 304 162 V114 Q304 98 300 98Z"/>
+    <path fill="none" stroke="#261c66" stroke-width="12" stroke-linejoin="round" d="M174 98 H300 Q314 98 324 108 L391 177 Q400 186 400 201 V377 Q400 410 371 394 L327 369 Q315 362 304 370 L266 398 Q255 406 243 398 L204 370 Q193 362 180 369 L131 395 Q101 411 104 375 L130 144 Q133 98 174 98Z"/>
+    <g transform="translate(5 0)" stroke-linecap="round">
+      <path stroke="#261c66" stroke-width="35" d="M191 233v17 M321 233v17"/>
+      <path fill="none" stroke="#261c66" stroke-width="23" d="M222 286 C239 317 273 317 290 286"/>
+      <path stroke="#ff91a9" stroke-width="22" d="M151 290h23 M338 290h23"/>
+    </g>
+  </g>
+</svg>

@@ -20,7 +20,8 @@ type Store struct {
 	aead cipher.AEAD
 }
 
-// OpenStore creates the links table if it is missing. key is the 32-byte token-encryption key.
+// OpenStore creates the links table if it is missing, with the columns that remember the last saved log. key is the
+// 32-byte token-encryption key.
 func OpenStore(ctx context.Context, pool *pgxpool.Pool, key []byte) (*Store, error) {
 	if len(key) != 32 {
 		return nil, errors.New("token key: want 32 bytes")
@@ -44,6 +45,13 @@ func OpenStore(ctx context.Context, pool *pgxpool.Pool, key []byte) (*Store, err
 		)`)
 	if err != nil {
 		return nil, fmt.Errorf("create links: %w", err)
+	}
+	_, err = pool.Exec(ctx, `alter table links
+		add column if not exists last_language text,
+		add column if not exists last_activity integer,
+		add column if not exists last_unit text`)
+	if err != nil {
+		return nil, fmt.Errorf("add last log to links: %w", err)
 	}
 	return &Store{pool: pool, aead: aead}, nil
 }
@@ -111,6 +119,32 @@ func (s *Store) find(ctx context.Context, discordID string) (link, error) {
 		return link{}, fmt.Errorf("open refresh token: %w", err)
 	}
 	return found, nil
+}
+
+// remember keeps a saved log's language, activity and unit. A log without a unit keeps the last one while the
+// activity stays the same, so a timed log doesn't lose it.
+func (s *Store) remember(ctx context.Context, discordID string, entry LogInput) error {
+	_, err := s.pool.Exec(ctx, `update links
+		set last_unit = case
+				when $4 <> '' then $4
+				when last_activity = $3 then last_unit
+			end,
+			last_language = $2,
+			last_activity = $3
+		where discord_user_id = $1`, discordID, entry.LanguageCode, entry.ActivityID, entry.UnitKey)
+	return err
+}
+
+// last returns the language, activity and unit remember kept, or none.
+func (s *Store) last(ctx context.Context, discordID string) (LogInput, error) {
+	var last LogInput
+	err := s.pool.QueryRow(ctx, `select coalesce(last_language, ''), coalesce(last_activity, 0), coalesce(last_unit, '')
+		from links
+		where discord_user_id = $1`, discordID).Scan(&last.LanguageCode, &last.ActivityID, &last.UnitKey)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return LogInput{}, ErrNotLinked
+	}
+	return last, err
 }
 
 func (s *Store) remove(ctx context.Context, discordID string) error {

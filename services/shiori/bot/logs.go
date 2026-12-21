@@ -2,8 +2,26 @@ package bot
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"math"
 	"net/http"
+	"slices"
+	"strconv"
+	"strings"
 )
+
+// Draft is a log as the user typed it. Language and activity are names or codes in any case, and Amount is a number
+// and a unit, such as "30 pages".
+type Draft struct {
+	Language, Activity, Amount, Minutes, Description string
+}
+
+// Problem says why a draft wasn't saved, in words the user can act on.
+type Problem string
+
+func (p Problem) Error() string { return string(p) }
 
 // LogInput is a new log: an amount in a unit, a duration in seconds, or both.
 type LogInput struct {
@@ -40,34 +58,137 @@ type Log struct {
 
 // Options are the languages, activities and units a log can use.
 type Options struct {
-	Languages []struct {
-		Code string `json:"code"`
-		Name string `json:"name"`
-	} `json:"languages"`
-	Activities []struct {
-		ID        int    `json:"id"`
-		Name      string `json:"name"`
-		InputType string `json:"input_type"`
-	} `json:"activities"`
-	Units []struct {
-		Key          string  `json:"key"`
-		ActivityID   int     `json:"activity_id"`
-		Name         string  `json:"name"`
-		LanguageCode *string `json:"language_code"`
-	} `json:"units"`
+	Languages  []Language `json:"languages"`
+	Activities []Activity `json:"activities"`
+	Units      []Unit     `json:"units"`
 }
 
-// Log adds a log to the linked user's Tadoku account.
-func (b *Bot) Log(ctx context.Context, discordID string, entry LogInput) (Log, error) {
-	if entry.Tags == nil {
-		entry.Tags = []string{}
+type Language struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+type Activity struct {
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	InputType string `json:"input_type"`
+}
+
+// Unit is a unit of an activity's amount. A unit with a language code fits only that language.
+type Unit struct {
+	Key          string  `json:"key"`
+	ActivityID   int     `json:"activity_id"`
+	Name         string  `json:"name"`
+	LanguageCode *string `json:"language_code"`
+}
+
+// Log adds the draft to the linked user's Tadoku account. A missing language or activity, and the unit of an amount,
+// come from the user's last saved log. It also returns the draft in Tadoku's names, as far as it resolved, for the
+// user to fix or repeat.
+func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draft, error) {
+	options, err := b.Options(ctx, discordID)
+	if err != nil {
+		return Log{}, draft, err
+	}
+	last, err := b.store.last(ctx, discordID)
+	if err != nil {
+		return Log{}, draft, err
+	}
+	entry, draft, err := options.resolve(draft, last)
+	if err != nil {
+		return Log{}, draft, err
 	}
 	var saved Log
-	if err := b.do(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved); err != nil {
-		return saved, err
+	err = b.do(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved)
+	if status := statusError(0); errors.As(err, &status) && status/100 == 4 {
+		return Log{}, draft, Problem("Tadoku didn't save the log. Check the amount, unit and time.")
+	}
+	if err != nil {
+		return Log{}, draft, err
 	}
 	saved.URL = b.web + "/logs/" + saved.ID
-	return saved, nil
+	if err := b.store.remember(ctx, discordID, entry); err != nil {
+		slog.Warn("remember the last log failed", "error", err)
+	}
+	return saved, draft, nil
+}
+
+// resolve checks a draft against the options before Tadoku sees it, filling gaps from the last saved log.
+func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
+	draft = Draft{strings.TrimSpace(draft.Language), strings.TrimSpace(draft.Activity),
+		strings.TrimSpace(draft.Amount), strings.TrimSpace(draft.Minutes), strings.TrimSpace(draft.Description)}
+	language, activity := draft.Language, draft.Activity
+	if language == "" {
+		language = last.LanguageCode
+	}
+	if activity == "" && last.ActivityID != 0 {
+		activity = strconv.Itoa(last.ActivityID)
+	}
+	entry := LogInput{Tags: []string{}, Description: draft.Description}
+	switch {
+	case language == "" && activity == "":
+		return entry, draft, Problem("Add a language and an activity.")
+	case language == "":
+		return entry, draft, Problem("Add a language.")
+	case activity == "":
+		return entry, draft, Problem("Add an activity.")
+	}
+
+	i := slices.IndexFunc(o.Languages, func(l Language) bool {
+		return strings.EqualFold(l.Code, language) || strings.EqualFold(l.Name, language)
+	})
+	if i < 0 {
+		return entry, draft, Problem(fmt.Sprintf("Tadoku has no language %q.", language))
+	}
+	entry.LanguageCode, draft.Language = o.Languages[i].Code, o.Languages[i].Name
+
+	i = slices.IndexFunc(o.Activities, func(a Activity) bool {
+		return strconv.Itoa(a.ID) == activity || strings.EqualFold(a.Name, activity)
+	})
+	if i < 0 {
+		return entry, draft, Problem(fmt.Sprintf("Tadoku has no activity %q.", activity))
+	}
+	entry.ActivityID, draft.Activity = o.Activities[i].ID, o.Activities[i].Name
+
+	if fields := strings.Fields(draft.Amount); len(fields) > 0 {
+		amount, err := strconv.ParseFloat(fields[0], 64)
+		if err != nil {
+			return entry, draft, Problem("Add an amount for the unit.")
+		}
+		if !(amount > 0) || math.IsInf(amount, 0) {
+			return entry, draft, Problem("The amount must be a number above 0.")
+		}
+		unit := strings.Join(fields[1:], " ")
+		if unit == "" && last.ActivityID == entry.ActivityID {
+			unit = last.UnitKey
+		}
+		if unit == "" {
+			return entry, draft, Problem("Add a unit to the amount.")
+		}
+		i = slices.IndexFunc(o.Units, func(u Unit) bool {
+			fits := u.LanguageCode == nil || *u.LanguageCode == entry.LanguageCode
+			return u.ActivityID == entry.ActivityID && fits &&
+				(strings.EqualFold(u.Key, unit) || strings.EqualFold(u.Name, unit))
+		})
+		if i < 0 {
+			problem := fmt.Sprintf("%q isn't a unit for %s in %s.", unit, draft.Activity, draft.Language)
+			return entry, draft, Problem(problem)
+		}
+		entry.Amount, entry.UnitKey = amount, o.Units[i].Key
+		draft.Amount = strconv.FormatFloat(amount, 'g', -1, 64) + " " + o.Units[i].Name
+	}
+
+	if draft.Minutes != "" {
+		minutes, err := strconv.Atoi(draft.Minutes)
+		if err != nil || minutes < 1 {
+			return entry, draft, Problem("Minutes must be a whole number above 0.")
+		}
+		entry.DurationSeconds = minutes * 60
+	}
+	if entry.UnitKey == "" && entry.DurationSeconds == 0 {
+		return entry, draft, Problem("Add an amount with a unit, or minutes.")
+	}
+	return entry, draft, nil
 }
 
 // Options lists what a new log can use, read as the linked user.

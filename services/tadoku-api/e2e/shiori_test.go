@@ -22,6 +22,7 @@ import (
 // TestShiori runs the Shiori bot's commands, without Discord, against the API through Oathkeeper in a branch tenant:
 // it links two users by the device grant, adds a log for each, survives a refresh, and unlinks one without touching
 // the other. Tokens are stored encrypted, and a connection the user removed in Tadoku unlinks on the next command.
+// A log without a language or activity takes them, and its unit, from the user's last saved log; unlinking forgets it.
 func TestShiori(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, alice, bob := g.user(true), g.user(true), g.user(true)
@@ -60,10 +61,10 @@ func TestShiori(t *testing.T) {
 			fmt.Sprintf(`{"user_code":%q,"allow":%t}`, started.UserCode, allow), 204)
 		return shiori.FinishLink(t.Context(), discordID, started)
 	}
-	entry := bot.LogInput{LanguageCode: "jpn", ActivityID: 1, Amount: 3, UnitKey: "pages", Description: "Shiori"}
-	logAs := func(name, discordID string, want uuid.UUID) {
+	entry := bot.Draft{Language: "japanese", Activity: "READING", Amount: "3 pages", Description: "Shiori"}
+	logAs := func(name, discordID string, entry bot.Draft, want uuid.UUID) bot.Log {
 		t.Helper()
-		saved, err := shiori.Log(t.Context(), discordID, entry)
+		saved, _, err := shiori.Log(t.Context(), discordID, entry)
 		if err != nil {
 			t.Fatalf("%s: log: %v", name, err)
 		}
@@ -77,6 +78,15 @@ func TestShiori(t *testing.T) {
 		}
 		if want := "https://gateway-0123abcd.tadoku.lab/logs/" + saved.ID; saved.URL != want {
 			t.Fatalf("%s: log URL %q, want %q", name, saved.URL, want)
+		}
+		return saved
+	}
+	wantProblem := func(name, discordID string, entry bot.Draft, want string) {
+		t.Helper()
+		var problem bot.Problem
+		_, _, err := shiori.Log(t.Context(), discordID, entry)
+		if !errors.As(err, &problem) || string(problem) != want {
+			t.Fatalf("%s: err %v, want %q", name, err, want)
 		}
 	}
 	stored := func(discordID string) (access, refresh []byte) {
@@ -93,7 +103,7 @@ func TestShiori(t *testing.T) {
 	if _, err := link("denier", aliceCookie, false); err == nil || !strings.Contains(err.Error(), "access_denied") {
 		t.Fatalf("denied link: err %v, want access_denied", err)
 	}
-	if _, err := shiori.Log(t.Context(), "denier", entry); !errors.Is(err, bot.ErrNotLinked) {
+	if _, _, err := shiori.Log(t.Context(), "denier", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("denied link stored a connection: err %v", err)
 	}
 
@@ -105,7 +115,9 @@ func TestShiori(t *testing.T) {
 		if err != nil || linked.ID != each.user.String() || linked.DisplayName != "Token Reader" {
 			t.Fatalf("%s: linked %+v (err %v), want %v", each.discordID, linked, err, each.user)
 		}
-		logAs(each.discordID+": first log", each.discordID, each.user)
+		wantProblem(each.discordID+": log before any saved log", each.discordID, bot.Draft{Minutes: "10"},
+			"Add a language and an activity.")
+		logAs(each.discordID+": first log", each.discordID, entry, each.user)
 		access, refresh := stored(each.discordID)
 		if strings.Contains(string(access), "tdk_oat_") || strings.Contains(string(refresh), "tdk_ort_") {
 			t.Fatalf("%s: tokens stored in the clear", each.discordID)
@@ -118,12 +130,19 @@ func TestShiori(t *testing.T) {
 		where discord_user_id = 'alice#1'`); err != nil {
 		t.Fatal(err)
 	}
-	logAs("alice#1: log after the access token expired", "alice#1", alice)
+	logAs("alice#1: log after the access token expired", "alice#1", entry, alice)
 	accessAfter, refreshAfter := stored("alice#1")
 	if string(accessAfter) == string(accessBefore) || string(refreshAfter) == string(refreshBefore) {
 		t.Fatal("alice#1: the refresh's rotated tokens were not stored")
 	}
-	logAs("alice#1: log with the stored refreshed tokens", "alice#1", alice)
+	logAs("alice#1: log with the stored refreshed tokens", "alice#1", entry, alice)
+	repeat := logAs("alice#1: log with only an amount", "alice#1", bot.Draft{Amount: "7"}, alice)
+	if repeat.Language.Code != "jpn" || repeat.Activity.ID != 1 || repeat.Unit == nil || repeat.Unit.Key != "pages" ||
+		*repeat.Amount != 7 {
+		t.Fatalf("alice#1: log with only an amount saved %+v, want 7 pages of Japanese reading", repeat)
+	}
+	wantProblem("alice#1: unit that doesn't fit the last activity", "alice#1",
+		bot.Draft{Activity: "Listening", Amount: "7"}, "Add a unit to the amount.")
 
 	if unlinked, err := shiori.Unlink(t.Context(), "alice#1"); err != nil || !unlinked {
 		t.Fatalf("unlink alice#1: %v (unlinked %t)", err, unlinked)
@@ -145,17 +164,24 @@ func TestShiori(t *testing.T) {
 		t.Fatalf("unlink alice#1: alice's grant ended %t, bob's %t; want only alice's",
 			grantEnded(alice), grantEnded(bob))
 	}
-	if _, err := shiori.Log(t.Context(), "alice#1", entry); !errors.Is(err, bot.ErrNotLinked) {
+	if _, _, err := shiori.Log(t.Context(), "alice#1", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("alice#1 still linked after unlink: err %v", err)
 	}
 	if unlinked, err := shiori.Unlink(t.Context(), "alice#1"); err != nil || unlinked {
 		t.Fatalf("second unlink of alice#1: %v (unlinked %t)", err, unlinked)
 	}
-	logAs("bob#2: log after alice#1 unlinked", "bob#2", bob)
+	if _, err := link("alice#1", aliceCookie, true); err != nil {
+		t.Fatalf("relink alice#1: %v", err)
+	}
+	wantProblem("alice#1: log after relinking", "alice#1", bot.Draft{Amount: "7"}, "Add a language and an activity.")
+	if unlinked, err := shiori.Unlink(t.Context(), "alice#1"); err != nil || !unlinked {
+		t.Fatalf("unlink relinked alice#1: %v (unlinked %t)", err, unlinked)
+	}
+	logAs("bob#2: log after alice#1 unlinked", "bob#2", entry, bob)
 
 	appPath := "/api/internal/identity/oauth/connections/" + url.PathEscape(shioriID)
 	g.account("bob removes Shiori in Connected apps", "DELETE", appPath, bobCookie, "", 204)
-	if _, err := shiori.Log(t.Context(), "bob#2", entry); !errors.Is(err, bot.ErrNotLinked) {
+	if _, _, err := shiori.Log(t.Context(), "bob#2", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("bob#2: log after removing the app: err %v, want not linked", err)
 	}
 	var left int

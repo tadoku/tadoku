@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -83,14 +84,12 @@ var commands = []*discordgo.ApplicationCommand{
 				Type:         discordgo.ApplicationCommandOptionString,
 				Name:         "language",
 				Description:  "Language",
-				Required:     true,
 				Autocomplete: true,
 			},
 			{
 				Type:         discordgo.ApplicationCommandOptionString,
 				Name:         "activity",
 				Description:  "Activity",
-				Required:     true,
 				Autocomplete: true,
 			},
 			{
@@ -140,9 +139,15 @@ func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interact
 		case "link":
 			link(ctx, shiori, s, interaction, user.ID)
 		case "log":
-			edit(s, interaction, addLog(ctx, shiori, interaction, user.ID))
+			addLog(ctx, shiori, s, interaction, user.ID, commandDraft(interaction))
 		case "unlink":
 			edit(s, interaction, unlink(ctx, shiori, user.ID))
+		}
+	case discordgo.InteractionMessageComponent:
+		openLog(s, interaction, user.ID)
+	case discordgo.InteractionModalSubmit:
+		if deferReply(s, interaction) {
+			addLog(ctx, shiori, s, interaction, user.ID, modalDraft(interaction))
 		}
 	}
 }
@@ -160,8 +165,17 @@ func deferReply(s *discordgo.Session, interaction *discordgo.Interaction) bool {
 	return err == nil
 }
 
-func edit(s *discordgo.Session, interaction *discordgo.Interaction, text string) bool {
-	_, err := s.InteractionResponseEdit(interaction, &discordgo.WebhookEdit{Content: &text})
+func edit(
+	s *discordgo.Session,
+	interaction *discordgo.Interaction,
+	text string,
+	components ...discordgo.MessageComponent,
+) bool {
+	reply := &discordgo.WebhookEdit{Content: &text}
+	if components != nil {
+		reply.Components = &components
+	}
+	_, err := s.InteractionResponseEdit(interaction, reply)
 	if err != nil {
 		slog.Warn("edit failed", "error", err)
 	}
@@ -216,32 +230,29 @@ func link(
 	}()
 }
 
-// addLog answers with a link to the new log. The angle brackets keep Discord from unfurling its page into an embed.
-func addLog(ctx context.Context, shiori *bot.Bot, interaction *discordgo.Interaction, discordID string) string {
-	entry := bot.LogInput{}
-	for _, option := range interaction.ApplicationCommandData().Options {
-		switch option.Name {
-		case "language":
-			entry.LanguageCode = option.StringValue()
-		case "activity":
-			entry.ActivityID, _ = strconv.Atoi(option.StringValue())
-		case "amount":
-			entry.Amount = option.FloatValue()
-		case "unit":
-			entry.UnitKey = option.StringValue()
-		case "minutes":
-			entry.DurationSeconds = int(option.IntValue()) * 60
-		case "description":
-			entry.Description = option.StringValue()
-		}
-	}
-	saved, err := shiori.Log(ctx, discordID, entry)
-	if errors.Is(err, bot.ErrNotLinked) {
-		return "Link your Tadoku account first with /link."
-	}
-	if err != nil {
+// addLog answers with a link to the new log and a button to log it again, or with what went wrong and a button to fix
+// it. The angle brackets keep Discord from unfurling the log's page into an embed.
+func addLog(
+	ctx context.Context,
+	shiori *bot.Bot,
+	s *discordgo.Session,
+	interaction *discordgo.Interaction,
+	discordID string,
+	draft bot.Draft,
+) {
+	saved, draft, err := shiori.Log(ctx, discordID, draft)
+	var problem bot.Problem
+	switch {
+	case errors.Is(err, bot.ErrNotLinked):
+		edit(s, interaction, "Link your Tadoku account first with /link.")
+		return
+	case errors.As(err, &problem):
+		edit(s, interaction, string(problem), button("Fix", discordID, draft))
+		return
+	case err != nil:
 		slog.Warn("log failed", "error", err)
-		return "Tadoku didn't save the log. Check the amount, unit and time, then try again."
+		edit(s, interaction, "Tadoku didn't save the log. Try again in a moment.", button("Fix", discordID, draft))
+		return
 	}
 	amount := ""
 	if saved.Amount != nil && saved.Unit != nil {
@@ -250,8 +261,120 @@ func addLog(ctx context.Context, shiori *bot.Bot, interaction *discordgo.Interac
 	if saved.DurationSeconds > 0 {
 		amount += fmt.Sprintf("%d min, ", saved.DurationSeconds/60)
 	}
-	return fmt.Sprintf("[Logged %s%s in %s](<%s>). Score: %g",
-		amount, saved.Activity.Name, saved.Language.Name, saved.URL, saved.Score)
+	edit(s, interaction, fmt.Sprintf("[Logged %s%s in %s](<%s>). Score: %g",
+		amount, saved.Activity.Name, saved.Language.Name, saved.URL, saved.Score),
+		button("Log again", discordID, draft))
+}
+
+func commandDraft(interaction *discordgo.Interaction) bot.Draft {
+	var draft bot.Draft
+	unit := ""
+	for _, option := range interaction.ApplicationCommandData().Options {
+		switch option.Name {
+		case "language":
+			draft.Language = option.StringValue()
+		case "activity":
+			draft.Activity = option.StringValue()
+		case "amount":
+			draft.Amount = strconv.FormatFloat(option.FloatValue(), 'g', -1, 64)
+		case "unit":
+			unit = option.StringValue()
+		case "minutes":
+			draft.Minutes = strconv.FormatInt(option.IntValue(), 10)
+		case "description":
+			draft.Description = option.StringValue()
+		}
+	}
+	draft.Amount = strings.TrimSpace(draft.Amount + " " + unit)
+	return draft
+}
+
+var drafts sync.Map
+
+// pending is the log behind a Fix or Log again button, kept in drafts by the ID in the button's custom ID.
+// ponytail: drafts live in memory, so a restart forgets them and their buttons ask for /log again; keep them in
+// Postgres if that bites.
+type pending struct {
+	discordID string
+	draft     bot.Draft
+	at        time.Time
+}
+
+func button(label, discordID string, draft bot.Draft) discordgo.MessageComponent {
+	drafts.Range(func(id, value any) bool {
+		if time.Since(value.(pending).at) > 24*time.Hour {
+			drafts.Delete(id)
+		}
+		return true
+	})
+	id := rand.Text()
+	drafts.Store(id, pending{discordID, draft, time.Now()})
+	return discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: label, Style: discordgo.PrimaryButton, CustomID: "log:" + id},
+	}}
+}
+
+// openLog answers a Fix or Log again button with the log modal, filled with the button's log.
+func openLog(s *discordgo.Session, interaction *discordgo.Interaction, discordID string) {
+	id, _ := strings.CutPrefix(interaction.MessageComponentData().CustomID, "log:")
+	value, ok := drafts.Load(id)
+	response := &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{
+			Content: "This log is gone. Run /log again.",
+			Flags:   discordgo.MessageFlagsEphemeral,
+		},
+	}
+	if ok && value.(pending).discordID == discordID {
+		response = logModal(value.(pending).draft)
+	}
+	if err := s.InteractionRespond(interaction, response); err != nil {
+		slog.Warn("open log failed", "error", err)
+	}
+}
+
+// logModal has one text input for each field of a draft, the five Discord allows.
+func logModal(draft bot.Draft) *discordgo.InteractionResponse {
+	var rows []discordgo.MessageComponent
+	for _, field := range []struct {
+		id, label, value string
+		style            discordgo.TextInputStyle
+		max              int
+	}{
+		{"language", "Language", draft.Language, discordgo.TextInputShort, 100},
+		{"activity", "Activity", draft.Activity, discordgo.TextInputShort, 100},
+		{"amount", "Amount and unit", draft.Amount, discordgo.TextInputShort, 100},
+		{"minutes", "Minutes", draft.Minutes, discordgo.TextInputShort, 10},
+		{"description", "Description", draft.Description, discordgo.TextInputParagraph, 255},
+	} {
+		input := discordgo.TextInput{
+			CustomID:  field.id,
+			Label:     field.label,
+			Style:     field.style,
+			Value:     field.value,
+			MaxLength: field.max,
+		}
+		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{input}})
+	}
+	return &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseModal,
+		Data: &discordgo.InteractionResponseData{CustomID: "log", Title: "Add a log", Components: rows},
+	}
+}
+
+func modalDraft(interaction *discordgo.Interaction) bot.Draft {
+	values := map[string]string{}
+	for _, row := range interaction.ModalSubmitData().Components {
+		if row, ok := row.(*discordgo.ActionsRow); ok {
+			for _, component := range row.Components {
+				if input, ok := component.(*discordgo.TextInput); ok {
+					values[input.CustomID] = input.Value
+				}
+			}
+		}
+	}
+	return bot.Draft{Language: values["language"], Activity: values["activity"], Amount: values["amount"],
+		Minutes: values["minutes"], Description: values["description"]}
 }
 
 func unlink(ctx context.Context, shiori *bot.Bot, discordID string) string {
@@ -303,9 +426,13 @@ func suggest(
 					add(activity.Name, strconv.Itoa(activity.ID))
 				}
 			case "unit":
+				seen := map[string]bool{}
 				for _, unit := range options.Units {
-					fits := unit.LanguageCode == nil || *unit.LanguageCode == chosen["language"]
-					if strconv.Itoa(unit.ActivityID) == chosen["activity"] && fits {
+					language, activity := chosen["language"], chosen["activity"]
+					fits := (activity == "" || strconv.Itoa(unit.ActivityID) == activity) &&
+						(language == "" || unit.LanguageCode == nil || *unit.LanguageCode == language)
+					if fits && !seen[unit.Key] {
+						seen[unit.Key] = true
 						add(unit.Name, unit.Key)
 					}
 				}

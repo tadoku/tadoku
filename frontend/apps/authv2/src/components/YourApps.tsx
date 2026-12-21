@@ -12,7 +12,8 @@ import { AppsPage, DeleteApp, ScopeName, Standing, appDelete } from './Apps'
 import { ConfirmWrite, useConfirmWrite, useConfirmation, useHydrated } from './Confirm'
 import { BuiltInCallbacks } from './RedirectUris'
 
-/** Copies a value once hydrated; without JavaScript the value stays selectable on its own. */
+/** Copies a value once hydrated; without JavaScript the value stays selectable on its own. The short visible text keeps the
+ * button's width steady; `label` names it for assistive tech. */
 export function CopyButton({ value, label, copied, failed }: {
   readonly value: string
   readonly label: string
@@ -26,8 +27,8 @@ export function CopyButton({ value, label, copied, failed }: {
   const copy = () => Promise.resolve().then(() => navigator.clipboard.writeText(value)).then(() => setState('copied'), () => setState('failed'))
   return (
     <>
-      <Button variant="outline" onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
-        {state === 'copied' ? 'Copied' : label}
+      <Button variant="outline" aria-label={label} onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
+        {state === 'copied' ? 'Copied' : 'Copy'}
       </Button>
       <p role="status" className={state === 'failed' ? 'm-0 basis-full text-metadata text-danger' : 'sr-only'}>
         {state === 'copied' ? copied : state === 'failed' ? failed : ''}

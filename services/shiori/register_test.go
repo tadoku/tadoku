@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
 	"testing"
@@ -23,8 +24,8 @@ func TestRegister(t *testing.T) {
 			command["type"], command["nsfw"], command["default_member_permissions"] = 1, false, nil
 			command["integration_types"], command["contexts"] = []int{0}, []int{0, 1, 2}
 		}
-		slices.Reverse(list)
 		change(list)
+		slices.Reverse(list)
 		out, _ := json.Marshal(list)
 		return string(out)
 	}
@@ -32,7 +33,7 @@ func TestRegister(t *testing.T) {
 		i := slices.IndexFunc(list, func(command map[string]any) bool { return command["name"] == "log" })
 		return list[i]["options"].([]any)
 	}
-	for _, each := range []struct {
+	cases := []struct {
 		name, registered string
 		overwrite        bool
 	}{
@@ -47,7 +48,34 @@ func TestRegister(t *testing.T) {
 		{"an option made required", registered(func(list []map[string]any) {
 			logOptions(list)[0].(map[string]any)["required"] = true
 		}), true},
-	} {
+		{"a command of another type", registered(func(list []map[string]any) {
+			list[0]["type"] = 2
+		}), true},
+	}
+	raw, _ := json.Marshal(commands)
+	var ours any
+	_ = json.Unmarshal(raw, &ours)
+	for _, path := range leaves(ours, nil) {
+		cases = append(cases, struct {
+			name, registered string
+			overwrite        bool
+		}{"changed " + fmt.Sprint(path), registered(func(list []map[string]any) {
+			var parent any = list
+			for _, step := range path[:len(path)-1] {
+				parent = index(parent, step)
+			}
+			last := path[len(path)-1]
+			switch value := index(parent, last).(type) {
+			case string:
+				set(parent, last, value+"x")
+			case float64:
+				set(parent, last, value+1)
+			case bool:
+				set(parent, last, !value)
+			}
+		}), true})
+	}
+	for _, each := range cases {
 		d.mu.Lock()
 		d.registered = each.registered
 		d.mu.Unlock()
@@ -65,4 +93,42 @@ func TestRegister(t *testing.T) {
 			t.Errorf("%s: calls %v, want a read and overwrite %t", each.name, methods, each.overwrite)
 		}
 	}
+}
+
+// leaves returns the path to every value in decoded JSON that isn't empty: the fields Shiori sets on its commands.
+func leaves(value any, path []any) [][]any {
+	var out [][]any
+	switch value := value.(type) {
+	case []any:
+		for i, each := range value {
+			out = append(out, leaves(each, append(slices.Clip(path), i))...)
+		}
+	case map[string]any:
+		for key, each := range value {
+			out = append(out, leaves(each, append(slices.Clip(path), key))...)
+		}
+	case string, float64, bool:
+		if value != "" && value != 0.0 && value != false {
+			out = append(out, path)
+		}
+	}
+	return out
+}
+
+func index(parent, step any) any {
+	if list, ok := parent.([]map[string]any); ok {
+		return list[step.(int)]
+	}
+	if list, ok := parent.([]any); ok {
+		return list[step.(int)]
+	}
+	return parent.(map[string]any)[step.(string)]
+}
+
+func set(parent, step, value any) {
+	if list, ok := parent.([]any); ok {
+		list[step.(int)] = value
+		return
+	}
+	parent.(map[string]any)[step.(string)] = value
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/jackc/pgx/v5"
@@ -27,10 +29,9 @@ type call struct {
 }
 
 type discord struct {
-	session *discordgo.Session
-	mu      sync.Mutex
-	calls   []call
-	// registered is the JSON of the commands Discord has.
+	session    *discordgo.Session
+	mu         sync.Mutex
+	calls      []call
 	registered string
 }
 
@@ -81,10 +82,13 @@ func fakeDiscord(t *testing.T) *discord {
 
 type tadoku struct {
 	*httptest.Server
-	mu   sync.Mutex
-	logs []string
-	// hung receives a log described "hang" when Tadoku starts holding it, and release ends the hold.
+	mu            sync.Mutex
+	logs          []string
 	hung, release chan struct{}
+	refresh       string
+	issued        int
+	expiresIn     int
+	tokenDelay    time.Duration
 }
 
 // want checks the body of the last log Tadoku was asked to save.
@@ -98,9 +102,11 @@ func (f *tadoku) want(t *testing.T, name, body string) {
 }
 
 // fakeTadoku serves the device grant, /me, the log options and log creation. It answers a log described "refuse"
-// with 400, "forbid" with 403 and "busy" with 429.
+// with 400, "forbid" with 403 and "busy" with 429, and holds one described "hang" until release closes, telling hung.
+// Like Tadoku, it rotates the refresh token on every refresh and ends the connection when a spent one comes back; it
+// rotates before waiting tokenDelay to answer, as a slow Tadoku would.
 func fakeTadoku(t *testing.T) *tadoku {
-	f := &tadoku{hung: make(chan struct{}, 1), release: make(chan struct{})}
+	f := &tadoku{hung: make(chan struct{}, 1), release: make(chan struct{}), expiresIn: 3600}
 	mux := http.NewServeMux()
 	f.Server = httptest.NewServer(mux)
 	t.Cleanup(f.Close)
@@ -118,7 +124,20 @@ func fakeTadoku(t *testing.T) *tadoku {
 			`"expires_in":60,"interval":1}`)
 	})
 	mux.HandleFunc("POST /token", func(w http.ResponseWriter, r *http.Request) {
-		write(w, 200, `{"access_token":"a","refresh_token":"r","token_type":"Bearer","expires_in":3600}`)
+		f.mu.Lock()
+		if r.FormValue("grant_type") == "refresh_token" && r.FormValue("refresh_token") != f.refresh {
+			f.mu.Unlock()
+			write(w, 400, `{"error":"invalid_grant"}`)
+			return
+		}
+		f.issued++
+		f.refresh = "r" + strconv.Itoa(f.issued)
+		answer := fmt.Sprintf(`{"access_token":"a%d","refresh_token":%q,"token_type":"Bearer","expires_in":%d}`,
+			f.issued, f.refresh, f.expiresIn)
+		delay := f.tokenDelay
+		f.mu.Unlock()
+		time.Sleep(delay)
+		write(w, 200, answer)
 	})
 	mux.HandleFunc("GET /api/v1/me", func(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, `{"id":"u","display_name":"Alice"}`)

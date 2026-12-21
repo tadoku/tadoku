@@ -196,7 +196,12 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 
 // Options lists what a new log can use, read as the linked user.
 func (b *Bot) Options(ctx context.Context, discordID string) (Options, error) {
+	unlock, err := b.lock(ctx, discordID)
+	if err != nil {
+		return Options{}, err
+	}
+	defer unlock()
 	var options Options
-	err := b.do(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options)
+	err = b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options)
 	return options, err
 }

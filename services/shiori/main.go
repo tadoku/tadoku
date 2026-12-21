@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"os/signal"
 	"slices"
@@ -91,7 +92,8 @@ func register(s *discordgo.Session, appID string) error {
 	return err
 }
 
-// definition is the JSON of the fields Shiori sets on its commands, in name order.
+// definition is the JSON of the fields Shiori sets on its commands, in name order. A command without a type is a
+// chat input command, as Discord returns it.
 func definition(commands []*discordgo.ApplicationCommand) string {
 	type option struct {
 		Type                   discordgo.ApplicationCommandOptionType
@@ -102,12 +104,13 @@ func definition(commands []*discordgo.ApplicationCommand) string {
 		MaxLength              int
 	}
 	type command struct {
+		Type              discordgo.ApplicationCommandType
 		Name, Description string
 		Options           []option
 	}
 	var list []command
 	for _, c := range commands {
-		each := command{Name: c.Name, Description: c.Description}
+		each := command{Type: max(c.Type, discordgo.ChatApplicationCommand), Name: c.Name, Description: c.Description}
 		for _, o := range c.Options {
 			each.Options = append(each.Options,
 				option{o.Type, o.Name, o.Description, o.Required, o.Autocomplete, o.MinValue, o.MaxValue, o.MaxLength})
@@ -209,7 +212,7 @@ func deferReply(s *discordgo.Session, interaction *discordgo.Interaction) bool {
 		Data: &discordgo.InteractionResponseData{Flags: discordgo.MessageFlagsEphemeral},
 	})
 	if err != nil {
-		slog.Warn("acknowledge failed", "error", err)
+		slog.Warn("acknowledge failed", "error", discordError(err))
 	}
 	return err == nil
 }
@@ -226,7 +229,7 @@ func edit(
 	}
 	_, err := s.InteractionResponseEdit(interaction, reply)
 	if err != nil {
-		slog.Warn("edit failed", "error", err)
+		slog.Warn("edit failed", "error", discordError(err))
 	}
 	return err == nil
 }
@@ -374,7 +377,7 @@ func openLog(s *discordgo.Session, interaction *discordgo.Interaction, discordID
 		response = logModal(value.(pending).draft)
 	}
 	if err := s.InteractionRespond(interaction, response); err != nil {
-		slog.Warn("open log failed", "error", err)
+		slog.Warn("open log failed", "error", discordError(err))
 		_ = s.InteractionRespond(interaction, message("Shiori couldn't open the log. Run /log again."))
 	}
 }
@@ -477,8 +480,8 @@ func suggest(
 	answer.Type = discordgo.InteractionApplicationCommandAutocompleteResult
 	answer.Data.Choices = choices
 	endpoint := discordgo.EndpointInteractionResponse(interaction.ID, interaction.Token)
-	if _, err := s.RequestWithBucketID("POST", endpoint, answer, endpoint); err != nil {
-		slog.Warn("autocomplete failed", "error", err)
+	if _, err := s.Request("POST", endpoint, answer); err != nil {
+		slog.Warn("autocomplete failed", "error", discordError(err))
 	}
 }
 
@@ -528,4 +531,12 @@ func matches(
 		}
 	}
 	return choices
+}
+
+// discordError drops the URL from a failed Discord call: its path holds the interaction's token.
+func discordError(err error) error {
+	if failed, ok := errors.AsType[*url.Error](err); ok {
+		return fmt.Errorf("%s: %w", failed.Op, failed.Err)
+	}
+	return err
 }

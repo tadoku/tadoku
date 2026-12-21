@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -129,8 +130,8 @@ func (f *tadoku) want(t *testing.T, name, body string) {
 // with 400, "forbid" with 403 and "busy" with 429, and holds one described "hang" until release closes, telling hung.
 // Like Tadoku, it rotates the refresh token on every refresh and ends the connection when a spent one comes back; it
 // rotates before waiting tokenDelay to answer, as a slow Tadoku would. It holds each options request until gate is
-// closed and counts the requests it answers in options. Its options, fakeOptions, have 29 languages without Northern
-// Sami (nos), so a select of 25 must choose; three activities; and pages, which two activities share, and characters,
+// closed and counts the requests it answers in options. Its options, fakeOptions, have 29 languages without Norwegian
+// (nos), so a select of 25 must choose; three activities; and pages, which two activities share, and characters,
 // for Japanese only.
 func fakeTadoku(t *testing.T) *tadoku {
 	f := &tadoku{hung: make(chan struct{}, 1), release: make(chan struct{}), expiresIn: 3600,
@@ -333,8 +334,7 @@ func dialogValues(t *testing.T, name string, data map[string]any) map[string]str
 				option := each.(map[string]any)
 				label, _ := option["label"].(string)
 				value, _ := option["value"].(string)
-				if label == "" || len(label) > 100 || value == "" || len(value) > 100 ||
-					strings.Contains(","+strings.Join(all, ",")+",", ","+value+",") {
+				if label == "" || len(label) > 100 || value == "" || len(value) > 100 || slices.Contains(all, value) {
 					t.Fatalf("%s: %s option %v, want a unique value and a label of at most 100", name, inputID, option)
 				}
 				all = append(all, value)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -124,6 +125,70 @@ func TestRefreshDuringAutocomplete(t *testing.T) {
 	if choices, _ := calls[0].Body["data"].(map[string]any)["choices"].([]any); len(choices) != 1 ||
 		choices[0].(map[string]any)["name"] != "Japanese" {
 		t.Errorf("after a slow refresh: choices %v, want Japanese for a user still linked", choices)
+	}
+}
+
+// TestSlowRefreshOnColdOptions opens the dialog and autocompletes before the options are cached, with an expired
+// access token and a slow token endpoint, so listing the options waits on a refresh. It covers these failure modes:
+//   - the refresh holding the answer past Discord's three seconds;
+//   - the refresh cut off, so Tadoku spends the refresh token and the user ends up unlinked;
+//   - the options from the late fetch thrown away, so the next try waits on Tadoku again.
+func TestSlowRefreshOnColdOptions(t *testing.T) {
+	for _, entry := range []struct {
+		name, payload, slow string
+		answer              float64
+	}{
+		{"dialog", strings.Replace(slash("alice", "[]"), `,"options":[]`, "", 1), "Tadoku is slow to answer", 9},
+		{"autocomplete", autocomplete("alice", "jap"), "choices:[]", 8},
+	} {
+		t.Run(entry.name, func(t *testing.T) {
+			tadoku := fakeTadoku(t)
+			tadoku.mu.Lock()
+			tadoku.expiresIn = 1
+			tadoku.mu.Unlock()
+			shiori := newShiori(t, tadoku.URL)
+			d := fakeDiscord(t)
+			run := func(name string) []call {
+				t.Helper()
+				start := time.Now()
+				handle(t.Context(), shiori, d.session, []byte(entry.payload))
+				if took := time.Since(start); took > 3*time.Second {
+					t.Errorf("%s: answered after %v, past Discord's three seconds", name, took)
+				}
+				return d.take()
+			}
+			listed := func() int {
+				tadoku.mu.Lock()
+				defer tadoku.mu.Unlock()
+				return tadoku.options
+			}
+
+			tadoku.mu.Lock()
+			tadoku.tokenDelay = 3 * time.Second
+			tadoku.mu.Unlock()
+			calls := run("slow refresh")
+			if len(calls) != 1 || !strings.Contains(fmt.Sprint(calls[0].Body), entry.slow) {
+				t.Errorf("slow refresh: calls %+v, want the slow answer", calls)
+			}
+			for deadline := time.Now().Add(10 * time.Second); listed() == 0 && time.Now().Before(deadline); {
+				time.Sleep(50 * time.Millisecond)
+			}
+			tadoku.mu.Lock()
+			tadoku.tokenDelay = 0
+			tadoku.mu.Unlock()
+
+			calls = run("after the refresh")
+			if len(calls) != 1 || calls[0].Body["type"] != entry.answer ||
+				!strings.Contains(fmt.Sprint(calls[0].Body), "Japanese") || listed() != 1 {
+				t.Errorf("after the refresh: calls %+v and %d option lists, want the cached options", calls, listed())
+			}
+			handle(t.Context(), shiori, d.session, []byte(slash("alice", `[{"name":"language","type":3,`+
+				`"value":"jpn"},{"name":"activity","type":3,"value":"1"},{"name":"minutes","type":4,"value":5}]`)))
+			calls = d.take()
+			if len(calls) != 2 || !strings.HasPrefix(fmt.Sprint(calls[1].Body["content"]), "[Logged") {
+				t.Errorf("log with the rotated token: calls %+v, want it saved", calls)
+			}
+		})
 	}
 }
 

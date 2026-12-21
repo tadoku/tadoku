@@ -57,15 +57,6 @@ func TestLog(t *testing.T) {
 		return dialogValues(t, name, calls[0].Body["data"].(map[string]any))
 	}
 
-	wantModal := func(name string, got map[string]string, want map[string]string) {
-		t.Helper()
-		for field, value := range want {
-			if got[field] != value {
-				t.Errorf("%s: modal %s %q, want %q", name, field, got[field], value)
-			}
-		}
-	}
-
 	for _, command := range commands {
 		for _, option := range command.Options {
 			if option.Required {
@@ -81,7 +72,7 @@ func TestLog(t *testing.T) {
 		slash("alice", `[{"name":"amount","type":10,"value":30},`+
 			`{"name":"description","type":3,"value":"Shiori book"}]`),
 		"Add a language and an activity.", "Fix")
-	wantModal("Fix keeps what was typed", modal("fix", fix, "alice"),
+	wantValues(t, "Fix keeps what was typed", modal("fix", fix, "alice"),
 		map[string]string{"language": "", "activity": "", "amount": "30", "unit": "", "description": "Shiori book"})
 	if again := run(component("mallory", fix)); len(again) != 1 || again[0].Body["type"] != 4.0 ||
 		again[0].Body["data"].(map[string]any)["content"] != "This log is gone. Run /log again." ||
@@ -93,7 +84,7 @@ func TestLog(t *testing.T) {
 		submit("alice", map[string]string{"language": "jpn", "activity": "1", "amount": "30",
 			"description": "Shiori book"}),
 		"Add a unit to the amount.", "Fix")
-	wantModal("Fix selects the language and activity", modal("fix", fix, "alice"),
+	wantValues(t, "Fix selects the language and activity", modal("fix", fix, "alice"),
 		map[string]string{"language": "jpn", "activity": "1", "amount": "30", "unit": "", "description": "Shiori book"})
 
 	again := expect("modal that saves",
@@ -102,7 +93,7 @@ func TestLog(t *testing.T) {
 		"[Logged 30 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 30", "Log again")
 	tadoku.want(t, "saved from the modal", `{"language_code":"jpn","activity_id":1,"amount":30,"unit_key":"pages",`+
 		`"tags":[],"description":"Shiori book"}`)
-	wantModal("Log again repeats the log", modal("log again", again, "alice"),
+	wantValues(t, "Log again repeats the log", modal("log again", again, "alice"),
 		map[string]string{"language": "jpn", "activity": "1", "amount": "30", "unit": "pages",
 			"description": "Shiori book"})
 
@@ -181,9 +172,11 @@ func TestLog(t *testing.T) {
 
 // TestDialog checks the log dialog that /log without options, Fix and Log again open. It covers these failure modes:
 //   - an unlinked user, or Tadoku too slow to list the options, getting no answer within Discord's three seconds;
-//   - a dialog past Discord's limits, such as more than 25 languages, or with fields Discord refuses in a modal;
+//   - a dialog past Discord's limits, such as more than 25 languages, or with fields Discord refuses in a modal, or
+//     with fewer languages than it can show;
 //   - a submission with Label components, as Discord sends it, that never reaches the log;
-//   - a dialog that doesn't select the last log's language, activity and unit, or loses minutes it can't show;
+//   - a dialog that doesn't select the last log's language, activity and unit, selects a unit that doesn't fit the
+//     activity, or loses minutes it can't show;
 //   - a language outside the 25 shown that can't be selected again;
 //   - fetching the options, which are the same for everyone, on every dialog and log.
 func TestDialog(t *testing.T) {
@@ -224,14 +217,6 @@ func TestDialog(t *testing.T) {
 		values["json"] = string(raw)
 		return values
 	}
-	want := func(name string, got map[string]string, want map[string]string) {
-		t.Helper()
-		for field, value := range want {
-			if got[field] != value {
-				t.Errorf("%s: %s %q, want %q", name, field, got[field], value)
-			}
-		}
-	}
 	saved := func(name, payload, content string) string {
 		t.Helper()
 		calls := run(payload)
@@ -254,11 +239,12 @@ func TestDialog(t *testing.T) {
 	open()
 
 	first := dialog("first dialog", bare("alice"), "Add a log", "log")
-	want("first dialog", first, map[string]string{"language": "", "activity": "", "amount": "", "unit": "",
+	wantValues(t, "first dialog", first, map[string]string{"language": "", "activity": "", "amount": "", "unit": "",
 		"description": "", "options:activity": "1,2,3"})
-	if languages := strings.Split(first["options:language"], ","); len(languages) != 24 ||
-		strings.Join(languages[:7], ",") != "jpn,cmn,fra,kor,spa,swe,fas" {
-		t.Errorf("first dialog: languages %v, want the 24 popular ones Tadoku has, most popular first", languages)
+	if languages := strings.Split(first["options:language"], ","); len(languages) != 25 ||
+		strings.Join(languages[:7], ",") != "jpn,cmn,fra,kor,spa,swe,fas" || languages[24] != "aaa" {
+		t.Errorf("first dialog: languages %v, want the 24 popular ones Tadoku has, most popular first, then aaa",
+			languages)
 	}
 	for _, text := range []string{"/log language:", `"label":"Pages (Reading, Writing)"`,
 		`"label":"Characters (Reading)"`, `"label":"Minutes"`} {
@@ -267,35 +253,37 @@ func TestDialog(t *testing.T) {
 		}
 	}
 
-	again := saved("dialog submission", submit("alice", map[string]string{"language": "jpn", "activity": "1",
+	saved("dialog submission", submit("alice", map[string]string{"language": "jpn", "activity": "1",
 		"amount": "30", "unit": "pages", "description": "Shiori book"}),
 		"[Logged 30 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 30")
-	tadoku.want(t, "dialog submission", `{"language_code":"jpn","activity_id":1,"amount":30,"unit_key":"pages",`+
-		`"tags":[],"description":"Shiori book"}`)
 
 	next := dialog("dialog after a log", bare("alice"), "Add a log", "log")
-	want("dialog after a log", next, map[string]string{"language": "jpn", "activity": "1", "unit": "pages",
+	wantValues(t, "dialog after a log", next, map[string]string{"language": "jpn", "activity": "1", "unit": "pages",
 		"amount": "", "description": ""})
 	if !strings.HasPrefix(next["options:unit"], "pages,characters,minutes") ||
 		!strings.HasPrefix(next["options:language"], "jpn,cmn,") {
 		t.Errorf("dialog after a log: units %s and languages %s, want the selected ones first",
 			next["options:unit"], next["options:language"])
 	}
-	want("Log again", dialog("Log again", component("alice", again), "Add a log", "log"),
-		map[string]string{"language": "jpn", "activity": "1", "amount": "30", "unit": "pages",
-			"description": "Shiori book"})
+	calls := run(slash("alice", `[{"name":"activity","type":3,"value":"2"}]`))
+	if len(calls) != 2 || calls[1].Body["content"] != "Add an amount with a unit, or minutes." {
+		t.Fatalf("another activity: calls %+v, want the missing amount named", calls)
+	}
+	wantValues(t, "Fix for another activity", dialog("Fix for another activity", component("alice",
+		buttonID(t, "another activity", calls[1].Body, "Fix")), "Add a log", "log"),
+		map[string]string{"language": "jpn", "activity": "2", "unit": ""})
 
 	saved("timed submission", submit("alice", map[string]string{"language": "jpn", "activity": "1", "amount": "20",
 		"unit": "minutes"}), "[Logged 20 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-2>). Score: 4")
 
-	calls := run(slash("alice", `[{"name":"amount","type":10,"value":5},{"name":"unit","type":3,"value":"sentences"},`+
+	calls = run(slash("alice", `[{"name":"amount","type":10,"value":5},{"name":"unit","type":3,"value":"sentences"},`+
 		`{"name":"minutes","type":4,"value":10}]`))
 	if len(calls) != 2 || calls[1].Body["content"] != `"sentences" isn't a unit for Reading in Japanese.` {
 		t.Fatalf("amount and minutes: calls %+v, want the unit named", calls)
 	}
 	both := dialog("Fix with amount and minutes", component("alice", buttonID(t, "amount and minutes",
 		calls[1].Body, "Fix")), "Add a log · 10 min", "log:10")
-	want("Fix with amount and minutes", both, map[string]string{"amount": "5 sentences", "unit": ""})
+	wantValues(t, "Fix with amount and minutes", both, map[string]string{"amount": "5 sentences", "unit": ""})
 	saved("submission with the minutes", submitAs("alice", "log:10", map[string]string{"language": "jpn",
 		"activity": "1", "amount": "5", "unit": "pages"}),
 		"[Logged 5 Pages, 10 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-3>). Score: 7")
@@ -317,5 +305,15 @@ func TestDialog(t *testing.T) {
 	if tadoku.options != 2 {
 		t.Errorf("Tadoku listed the options %d times, want twice: the slow answer and one for every later use",
 			tadoku.options)
+	}
+}
+
+// wantValues checks the given fields of a dialog's values.
+func wantValues(t *testing.T, name string, got map[string]string, want map[string]string) {
+	t.Helper()
+	for field, value := range want {
+		if got[field] != value {
+			t.Errorf("%s: %s %q, want %q", name, field, got[field], value)
+		}
 	}
 }

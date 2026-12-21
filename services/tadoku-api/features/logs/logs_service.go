@@ -244,7 +244,13 @@ func (s *Service) ListContestLogs(ctx context.Context, parameters ContestLogsPar
 		return nil, err
 	}
 
-	result, err := s.logs.ListContestLogs(ctx, parameters)
+	var result *LogList
+	var err error
+	if parameters.UserID == nil {
+		result, err = s.logs.ListContestLogs(ctx, parameters)
+	} else {
+		result, err = s.logs.ListUserContestLogs(ctx, *parameters.UserID, parameters)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
 func (r *LogsRepository) ListUserLanguageCodes(ctx context.Context, userID uuid.UUID) ([]string, error) {
@@ -157,6 +158,44 @@ func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters Contest
 		return nil, fmt.Errorf("list logs: %w", err)
 	}
 
+	return contestLogList(rows, parameters.Page), nil
+}
+
+// ListUserContestLogs reads one user's logs in a contest. The plan PostgreSQL reuses for ListContestLogs, whose user
+// filter is optional, reads the whole contest.
+func (r *LogsRepository) ListUserContestLogs(
+	ctx context.Context,
+	userID uuid.UUID,
+	parameters ContestLogsParameters,
+) (*LogList, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+
+	filters := parameters.Filters.query()
+	userRows, err := queries.New(executor).ListUserLogsForContest(ctx, queries.ListUserLogsForContestParams{
+		UserID:         postgres.UUID(userID),
+		LanguageCodes:  filters.languageCodes,
+		ActivityIds:    filters.activityIDs,
+		Tags:           filters.tags,
+		StartFrom:      parameters.Page.Offset32(),
+		PageSize:       int32(parameters.Page.Size()),
+		IncludeDeleted: parameters.IncludeDeleted,
+		ContestID:      postgres.UUID(parameters.ContestID),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list user contest logs: %w", err)
+	}
+
+	rows := make([]queries.ListLogsForContestRow, 0, len(userRows))
+	for _, row := range userRows {
+		rows = append(rows, queries.ListLogsForContestRow(row))
+	}
+	return contestLogList(rows, parameters.Page), nil
+}
+
+func contestLogList(rows []queries.ListLogsForContestRow, page paging.Page) *LogList {
 	result := &LogList{Logs: make([]Log, 0, len(rows))}
 	for _, row := range rows {
 		result.TotalSize = int(row.TotalSize)
@@ -182,8 +221,8 @@ func (r *LogsRepository) ListContestLogs(ctx context.Context, parameters Contest
 			},
 		})
 	}
-	result.NextPageToken = parameters.Page.NextToken(result.TotalSize)
-	return result, nil
+	result.NextPageToken = page.NextToken(result.TotalSize)
+	return result
 }
 
 func (r *LogsRepository) ListActiveUserLogsAfter(

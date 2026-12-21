@@ -8,6 +8,7 @@ sql:
       - contest_profile_summary.sql
       - profile_summary.sql
       - user_removal.sql
+      - user_contest_logs.sql
     gen:
       go:
         package: logs

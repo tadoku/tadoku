@@ -49,7 +49,15 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('href', '/settings?tab=apps')
       await expect(page.getByRole('button', { name: 'Copy client ID' })).toHaveCount(javaScriptEnabled ? 1 : 0)
       // The visible label stays short, so the button doesn't grow or shrink when it shows Copied.
-      if (javaScriptEnabled) await expect(page.getByRole('button', { name: 'Copy client ID' })).toHaveText('Copy')
+      if (javaScriptEnabled) {
+        const copyId = page.getByRole('button', { name: 'Copy client ID' })
+        await expect(copyId).toHaveText('Copy')
+        const before = (await copyId.boundingBox())?.width
+        await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+        await copyId.click()
+        await expect(copyId).toHaveText('Copied')
+        expect((await copyId.boundingBox())?.width).toBe(before)
+      }
       await page.screenshot({ path: testInfo.outputPath('app-detail.png'), fullPage: true })
 
       await detail(page, 2)

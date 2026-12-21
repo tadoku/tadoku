@@ -12,8 +12,8 @@ import { AppsPage, DeleteApp, ScopeName, Standing, appDelete } from './Apps'
 import { ConfirmWrite, useConfirmWrite, useConfirmation, useHydrated } from './Confirm'
 import { BuiltInCallbacks } from './RedirectUris'
 
-/** Copies a value once hydrated; without JavaScript the value stays selectable on its own. The short visible text keeps the
- * button's width steady; `label` names it for assistive tech. */
+/** Copies a value once hydrated; without JavaScript the value stays selectable on its own. `label` names the button for assistive
+ * tech; the visible text is only Copy or Copied. */
 export function CopyButton({ value, label, copied, failed }: {
   readonly value: string
   readonly label: string
@@ -28,7 +28,10 @@ export function CopyButton({ value, label, copied, failed }: {
   return (
     <>
       <Button variant="outline" aria-label={label} onClick={() => void copy()} onBlur={() => setState(now => now === 'copied' ? 'idle' : now)}>
-        {state === 'copied' ? 'Copied' : 'Copy'}
+        {/* The invisible ::after reserves the wider label's width, so the button never resizes. */}
+        <span className="grid justify-items-center after:invisible after:col-start-1 after:row-start-1 after:h-0 after:content-['Copied'] *:col-start-1 *:row-start-1">
+          <span>{state === 'copied' ? 'Copied' : 'Copy'}</span>
+        </span>
       </Button>
       <p role="status" className={state === 'failed' ? 'm-0 basis-full text-metadata text-danger' : 'sr-only'}>
         {state === 'copied' ? copied : state === 'failed' ? failed : ''}

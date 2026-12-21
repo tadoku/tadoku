@@ -57,6 +57,7 @@ go_test(
     name = "shiori_test",
     srcs = [
         "autocomplete_test.go",
+        
         "fakes_test.go",
         "main_test.go",
         "register_test.go",

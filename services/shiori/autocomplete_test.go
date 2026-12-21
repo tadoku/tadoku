@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"strings"
 	"sync"
@@ -29,14 +28,11 @@ func TestAutocomplete(t *testing.T) {
 
 	suggest := func(name, user, typed string) []any {
 		t.Helper()
-		var event discordgo.InteractionCreate
-		if err := json.Unmarshal([]byte(autocomplete(user, typed)), &event); err != nil {
-			t.Fatal(err)
-		}
+		payload := autocomplete(user, typed)
 		done := make(chan struct{})
 		start := time.Now()
 		go func() {
-			handle(t.Context(), shiori, d.session, event.Interaction)
+			handle(t.Context(), shiori, d.session, []byte(payload))
 			close(done)
 		}()
 		select {
@@ -73,11 +69,9 @@ func TestAutocomplete(t *testing.T) {
 
 	logged := make(chan struct{})
 	go func() {
-		var event discordgo.InteractionCreate
-		_ = json.Unmarshal([]byte(slash("alice", `[{"name":"language","type":3,"value":"jpn"},`+
-			`{"name":"activity","type":3,"value":"1"},{"name":"minutes","type":4,"value":3},`+
-			`{"name":"description","type":3,"value":"hang"}]`)), &event)
-		handle(context.Background(), shiori, d.session, event.Interaction)
+		handle(context.Background(), shiori, d.session, []byte(slash("alice",
+			`[{"name":"language","type":3,"value":"jpn"},{"name":"activity","type":3,"value":"1"},`+
+				`{"name":"minutes","type":4,"value":3},{"name":"description","type":3,"value":"hang"}]`)))
 		close(logged)
 	}()
 	select {
@@ -112,11 +106,7 @@ func TestRefreshDuringAutocomplete(t *testing.T) {
 	d := fakeDiscord(t)
 	suggest := func() []call {
 		t.Helper()
-		var event discordgo.InteractionCreate
-		if err := json.Unmarshal([]byte(autocomplete("alice", "jap")), &event); err != nil {
-			t.Fatal(err)
-		}
-		handle(t.Context(), shiori, d.session, event.Interaction)
+		handle(t.Context(), shiori, d.session, []byte(autocomplete("alice", "jap")))
 		return d.take()
 	}
 
@@ -151,12 +141,8 @@ func TestDiscordFailureLogsNoToken(t *testing.T) {
 		autocomplete("alice", "jap"),
 		component("alice", "log:gone"),
 	} {
-		var event discordgo.InteractionCreate
-		if err := json.Unmarshal([]byte(strings.Replace(payload, `"token":"t"`, `"token":"`+token+`"`, 1)),
-			&event); err != nil {
-			t.Fatal(err)
-		}
-		handle(t.Context(), shiori, d.session, event.Interaction)
+		handle(t.Context(), shiori, d.session,
+			[]byte(strings.Replace(payload, `"token":"t"`, `"token":"`+token+`"`, 1)))
 	}
 	if got := logs.String(); strings.Count(got, "failed") != 3 || strings.Contains(got, token) {
 		t.Errorf("logs %q, want three failures without the interaction token", got)

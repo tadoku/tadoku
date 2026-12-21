@@ -62,8 +62,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	session.AddHandler(func(s *discordgo.Session, event *discordgo.InteractionCreate) {
-		handle(ctx, shiori, s, event.Interaction)
+	session.AddHandler(func(s *discordgo.Session, event *discordgo.Event) {
+		if event.Type == "INTERACTION_CREATE" {
+			handle(ctx, shiori, s, event.RawData)
+		}
 	})
 	if err := session.Open(); err != nil {
 		return fmt.Errorf("connect to Discord: %w", err)
@@ -172,7 +174,13 @@ var commands = []*discordgo.ApplicationCommand{
 	{Name: "unlink", Description: "Disconnect your Tadoku account from Shiori"},
 }
 
-func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interaction *discordgo.Interaction) {
+// handle answers an interaction from its gateway JSON.
+func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, raw []byte) {
+	interaction := &discordgo.Interaction{}
+	if err := json.Unmarshal(raw, interaction); err != nil {
+		slog.Warn("decode interaction failed", "error", err)
+		return
+	}
 	user := interaction.User
 	if interaction.Member != nil {
 		user = interaction.Member.User

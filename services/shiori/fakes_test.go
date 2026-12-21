@@ -15,6 +15,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/jackc/pgx/v5"
@@ -89,7 +90,30 @@ type tadoku struct {
 	issued        int
 	expiresIn     int
 	tokenDelay    time.Duration
+	gate          chan struct{}
+	options       int
 }
+
+var fakeOptions = func() bot.Options {
+	options := bot.Options{
+		Languages: []bot.Language{{Code: "jpn", Name: "Japanese"}, {Code: "kor", Name: "Korean"}},
+		Activities: []bot.Activity{
+			{ID: 1, Name: "Reading", InputType: "amount_primary"},
+			{ID: 2, Name: "Listening", InputType: "time_primary"},
+			{ID: 3, Name: "Writing", InputType: "amount_primary"},
+		},
+		Units: []bot.Unit{
+			{Key: "pages", ActivityID: 1, Name: "Pages"},
+			{Key: "characters", ActivityID: 1, Name: "Characters", LanguageCode: new("jpn")},
+			{Key: "pages", ActivityID: 3, Name: "Pages"},
+		},
+	}
+	for _, code := range strings.Fields("cmn fra spa swe fas cym heb lat isl deu nld ita tha rus eng vie dan tur pol " +
+		"por ind afr aaa bbb ccc ddd eee") {
+		options.Languages = append(options.Languages, bot.Language{Code: code, Name: strings.ToUpper(code)})
+	}
+	return options
+}()
 
 // want checks the body of the last log Tadoku was asked to save.
 func (f *tadoku) want(t *testing.T, name, body string) {
@@ -104,9 +128,14 @@ func (f *tadoku) want(t *testing.T, name, body string) {
 // fakeTadoku serves the device grant, /me, the log options and log creation. It answers a log described "refuse"
 // with 400, "forbid" with 403 and "busy" with 429, and holds one described "hang" until release closes, telling hung.
 // Like Tadoku, it rotates the refresh token on every refresh and ends the connection when a spent one comes back; it
-// rotates before waiting tokenDelay to answer, as a slow Tadoku would.
+// rotates before waiting tokenDelay to answer, as a slow Tadoku would. It holds each options request until gate is
+// closed and counts the requests it answers in options. Its options, fakeOptions, have 29 languages without Northern
+// Sami (nos), so a select of 25 must choose; three activities; and pages, which two activities share, and characters,
+// for Japanese only.
 func fakeTadoku(t *testing.T) *tadoku {
-	f := &tadoku{hung: make(chan struct{}, 1), release: make(chan struct{}), expiresIn: 3600}
+	f := &tadoku{hung: make(chan struct{}, 1), release: make(chan struct{}), expiresIn: 3600,
+		gate: make(chan struct{})}
+	close(f.gate)
 	mux := http.NewServeMux()
 	f.Server = httptest.NewServer(mux)
 	t.Cleanup(f.Close)
@@ -144,11 +173,15 @@ func fakeTadoku(t *testing.T) *tadoku {
 	})
 
 	mux.HandleFunc("GET /api/v1/logs/options", func(w http.ResponseWriter, r *http.Request) {
-		write(w, 200, `{"languages":[{"code":"jpn","name":"Japanese"},{"code":"kor","name":"Korean"}],`+
-			`"activities":[{"id":1,"name":"Reading","input_type":"amount_primary"},`+
-			`{"id":2,"name":"Listening","input_type":"time_primary"}],`+
-			`"units":[{"key":"pages","activity_id":1,"name":"Pages","language_code":null},`+
-			`{"key":"characters","activity_id":1,"name":"Characters","language_code":"jpn"}]}`)
+		f.mu.Lock()
+		gate := f.gate
+		f.mu.Unlock()
+		<-gate
+		f.mu.Lock()
+		f.options++
+		f.mu.Unlock()
+		out, _ := json.Marshal(fakeOptions)
+		write(w, 200, string(out))
 	})
 
 	mux.HandleFunc("POST /api/v1/logs", func(w http.ResponseWriter, r *http.Request) {
@@ -167,12 +200,22 @@ func fakeTadoku(t *testing.T) *tadoku {
 		f.logs = append(f.logs, string(body))
 		id := len(f.logs)
 		f.mu.Unlock()
-		languages := map[string]string{"jpn": "Japanese", "kor": "Korean"}
-		activities := map[int]string{1: "Reading", 2: "Listening"}
+		var language bot.Language
+		var activity bot.Activity
+		for _, each := range fakeOptions.Languages {
+			if each.Code == entry.LanguageCode {
+				language = each
+			}
+		}
+		for _, each := range fakeOptions.Activities {
+			if each.ID == entry.ActivityID {
+				activity = each
+			}
+		}
 		saved := map[string]any{
 			"id":               "log-" + strconv.Itoa(id),
-			"language":         map[string]string{"code": entry.LanguageCode, "name": languages[entry.LanguageCode]},
-			"activity":         map[string]any{"id": entry.ActivityID, "name": activities[entry.ActivityID]},
+			"language":         language,
+			"activity":         map[string]any{"id": activity.ID, "name": activity.Name},
 			"duration_seconds": entry.DurationSeconds,
 			"score":            entry.Amount + float64(entry.DurationSeconds)/300,
 		}
@@ -232,4 +275,126 @@ func newShiori(t *testing.T, issuer string) *bot.Bot {
 		t.Fatal(err)
 	}
 	return shiori
+}
+
+// buttonID returns the custom ID of the reply's one button, labelled label, or checks that it has none.
+func buttonID(t *testing.T, name string, reply map[string]any, label string) string {
+	t.Helper()
+	rows, _ := reply["components"].([]any)
+	if label == "" {
+		if len(rows) != 0 {
+			t.Errorf("%s: components %v, want none", name, rows)
+		}
+		return ""
+	}
+	if len(rows) != 1 {
+		t.Fatalf("%s: components %v, want one row with a %s button", name, rows, label)
+	}
+	buttons := rows[0].(map[string]any)["components"].([]any)
+	button := buttons[0].(map[string]any)
+	id, _ := button["custom_id"].(string)
+	if len(buttons) != 1 || button["type"] != 2.0 || button["label"] != label || id == "" || len(id) > 100 {
+		t.Fatalf("%s: buttons %v, want one %s button with a custom ID of at most 100 characters", name, buttons, label)
+	}
+	return id
+}
+
+// dialogValues checks a log dialog against Discord's limits for modals and returns each input's value by custom ID:
+// a select's default option or a text input's value. It also returns a select's option values, joined by commas,
+// under "options:" and its custom ID.
+func dialogValues(t *testing.T, name string, data map[string]any) map[string]string {
+	t.Helper()
+	title, _ := data["title"].(string)
+	id, _ := data["custom_id"].(string)
+	labels, _ := data["components"].([]any)
+	if title == "" || utf8.RuneCountInString(title) > 45 || id == "" || len(id) > 100 || len(labels) == 0 ||
+		len(labels) > 5 {
+		t.Fatalf("%s: dialog %v breaks Discord's limits", name, data)
+	}
+	values := map[string]string{}
+	for _, each := range labels {
+		label := each.(map[string]any)
+		text, _ := label["label"].(string)
+		description, _ := label["description"].(string)
+		input, _ := label["component"].(map[string]any)
+		_, deprecated := input["label"]
+		_, disabled := input["disabled"]
+		if label["type"] != 18.0 || text == "" || len(text) > 45 || len(description) > 100 || input == nil ||
+			deprecated || disabled {
+			t.Fatalf("%s: dialog component %v, want a label of at most 45 characters around one input", name, label)
+		}
+		inputID := input["custom_id"].(string)
+		switch input["type"] {
+		case 3.0:
+			options, _ := input["options"].([]any)
+			var all []string
+			defaults := 0
+			for _, each := range options {
+				option := each.(map[string]any)
+				label, _ := option["label"].(string)
+				value, _ := option["value"].(string)
+				if label == "" || len(label) > 100 || value == "" || len(value) > 100 ||
+					strings.Contains(","+strings.Join(all, ",")+",", ","+value+",") {
+					t.Fatalf("%s: %s option %v, want a unique value and a label of at most 100", name, inputID, option)
+				}
+				all = append(all, value)
+				if option["default"] == true {
+					defaults++
+					values[inputID] = value
+				}
+			}
+			if len(options) == 0 || len(options) > 25 || defaults > 1 {
+				t.Fatalf("%s: %s options %v, want 1 to 25 with at most one default", name, inputID, options)
+			}
+			values["options:"+inputID] = strings.Join(all, ",")
+		case 4.0:
+			value, _ := input["value"].(string)
+			limit, _ := input["max_length"].(float64)
+			if utf8.RuneCountInString(value) > int(limit) {
+				t.Fatalf("%s: %s value %q is longer than its max_length %v", name, inputID, value, limit)
+			}
+			values[inputID] = value
+		default:
+			t.Fatalf("%s: dialog input %v, want a string select or text input", name, input)
+		}
+	}
+	return values
+}
+
+func slash(user, options string) string {
+	return `{"id":"i","application_id":"app","type":2,"token":"t","member":{"user":{"id":"` + user + `"}},` +
+		`"data":{"id":"c","name":"log","type":1,"options":` + options + `}}`
+}
+
+func component(user, customID string) string {
+	return `{"id":"i","application_id":"app","type":3,"token":"t","user":{"id":"` + user + `"},` +
+		`"data":{"custom_id":` + quote(customID) + `,"component_type":2}}`
+}
+
+// submit is a log dialog submission as Discord sends it, with each input inside a Label.
+func submit(user string, values map[string]string) string {
+	return submitAs(user, "log", values)
+}
+
+func submitAs(user, customID string, values map[string]string) string {
+	var labels []string
+	for i, field := range []string{"language", "activity", "amount", "unit", "description"} {
+		input := `{"type":4,"id":` + strconv.Itoa(2*i+2) + `,"custom_id":"` + field + `","value":` +
+			quote(values[field]) + `}`
+		if field == "language" || field == "activity" || field == "unit" {
+			selected := "[]"
+			if values[field] != "" {
+				selected = "[" + quote(values[field]) + "]"
+			}
+			input = `{"type":3,"id":` + strconv.Itoa(2*i+2) + `,"custom_id":"` + field + `","values":` + selected + `}`
+		}
+		labels = append(labels, `{"type":18,"id":`+strconv.Itoa(2*i+1)+`,"component":`+input+`}`)
+	}
+	return `{"id":"i","application_id":"app","type":5,"token":"t","user":{"id":"` + user + `"},` +
+		`"data":{"custom_id":` + quote(customID) + `,"components":[` + strings.Join(labels, ",") + `]}}`
+}
+
+func quote(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
 }

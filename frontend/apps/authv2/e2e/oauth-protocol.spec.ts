@@ -17,16 +17,19 @@ test('an app signs in on the account host with a device code', async ({ browser,
     device_authorization_endpoint: `${authv2}/oauth/device_authorization`,
   })
 
-  const page = await newPage(browser, testInfo)
+  // Without scripts, the dev server's reload on a new overlay's first visit can't clear the login form.
+  const page = await newPage(browser, testInfo, { javaScriptEnabled: false })
   await logIn(page, readerEmail, readerPassword())
   await expectSettings(page)
   const name = `Device ${randomUUID().slice(0, 8)}`
-  const created = await page.request.post(`${main}/api/internal/identity/oauth/apps`, {
-    headers: { Origin: authv2 },
+  const apps = `${main}/api/internal/identity/oauth/apps`
+  const headers = { Origin: authv2, 'Content-Type': 'application/json' }
+  const created = await page.request.post(apps, {
+    headers,
     data: { name, scopes: ['profile:read'], server: false, redirect_uris: [] },
   })
   expect(created.status()).toBe(201)
-  const { client_id } = (await created.json() as { app: { client_id: string } }).app
+  const { id, client_id } = (await created.json() as { app: { id: string; client_id: string } }).app
 
   const started = await request.post('/oauth/device_authorization', { form: { client_id, scope: 'profile:read' } })
   expect(started.status()).toBe(200)
@@ -38,7 +41,6 @@ test('an app signs in on the account host with a device code', async ({ browser,
   await page.screenshot({ path: testInfo.outputPath('device-consent.png'), fullPage: true })
   await page.getByRole('button', { name: 'Allow' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You’ve connected ${name}.`)
-  await page.context().close()
 
   const issued = await request.post('/oauth/token', {
     form: { client_id, grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: device.device_code },
@@ -50,4 +52,9 @@ test('an app signs in on the account host with a device code', async ({ browser,
   const revoked = await request.post('/oauth/token', { form: { client_id, grant_type: 'refresh_token', refresh_token } })
   expect(revoked.status()).toBe(400)
   expect(await revoked.json()).toMatchObject({ error: 'invalid_grant' })
+
+  // An account can own five apps, so a repeat run needs the room back.
+  const deleted = await page.request.delete(`${apps}/${id}`, { headers })
+  expect(deleted.status()).toBe(204)
+  await page.context().close()
 })

@@ -48,17 +48,23 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole('link', { name: 'Delete app' })).toHaveAttribute('href', `/apps/${id(1)}?view=delete`)
       await expect(page.getByRole('link', { name: 'Apps', exact: true })).toHaveAttribute('href', '/settings?tab=apps')
       await expect(page.getByRole('button', { name: 'Copy client ID' })).toHaveCount(javaScriptEnabled ? 1 : 0)
-      // The visible label stays short, so the button doesn't grow or shrink when it shows Copied.
+      await page.screenshot({ path: testInfo.outputPath('app-detail.png'), fullPage: true })
+      // The visible label stays short and the button keeps one width when it shows Copied; layout width, because the
+      // press animation scales the rendered box.
       if (javaScriptEnabled) {
-        const copyId = page.getByRole('button', { name: 'Copy client ID' })
+        const copyId = page.getByRole('button', { name: 'Copy client ID', exact: true })
+        const width = () => copyId.evaluate(button => (button as HTMLElement).offsetWidth)
         await expect(copyId).toHaveText('Copy', { useInnerText: true })
-        const before = (await copyId.boundingBox())?.width
+        const before = await width()
+        expect(before).toBeGreaterThan(0)
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
         await copyId.click()
         await expect(copyId).toHaveText('Copied', { useInnerText: true })
-        expect((await copyId.boundingBox())?.width).toBe(before)
+        await expect(page.getByRole('status').filter({ hasText: 'Client ID copied' })).toHaveCount(1)
+        expect(await width()).toBe(before)
+        await copyId.blur()
+        await expect(copyId).toHaveText('Copy', { useInnerText: true })
       }
-      await page.screenshot({ path: testInfo.outputPath('app-detail.png'), fullPage: true })
 
       await detail(page, 2)
       await expect(main).toContainText('Public client · 1 user')

@@ -18,8 +18,8 @@ function Permissions({ id, title, items, allowed = true }: {
 }) {
   const Icon = allowed ? CheckIcon : XMarkIcon
   return (
-    <section>
-      <h2 id={id} className="mb-3 mt-0 font-body text-body leading-body font-semibold">{title}</h2>
+    <section className="min-w-0">
+      <h2 id={id} className="mb-3 mt-0 font-body text-body leading-body font-semibold wrap-anywhere">{title}</h2>
       <ul aria-labelledby={id} className="m-0 grid list-none gap-2 p-0">
         {items.map(item => (
           <li key={item} className="flex gap-3 leading-150">
@@ -53,20 +53,20 @@ export function Consent({ consent, query, userCode }: {
       title={more ? 'Give this app more access' : 'Connect an app to your account'}
       footer={<>You can remove access in <a href={appsHref}>Connected apps</a>.</>}
     >
-      <div className="mb-7 flex gap-3 max-sm:flex-col">
+      <div className="mb-7 flex gap-3 max-md:flex-col">
         <section aria-labelledby="consent-app" className="min-w-0 flex-1 basis-0 border border-rule-subtle px-4 py-3">
           <h2 id="consent-app" className="m-0 mb-2 font-body text-fine leading-150 font-semibold tracking-label uppercase text-muted">App</h2>
           <p className="m-0 truncate text-lg leading-130 font-semibold" title={app}>{app}</p>
-          <p className="m-0 mt-1 truncate text-ui leading-150 text-muted">by {consent.owner_display_name}</p>
+          <p className="m-0 mt-1 truncate text-ui leading-150 text-muted" title={consent.owner_display_name}>by {consent.owner_display_name}</p>
           <p className="m-0 mt-2">
             <StatusTag tone={consent.reviewed ? 'success' : 'warning'}>{consent.reviewed ? 'Reviewed by Tadoku' : 'Not reviewed by Tadoku'}</StatusTag>
           </p>
         </section>
-        <ArrowRightIcon aria-hidden className={iconClassName('default', 'self-center text-muted max-sm:rotate-quarter')} />
+        <ArrowRightIcon aria-hidden className={iconClassName('default', 'self-center text-muted max-md:rotate-quarter')} />
         <section aria-labelledby="consent-account" className="min-w-0 flex-1 basis-0 border border-rule-subtle bg-canvas px-4 py-3">
           <h2 id="consent-account" className="m-0 mb-2 font-body text-fine leading-150 font-semibold tracking-label uppercase text-muted">Your account</h2>
-          <p className="m-0 truncate text-lg leading-130 font-semibold">{account?.display_name}</p>
-          <p className="m-0 mt-1 truncate text-ui leading-150 text-muted">{account?.email}</p>
+          <p className="m-0 truncate text-lg leading-130 font-semibold" title={account?.display_name}>{account?.display_name}</p>
+          <p className="m-0 mt-1 truncate text-ui leading-150 text-muted" title={account?.email}>{account?.email}</p>
           <form className="mt-2 text-ui" method="post" action="/actions/logout">
             <ReturnTo value={here} />
             <Button variant="link" type="submit">Switch account</Button>
@@ -75,7 +75,7 @@ export function Consent({ consent, query, userCode }: {
       </div>
       {userCode ? (
         <section aria-labelledby="consent-code" className="mb-7">
-          <h2 id="consent-code" className="mb-3 mt-0 font-body text-body leading-body font-semibold">Does {app} show this code?</h2>
+          <h2 id="consent-code" className="mb-3 mt-0 font-body text-body leading-body font-semibold wrap-anywhere">Does {app} show this code?</h2>
           <p className="m-0 border border-rule-subtle bg-canvas px-5 py-4 text-center">
             <code className="font-mono text-3xl leading-130 font-semibold tracking-label text-ink">{userCode}</code>
           </p>
@@ -98,7 +98,7 @@ export function Consent({ consent, query, userCode }: {
         {consent.code_page || userCode ? (
           <p className="m-0 flex gap-3 leading-150 font-semibold">
             <ExclamationTriangleIcon aria-hidden className={iconClassName('default', 'mt-0.5 text-warning')} />
-            Only continue if you started this in {app}.
+            <span className="min-w-0 wrap-anywhere">Only continue if you started this in {app}.</span>
           </p>
         ) : null}
         <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3 *:shrink-0">

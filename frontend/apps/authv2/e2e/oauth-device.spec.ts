@@ -5,7 +5,7 @@ import { accountHeaders, forwarded, host, nativePage, seedConsent, serveOAuthFix
 // The device page at /device, where a user enters the code a device sign-in shows, behind the oauth-apps flag.
 // Failure modes: a page that shows while the API hides the operations; a guest who isn't sent to log in and back; a
 // page that can be framed or sends its URL on; a code that reaches the API other than as typed, or an empty one sent
-// at all; a consent that doesn't set apart the code to compare or show the remote warning; a result card with empty space under its text; a refusal
+// at all; a consent that doesn't set apart the code to compare or show the remote warning, or that a long app name overflows; a result card with empty space under its text; a refusal
 // (unknown, expired, used, throttled with its wait) that loses the form or shows the wrong words; a full app that
 // offers Allow; a decision sent with anything but the code and the answer; a decision that doesn't land on a page
 // naming the app, or a stale session that loses the code; a decision refusal that shows nothing.
@@ -170,6 +170,16 @@ test('a code the user already allowed is still confirmed, as a first connection'
   await page.goto(withCode)
   await expect(heading(page)).toHaveText('Connect an app to your account')
   await expect(page.getByRole('button', { name: 'Allow' })).toBeVisible()
+})
+
+test('the longest app name without spaces fits the code question on a phone', async ({ page }, testInfo) => {
+  const name = 'ReadingTrackerForExtensiveReadingClubsXY'
+  state.device = { status: 200, body: { ...seedConsent(), app_name: name } }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(withCode)
+  await expect(main(page).getByRole('region', { name: `Does ${name} show this code?` })).toBeVisible()
+  await expectContained(page)
+  await page.screenshot({ path: testInfo.outputPath('device-unbroken-name.png'), fullPage: true })
 })
 
 test('a refused decision keeps the code: a stale session logs in again, others show why', async ({ browser }, testInfo) => {

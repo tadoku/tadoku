@@ -15,7 +15,7 @@ const devices: Record<string, Answer> = {
 Object.defineProperties(state, {
   device: { get: () => devices[(state.deviceFinds.at(-1) ?? '').toUpperCase().replace(/[^A-Z]/g, '')] ?? devices.XMHTFKJH },
   find: {
-    get: () => consent(decodeURIComponent(state.finds.at(-1) ?? '').includes('logs:write')
+    get: () => consent(/logs(:|%3A)write/i.test(state.finds.at(-1) ?? '')
       ? { reviewed: true, scopes: ['profile:read', 'logs:write'], granted_scopes: ['profile:read'], code_page: true }
       : {}),
   },
@@ -45,5 +45,6 @@ if (proxyPort && upstream) {
       server.write(head)
       socket.pipe(server).pipe(socket)
     }).on('error', () => socket.destroy())
+    socket.on('error', () => server.destroy())
   }).listen(proxyPort, '127.0.0.1', () => console.log(`Preview proxy on http://127.0.0.1:${proxyPort} to ${upstream}`))
 }

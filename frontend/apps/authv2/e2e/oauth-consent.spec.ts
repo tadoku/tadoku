@@ -8,7 +8,7 @@ import {
 // Failure modes: a page that shows while the API hides the operations; a guest who isn't sent to log in and back; a
 // query string that reaches the API altered; an unknown app or redirect URL that redirects anywhere (rule 8); a
 // consent whose title wraps, that hides the app's maker, review status or the account it reaches, doesn't set the app
-// and the account apart, shows an app icon or lets a long name overflow, lists more or fewer permissions than asked,
+// and the account apart, shows an app icon, lets a long name overflow or the review status spill out of its box, lists more or fewer permissions than asked,
 // misses the limits as a list, the paste-back warning or the return-visit split; a full app that offers Allow; a page
 // that can be framed or a decision accepted from another site (rule 9); an allowed request asked again, or an approval
 // without asking that loses the request when it fails; a decision sent with anything but the query and the answer; a
@@ -17,10 +17,10 @@ serveOAuthFixture()
 
 const main = (page: Page) => page.getByRole('main')
 const list = (page: Page, name: string) => main(page).getByRole('list', { name, exact: true })
-/** The width of the box the page's title sits in: its nearest ancestor drawn with a border. */
 /** Whether the page's title takes a single line. */
 const oneLine = (page: Page) => page.getByRole('heading', { level: 1 }).evaluate(title =>
   title.getBoundingClientRect().height < parseFloat(getComputedStyle(title).lineHeight) * 1.5)
+/** The width of the box the page's title sits in: its nearest ancestor drawn with a border. */
 const cardWidth = (page: Page) => page.getByRole('heading', { level: 1 }).evaluate(title => {
   let card = title
   while (card.parentElement && getComputedStyle(card).borderTopStyle === 'none') card = card.parentElement
@@ -208,6 +208,31 @@ test('a long app name is cut off in its box and keeps the title on one line', as
   expect(await shown.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
   await expectContained(page)
   await page.screenshot({ path: testInfo.outputPath('consent-long-name.png'), fullPage: true })
+})
+
+test('between a phone and a laptop the parties stack and the review status stays inside the app’s box', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 500, height: 900 })
+  await page.goto(authorize)
+  const app = main(page).getByRole('region', { name: 'App', exact: true })
+  const account = main(page).getByRole('region', { name: 'Your account', exact: true })
+  const [appBox, accountBox, tagBox] = [
+    (await app.boundingBox())!, (await account.boundingBox())!, (await app.getByText('Not reviewed by Tadoku', { exact: true }).boundingBox())!,
+  ]
+  expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(appBox.x + appBox.width)
+  expect(appBox.y + appBox.height).toBeLessThan(accountBox.y)
+  await expectContained(page)
+  await page.screenshot({ path: testInfo.outputPath('consent-500.png'), fullPage: true })
+})
+
+test('the longest app name without spaces wraps everywhere it is repeated on a phone', async ({ page }, testInfo) => {
+  const name = 'ReadingTrackerForExtensiveReadingClubsXY'
+  expect(name).toHaveLength(40)
+  state.find = consent({ app_name: name, code_page: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(authorize)
+  await expect(main(page)).toContainText(`Only continue if you started this in ${name}.`)
+  await expectContained(page)
+  await page.screenshot({ path: testInfo.outputPath('consent-unbroken-name.png'), fullPage: true })
 })
 
 test('Allow and Deny send the query and the answer from the account host only', async ({ browser, request }, testInfo) => {

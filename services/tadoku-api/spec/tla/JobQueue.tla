@@ -204,8 +204,9 @@ Drop(w) ==
     /\ UNCHANGED <<state, attempts, token, lease, replayOf, effects, completedAt, failedAt, opPc, opTarget>>
 
 \* The worker stops mid-job without a transition: a crash, a failed transition
-\* query, the claim found too close to expiry before dispatch, or the renew loop
-\* cancelling the handler before its margin runs out while the lease is live.
+\* query, the claim found too close to expiry before dispatch, the renew loop
+\* cancelling the handler before its margin runs out while the lease is live, or
+\* a forced shutdown cancelling the handler, which leaves the job for reclaim.
 Crash(w) ==
     /\ phase[w] # "idle"
     /\ Release(w)

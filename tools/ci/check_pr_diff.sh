@@ -182,7 +182,7 @@ if [[ ${AUTH_BUNDLED:-} != true ]] && grep -qE "$auth" <<<"$changed"; then
   while read -r path; do
     [[ -n $path ]] && fail "$path" "changes alongside authentication or ban enforcement; ship that change in its own pull \
 request with only its tests, test data and docs, or add the auth-bundled label."
-  done < <(grep -vE "$auth"'|_test\.go$|\.md$|^docs/|/testdata/|(^|/)BUILD\.bazel$' <<<"$changed" || true)
+  done < <(grep -vE "$auth"'|_test\.go$|\.md$|^docs/|/testdata/|(^|/)BUILD\.bazel$|^tools/ci/gopolicy/test-layout-allowlist\.txt$' <<<"$changed" || true)
 fi
 
 # gopolicy's test-layout allowlist only shrinks: an entry the base lacks is a new white-box test.

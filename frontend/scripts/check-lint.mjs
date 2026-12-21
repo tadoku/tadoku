@@ -109,6 +109,7 @@ if (!process.argv.includes('--effects')) cases.push(
   ['packages/paper-ui/tests', 'vi-mock', 'import {vi} from "vitest"; vi.mock("../src/theme")', 'no-restricted-properties', 'lint-acceptance.test.ts'],
   ['apps/webv3/src/lib', 'vi-do-mock', 'import {vi} from "vitest"; vi.doMock("./urls")', 'no-restricted-properties', 'lint-acceptance.test.ts'],
   ['packages/api-client/test', 'vi-mock-destructured', 'import {vi} from "vitest"; const {mock} = vi; mock("../src/client")', 'no-restricted-properties', 'lint-acceptance.test.ts'],
+  ['packages/api-client/test', 'vitest-mock', 'import {vitest} from "vitest"; vitest.mock("../src/client")', 'no-restricted-properties', 'lint-acceptance.test.ts'],
   ['packages/api-client/test', 'vi-stub-global', 'import {vi} from "vitest"; vi.stubGlobal("fetch", vi.fn())', null, 'lint-acceptance.test.ts'],
   ['packages/api-client/src/generated', 'generated', 'export const broken: any = missing()', null],
   ['packages/api-client/src', 'handwritten', 'export const broken: any = 1', 'no-explicit-any'],

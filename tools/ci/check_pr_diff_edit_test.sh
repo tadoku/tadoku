@@ -152,6 +152,8 @@ edit fail "test-layout allowlist entry renamed" - "$layout=a_test.go\n" -- "$lay
 edit pass "test-layout allowlist entry removed" - "$layout=a_test.go\nb_test.go\n" -- "$layout=b_test.go\n"
 edit pass "test-layout allowlist sorted and commented" - "$layout=b_test.go\na_test.go\n" -- "$layout=# Sorted.\na_test.go\nb_test.go\n"
 edit pass "test-layout allowlist created" - README.md='x\n' -- "$layout=a_test.go\n"
+edit pass "authentication test converted and its allowlist line deleted" - "$layout=$http/authentication_test.go\n" \
+  "$http/authentication_test.go=package http\n" -- "$layout=\n" "$http/authentication_test.go=package http_test\n"
 
 [[ $failures -eq 0 ]] && echo "check_pr_diff edits: all cases pass"
 exit "$failures"

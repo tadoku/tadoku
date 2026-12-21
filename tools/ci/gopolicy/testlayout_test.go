@@ -23,7 +23,7 @@ func TestTestLayout(t *testing.T) {
 	for _, test := range []struct {
 		name  string
 		files map[string]string
-		want  []string // test-layout findings, as "location: test-layout"
+		want  []string
 	}{
 		{
 			name:  "white-box test",
@@ -118,7 +118,7 @@ func TestTestLayout(t *testing.T) {
 			}
 			command := exec.Command(binary)
 			command.Env = append(os.Environ(), "BUILD_WORKSPACE_DIRECTORY="+root)
-			output, err := command.Output()
+			output, err := command.CombinedOutput()
 			var exit *exec.ExitError
 			if err != nil && !errors.As(err, &exit) {
 				t.Fatal(err)

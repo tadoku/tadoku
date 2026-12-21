@@ -42,6 +42,16 @@
         "object": "vi",
         "property": "doMock",
         "message": "Test the real modules, in an e2e spec or through the package's exports; fake only the network boundary, with vi.stubGlobal. See docs/docs/frontend/linting.md."
+      },
+      {
+        "object": "vitest",
+        "property": "mock",
+        "message": "Test the real modules, in an e2e spec or through the package's exports; fake only the network boundary, with vi.stubGlobal. See docs/docs/frontend/linting.md."
+      },
+      {
+        "object": "vitest",
+        "property": "doMock",
+        "message": "Test the real modules, in an e2e spec or through the package's exports; fake only the network boundary, with vi.stubGlobal. See docs/docs/frontend/linting.md."
       }
     ]
   },

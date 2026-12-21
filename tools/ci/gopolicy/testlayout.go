@@ -10,8 +10,6 @@ import (
 	"strings"
 )
 
-// testLayoutAllowlist lists the test files that broke the test-layout rule when it was adopted. It only shrinks:
-// gopolicy fails on a stale entry and tools/ci/check_pr_diff.sh on an added one.
 const testLayoutAllowlist = "tools/ci/gopolicy/test-layout-allowlist.txt"
 
 var serviceE2E = regexp.MustCompile(`^services/[^/]+/e2e/`)
@@ -33,7 +31,9 @@ func testLayout(rel string, file *ast.File) string {
 		"or move the case to the service's e2e/", name, name)
 }
 
-// readTestLayoutAllowlist maps each allowlisted path to its line number. A missing file allows nothing.
+// readTestLayoutAllowlist maps each path on the allowlist to its line number; a missing file allows nothing. The
+// allowlist names the test files that broke the test-layout rule when it was adopted, and only shrinks: gopolicy
+// fails on a stale entry and tools/ci/check_pr_diff.sh on an added one.
 func readTestLayoutAllowlist(root string) (map[string]int, error) {
 	content, err := os.ReadFile(filepath.Join(root, testLayoutAllowlist))
 	if os.IsNotExist(err) {

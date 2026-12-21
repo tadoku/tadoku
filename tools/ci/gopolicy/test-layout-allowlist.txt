@@ -9,7 +9,10 @@ services/common/postgresconfig/config_test.go
 services/image-webhook-gateway/main_test.go
 services/image-webhook-gateway/webhook_test.go
 services/image-webhook-gateway/worker_test.go
+services/shiori/autocomplete_test.go
+services/shiori/fakes_test.go
 services/shiori/main_test.go
+services/shiori/register_test.go
 services/tadoku-api/app/api/email_token_test.go
 services/tadoku-api/app/permissionmodel/permissionmodel_test.go
 services/tadoku-api/app/worker/email_contract_test.go

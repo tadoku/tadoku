@@ -75,6 +75,14 @@ func NewEvaluator(provider BooleanProvider, observer Observer) *Evaluator {
 	return &Evaluator{provider: provider, observer: observer, now: time.Now}
 }
 
+// OverrideOauthAppsSafeDefault replaces OauthApps' anonymous safe default and returns a restore function. Callers that
+// change this process-wide value must use serialtest.Require.
+func OverrideOauthAppsSafeDefault(enabled bool) (restore func()) {
+	previous := OauthApps
+	OauthApps = BooleanFlag{key: previous.key, safeDefault: enabled}
+	return func() { OauthApps = previous }
+}
+
 func (e *Evaluator) Boolean(ctx context.Context, flag BooleanFlag, actor identity.Actor) bool {
 	started := e.now()
 

@@ -101,7 +101,10 @@ func parseClient(credentials ClientCredentials) (client, error) {
 	presented := client{id: id, secret: secret}
 	switch {
 	case err != nil || !colon || idErr != nil || secretErr != nil:
-		return client{}, errInvalidClient
+		if err == nil && colon && idErr == nil {
+			return client{id: id}, errInvalidClient
+		}
+		return client{id: credentials.FormID}, errInvalidClient
 	case credentials.FormSecret != "":
 		return presented, errClientTwice
 	case credentials.FormID != "" && credentials.FormID != id:

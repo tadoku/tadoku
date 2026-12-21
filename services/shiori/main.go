@@ -84,12 +84,14 @@ var commands = []*discordgo.ApplicationCommand{
 				Type:         discordgo.ApplicationCommandOptionString,
 				Name:         "language",
 				Description:  "Language",
+				MaxLength:    100,
 				Autocomplete: true,
 			},
 			{
 				Type:         discordgo.ApplicationCommandOptionString,
 				Name:         "activity",
 				Description:  "Activity",
+				MaxLength:    100,
 				Autocomplete: true,
 			},
 			{
@@ -101,6 +103,7 @@ var commands = []*discordgo.ApplicationCommand{
 				Type:         discordgo.ApplicationCommandOptionString,
 				Name:         "unit",
 				Description:  "Unit of the amount",
+				MaxLength:    60,
 				Autocomplete: true,
 			},
 			{
@@ -108,6 +111,7 @@ var commands = []*discordgo.ApplicationCommand{
 				Name:        "minutes",
 				Description: "Time spent",
 				MinValue:    new(1.0),
+				MaxValue:    bot.MaxMinutes,
 			},
 			{
 				Type:        discordgo.ApplicationCommandOptionString,
@@ -146,7 +150,7 @@ func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interact
 	case discordgo.InteractionMessageComponent:
 		openLog(s, interaction, user.ID)
 	case discordgo.InteractionModalSubmit:
-		if deferReply(s, interaction) {
+		if interaction.ModalSubmitData().CustomID == "log" && deferReply(s, interaction) {
 			addLog(ctx, shiori, s, interaction, user.ID, modalDraft(interaction))
 		}
 	}
@@ -318,24 +322,27 @@ func button(label, discordID string, draft bot.Draft) discordgo.MessageComponent
 
 // openLog answers a Fix or Log again button with the log modal, filled with the button's log.
 func openLog(s *discordgo.Session, interaction *discordgo.Interaction, discordID string) {
-	id, _ := strings.CutPrefix(interaction.MessageComponentData().CustomID, "log:")
+	id, found := strings.CutPrefix(interaction.MessageComponentData().CustomID, "log:")
 	value, ok := drafts.Load(id)
-	response := &discordgo.InteractionResponse{
-		Type: discordgo.InteractionResponseChannelMessageWithSource,
-		Data: &discordgo.InteractionResponseData{
-			Content: "This log is gone. Run /log again.",
-			Flags:   discordgo.MessageFlagsEphemeral,
-		},
-	}
-	if ok && value.(pending).discordID == discordID && time.Since(value.(pending).at) <= draftLifetime {
+	response := message("This log is gone. Run /log again.")
+	if found && ok && value.(pending).discordID == discordID && time.Since(value.(pending).at) <= draftLifetime {
 		response = logModal(value.(pending).draft)
 	}
 	if err := s.InteractionRespond(interaction, response); err != nil {
 		slog.Warn("open log failed", "error", err)
+		_ = s.InteractionRespond(interaction, message("Shiori couldn't open the log. Run /log again."))
 	}
 }
 
-// logModal has one text input for each field of a draft, the five Discord allows.
+func message(text string) *discordgo.InteractionResponse {
+	return &discordgo.InteractionResponse{
+		Type: discordgo.InteractionResponseChannelMessageWithSource,
+		Data: &discordgo.InteractionResponseData{Content: text, Flags: discordgo.MessageFlagsEphemeral},
+	}
+}
+
+// logModal has one text input for each field of a draft, the five Discord allows. Discord refuses a modal whose value
+// is longer than its input allows, so a value is cut to fit; the /log options are short enough that a typed one fits.
 func logModal(draft bot.Draft) *discordgo.InteractionResponse {
 	var rows []discordgo.MessageComponent
 	short := discordgo.TextInputShort
@@ -352,6 +359,9 @@ func logModal(draft bot.Draft) *discordgo.InteractionResponse {
 			MaxLength: 255,
 		},
 	} {
+		if value := []rune(input.Value); len(value) > input.MaxLength {
+			input.Value = string(value[:input.MaxLength])
+		}
 		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{input}})
 	}
 	return &discordgo.InteractionResponse{

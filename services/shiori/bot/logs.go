@@ -13,10 +13,12 @@ import (
 )
 
 // Draft is a log as the user typed it. Language and activity are names or codes in any case, and Amount is a number
-// and a unit, such as "30 pages".
+// and a unit, such as "30 pages". Minutes are at most MaxMinutes, as Tadoku keeps the duration in seconds in 32 bits.
 type Draft struct {
 	Language, Activity, Amount, Minutes, Description string
 }
+
+const MaxMinutes = math.MaxInt32 / 60
 
 // Problem says why a draft wasn't saved, in words the user can act on.
 type Problem string
@@ -75,10 +77,12 @@ type Unit struct {
 
 // Log adds the draft to the linked user's Tadoku account. A missing language or activity, and the unit of an amount,
 // come from the user's last saved log. It also returns the draft in Tadoku's names, as far as it resolved, for the
-// user to fix or repeat.
+// user to fix or repeat. It holds the user's lock throughout, so a /link to another account can't change whose
+// defaults it reads, posts with or remembers.
 func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draft, error) {
-	options, err := b.Options(ctx, discordID)
-	if err != nil {
+	defer b.lock(discordID)()
+	var options Options
+	if err := b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options); err != nil {
 		return Log{}, draft, err
 	}
 	last, err := b.store.last(ctx, discordID)
@@ -90,7 +94,7 @@ func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draf
 		return Log{}, draft, err
 	}
 	var saved Log
-	err = b.do(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved)
+	err = b.doLocked(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved)
 	switch status, _ := errors.AsType[statusError](err); status {
 	case http.StatusBadRequest:
 		return Log{}, draft, Problem("Tadoku didn't save the log. Check the amount, unit and time.")
@@ -153,16 +157,17 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 			return entry, draft, Problem("The amount must be a number above 0.")
 		}
 		unit := strings.Join(fields[1:], " ")
-		if unit == "" && last.ActivityID == entry.ActivityID {
+		fits := func(u Unit) bool {
+			return u.ActivityID == entry.ActivityID && (u.LanguageCode == nil || *u.LanguageCode == entry.LanguageCode)
+		}
+		if unit == "" && slices.ContainsFunc(o.Units, func(u Unit) bool { return fits(u) && u.Key == last.UnitKey }) {
 			unit = last.UnitKey
 		}
 		if unit == "" {
 			return entry, draft, Problem("Add a unit to the amount.")
 		}
 		i = slices.IndexFunc(o.Units, func(u Unit) bool {
-			fits := u.LanguageCode == nil || *u.LanguageCode == entry.LanguageCode
-			return u.ActivityID == entry.ActivityID && fits &&
-				(strings.EqualFold(u.Key, unit) || strings.EqualFold(u.Name, unit))
+			return fits(u) && (strings.EqualFold(u.Key, unit) || strings.EqualFold(u.Name, unit))
 		})
 		if i < 0 {
 			problem := fmt.Sprintf("%q isn't a unit for %s in %s.", unit, draft.Activity, draft.Language)
@@ -174,8 +179,8 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 
 	if draft.Minutes != "" {
 		minutes, err := strconv.Atoi(draft.Minutes)
-		if err != nil || minutes < 1 {
-			return entry, draft, Problem("Minutes must be a whole number above 0.")
+		if err != nil || minutes < 1 || minutes > MaxMinutes {
+			return entry, draft, Problem(fmt.Sprintf("Minutes must be a whole number from 1 to %d.", MaxMinutes))
 		}
 		entry.DurationSeconds = minutes * 60
 	}

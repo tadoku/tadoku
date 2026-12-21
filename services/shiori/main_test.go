@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/jackc/pgx/v5"
@@ -65,6 +66,7 @@ func TestLog(t *testing.T) {
 		}
 		return buttonID(t, name, body, button)
 	}
+
 	modal := func(name, customID, user string) map[string]string {
 		t.Helper()
 		calls := run(component(user, customID))
@@ -73,6 +75,7 @@ func TestLog(t *testing.T) {
 		}
 		return modalValues(t, name, calls[0].Body["data"].(map[string]any))
 	}
+
 	wantModal := func(name string, got map[string]string, want map[string]string) {
 		t.Helper()
 		for field, value := range want {
@@ -130,6 +133,8 @@ func TestLog(t *testing.T) {
 		"[Logged 20 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-3>). Score: 4", "Log again")
 	tadoku.want(t, "minutes take no default unit", `{"language_code":"jpn","activity_id":1,"duration_seconds":1200,`+
 		`"tags":[]}`)
+	expect("/log with only an amount after a timed log", slash("alice", `[{"name":"amount","type":10,"value":8}]`),
+		"[Logged 8 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-4>). Score: 8", "Log again")
 
 	for _, failure := range []struct{ name, payload, content string }{
 		{"unknown language", slash("alice", `[{"name":"language","type":3,"value":"Klingon"},`+
@@ -147,7 +152,9 @@ func TestLog(t *testing.T) {
 		{"neither amount nor minutes", slash("alice", `[{"name":"language","type":3,"value":"jpn"}]`),
 			"Add an amount with a unit, or minutes."},
 		{"minutes that aren't a number", submit("alice", map[string]string{"minutes": "half an hour"}),
-			"Minutes must be a whole number above 0."},
+			"Minutes must be a whole number from 1 to 35791394."},
+		{"minutes past Tadoku's limit", submit("alice", map[string]string{"minutes": "35791395"}),
+			"Minutes must be a whole number from 1 to 35791394."},
 		{"Tadoku refuses", slash("alice", `[{"name":"amount","type":10,"value":3},`+
 			`{"name":"description","type":3,"value":"refuse"}]`),
 			"Tadoku didn't save the log. Check the amount, unit and time."},
@@ -161,8 +168,24 @@ func TestLog(t *testing.T) {
 		expect(failure.name, failure.payload, failure.content, "Fix")
 	}
 
+	long := strings.Repeat("x", 100)
+	fix = expect("unit longer than the modal allows", slash("alice", `[{"name":"amount","type":10,"value":3},`+
+		`{"name":"unit","type":3,"value":"`+long+`"}]`), `"`+long+`" isn't a unit for Reading in Japanese.`, "Fix")
+	modal("Fix with a long unit", fix, "alice")
+
+	expect("log in a language-specific unit", slash("alice", `[{"name":"amount","type":10,"value":5},`+
+		`{"name":"unit","type":3,"value":"characters"}]`),
+		"[Logged 5 Characters, Reading in Japanese](<"+tadoku.URL+"/logs/log-5>). Score: 5", "Log again")
+	expect("last unit that doesn't fit the new language", slash("alice", `[{"name":"language","type":3,"value":"kor"},`+
+		`{"name":"amount","type":10,"value":5}]`), "Add a unit to the amount.", "Fix")
+
+	if calls := run(strings.Replace(submit("alice", map[string]string{"amount": "1"}), `"custom_id":"log"`,
+		`"custom_id":"other"`, 1)); len(calls) != 0 {
+		t.Errorf("another modal's submission: calls %+v, want none", calls)
+	}
+
 	old := expect("button to age", slash("alice", `[{"name":"minutes","type":4,"value":5}]`),
-		"[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-4>). Score: 1", "Log again")
+		"[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-6>). Score: 1", "Log again")
 	value, _ := drafts.Load(strings.TrimPrefix(old, "log:"))
 	aged := value.(pending)
 	aged.at = aged.at.Add(-25 * time.Hour)
@@ -215,6 +238,10 @@ func modalValues(t *testing.T, name string, data map[string]any) map[string]stri
 			t.Fatalf("%s: modal row %v, want one labelled text input", name, row)
 		}
 		value, _ := input["value"].(string)
+		limit, _ := input["max_length"].(float64)
+		if utf8.RuneCountInString(value) > int(limit) || input["required"] != false {
+			t.Fatalf("%s: modal input %v, want an optional input whose value fits its max_length", name, input)
+		}
 		values[input["custom_id"].(string)] = value
 	}
 	return values
@@ -333,6 +360,7 @@ func fakeTadoku(t *testing.T) *tadoku {
 	mux.HandleFunc("GET /api/v1/me", func(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, `{"id":"u","display_name":"Alice"}`)
 	})
+
 	mux.HandleFunc("GET /api/v1/logs/options", func(w http.ResponseWriter, r *http.Request) {
 		write(w, 200, `{"languages":[{"code":"jpn","name":"Japanese"},{"code":"kor","name":"Korean"}],`+
 			`"activities":[{"id":1,"name":"Reading","input_type":"amount_primary"},`+
@@ -340,6 +368,7 @@ func fakeTadoku(t *testing.T) *tadoku {
 			`"units":[{"key":"pages","activity_id":1,"name":"Pages","language_code":null},`+
 			`{"key":"characters","activity_id":1,"name":"Characters","language_code":"jpn"}]}`)
 	})
+
 	mux.HandleFunc("POST /api/v1/logs", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		var entry bot.LogInput
@@ -397,6 +426,7 @@ func newShiori(t *testing.T, issuer string) *bot.Bot {
 		_, _ = admin.Exec(context.Background(), "drop database "+name+" with (force)")
 		_ = admin.Close(context.Background())
 	})
+
 	key := make([]byte, 32)
 	rand.Read(key)
 	store, err := bot.OpenStore(t.Context(), pool, key)
@@ -407,6 +437,7 @@ func newShiori(t *testing.T, issuer string) *bot.Bot {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	started, err := shiori.StartLink(t.Context(), "alice")
 	if err != nil {
 		t.Fatal(err)

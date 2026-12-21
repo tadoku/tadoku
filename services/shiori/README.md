@@ -18,7 +18,7 @@ needs no public route: every connection is outbound.
 
 ## Icon
 
-`icon/shiori.svg` is the source; `icon/shiori.png` is a 1024 px render of it for
+`assets/shiori.svg` is the source; `assets/shiori.png` is a 1024 px render of it for
 the Discord application and bot avatar.
 
 ## Deployment

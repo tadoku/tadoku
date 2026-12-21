@@ -25,6 +25,11 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
 Pass `--nocache_test_results` after changing services you started yourself
 whose URLs stay the same.
 
+`--test_filter` applies to every test target in the command. A Go test target
+with no matching test runs none and still reports `PASSED`, often in 0.0s, and
+its log says `testing: warning: no tests to run`. Pass the filter with only the
+targets that contain the test.
+
 ## Test infrastructure
 
 `services/tadoku-api/internal/testpostgres/` provides disposable databases with

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Draft is a log as the user typed it. Language and activity are names or codes in any case, and Amount is a number
@@ -19,6 +20,18 @@ type Draft struct {
 }
 
 const MaxMinutes = math.MaxInt32 / 60
+
+// Choice returns the draft's language and activity, or the last saved log's where the draft has none.
+func (d Draft) Choice(last LogInput) (string, string) {
+	language, activity := d.Language, d.Activity
+	if language == "" {
+		language = last.LanguageCode
+	}
+	if activity == "" && last.ActivityID != 0 {
+		activity = strconv.Itoa(last.ActivityID)
+	}
+	return language, activity
+}
 
 // Problem says why a draft wasn't saved, in words the user can act on.
 type Problem string
@@ -75,6 +88,11 @@ type Unit struct {
 	LanguageCode *string `json:"language_code"`
 }
 
+// Fits reports whether the unit can measure the activity in the language.
+func (u Unit) Fits(activityID int, languageCode string) bool {
+	return u.ActivityID == activityID && (u.LanguageCode == nil || *u.LanguageCode == languageCode)
+}
+
 // Log adds the draft to the linked user's Tadoku account. A missing language or activity, and the unit of an amount,
 // come from the user's last saved log. It also returns the draft in Tadoku's names, as far as it resolved, for the
 // user to fix or repeat. It holds the user's lock throughout, so a /link to another account can't change whose
@@ -85,11 +103,11 @@ func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draf
 		return Log{}, draft, err
 	}
 	defer unlock()
-	var options Options
-	if err := b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options); err != nil {
+	last, err := b.store.last(ctx, discordID)
+	if err != nil {
 		return Log{}, draft, err
 	}
-	last, err := b.store.last(ctx, discordID)
+	options, err := b.optionsLocked(ctx, discordID)
 	if err != nil {
 		return Log{}, draft, err
 	}
@@ -119,13 +137,7 @@ func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draf
 func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 	draft = Draft{strings.TrimSpace(draft.Language), strings.TrimSpace(draft.Activity),
 		strings.TrimSpace(draft.Amount), strings.TrimSpace(draft.Minutes), strings.TrimSpace(draft.Description)}
-	language, activity := draft.Language, draft.Activity
-	if language == "" {
-		language = last.LanguageCode
-	}
-	if activity == "" && last.ActivityID != 0 {
-		activity = strconv.Itoa(last.ActivityID)
-	}
+	language, activity := draft.Choice(last)
 	entry := LogInput{Tags: []string{}, Description: draft.Description}
 	switch {
 	case language == "" && activity == "":
@@ -161,9 +173,7 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 			return entry, draft, Problem("The amount must be a number above 0.")
 		}
 		unit := strings.Join(fields[1:], " ")
-		fits := func(u Unit) bool {
-			return u.ActivityID == entry.ActivityID && (u.LanguageCode == nil || *u.LanguageCode == entry.LanguageCode)
-		}
+		fits := func(u Unit) bool { return u.Fits(entry.ActivityID, entry.LanguageCode) }
 		if unit == "" && slices.ContainsFunc(o.Units, func(u Unit) bool { return fits(u) && u.Key == last.UnitKey }) {
 			unit = last.UnitKey
 		}
@@ -194,14 +204,71 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 	return entry, draft, nil
 }
 
-// Options lists what a new log can use, read as the linked user.
-func (b *Bot) Options(ctx context.Context, discordID string) (Options, error) {
+// Options lists what a new log can use, and returns the user's last saved log for its defaults. On a cache miss a
+// goroutine of its own reads the options as the user, holding the user's lock until any token refresh is saved, so
+// Options can give up when ctx ends while the read finishes and fills the cache. Each user has one read at a time.
+func (b *Bot) Options(ctx context.Context, discordID string) (Options, LogInput, error) {
+	last, err := b.store.last(ctx, discordID)
+	if err != nil {
+		return Options{}, last, err
+	}
+	if options, ok := b.cachedOptions(); ok {
+		return options, last, nil
+	}
+	read := &optionsRead{done: make(chan struct{})}
+	if running, found := b.reads.LoadOrStore(discordID, read); found {
+		read = running.(*optionsRead)
+	} else {
+		go b.readOptions(discordID, read)
+	}
+	select {
+	case <-read.done:
+		return read.options, last, read.err
+	case <-ctx.Done():
+		return Options{}, last, ctx.Err()
+	}
+}
+
+// optionsRead is a running read of the options, done once it has its result.
+type optionsRead struct {
+	done    chan struct{}
+	options Options
+	err     error
+}
+
+// readOptions reads the options as the user, for up to 10 seconds whoever waits on it.
+func (b *Bot) readOptions(discordID string, read *optionsRead) {
+	defer close(read.done)
+	defer b.reads.Delete(discordID)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	unlock, err := b.lock(ctx, discordID)
 	if err != nil {
-		return Options{}, err
+		read.err = err
+		return
 	}
 	defer unlock()
+	read.options, read.err = b.optionsLocked(ctx, discordID)
+}
+
+// cachedOptions returns the options Tadoku listed in the last 10 minutes. They are the same for every user.
+func (b *Bot) cachedOptions() (Options, bool) {
+	b.cached.Lock()
+	defer b.cached.Unlock()
+	return b.cached.options, time.Since(b.cached.at) < 10*time.Minute
+}
+
+// optionsLocked returns the cached options, or reads them as the linked user, whose lock the caller holds.
+func (b *Bot) optionsLocked(ctx context.Context, discordID string) (Options, error) {
+	if cached, ok := b.cachedOptions(); ok {
+		return cached, nil
+	}
 	var options Options
-	err = b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options)
-	return options, err
+	if err := b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options); err != nil {
+		return Options{}, err
+	}
+	b.cached.Lock()
+	b.cached.options, b.cached.at = options, time.Now()
+	b.cached.Unlock()
+	return options, nil
 }

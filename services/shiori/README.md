@@ -8,14 +8,15 @@ the OAuth endpoints and `/api/v1`, through `golang.org/x/oauth2`.
 | Command | What it does | Scope |
 | --- | --- | --- |
 | `/link` | Replies privately with the sign-in link and code, then names the linked Tadoku account | `profile:read` |
-| `/log` | Adds a log: language, activity, amount and unit or minutes, and a description. A missing language, activity or unit comes from the user's last saved log, so `/log amount:30` repeats it. The reply links to the log with a **Log again** button; a log Shiori or Tadoku rejects gets the problem and a **Fix** button. Both open a form filled with the log | `logs:write` |
+| `/log` | Adds a log: language, activity, amount and unit or minutes, and a description. Without options it opens a dialog with choices for the language, activity and unit, preselecting the last saved log's. A missing language, activity or unit comes from the user's last saved log, so `/log amount:30` repeats it. The reply links to the log with a **Log again** button; a log Shiori or Tadoku rejects gets the problem and a **Fix** button. Both open the dialog filled with the log. The dialog lists 25 languages, the selected one and then the most logged; `/log language:` reaches every language | `logs:write` |
 | `/unlink` | Revokes the user's connection at Tadoku and deletes their tokens | none |
 
-`bot/` is the Tadoku side and `main.go` the Discord side. Shiori stores one row
+`bot/` is the Tadoku side and `main.go` and `dialog.go` the Discord side. Shiori stores one row
 per Discord user in its own Postgres database, with both tokens encrypted and
 the last saved log's language, activity and unit; `/unlink` deletes the row. The
 logs behind Fix and Log again buttons stay in memory, so after a restart those
-buttons ask for `/log` again. It needs no public route: every connection is
+buttons ask for `/log` again. The log options, the same for everyone, are kept
+in memory for 10 minutes. It needs no public route: every connection is
 outbound.
 `services/tadoku-api/e2e/shiori_test.go` runs `bot/` against the API.
 

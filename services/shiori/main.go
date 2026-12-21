@@ -62,8 +62,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	session.AddHandler(func(s *discordgo.Session, event *discordgo.InteractionCreate) {
-		handle(ctx, shiori, s, event.Interaction)
+	session.AddHandler(func(s *discordgo.Session, event *discordgo.Event) {
+		if event.Type == "INTERACTION_CREATE" {
+			handle(ctx, shiori, s, event.RawData)
+		}
 	})
 	if err := session.Open(); err != nil {
 		return fmt.Errorf("connect to Discord: %w", err)
@@ -172,7 +174,25 @@ var commands = []*discordgo.ApplicationCommand{
 	{Name: "unlink", Description: "Disconnect your Tadoku account from Shiori"},
 }
 
-func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interaction *discordgo.Interaction) {
+// plain is an Interaction without discordgo's decoding of its data.
+type plain discordgo.Interaction
+
+// handle answers an interaction from its gateway JSON. discordgo can't decode a log dialog's submission, whose
+// inputs sit in Labels, so handle reads a submission's data itself and lets discordgo decode every other interaction.
+func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, raw []byte) {
+	var decoded struct {
+		plain
+		Data json.RawMessage `json:"data"`
+	}
+	err := json.Unmarshal(raw, &decoded)
+	interaction := (*discordgo.Interaction)(&decoded.plain)
+	if err == nil && interaction.Type != discordgo.InteractionModalSubmit {
+		err = json.Unmarshal(raw, interaction)
+	}
+	if err != nil {
+		slog.Warn("decode interaction failed", "error", err)
+		return
+	}
 	user := interaction.User
 	if interaction.Member != nil {
 		user = interaction.Member.User
@@ -184,6 +204,10 @@ func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interact
 	case discordgo.InteractionApplicationCommandAutocomplete:
 		suggest(ctx, shiori, s, interaction, user.ID)
 	case discordgo.InteractionApplicationCommand:
+		if data := interaction.ApplicationCommandData(); data.Name == "log" && len(data.Options) == 0 {
+			openDialog(ctx, shiori, s, interaction, user.ID, bot.Draft{})
+			return
+		}
 		if !deferReply(s, interaction) {
 			return
 		}
@@ -196,10 +220,10 @@ func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, interact
 			edit(s, interaction, unlink(ctx, shiori, user.ID))
 		}
 	case discordgo.InteractionMessageComponent:
-		openLog(s, interaction, user.ID)
+		openLog(ctx, shiori, s, interaction, user.ID)
 	case discordgo.InteractionModalSubmit:
-		if interaction.ModalSubmitData().CustomID == "log" && deferReply(s, interaction) {
-			addLog(ctx, shiori, s, interaction, user.ID, modalDraft(interaction))
+		if draft, ok := dialogDraft(decoded.Data); ok && deferReply(s, interaction) {
+			addLog(ctx, shiori, s, interaction, user.ID, draft)
 		}
 	}
 }
@@ -368,69 +392,11 @@ func button(label, discordID string, draft bot.Draft) discordgo.MessageComponent
 	}}
 }
 
-// openLog answers a Fix or Log again button with the log modal, filled with the button's log.
-func openLog(s *discordgo.Session, interaction *discordgo.Interaction, discordID string) {
-	id, found := strings.CutPrefix(interaction.MessageComponentData().CustomID, "log:")
-	value, ok := drafts.Load(id)
-	response := message("This log is gone. Run /log again.")
-	if found && ok && value.(pending).discordID == discordID && time.Since(value.(pending).at) <= draftLifetime {
-		response = logModal(value.(pending).draft)
-	}
-	if err := s.InteractionRespond(interaction, response); err != nil {
-		slog.Warn("open log failed", "error", discordError(err))
-		_ = s.InteractionRespond(interaction, message("Shiori couldn't open the log. Run /log again."))
-	}
-}
-
 func message(text string) *discordgo.InteractionResponse {
 	return &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseChannelMessageWithSource,
 		Data: &discordgo.InteractionResponseData{Content: text, Flags: discordgo.MessageFlagsEphemeral},
 	}
-}
-
-// logModal has one text input for each field of a draft, the five Discord allows. Discord refuses a modal whose value
-// is longer than its input allows, so a value is cut to fit; the /log options are short enough that a typed one fits.
-func logModal(draft bot.Draft) *discordgo.InteractionResponse {
-	var rows []discordgo.MessageComponent
-	short := discordgo.TextInputShort
-	for _, input := range []discordgo.TextInput{
-		{CustomID: "language", Label: "Language", Style: short, Value: draft.Language, MaxLength: 100},
-		{CustomID: "activity", Label: "Activity", Style: short, Value: draft.Activity, MaxLength: 100},
-		{CustomID: "amount", Label: "Amount and unit", Style: short, Value: draft.Amount, MaxLength: 100},
-		{CustomID: "minutes", Label: "Minutes", Style: short, Value: draft.Minutes, MaxLength: 10},
-		{
-			CustomID:  "description",
-			Label:     "Description",
-			Style:     discordgo.TextInputParagraph,
-			Value:     draft.Description,
-			MaxLength: 255,
-		},
-	} {
-		if value := []rune(input.Value); len(value) > input.MaxLength {
-			input.Value = string(value[:input.MaxLength])
-		}
-		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{input}})
-	}
-	return &discordgo.InteractionResponse{
-		Type: discordgo.InteractionResponseModal,
-		Data: &discordgo.InteractionResponseData{CustomID: "log", Title: "Add a log", Components: rows},
-	}
-}
-
-func modalDraft(interaction *discordgo.Interaction) bot.Draft {
-	values := map[string]string{}
-	for _, row := range interaction.ModalSubmitData().Components {
-		if row, ok := row.(*discordgo.ActionsRow); ok {
-			for _, component := range row.Components {
-				if input, ok := component.(*discordgo.TextInput); ok {
-					values[input.CustomID] = input.Value
-				}
-			}
-		}
-	}
-	return bot.Draft{Language: values["language"], Activity: values["activity"], Amount: values["amount"],
-		Minutes: values["minutes"], Description: values["description"]}
 }
 
 func unlink(ctx context.Context, shiori *bot.Bot, discordID string) string {
@@ -458,7 +424,7 @@ func suggest(
 ) {
 	choices := []*discordgo.ApplicationCommandOptionChoice{}
 	optionsCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
-	options, err := shiori.Options(optionsCtx, discordID)
+	options, _, err := shiori.Options(optionsCtx, discordID)
 	cancel()
 	switch {
 	case errors.Is(err, bot.ErrNotLinked):

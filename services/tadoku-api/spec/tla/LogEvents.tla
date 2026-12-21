@@ -203,8 +203,9 @@ Update ==
     FindLog("update", "lock") \/ LockUser("update", "lock", "now") \/ Now("update", "now", "commit") \/ UpdateCommit
 
 \* DeleteLog reads the time after LockUser. Delete: lockMutableLog,
-\* ListAttachedContests, refuse a log in a finished contest, then SoftDeleteLog,
-\* which keeps the contest_logs rows, and a withdrawn event per contest.
+\* ListAttachedContests, refuse a log in a finished contest, SoftDeleteLog and
+\* MarkOngoingContestLogsDeleted, which keep the contest_logs rows, and a
+\* withdrawn event per contest.
 DeleteCommit ==
     /\ pc["delete"] = "commit"
     /\ IF Mutable /\ attached \subseteq seen["delete"]
@@ -330,7 +331,8 @@ DeleterLock ==
 \* RemoveUser, in its statement order: DeleteUserContestLogsOutsideFinishedContests
 \* removes the rows of a soft-deleted log and of contests unfinished at the job's
 \* time; FreezeUserContestHistory, with no deleted_at guard, freezes a log that
-\* still has a row and clears its description; DeleteUserLogTags;
+\* still has a row and clears its description and tags; ClearUserContestLogTags;
+\* DeleteUserLogTags;
 \* DeleteUserLogsOutsideContests hard-deletes a log with none. The diff of the
 \* views gives a withdrawn event per removed contest, and an update for each kept
 \* one when there was a description or a tag to clear.
@@ -372,7 +374,7 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
-\* TLC's view of a state: a finished process never reads its clock reading again.
+\* TLC's view: a finished process never reads its clock again.
 Live(f, idle) == [p \in Procs |-> IF pc[p] = "done" THEN idle ELSE f[p]]
 View == <<row, deleted, frozen, attached, eligible, wroteFrozen, described, user, registered, open, feed,
           lockU, pc, Live(now, 0), Live(seen, {}), Live(picked, {})>>
@@ -380,10 +382,10 @@ View == <<row, deleted, frozen, attached, eligible, wroteFrozen, described, user
 ----
 \* Safety
 
-\* No request or job is in the middle of a transaction.
+\* No request or job is running.
 Quiet == \A p \in Procs : pc[p] \in {"start", "done"}
 
-\* The feed's events for a log in contest c, in occurrence order: the latest before time t.
+\* The feed's latest events in contest c before time t.
 Previous(c, t) == {e \in feed : e.c = c /\ e.t < t /\ ~\E f \in feed : f.c = c /\ e.t < f.t /\ f.t < t}
 
 \* Each log's events in a contest, read oldest first, start with a submission;

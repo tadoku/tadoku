@@ -97,10 +97,10 @@ export const isAppId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
 export const appsHref = '/settings?tab=apps'
 
 /** What a connection may do, in the consent screen's words. */
-export const consentScopes: Record<IdentityOAuthScope, string> = {
-  'profile:read': 'See your display name and user ID',
-  'logs:read': 'Read and export your logs',
-  'logs:write': 'Add, edit and delete any of your logs, including ones you added yourself',
+export const consentScopes: Record<IdentityOAuthScope, readonly string[]> = {
+  'profile:read': ['See your display name and user ID'],
+  'logs:read': ['Read and export your logs'],
+  'logs:write': ['Add, edit and delete any of your logs, including ones you added yourself', 'Choose which of your logs count toward contests you’ve joined'],
 }
 
 /** What each scope lets an app do, and what it doesn't, from the v1 API's contracts. */
@@ -248,10 +248,11 @@ export function consentLimits(scopes: readonly IdentityOAuthScope[]) {
   const read = scopes.includes('logs:read')
   const write = scopes.includes('logs:write')
   return [
-    !read && !write && 'It can’t read or change your logs.',
-    read && !write && 'It can’t add, edit or delete logs.',
-    write && !read && 'It can’t read or export your logs.',
-    write && 'It can’t join contests for you.',
-    'It can’t see your email or password, change your settings or delete your account.',
+    !read && !write && 'Read or change your logs',
+    read && !write && 'Add, edit or delete logs',
+    write && !read && 'Read or export your logs',
+    write && 'Join contests for you',
+    'See your email or password',
+    'Change your settings or delete your account',
   ].filter(line => typeof line === 'string')
 }

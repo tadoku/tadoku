@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Draft is a log as the user typed it. Language and activity are names or codes in any case, and Amount is a number
@@ -85,11 +86,11 @@ func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draf
 		return Log{}, draft, err
 	}
 	defer unlock()
-	var options Options
-	if err := b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options); err != nil {
+	last, err := b.store.last(ctx, discordID)
+	if err != nil {
 		return Log{}, draft, err
 	}
-	last, err := b.store.last(ctx, discordID)
+	options, err := b.optionsLocked(ctx, discordID)
 	if err != nil {
 		return Log{}, draft, err
 	}
@@ -194,14 +195,36 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 	return entry, draft, nil
 }
 
-// Options lists what a new log can use, read as the linked user.
-func (b *Bot) Options(ctx context.Context, discordID string) (Options, error) {
+// Options lists what a new log can use, and returns the user's last saved log for its defaults.
+func (b *Bot) Options(ctx context.Context, discordID string) (Options, LogInput, error) {
+	last, err := b.store.last(ctx, discordID)
+	if err != nil {
+		return Options{}, last, err
+	}
 	unlock, err := b.lock(ctx, discordID)
 	if err != nil {
-		return Options{}, err
+		return Options{}, last, err
 	}
 	defer unlock()
+	options, err := b.optionsLocked(ctx, discordID)
+	return options, last, err
+}
+
+// optionsLocked returns the options Tadoku listed in the last 10 minutes, or reads them as the linked user, whose lock
+// the caller holds. They are the same for every user.
+func (b *Bot) optionsLocked(ctx context.Context, discordID string) (Options, error) {
+	b.cached.Lock()
+	cached, at := b.cached.options, b.cached.at
+	b.cached.Unlock()
+	if time.Since(at) < 10*time.Minute {
+		return cached, nil
+	}
 	var options Options
-	err = b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options)
-	return options, err
+	if err := b.doLocked(ctx, discordID, "GET", "/logs/options", nil, http.StatusOK, &options); err != nil {
+		return Options{}, err
+	}
+	b.cached.Lock()
+	b.cached.options, b.cached.at = options, time.Now()
+	b.cached.Unlock()
+	return options, nil
 }

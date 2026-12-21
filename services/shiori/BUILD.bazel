@@ -4,7 +4,10 @@ load("@rules_pkg//:pkg.bzl", "pkg_tar")
 
 go_library(
     name = "shiori_lib",
-    srcs = ["main.go"],
+    srcs = [
+        "dialog.go",
+        "main.go",
+    ],
     importpath = "github.com/tadoku/tadoku/services/shiori",
     visibility = ["//visibility:private"],
     deps = [
@@ -57,7 +60,6 @@ go_test(
     name = "shiori_test",
     srcs = [
         "autocomplete_test.go",
-        
         "fakes_test.go",
         "main_test.go",
         "register_test.go",

@@ -34,6 +34,11 @@ type Bot struct {
 	http       *http.Client
 	store      *Store
 	users      sync.Map
+	cached     struct {
+		sync.Mutex
+		options Options
+		at      time.Time
+	}
 }
 
 // User is the Tadoku account a Discord user linked.

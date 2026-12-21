@@ -146,5 +146,12 @@ edit fail "ADR without an Outcome" - "$adr/001-a.md=# a\n" "$adr/002-b.md=# b\n"
   "$adr/003-c.md=${adr_ok/Outcome/Consequences}"
 edit pass "existing ADR edited" - "$adr/001-a.md=# a\n" -- "$adr/001-a.md=# a\n\nMore.\n"
 
+layout=tools/ci/gopolicy/test-layout-allowlist.txt
+edit fail "test-layout allowlist entry added" - "$layout=# Files.\na_test.go\n" -- "$layout=# Files.\na_test.go\nb_test.go\n"
+edit fail "test-layout allowlist entry renamed" - "$layout=a_test.go\n" -- "$layout=c_test.go\n"
+edit pass "test-layout allowlist entry removed" - "$layout=a_test.go\nb_test.go\n" -- "$layout=b_test.go\n"
+edit pass "test-layout allowlist sorted and commented" - "$layout=b_test.go\na_test.go\n" -- "$layout=# Sorted.\na_test.go\nb_test.go\n"
+edit pass "test-layout allowlist created" - README.md='x\n' -- "$layout=a_test.go\n"
+
 [[ $failures -eq 0 ]] && echo "check_pr_diff edits: all cases pass"
 exit "$failures"

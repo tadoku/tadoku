@@ -39,6 +39,10 @@ func check(root string, out io.Writer) error {
 	}
 	packages := newIndex()
 	interfaces := newInterfaceIndex()
+	allowed, err := readTestLayoutAllowlist(root)
+	if err != nil {
+		return err
+	}
 	for _, dir := range []string{"services", "tools"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(name string, entry fs.DirEntry, walkErr error) error {
 			if errors.Is(walkErr, fs.ErrNotExist) && name == filepath.Join(root, dir) {
@@ -86,6 +90,13 @@ func check(root string, out io.Writer) error {
 			}
 			findings = append(findings, analyzeAuthz(rel, file)...)
 			findings = append(findings, analyzeE2E(rel, file)...)
+			if message := testLayout(rel, file); message != "" {
+				if _, ok := allowed[rel]; ok {
+					delete(allowed, rel)
+				} else {
+					findings = append(findings, finding{pos: file.Name.Pos(), rule: "test-layout", message: message})
+				}
+			}
 			for _, f := range append(findings, analyzeRepo(rel, file)...) {
 				report(fmt.Sprintf("%s:%d", rel, fset.Position(f.pos).Line), f.rule, f.message)
 			}
@@ -94,6 +105,10 @@ func check(root string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+	}
+	for _, stale := range sortedKeys(allowed) {
+		report(fmt.Sprintf("%s:%d", testLayoutAllowlist, allowed[stale]), "test-layout",
+			stale+" is no longer a white-box test; delete its line, the allowlist only shrinks")
 	}
 	packages.report(report)
 	interfaces.report(report)

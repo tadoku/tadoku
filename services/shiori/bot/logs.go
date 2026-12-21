@@ -36,22 +36,13 @@ type LogInput struct {
 
 // Log is a saved log, as the API returns it.
 type Log struct {
-	ID       string `json:"id"`
-	Language struct {
-		Code string `json:"code"`
-		Name string `json:"name"`
-	} `json:"language"`
-	Activity struct {
-		ID   int    `json:"id"`
-		Name string `json:"name"`
-	} `json:"activity"`
-	Amount *float64 `json:"amount"`
-	Unit   *struct {
-		Key  string `json:"key"`
-		Name string `json:"name"`
-	} `json:"unit"`
-	DurationSeconds int     `json:"duration_seconds"`
-	Score           float64 `json:"score"`
+	ID              string   `json:"id"`
+	Language        Language `json:"language"`
+	Activity        Activity `json:"activity"`
+	Amount          *float64 `json:"amount"`
+	Unit            *Unit    `json:"unit"`
+	DurationSeconds int      `json:"duration_seconds"`
+	Score           float64  `json:"score"`
 	// URL is the log's page on Tadoku.
 	URL string `json:"-"`
 }
@@ -100,8 +91,11 @@ func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draf
 	}
 	var saved Log
 	err = b.do(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved)
-	if status := statusError(0); errors.As(err, &status) && status/100 == 4 {
+	switch status, _ := errors.AsType[statusError](err); status {
+	case http.StatusBadRequest:
 		return Log{}, draft, Problem("Tadoku didn't save the log. Check the amount, unit and time.")
+	case http.StatusForbidden:
+		return Log{}, draft, Problem("Shiori can't add logs to your Tadoku account. Run /link again.")
 	}
 	if err != nil {
 		return Log{}, draft, err

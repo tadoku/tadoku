@@ -291,6 +291,8 @@ func commandDraft(interaction *discordgo.Interaction) bot.Draft {
 
 var drafts sync.Map
 
+const draftLifetime = 24 * time.Hour
+
 // pending is the log behind a Fix or Log again button, kept in drafts by the ID in the button's custom ID.
 // ponytail: drafts live in memory, so a restart forgets them and their buttons ask for /log again; keep them in
 // Postgres if that bites.
@@ -302,7 +304,7 @@ type pending struct {
 
 func button(label, discordID string, draft bot.Draft) discordgo.MessageComponent {
 	drafts.Range(func(id, value any) bool {
-		if time.Since(value.(pending).at) > 24*time.Hour {
+		if time.Since(value.(pending).at) > draftLifetime {
 			drafts.Delete(id)
 		}
 		return true
@@ -325,7 +327,7 @@ func openLog(s *discordgo.Session, interaction *discordgo.Interaction, discordID
 			Flags:   discordgo.MessageFlagsEphemeral,
 		},
 	}
-	if ok && value.(pending).discordID == discordID {
+	if ok && value.(pending).discordID == discordID && time.Since(value.(pending).at) <= draftLifetime {
 		response = logModal(value.(pending).draft)
 	}
 	if err := s.InteractionRespond(interaction, response); err != nil {
@@ -336,24 +338,20 @@ func openLog(s *discordgo.Session, interaction *discordgo.Interaction, discordID
 // logModal has one text input for each field of a draft, the five Discord allows.
 func logModal(draft bot.Draft) *discordgo.InteractionResponse {
 	var rows []discordgo.MessageComponent
-	for _, field := range []struct {
-		id, label, value string
-		style            discordgo.TextInputStyle
-		max              int
-	}{
-		{"language", "Language", draft.Language, discordgo.TextInputShort, 100},
-		{"activity", "Activity", draft.Activity, discordgo.TextInputShort, 100},
-		{"amount", "Amount and unit", draft.Amount, discordgo.TextInputShort, 100},
-		{"minutes", "Minutes", draft.Minutes, discordgo.TextInputShort, 10},
-		{"description", "Description", draft.Description, discordgo.TextInputParagraph, 255},
+	short := discordgo.TextInputShort
+	for _, input := range []discordgo.TextInput{
+		{CustomID: "language", Label: "Language", Style: short, Value: draft.Language, MaxLength: 100},
+		{CustomID: "activity", Label: "Activity", Style: short, Value: draft.Activity, MaxLength: 100},
+		{CustomID: "amount", Label: "Amount and unit", Style: short, Value: draft.Amount, MaxLength: 100},
+		{CustomID: "minutes", Label: "Minutes", Style: short, Value: draft.Minutes, MaxLength: 10},
+		{
+			CustomID:  "description",
+			Label:     "Description",
+			Style:     discordgo.TextInputParagraph,
+			Value:     draft.Description,
+			MaxLength: 255,
+		},
 	} {
-		input := discordgo.TextInput{
-			CustomID:  field.id,
-			Label:     field.label,
-			Style:     field.style,
-			Value:     field.value,
-			MaxLength: field.max,
-		}
 		rows = append(rows, discordgo.ActionsRow{Components: []discordgo.MessageComponent{input}})
 	}
 	return &discordgo.InteractionResponse{

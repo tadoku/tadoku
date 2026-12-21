@@ -22,7 +22,8 @@ import (
 // TestShiori runs the Shiori bot's commands, without Discord, against the API through Oathkeeper in a branch tenant:
 // it links two users by the device grant, adds a log for each, survives a refresh, and unlinks one without touching
 // the other. Tokens are stored encrypted, and a connection the user removed in Tadoku unlinks on the next command.
-// A log without a language or activity takes them, and its unit, from the user's last saved log; unlinking forgets it.
+// A log without a language or activity takes them, and its unit, from the user's last saved log; unlinking, or linking
+// another Tadoku account, forgets it.
 func TestShiori(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, alice, bob := g.user(true), g.user(true), g.user(true)
@@ -83,9 +84,7 @@ func TestShiori(t *testing.T) {
 	}
 	wantProblem := func(name, discordID string, entry bot.Draft, want string) {
 		t.Helper()
-		var problem bot.Problem
-		_, _, err := shiori.Log(t.Context(), discordID, entry)
-		if !errors.As(err, &problem) || string(problem) != want {
+		if _, _, err := shiori.Log(t.Context(), discordID, entry); !errors.Is(err, bot.Problem(want)) {
 			t.Fatalf("%s: err %v, want %q", name, err, want)
 		}
 	}
@@ -184,6 +183,19 @@ func TestShiori(t *testing.T) {
 	if _, _, err := shiori.Log(t.Context(), "bob#2", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("bob#2: log after removing the app: err %v, want not linked", err)
 	}
+	if _, err := link("owner#3", ownerCookie, true); err != nil {
+		t.Fatalf("link owner#3: %v", err)
+	}
+	logAs("owner#3: first log", "owner#3", entry, owner)
+	if _, err := link("owner#3", aliceCookie, true); err != nil {
+		t.Fatalf("relink owner#3 to alice: %v", err)
+	}
+	wantProblem("owner#3: log after relinking to another account", "owner#3", bot.Draft{Amount: "7"},
+		"Add a language and an activity.")
+	if unlinked, err := shiori.Unlink(t.Context(), "owner#3"); err != nil || !unlinked {
+		t.Fatalf("unlink owner#3: %v (unlinked %t)", err, unlinked)
+	}
+
 	var left int
 	if err := pool.QueryRow(t.Context(), "select count(*) from links").Scan(&left); err != nil || left != 0 {
 		t.Fatalf("links left %d (err %v), want none", left, err)

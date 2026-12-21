@@ -78,7 +78,7 @@ func (s *Store) open(sealed []byte, column, discordID string) (string, error) {
 }
 
 // save stores the user's tokens. It finishes even if ctx ends, as during shutdown: Tadoku has already rotated the
-// refresh token, so losing the new one would end the connection.
+// refresh token, so losing the new one would end the connection. Linking another Tadoku account forgets the last log.
 func (s *Store) save(ctx context.Context, discordID string, user User, token *oauth2.Token) error {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
@@ -90,7 +90,16 @@ func (s *Store) save(ctx context.Context, discordID string, user User, token *oa
 			display_name = excluded.display_name,
 			access_token = excluded.access_token,
 			refresh_token = excluded.refresh_token,
-			expires_at = excluded.expires_at`,
+			expires_at = excluded.expires_at,
+			last_language = case
+				when links.tadoku_user_id = excluded.tadoku_user_id then links.last_language
+			end,
+			last_activity = case
+				when links.tadoku_user_id = excluded.tadoku_user_id then links.last_activity
+			end,
+			last_unit = case
+				when links.tadoku_user_id = excluded.tadoku_user_id then links.last_unit
+			end`,
 		discordID, user.ID, user.DisplayName, s.seal(token.AccessToken, "access", discordID),
 		s.seal(token.RefreshToken, "refresh", discordID), token.Expiry)
 	return err

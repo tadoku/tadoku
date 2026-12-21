@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/jackc/pgx/v5"
@@ -82,14 +83,9 @@ func TestLog(t *testing.T) {
 	}
 
 	for _, command := range commands {
-		optional := false
 		for _, option := range command.Options {
-			if option.Required && optional {
-				t.Errorf("/%s: required option %s follows an optional one", command.Name, option.Name)
-			}
-			optional = optional || !option.Required
-			if command.Name == "log" && option.Required {
-				t.Errorf("/log: option %s is required", option.Name)
+			if option.Required {
+				t.Errorf("/%s: option %s is required", command.Name, option.Name)
 			}
 		}
 	}
@@ -155,13 +151,27 @@ func TestLog(t *testing.T) {
 		{"Tadoku refuses", slash("alice", `[{"name":"amount","type":10,"value":3},`+
 			`{"name":"description","type":3,"value":"refuse"}]`),
 			"Tadoku didn't save the log. Check the amount, unit and time."},
+		{"Tadoku refuses the token's scope", slash("alice", `[{"name":"amount","type":10,"value":3},`+
+			`{"name":"description","type":3,"value":"forbid"}]`),
+			"Shiori can't add logs to your Tadoku account. Run /link again."},
+		{"Tadoku is rate limiting", slash("alice", `[{"name":"amount","type":10,"value":3},`+
+			`{"name":"description","type":3,"value":"busy"}]`),
+			"Tadoku didn't save the log. Try again in a moment."},
 	} {
 		expect(failure.name, failure.payload, failure.content, "Fix")
 	}
 
-	if calls := run(component("alice", "log:gone")); len(calls) != 1 || calls[0].Body["type"] != 4.0 ||
-		calls[0].Body["data"].(map[string]any)["content"] != "This log is gone. Run /log again." {
-		t.Errorf("stale button: calls %+v, want the gone reply", calls)
+	old := expect("button to age", slash("alice", `[{"name":"minutes","type":4,"value":5}]`),
+		"[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-4>). Score: 1", "Log again")
+	value, _ := drafts.Load(strings.TrimPrefix(old, "log:"))
+	aged := value.(pending)
+	aged.at = aged.at.Add(-25 * time.Hour)
+	drafts.Store(strings.TrimPrefix(old, "log:"), aged)
+	for _, id := range []string{"log:gone", old} {
+		if calls := run(component("alice", id)); len(calls) != 1 || calls[0].Body["type"] != 4.0 ||
+			calls[0].Body["data"].(map[string]any)["content"] != "This log is gone. Run /log again." {
+			t.Errorf("stale button %s: calls %+v, want the gone reply", id, calls)
+		}
 	}
 }
 
@@ -297,7 +307,8 @@ func (f *tadoku) want(t *testing.T, name, body string) {
 	}
 }
 
-// fakeTadoku serves the device grant, /me, the log options and log creation. It refuses logs described "refuse".
+// fakeTadoku serves the device grant, /me, the log options and log creation. It answers a log described "refuse"
+// with 400, "forbid" with 403 and "busy" with 429.
 func fakeTadoku(t *testing.T) *tadoku {
 	f := &tadoku{}
 	mux := http.NewServeMux()
@@ -331,17 +342,10 @@ func fakeTadoku(t *testing.T) *tadoku {
 	})
 	mux.HandleFunc("POST /api/v1/logs", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		var entry struct {
-			LanguageCode    string  `json:"language_code"`
-			ActivityID      int     `json:"activity_id"`
-			Amount          float64 `json:"amount"`
-			UnitKey         string  `json:"unit_key"`
-			DurationSeconds int     `json:"duration_seconds"`
-			Description     string  `json:"description"`
-		}
+		var entry bot.LogInput
 		_ = json.Unmarshal(body, &entry)
-		if entry.Description == "refuse" {
-			w.WriteHeader(http.StatusBadRequest)
+		if status, ok := map[string]int{"refuse": 400, "forbid": 403, "busy": 429}[entry.Description]; ok {
+			w.WriteHeader(status)
 			return
 		}
 		f.mu.Lock()

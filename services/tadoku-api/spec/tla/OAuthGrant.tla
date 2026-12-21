@@ -12,12 +12,17 @@
 \*   services/tadoku-api/sql/oauth/token.sql (FindAuthorizationCode, UseAuthorizationCode, RevokeLineage)
 \*   services/tadoku-api/sql/oauth/token.sql (FindToken, LockGrantByID, UseRefreshToken)
 \*   services/tadoku-api/sql/oauth/oauth.sql (RevokeGrant)
+\*   services/tadoku-api/features/oauth/oauth_service.go (RevokeDevelopmentToken)
+\*   services/tadoku-api/features/oauth/oauth_apps_service.go (RemoveConnection, EndUserGrants, DeleteApp)
+\*   services/tadoku-api/features/oauth/moderation_service.go (Moderate)
+\*   services/tadoku-api/sql/oauth/apps.sql (RevokeUserGrants, RevokeUserTokens, RevokeAppGrants, RevokeAppTokens, DeleteApp)
 \*
 \* The grant belongs to one user and one app. Each code the user approves
 \* starts a lineage: the access and refresh token pair its redemption issues
 \* and every pair rotated from it. A grant can hold several lineages, such as
 \* one app signed in on two machines. A token here is one pair: revoking it ends
-\* both, rotating it ends only its refresh token.
+\* both; rotating it ends its access token at once (RevokeLineage keeps only the
+\* presented refresh token) and its refresh token when the grace window closes.
 \*
 \* A request presents any code or refresh token issued so far, so the model
 \* covers a client retrying, a client racing itself and a thief holding a copy.
@@ -173,8 +178,11 @@ Refresh(r) ==
     /\ UNCHANGED <<code, expired, redeemed, lateRedeem, replayed>>
 
 ----
-\* Revoke at the revocation endpoint, or Connected apps: RevokeGrant ends the
-\* grant and all its tokens (rule 12).
+\* Revoke at the revocation endpoint, Connected apps (RemoveConnection) or a
+\* development token, EndUserGrants on a password recovery, Moderate rejecting
+\* the app, and DeleteApp by its owner or Moderate. Each locks the grant row
+\* first, the app-wide ones through their UPDATE or DELETE, and ends the grant
+\* and all its tokens in one transaction (rule 12).
 RevokeGrant ==
     /\ ~revoked
     /\ revoked' = TRUE

@@ -16,7 +16,7 @@ import (
 // three seconds, and that a failure is logged. It covers these failure modes:
 //   - no match, sent without the choices field;
 //   - an unlinked user, who gets no hint to link;
-//   - the user's lock held by a slow /log, so the answer never comes and nothing is logged.
+//   - the user's lock held by a slow /log, so the answer waits on it although the options are cached.
 //
 // Each autocomplete focuses the language option and must answer within the three seconds with a choices array.
 func TestAutocomplete(t *testing.T) {
@@ -25,7 +25,6 @@ func TestAutocomplete(t *testing.T) {
 	d := fakeDiscord(t)
 	release := sync.OnceFunc(func() { close(tadoku.release) })
 	t.Cleanup(release)
-	logs := captureLogs(t)
 
 	suggest := func(name, user, typed string) []any {
 		t.Helper()
@@ -81,19 +80,11 @@ func TestAutocomplete(t *testing.T) {
 		t.Fatal("the slow /log never reached Tadoku")
 	}
 	d.take()
-	if choices := suggest("lock held by a slow /log", "alice", "jap"); len(choices) != 0 {
-		t.Errorf("lock held by a slow /log: choices %v, want none", choices)
+	if choices := suggest("lock held by a slow /log", "alice", "jap"); len(choices) != 1 {
+		t.Errorf("lock held by a slow /log: choices %v, want Japanese from the cache", choices)
 	}
 	release()
 	<-logged
-	d.take()
-	if choices := suggest("after the slow /log", "alice", "jap"); len(choices) != 1 {
-		t.Errorf("after the slow /log: choices %v, want Japanese", choices)
-	}
-	if !strings.Contains(logs.String(), "autocomplete options failed") ||
-		!strings.Contains(logs.String(), "context deadline exceeded") {
-		t.Errorf("logs %q, want the options failure and its cause", logs.String())
-	}
 }
 
 // TestRefreshDuringAutocomplete checks that a refresh still finishes and is saved when the autocomplete's deadline
@@ -132,7 +123,8 @@ func TestRefreshDuringAutocomplete(t *testing.T) {
 // access token and a slow token endpoint, so listing the options waits on a refresh. It covers these failure modes:
 //   - the refresh holding the answer past Discord's three seconds;
 //   - the refresh cut off, so Tadoku spends the refresh token and the user ends up unlinked;
-//   - the options from the late fetch thrown away, so the next try waits on Tadoku again.
+//   - the options from the late fetch thrown away, so the next try waits on Tadoku again;
+//   - an autocomplete that gives up without logging why.
 func TestSlowRefreshOnColdOptions(t *testing.T) {
 	for _, entry := range []struct {
 		name, payload, slow string
@@ -148,6 +140,7 @@ func TestSlowRefreshOnColdOptions(t *testing.T) {
 			tadoku.mu.Unlock()
 			shiori := newShiori(t, tadoku.URL)
 			d := fakeDiscord(t)
+			logs := captureLogs(t)
 			run := func(name string) []call {
 				t.Helper()
 				start := time.Now()
@@ -169,6 +162,10 @@ func TestSlowRefreshOnColdOptions(t *testing.T) {
 			calls := run("slow refresh")
 			if len(calls) != 1 || !strings.Contains(fmt.Sprint(calls[0].Body), entry.slow) {
 				t.Errorf("slow refresh: calls %+v, want the slow answer", calls)
+			}
+			if !strings.Contains(logs.String(), "options failed") ||
+				!strings.Contains(logs.String(), "context deadline exceeded") {
+				t.Errorf("slow refresh: logs %q, want the options failure and its cause", logs.String())
 			}
 			for deadline := time.Now().Add(10 * time.Second); listed() == 0 && time.Now().Before(deadline); {
 				time.Sleep(50 * time.Millisecond)

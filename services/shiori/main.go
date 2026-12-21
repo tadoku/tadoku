@@ -174,21 +174,22 @@ var commands = []*discordgo.ApplicationCommand{
 	{Name: "unlink", Description: "Disconnect your Tadoku account from Shiori"},
 }
 
+// plain is an Interaction without discordgo's decoding of its data.
+type plain discordgo.Interaction
+
 // handle answers an interaction from its gateway JSON. discordgo can't decode a log dialog's submission, whose
-// inputs sit in Labels, so handle reads its data itself and gives discordgo the rest.
+// inputs sit in Labels, so handle reads a submission's data itself and lets discordgo decode every other interaction.
 func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, raw []byte) {
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &fields); err != nil {
-		slog.Warn("decode interaction failed", "error", err)
-		return
+	var decoded struct {
+		plain
+		Data json.RawMessage `json:"data"`
 	}
-	submitted := fields["data"]
-	if string(fields["type"]) == strconv.Itoa(int(discordgo.InteractionModalSubmit)) {
-		fields["data"] = json.RawMessage("{}")
-		raw, _ = json.Marshal(fields)
+	err := json.Unmarshal(raw, &decoded)
+	interaction := (*discordgo.Interaction)(&decoded.plain)
+	if err == nil && interaction.Type != discordgo.InteractionModalSubmit {
+		err = json.Unmarshal(raw, interaction)
 	}
-	interaction := &discordgo.Interaction{}
-	if err := json.Unmarshal(raw, interaction); err != nil {
+	if err != nil {
 		slog.Warn("decode interaction failed", "error", err)
 		return
 	}
@@ -221,7 +222,7 @@ func handle(ctx context.Context, shiori *bot.Bot, s *discordgo.Session, raw []by
 	case discordgo.InteractionMessageComponent:
 		openLog(ctx, shiori, s, interaction, user.ID)
 	case discordgo.InteractionModalSubmit:
-		if draft, ok := dialogDraft(submitted); ok && deferReply(s, interaction) {
+		if draft, ok := dialogDraft(decoded.Data); ok && deferReply(s, interaction) {
 			addLog(ctx, shiori, s, interaction, user.ID, draft)
 		}
 	}

@@ -36,7 +36,7 @@ type label struct {
 	Component   input                   `json:"component"`
 }
 
-// input is a string select, with Options, or a text input, with Style.
+// input is a string select, with Options, or a text input, with Style. A submitted select has Values.
 type input struct {
 	Type      discordgo.ComponentType  `json:"type"`
 	CustomID  string                   `json:"custom_id"`
@@ -45,6 +45,7 @@ type input struct {
 	MaxLength int                      `json:"max_length,omitempty"`
 	Required  bool                     `json:"required"`
 	Options   []choice                 `json:"options,omitempty"`
+	Values    []string                 `json:"values,omitempty"`
 }
 
 type choice struct {
@@ -92,42 +93,31 @@ func respond(s *discordgo.Session, interaction *discordgo.Interaction, response 
 }
 
 // dialog is the log dialog, filled with the draft and, where it has no language, activity or amount, the user's last
-// log. Minutes the dialog has no field for, next to an amount, go in its title and custom ID. A select holds 25
-// choices, so the languages are the selected one and then the most logged; /log language: reaches every language.
-// ponytail: static popularity list; refresh from the read-only copy if it drifts.
+// log. The last log's unit is selected only if it fits the selected activity and language. Minutes the dialog has no
+// field for, next to an amount, go in its title and custom ID.
 func dialog(options bot.Options, last bot.LogInput, draft bot.Draft) modal {
-	popular := strings.Fields("jpn cmn fra kor spa swe nos fas cym heb lat isl deu nld ita tha rus eng vie dan tur " +
-		"pol por ind afr")
-	language, activity := draft.Language, draft.Activity
-	if language == "" {
-		language = last.LanguageCode
-	}
-	if activity == "" && last.ActivityID != 0 {
-		activity = strconv.Itoa(last.ActivityID)
-	}
-	amount, unit := amountAndUnit(options, last, draft)
-
-	var languages, activities, units []choice
-	for i, code := range append([]string{language}, popular...) {
-		j := slices.IndexFunc(options.Languages, func(l bot.Language) bool {
-			return strings.EqualFold(l.Code, code) || strings.EqualFold(l.Name, code)
-		})
-		if j >= 0 {
-			languages = add(languages, options.Languages[j].Name, options.Languages[j].Code, i == 0)
-		}
-	}
-	chosen := ""
+	language, activity := draft.Choice(last)
+	languages, code := languageChoices(options, language)
+	var activities, units []choice
+	var chosen bot.Activity
 	for _, a := range options.Activities {
 		selected := strconv.Itoa(a.ID) == activity || strings.EqualFold(a.Name, activity)
 		if selected {
-			chosen = a.Name
+			chosen = a
 		}
 		activities = add(activities, a.Name, strconv.Itoa(a.ID), selected)
 	}
+	amount, unit := amountAndUnit(options, draft)
+	if amount == "" && unit == "" && slices.ContainsFunc(options.Units, func(u bot.Unit) bool {
+		return u.Key == last.UnitKey && u.Fits(chosen.ID, code)
+	}) {
+		unit = last.UnitKey
+	}
+
 	for _, first := range []bool{true, false} {
 		for _, u := range options.Units {
 			names := unitActivities(options, u.Key)
-			if slices.Contains(names, chosen) == first {
+			if slices.Contains(names, chosen.Name) == first {
 				units = add(units, u.Name+" ("+strings.Join(names, ", ")+")", u.Key, u.Key == unit)
 			}
 		}
@@ -140,7 +130,7 @@ func dialog(options bot.Options, last bot.LogInput, draft bot.Draft) modal {
 	response.Data.CustomID, response.Data.Title = "log", "Add a log"
 	if minutes, err := strconv.Atoi(draft.Minutes); err == nil && draft.Amount != "" && minutes >= 1 &&
 		minutes <= bot.MaxMinutes {
-		response.Data.CustomID += ":" + draft.Minutes
+		response.Data.CustomID += ":" + strconv.Itoa(minutes)
 		response.Data.Title += fmt.Sprintf(" · %d min", minutes)
 	}
 	selectMenu := func(id string, choices []choice) input {
@@ -168,17 +158,42 @@ func dialog(options bot.Options, last bot.LogInput, draft bot.Draft) modal {
 	return response
 }
 
+// languageChoices lists the selected language, then the most logged, then the rest, up to the 25 a select holds;
+// /log language: reaches every language. It also returns the selected language's code.
+// ponytail: static popularity list; refresh from the read-only copy if it drifts.
+func languageChoices(options bot.Options, language string) ([]choice, string) {
+	popular := strings.Fields("jpn cmn fra kor spa swe nos fas cym heb lat isl deu nld ita tha rus eng vie dan tur " +
+		"pol por ind afr")
+	var choices []choice
+	selected := ""
+	for i, code := range append([]string{language}, popular...) {
+		j := slices.IndexFunc(options.Languages, func(l bot.Language) bool {
+			return strings.EqualFold(l.Code, code) || strings.EqualFold(l.Name, code)
+		})
+		if j < 0 {
+			continue
+		}
+		if i == 0 {
+			selected = options.Languages[j].Code
+		}
+		choices = add(choices, options.Languages[j].Name, options.Languages[j].Code, i == 0)
+	}
+	for _, l := range options.Languages {
+		choices = add(choices, l.Name, l.Code, false)
+	}
+	return choices, selected
+}
+
 // amountAndUnit splits the draft's amount into the dialog's amount and unit. An amount in a unit Tadoku doesn't have
-// stays whole, for the user to fix; minutes alone become an amount in minutes; and without either, the unit is the
-// last log's.
-func amountAndUnit(options bot.Options, last bot.LogInput, draft bot.Draft) (string, string) {
-	if draft.Amount == "" && draft.Minutes != "" {
+// stays whole, for the user to fix, and minutes alone become an amount in minutes.
+func amountAndUnit(options bot.Options, draft bot.Draft) (string, string) {
+	fields := strings.Fields(draft.Amount)
+	if len(fields) == 0 && draft.Minutes != "" {
 		return draft.Minutes, "minutes"
 	}
-	if draft.Amount == "" {
-		return "", last.UnitKey
+	if len(fields) == 0 {
+		return "", ""
 	}
-	fields := strings.Fields(draft.Amount)
 	typed := strings.Join(fields[1:], " ")
 	if typed == "" {
 		return draft.Amount, ""
@@ -222,14 +237,8 @@ func cut(s string, limit int) string {
 // "minutes" makes the amount minutes; otherwise minutes come from the custom ID.
 func dialogDraft(data json.RawMessage) (bot.Draft, bool) {
 	var submitted struct {
-		CustomID   string `json:"custom_id"`
-		Components []struct {
-			Component struct {
-				CustomID string   `json:"custom_id"`
-				Value    string   `json:"value"`
-				Values   []string `json:"values"`
-			} `json:"component"`
-		} `json:"components"`
+		CustomID   string  `json:"custom_id"`
+		Components []label `json:"components"`
 	}
 	if err := json.Unmarshal(data, &submitted); err != nil {
 		slog.Warn("decode dialog failed", "error", err)

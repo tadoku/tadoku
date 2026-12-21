@@ -302,8 +302,8 @@ func TestDialog(t *testing.T) {
 
 	tadoku.mu.Lock()
 	defer tadoku.mu.Unlock()
-	if tadoku.options != 2 {
-		t.Errorf("Tadoku listed the options %d times, want twice: the slow answer and one for every later use",
+	if tadoku.options != 1 {
+		t.Errorf("Tadoku listed the options %d times, want once: the slow read fills the cache for every later use",
 			tadoku.options)
 	}
 }

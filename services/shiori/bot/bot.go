@@ -34,6 +34,7 @@ type Bot struct {
 	http       *http.Client
 	store      *Store
 	users      sync.Map
+	reads      sync.Map
 	cached     struct {
 		sync.Mutex
 		options Options

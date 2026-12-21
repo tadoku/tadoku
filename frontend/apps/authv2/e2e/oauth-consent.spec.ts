@@ -20,7 +20,12 @@ const sameLine = async (a: Locator, b: Locator) => {
   const [one, two] = [(await a.boundingBox())!, (await b.boundingBox())!]
   return one.y < two.y + two.height && two.y < one.y + one.height
 }
-const cardWidth = (page: Page) => page.getByRole('heading', { level: 1 }).evaluate(h => h.closest('.paper-surface-card')!.getBoundingClientRect().width)
+/** The width of the box the page's title sits in: its nearest ancestor drawn with a border. */
+const cardWidth = (page: Page) => page.getByRole('heading', { level: 1 }).evaluate(title => {
+  let card = title
+  while (card.parentElement && getComputedStyle(card).borderTopStyle === 'none') card = card.parentElement
+  return card.getBoundingClientRect().width
+})
 
 /** The server's answer to the authorize page, without following a redirect. */
 const load = (request: APIRequestContext) => request.get(authorize, { headers: accountHeaders, maxRedirects: 0 })

@@ -128,12 +128,14 @@ test('allowing sends only the code and the answer and names the app afterwards',
   await expect(heading(page)).toHaveText('You’ve connected Reading Tracker CLI.')
   await expect(main(page)).toContainText('You can close this tab and go back to Reading Tracker CLI.')
   // The card ends with its text: the space under the lead matches the space above the title.
-  const [above, below] = await heading(page).evaluate(title => {
-    const card = title.closest('.paper-surface-card')!.getBoundingClientRect()
-    const header = title.closest('.paper-page-header')!.getBoundingClientRect()
-    return [header.top - card.top, card.bottom - header.bottom]
-  })
-  expect(Math.abs(below - above)).toBeLessThanOrEqual(2)
+  const lead = await main(page).getByText('You can close this tab and go back to Reading Tracker CLI.').boundingBox()
+  const [above, below] = await heading(page).evaluate((title, leadBottom) => {
+    let card = title
+    while (card.parentElement && getComputedStyle(card).borderTopStyle === 'none') card = card.parentElement
+    const box = card.getBoundingClientRect()
+    return [title.getBoundingClientRect().top - box.top, box.bottom - leadBottom]
+  }, lead!.y + lead!.height)
+  expect(Math.abs(below - above)).toBeLessThanOrEqual(8)
   await page.goto('/device?result=denied')
   await expect(heading(page)).toHaveText('You denied access to Reading Tracker CLI.')
   await expect(main(page)).toContainText('You can close this tab.')

@@ -69,15 +69,17 @@ AUTHV2_SETTINGS_FIXTURE=true \
 
 ### Consent preview
 
-To look at the consent and device pages by hand, serve the fixture API on its own on a free port and point a
-server at it (from `frontend/`):
+To look at the consent and device pages by hand, serve the fixture API and a proxy on free ports and point a server
+at the fixture (from `frontend/`):
 
 ```sh
-PORT=5295 node_modules/.bin/jiti apps/authv2/e2e/oauth-preview.ts
+PORT=5295 PROXY_PORT=5284 AUTHV2_PORT=5286 node_modules/.bin/jiti apps/authv2/e2e/oauth-preview.ts
 TADOKU_WEB_URL=https://tadoku.lab TADOKU_API_URL=http://127.0.0.1:5295/api/internal \
-  HOST=127.0.0.1 PORT=5284 pnpm authv2
+  HOST=127.0.0.1 PORT=5286 pnpm authv2
 ```
 
-Open it over HTTPS (for example with `t3-preview`) so Allow and Deny work. `/device?user_code=XMHT-FKJH` is a first
-connection, `MORE-ACCS` asks for more access and `EXPD-CODE` has expired; `/oauth/authorize?scope=profile%3Aread+logs%3Awrite`
-is a return visit from the code page, any other authorize query a first sign-in. Allow lands on `/device?result=connected`.
+Open the proxy's port over HTTPS, for example with `t3-preview`: the proxy presents each request as
+`account.tadoku.lab`, so Allow, Deny and Switch account pass the server's account-host check. `/device?user_code=XMHT-FKJH`
+is a first connection, `MORE-ACCS` asks for more access and `EXPD-CODE` has expired;
+`/oauth/authorize?scope=profile%3Aread+logs%3Awrite` is a return visit from the code page, any other authorize query
+a first sign-in. Allow on the device page lands on `/device?result=connected`.

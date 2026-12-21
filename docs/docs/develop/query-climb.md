@@ -29,6 +29,11 @@ needs `queryclimb init` and `queryclimb seed`, as
   lives in, so another checkout's copy builds and regenerates files there.
 - Wrap external builds, tests and data loads in `tools/queryclimb/run.sh` so they
   share the host lock with timed batches.
+- On a Fleet machine, take a Fleet lease before the host lock, never while
+  holding it: a whole-machine claim that needs the lock would wait for the
+  holder, which waits for the claim. `tools/queryclimb/run.sh` leases two slots
+  first. Do not wrap Bazel in a frozen binary's `exec`, which takes only the
+  lock.
 - Size each case to a target batch duration with `--batch-ms` (default `50` ms)
   and `--batches` (default `35`, minimum `15`) instead of passing one global
   `--iterations` across mixed-latency cases.

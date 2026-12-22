@@ -16,9 +16,9 @@
 # NODE_EXTRA_CA_CERTS defaults to k8s/dev/base/lab-root-ca.crt. GATE_OWNER selects the dev-cli owner, and
 # GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
 #
-# preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA must be in the runner user's NSS
-# database ($HOME/.pki/nssdb) and, for curl, in the system bundle; GATE_BASE_URL (https://next.tadoku.lab) is
-# the host it fetches.
+# preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA (k8s/dev/base/lab-root-ca.crt)
+# must be in the runner user's NSS database ($HOME/.pki/nssdb) and, for curl, in the system bundle; GATE_BASE_URL
+# (https://next.tadoku.lab) is the host it fetches.
 #
 # In CI, a workflow_dispatch with dry_run (the default) gates the current latest image and reports the decision
 # without moving prod; force_failure shows a blocked release.
@@ -34,7 +34,8 @@ base_backend=frontend-webv3.$namespace.svc.cluster.local
 # data, fails the gate.
 allowed_skip_tag=no-branch-tenant
 root=$(cd "$(dirname "$0")/.." && pwd)
-export NODE_EXTRA_CA_CERTS=${NODE_EXTRA_CA_CERTS:-$root/k8s/dev/base/lab-root-ca.crt}
+lab_ca=$root/k8s/dev/base/lab-root-ca.crt
+export NODE_EXTRA_CA_CERTS=${NODE_EXTRA_CA_CERTS:-$lab_ca}
 
 fail() {
   echo "::error::$*" >&2
@@ -182,7 +183,7 @@ verify() {
 
 preflight() {
   local want nickname ssl found=false
-  want=$(openssl x509 -noout -fingerprint -sha256 -in "$NODE_EXTRA_CA_CERTS") || fail "No Lab CA at $NODE_EXTRA_CA_CERTS."
+  want=$(openssl x509 -noout -fingerprint -sha256 -in "$lab_ca") || fail "No Lab CA at $lab_ca."
   # certutil -L prints a nickname, then trust flags whose first field (SSL) must hold C, a trusted CA.
   while IFS=$'\t' read -r nickname ssl; do
     [[ $ssl == *C* ]] &&
@@ -191,7 +192,7 @@ preflight() {
   done < <(certutil -L -d "sql:$HOME/.pki/nssdb" | tail -n +5 |
     sed -nE 's/^(.*[^[:space:]])[[:space:]]+([^[:space:],]*),[^[:space:]]*,[^[:space:]]*[[:space:]]*$/\1\t\2/p')
   $found || fail "The NSS database $HOME/.pki/nssdb does not trust the Lab CA for SSL, so Chromium rejects branch hosts; add it" \
-    "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -n 'Lab CA Root' -t C,, -i $NODE_EXTRA_CA_CERTS."
+    "in the runner image with certutil -A -d sql:$HOME/.pki/nssdb -n 'Lab CA Root' -t C,, -i $lab_ca."
   # Retries ride out the development base rolling to the candidate; exit 60 is an untrusted certificate.
   local base=${GATE_BASE_URL:-https://next.tadoku.lab} code=0
   curl --silent --show-error --fail --max-time 15 --retry 3 --retry-delay 2 --retry-connrefused --output /dev/null \

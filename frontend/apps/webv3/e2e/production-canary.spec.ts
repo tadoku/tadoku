@@ -11,7 +11,13 @@ test('a signed-in member loads home, a contest, their profile and the log form w
   await context.route('**/*', (route, request) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return route.continue()
     if (request.method() === 'POST' && /\/(actions|identity)\/login$/.test(new URL(request.url()).pathname)) return route.continue()
-    writes.push(`${request.method()} ${new URL(request.url()).pathname}`)
+    const { pathname } = new URL(request.url())
+    // An error report is refused with the other writes, so name the error here: no server logs it. The run's log is
+    // public, so words that could hold an address's query or an email address are left out, as the server does.
+    // Matched rather than parsed: a body that isn't JSON must not keep the request from being refused.
+    const [, kind, message] = /^\{"kind":"(\w+)","message":"((?:[^"\\]|\\.)*)"/.exec(pathname === '/client-error' ? request.postData() ?? '' : '') ?? []
+    const report = kind ? ` ${kind}: ${message.replace(/\S*[?#@]\S*/g, '…')}` : ''
+    writes.push(`${request.method()} ${pathname}${report}`)
     return route.abort()
   })
   await signIn(page)

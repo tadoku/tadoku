@@ -1,6 +1,7 @@
 import type { Request } from '@playwright/test'
 import {
   adminHydrated,
+  adminSections,
   changeStatus,
   deleteOpen,
   documentLink,
@@ -187,4 +188,83 @@ test('a schedule needs a future time, and Undo puts back only the publication, k
   await expect(titleBox(page)).toHaveValue(title)
   await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
   await deleteOpen(page, 'post')
+})
+
+test('an Undo closes as soon as the next status change starts, and works only once', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await draftPost(page, 'tadoku', `Webv3 undo ${unique()}`, 'Undo body.')
+  await expect(publishing(page).getByRole('button', { name: 'Delete post…' }), 'the saved draft is open').toBeVisible()
+  const undo = toasts(page).getByRole('button', { name: 'Undo' })
+  const publish = () => publishing(page).getByRole('button', { name: 'Publish' }).click()
+  await publish()
+  await expect(undo).toBeVisible()
+
+  let writes = 0
+  let held = Promise.resolve()
+  await page.route('**/_serverFn/**', async route => {
+    if (route.request().method() === 'POST') {
+      writes++
+      await held
+    }
+    await route.continue()
+  })
+  /** Holds the one write that `change` sends until `pending` has passed. */
+  const whileSaving = async (change: () => Promise<void>, pending: () => Promise<void>) => {
+    let release = () => {}
+    held = new Promise<void>(resolve => { release = resolve })
+    writes = 0
+    try {
+      await change()
+      await expect.poll(() => writes, 'the write is on its way').toBe(1)
+      await pending()
+    } finally {
+      release()
+    }
+  }
+  const undoGone = (name: string) => async () => {
+    await expect(undo, `the earlier Undo is gone during ${name}`).toHaveCount(0, { timeout: 2_000 })
+    await page.screenshot({ path: test.info().outputPath(`${name}-pending.png`) })
+  }
+  // Publishing submits the form and unpublishing changes only the status, so each has its turn.
+  await whileSaving(() => changeStatus(page, 'Unpublish'), undoGone('unpublish'))
+  await expect(undo).toBeVisible()
+  await whileSaving(publish, undoGone('publish'))
+  await expect(undo).toBeVisible()
+
+  // The second press meets a toast that is closing.
+  await whileSaving(() => undo.dblclick(), async () => {
+    await expect(page.getByText('Another change is still being saved.')).toHaveCount(0)
+  })
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+  await expect(toasts(page).getByText('Unpublished.', { exact: true })).toBeVisible()
+  expect(writes, 'the second press wrote nothing').toBe(1)
+  await expect(page.getByText('Another change is still being saved.')).toHaveCount(0)
+  await page.reload()
+  await adminHydrated(page)
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+
+  // Leaving the post uses its Undo up too, even while its toast is still closing.
+  const post = page.url()
+  await publish()
+  await expect(undo).toBeVisible()
+  writes = 0
+  await undo.evaluate(button => new MutationObserver((_, observer) => {
+    if (!button.closest('[data-ending-style]')) return
+    observer.disconnect()
+    ;(button as HTMLElement).click()
+    document.body.dataset.pressed = 'late'
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-ending-style'] }))
+  await adminSections(page).getByRole('link', { name: 'Pages' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-pressed', 'late')
+  await expect(undo).toHaveCount(0)
+  await page.goto(post)
+  await adminHydrated(page)
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  expect(writes, 'the late press wrote nothing').toBe(0)
+  await deleteOpen(page, 'post')
+  await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
 })

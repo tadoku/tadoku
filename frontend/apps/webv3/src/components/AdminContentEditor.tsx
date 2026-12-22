@@ -183,6 +183,8 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const changePublication = async (publishedAt: PublicationChange) => {
     if (!saved) return
     setFailure(null)
+    // The new status shows before its write settles, so the earlier change's Undo closes first.
+    if (!writing && shownToast.current) toast.close(shownToast.current.id)
     const result = await write(saved, { publishedAt }, 'keep')
     if (!result) return setFailure(writePending)
     if (!result.ok) return setFailure(result.reason === 'forbidden' ? adminRefused : changeFailure(publishedAt))

@@ -11,7 +11,10 @@ test('a signed-in member loads home, a contest, their profile and the log form w
   await context.route('**/*', (route, request) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return route.continue()
     if (request.method() === 'POST' && /\/(actions|identity)\/login$/.test(new URL(request.url()).pathname)) return route.continue()
-    writes.push(`${request.method()} ${new URL(request.url()).pathname}`)
+    const { pathname } = new URL(request.url())
+    // An error report is refused with the other writes, so name the error here: no server logs it.
+    const report = pathname === '/client-error' ? ` ${/"kind":.*?(?=,"stack":|$)/.exec(request.postData() ?? '')?.[0] ?? ''}` : ''
+    writes.push(`${request.method()} ${pathname}${report}`)
     return route.abort()
   })
   await signIn(page)

@@ -188,3 +188,33 @@ test('a schedule needs a future time, and Undo puts back only the publication, k
   await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
   await deleteOpen(page, 'post')
 })
+
+test('an Undo closes as soon as the next publication change starts, so only the latest change can be undone', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(120_000)
+  await proveBranch(adminContext)
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await draftPost(page, 'tadoku', `Webv3 undo ${unique()}`, 'Undo body.')
+  await expect(publishing(page).getByRole('button', { name: 'Delete post…' }), 'the saved draft is open').toBeVisible()
+  const undo = toasts(page).getByRole('button', { name: 'Undo' })
+  await publishing(page).getByRole('button', { name: 'Publish' }).click()
+  await expect(undo).toBeVisible()
+
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/_serverFn/**', async route => {
+    if (route.request().method() === 'POST') await held
+    await route.continue()
+  })
+  await changeStatus(page, 'Unpublish')
+  await expect(undo, 'the Undo for publishing is gone while unpublishing is saved').toHaveCount(0, { timeout: 2_000 })
+  await page.screenshot({ path: test.info().outputPath('unpublish-pending.png') })
+  release()
+  await undo.click()
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await page.reload()
+  await adminHydrated(page)
+  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await deleteOpen(page, 'post')
+})

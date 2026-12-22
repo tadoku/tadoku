@@ -6,13 +6,18 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
+	"net/url"
 	"os"
+	"slices"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/kelseyhightower/envconfig"
 	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -63,6 +68,22 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 	if cfg.Production {
 		return errors.New("development accounts are unavailable in production")
 	}
+	var management *fliptmanagement.Client
+	if !canonical {
+		fliptURL, err := url.Parse(os.Getenv("TENANT_FLIPT_MANAGEMENT_URL"))
+		if err != nil || !slices.Contains(
+			[]string{"flipt.tdk-dev-flipt.svc.cluster.local", "flipt.tdk-dev-flipt", "127.0.0.1", "localhost"},
+			fliptURL.Hostname(),
+		) {
+			return errors.New("development accounts require the development Flipt service or loopback")
+		}
+		httpClient := &http.Client{Timeout: 30 * time.Second}
+		defer httpClient.CloseIdleConnections()
+		management, err = fliptManagement(httpClient)
+		if err != nil {
+			return err
+		}
+	}
 
 	postgresConfig, err := postgresconfig.Load("TENANT_POSTGRES", "TENANT_POSTGRES_URL")
 	if err != nil {
@@ -111,5 +132,20 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 		})
 	}
 	application := tenantlifecycle.NewApplication(pool, nil, nil)
-	return application.SeedDevelopmentAccounts(ctx, key, adminAccount, readerAccount)
+	if err := application.SeedDevelopmentAccounts(ctx, key, adminAccount, readerAccount); err != nil {
+		return err
+	}
+	ctx = tenant.WithKey(ctx, key.Key())
+	for _, id := range []uuid.UUID{adminID, readerID} {
+		if _, err := management.SetNamedUserAccess(ctx, oauthAppsAccess, id, true); err != nil {
+			return fmt.Errorf("grant oauth-apps to development account %s in %s: %w", id, key, err)
+		}
+	}
+	return nil
+}
+
+var oauthAppsAccess = fliptmanagement.Segment{
+	Key:         "oauth-apps-access",
+	Name:        "OAuth apps access",
+	Description: "Account IDs explicitly granted OAuth apps access.",
 }

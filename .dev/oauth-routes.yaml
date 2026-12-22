@@ -1,0 +1,54 @@
+# The OAuth protocol paths on a branch's account host. dev-cli gives each deployable one publicPath, and authv2 owns
+# the rest of this host. Keep the paths equal to tadoku-cli-proxy-base in k8s/dev/base/routing/resources.yaml, and the
+# X-Dev-* headers equal to the ones dev-cli sets on a proxied branch route.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: oauth-${DEV_ROUTE}
+spec:
+  parentRefs:
+    - name: dev-cli-playground
+      namespace: envoy-gateway-system
+  hostnames:
+    - ${DEV_ROUTE}.account.tadoku.lab
+  rules:
+    - backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: tadoku-cli-proxy
+          port: 4455
+      matches:
+        - path:
+            type: Exact
+            value: /oauth/token
+        - path:
+            type: Exact
+            value: /oauth/revoke
+        - path:
+            type: Exact
+            value: /oauth/device_authorization
+        - path:
+            type: Exact
+            value: /.well-known/oauth-authorization-server
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove:
+              - x-client-authorization
+              - x-dev-selected
+              - x-dev-backend
+              - x-dev-proxy-backend
+            set:
+              - name: x-dev-branch
+                value: ${DEV_ROUTE}
+        - type: ResponseHeaderModifier
+          responseHeaderModifier:
+            set:
+              - name: Cache-Control
+                value: no-store
+              - name: X-Robots-Tag
+                value: noindex, nofollow
+              - name: x-dev-selected
+                value: ${DEV_ROUTE}
+              - name: x-dev-proxy-backend
+                value: "%UPSTREAM_HOST_NAME%"

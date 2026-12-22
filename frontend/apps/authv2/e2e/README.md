@@ -25,6 +25,10 @@ A full run uses most of the identity login throttle budget. Space repeat runs,
 or reset only the owned tenant's `tenant:tadoku/<route>:identity:login:*`
 counters between them.
 
+`e2e/oauth-protocol.spec.ts` runs an app's device sign-in through the branch's OAuth protocol paths. Turn on
+`oauth-apps` for the fixture accounts first, as
+[Development data](../../../../docs/docs/develop/development-data.md#feature-flags-for-fixture-accounts) describes.
+
 The stale-session and fresh-login tests run only with `AUTHV2_STALE_SESSION_DIR`
 set; their comments say which sessions to age, with an owner-scoped task, before
 creating the file they wait for.

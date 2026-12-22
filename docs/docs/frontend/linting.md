@@ -1,6 +1,6 @@
 ---
 title: Frontend linting
-description: Rule ownership, swallowed errors, effect exceptions and the CLI acceptance checks.
+description: Rule ownership, swallowed errors, effect exceptions, module mocks and the CLI acceptance checks.
 ---
 
 # Frontend linting
@@ -39,6 +39,13 @@ may fall back to its default when the write that stores it tells the user.
 Otherwise rethrow, or let the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.
 `eslint/no-empty` covers other empty blocks.
+
+## Module mocks
+
+`eslint/no-restricted-properties` rejects `vi.mock` and `vi.doMock`: test the
+real modules, end to end in an app's `e2e/` or through a package's exports.
+`vi.stubGlobal` stays allowed for fakes at the network boundary, such as
+`fetch`.
 
 ## Changing policy
 

@@ -1,6 +1,6 @@
 ---
 title: Testing
-description: What to test in Tadoku API and how, from test principles and shared infrastructure to repository, package and property tests, and where HTTP end-to-end tests and user journeys are documented.
+description: What to test in Tadoku API and how, from test principles, test layout and shared infrastructure to repository, package and property tests, and where HTTP end-to-end tests and user journeys are documented.
 sidebar_position: 5
 ---
 
@@ -16,7 +16,9 @@ Read this when you add or change a Tadoku API test. HTTP golden cases are in
   generated-output-only and test-removal changes.
 - Prefer real-database repository tests plus HTTP E2Es over isolated
   feature-service tests. Do not add database-backed feature-service tests.
-  Unit tests cover pure parameter validation and domain rules.
+  Black-box package tests cover pure parameter validation and domain rules.
+- Outside a service's top-level `e2e/`, every test is black-box: see
+  [Test layout](#test-layout).
 - Use `t.Fatalf` for failed prerequisites and `t.Errorf` for independent
   checks.
 
@@ -47,6 +49,33 @@ unsharded and a sharded run with
 Limit concurrent test processes with `--local_test_jobs` against the runner's
 measured memory, CPU and database capacity, and measure normal and race builds
 separately.
+
+## Test layout
+
+Outside `services/<service>/e2e/`, every Go test file is `package <name>_test`
+and goes through the exported API, against real PostgreSQL or Valkey where the
+code touches them. gopolicy's `test-layout` rule rejects:
+
+- a white-box test, in the package it tests;
+- an `export_test.go` file that re-exports internals to tests;
+- a test in `package main`. Test a service binary by running it from `e2e/`;
+  test a tool by running the built binary from `package main_test`, as
+  `tools/ci/gopolicy/testlayout_test.go` does.
+
+Do not export an identifier only so a test can reach it; test the behaviour
+that uses it. The rule reads every test file, whatever its build tags. A nested
+`e2e/` directory, such as `features/x/e2e/`, gets no exemption.
+
+`tools/ci/gopolicy/test-layout-allowlist.txt` lists the files that broke the
+rule when it was adopted. It only shrinks: gopolicy fails on a line whose file
+no longer breaks the rule, and `tools/ci/check_pr_diff.sh` fails on a line the
+pull request adds. Renaming or moving a listed file makes it a new path, so
+convert it instead. To clear a file, rewrite it as a black-box test, move its
+cases to `e2e/`, or delete it when an E2E already covers it, then delete its
+line.
+
+Frontend tests follow the same rule: oxlint rejects `vi.mock` and `vi.doMock`.
+See [Frontend linting](../frontend/linting.md#module-mocks).
 
 ## Repository and package tests
 

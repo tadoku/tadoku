@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Outlet, getRouteApi, useMatch, useNavigate } from '@tanstack/react-router'
 import { Button, EmptyState, cn, usePaperForm, type StatusTagTone } from 'paper-ui'
 import { MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { appFilters, appsHref, appsQuery, type AdminApp, type AppFilter, type AppStatus } from '../lib/admin-apps'
 import { countLabel, timeAgo } from '../lib/format'
 import { AdminListDetail } from './AdminListDetail'
@@ -55,8 +55,6 @@ function AppList({ selected }: { selected: string | undefined }) {
   const inFilter = (filter: AppFilter) => searched.filter(app => filter === 'all' || app.status === filter)
   // The review queue is first come, first served; every other list is newest first, as the API sends it.
   const shown = current === 'needs_review' ? [...inFilter(current)].reverse() : inFilter(current)
-  // Choosing a status remounts the controls with the new address; focus stays on the select that chose it.
-  const [statusFocus, setStatusFocus] = useState(false)
   const counts = apps.data?.kind === 'found' ? Object.fromEntries(appFilters.map(filter => [filter.id, inFilter(filter.id).length])) : undefined
   // The list's title is the page's while no app is open.
   const Heading = selected ? 'h2' : 'h1'
@@ -64,7 +62,7 @@ function AppList({ selected }: { selected: string | undefined }) {
   return (
     <section aria-labelledby="admin-apps-title" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
       <Heading id="admin-apps-title" className="m-0 font-display text-section font-bold leading-section">Applications</Heading>
-      <ListControls key={`${current} ${q}`} query={q} status={current} counts={counts} statusFocus={statusFocus} onStatusFocus={setStatusFocus} />
+      <ListControls query={q} status={current} counts={counts} />
       {apps.data && apps.data.kind !== 'found' ? (
         <EmptyState
           headingLevel={2}
@@ -73,7 +71,14 @@ function AppList({ selected }: { selected: string | undefined }) {
           actions={<Button loading={apps.isFetching} onClick={() => void apps.refetch()}>Try again</Button>}
         />
       ) : shown.length === 0 ? (
-        <p className="m-0 text-sm text-muted">{q ? 'No apps match this search.' : emptyLabels[current]}</p>
+        <div className="grid justify-items-start gap-2 text-sm">
+          <p className="m-0 text-muted">{!q ? emptyLabels[current] : searched.length ? 'No matches in this status.' : 'No apps match this search.'}</p>
+          {q && searched.length ? (
+            <AppLink href={appsHref({ status: 'all', q })} className="text-link underline underline-offset-link hover:text-link-hover">
+              Show {countLabel(searched.length, 'app')} in all statuses
+            </AppLink>
+          ) : null}
+        </div>
       ) : (
         <ul aria-label="Apps" className="-mx-2 m-0 grid list-none gap-px p-0">
           {shown.map(app => (
@@ -101,8 +106,8 @@ function AppRow({ app, today, current, href, showStatus }: { app: AdminApp; toda
         'not-aria-[current=page]:hover:bg-raised aria-[current=page]:bg-action-soft',
       )}
     >
-      <span className="truncate text-sm font-semibold">{app.name}</span>
-      {showStatus ? <span className={cn('justify-self-end text-metadata font-semibold', statusText[app.status])}>{statusTags[app.status].label}</span> : <span />}
+      <span className={cn('truncate text-sm font-semibold', !showStatus && 'col-span-2')}>{app.name}</span>
+      {showStatus ? <span className={cn('justify-self-end text-metadata font-semibold', statusText[app.status])}>{statusTags[app.status].label}</span> : null}
       <span className="truncate text-metadata text-muted">{app.owner.name}</span>
       <span className="justify-self-end text-metadata tabular-nums text-muted">
         {app.status === 'needs_review' ? <time dateTime={app.createdAt}>{timeAgo(app.createdAt, today)}</time>
@@ -115,27 +120,18 @@ function AppRow({ app, today, current, href, showStatus }: { app: AdminApp; toda
 
 /**
  * The search field and the status it searches in. Enter searches; the clear button drops the search; choosing a status
- * opens its list at once. A count shows only on a status that holds apps.
+ * opens its list at once, searched for what the field holds. A count shows only on a status that holds apps.
  */
-function ListControls({ query, status, counts, statusFocus, onStatusFocus }: {
-  query: string
-  status: AppFilter
-  counts: Record<string, number> | undefined
-  statusFocus: boolean
-  onStatusFocus: (focus: boolean) => void
-}) {
+function ListControls({ query, status, counts }: { query: string; status: AppFilter; counts: Record<string, number> | undefined }) {
   const navigate = useNavigate()
   const open = (next: { q: string; status: AppFilter }) => navigate({
     to: '/admin/apps',
     search: { ...(next.status === 'needs_review' ? {} : { status: next.status }), ...(next.q.trim() ? { q: next.q.trim() } : {}) },
   })
-  const form = usePaperForm({
-    defaultValues: { q: query, status },
-    onSubmit: ({ value }) => {
-      onStatusFocus(false)
-      return open(value)
-    },
-  })
+  const input = useRef<HTMLInputElement>(null)
+  const form = usePaperForm({ defaultValues: { q: query, status }, onSubmit: ({ value }) => open(value) })
+  // oxlint-disable-next-line paper/no-effect -- Back, Forward and links change the address; the controls follow it.
+  useEffect(() => form.reset({ q: query, status }, { keepDefaultValues: true }), [form, query, status])
 
   return (
     <form.AppForm>
@@ -143,6 +139,7 @@ function ListControls({ query, status, counts, statusFocus, onStatusFocus }: {
         <form.AppField name="q">
           {field => (
             <field.Input
+              ref={input}
               label="App name or owner"
               labelVisibility="screen-reader"
               placeholder="Search"
@@ -152,26 +149,17 @@ function ListControls({ query, status, counts, statusFocus, onStatusFocus }: {
                 label: 'Clear search',
                 icon: <XMarkIcon className={iconClassName('compact')} aria-hidden="true" />,
                 onClick: () => {
-                  onStatusFocus(false)
                   field.handleChange('')
+                  input.current?.focus()
                   if (query) void open({ q: '', status })
                 },
               } : undefined}
             />
           )}
         </form.AppField>
-        <form.AppField
-          name="status"
-          listeners={{
-            onChange: ({ value }) => {
-              onStatusFocus(true)
-              void open({ q: query, status: value })
-            },
-          }}
-        >
+        <form.AppField name="status" listeners={{ onChange: ({ value, fieldApi }) => void open({ q: fieldApi.form.getFieldValue('q'), status: value }) }}>
           {field => (
             <field.Select
-              autoFocus={statusFocus}
               label="Status"
               labelVisibility="screen-reader"
               options={appFilters.map(filter => ({

@@ -32,7 +32,7 @@ export const formFieldDetails: ComponentDetails = {
     variants: "Use options for a flat list or groups for native optgroups. When groups is supplied it replaces options; pass options={[]} for a grouped-only select.",
     states: "An empty string selects the placeholder. Required rejects that value. Individual options and the entire control can be disabled; no custom menu is substituted on mobile.",
     content: "Use parallel labels and an instructional placeholder such as Choose a language. A placeholder is an empty option, not a meaningful saved choice.", implementation: formSetup,
-    props: [...fieldProps, validationProp, optionsProp, { name: "groups", type: "readonly OptionGroup<string>[]", description: "Named groups containing label and options; takes precedence over options." }, { name: "placeholder", type: "string", description: "Adds an option with an empty-string value before real choices." }, disabledProp],
+    props: [...fieldProps, validationProp, optionsProp, { name: "groups", type: "readonly OptionGroup<string>[]", description: "Named groups containing label and options; takes precedence over options." }, { name: "placeholder", type: "string", description: "Adds an option with an empty-string value before real choices." }, { name: "labelVisibility", type: '"visible" | "screen-reader"', description: "Hides the label visually while it still names the field; only when the options or context say the same." }, disabledProp],
   },
   "component.checkbox": {
     example: "Toggle profile visibility, then save. Unchecked is valid because this is an optional preference.",

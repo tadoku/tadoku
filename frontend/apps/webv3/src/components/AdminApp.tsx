@@ -202,7 +202,7 @@ export function AdminApp({ id }: { id: string }) {
           ))}
         </dl>
         <section aria-labelledby="app-history" className="grid gap-2">
-          <h2 id="app-history" className="m-0 text-xs font-bold uppercase tracking-label text-muted">History</h2>
+          <h2 id="app-history" className="m-0 text-base font-semibold">History</h2>
           <ol aria-label="History" className="m-0 grid list-none divide-y divide-rule border-t border-rule p-0">
             {data.history.map((event, index) => (
               <li key={event.id} className="grid grid-cols-content-end items-baseline gap-x-4 gap-y-1 py-2.5 text-sm">

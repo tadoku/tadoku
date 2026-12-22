@@ -97,10 +97,11 @@ page.
   them and their checks.
 - **Applications** (`/admin/apps`), behind `oauth-apps`: a list and detail
   page of every OAuth app, laid out for deciding on a new app first. The list
-  opens on Needs review, oldest first, and a status select beside the search
+  opens on Needs review, oldest first, and a status select under the search
   switches to Approved, Suspended, Rejected or All; a status's count shows only
   when it holds apps. The search matches app and owner names through `?q=`
-  within the chosen status. A row holds the app's name and owner, with how long
+  within the chosen status, and links to its matches in all
+  statuses when that one has none. A row holds the app's name and owner, with how long
   it has waited while it needs review, or its connected users otherwise, and
   its status only under All. An app's page (`/admin/apps/<id>`) has no
   inspector: its header holds the name, the status, the reason for a
@@ -113,7 +114,7 @@ page.
   write access marked; its owner, linked to their admin page, with how long
   ago they joined; whether it runs on its owner's server or on people's
   devices; its redirect URLs, left out for a device app without any; its
-  connected users, last use and logs added this week; when it was created;
+  connected users, last use and logs added this week, unless it is rejected; when it was created;
   and its client ID with Copy. Its history comes last. Every action confirms
   in a dialog; all but Approve ask for a reason. The sidebar shows
   Applications only when the list reads, and the page is not found while the

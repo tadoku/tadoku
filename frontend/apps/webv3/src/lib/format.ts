@@ -17,9 +17,10 @@ const relativeTime = new Intl.RelativeTimeFormat(numberLocale, { numeric: 'auto'
 
 /** How long before `today`, from `utcToday`, a timestamp's UTC day was, such as `today`, `3 days ago` or `2 years ago`. */
 export function timeAgo(timestamp: string, today: string) {
-  const days = Math.max(0, Math.round((Date.parse(today) - Date.parse(timestamp.slice(0, 10))) / 86_400_000))
-  if (days < 60) return relativeTime.format(-days, 'day')
-  if (days < 730) return relativeTime.format(-Math.floor(days / 30.4), 'month')
+  const days = Math.max(0, Math.round((Date.parse(today) - Date.parse(new Date(timestamp).toISOString().slice(0, 10))) / 86_400_000))
+  // The limits start months and years at 2: `last month` and `last year` would say less than the days or months do.
+  if (days < 61) return relativeTime.format(-days, 'day')
+  if (days < 731) return relativeTime.format(-Math.floor(days / 30.4), 'month')
   return relativeTime.format(-Math.floor(days / 365.25), 'year')
 }
 

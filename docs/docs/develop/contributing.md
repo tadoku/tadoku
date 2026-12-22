@@ -21,3 +21,8 @@ covers proving a change works.
 - Design for callers: small interfaces that hide real complexity, and types
   that make invalid states unrepresentable. See
   [Module design](../architecture/module-design.md).
+- Push changes to `.github/workflows/` over SSH: the agents' `gh` token has no
+  `workflow` permission. GitHub also shows that token `BLOCKED` for a pull
+  request with green checks when merging it would create a version of a workflow
+  file that no branch has yet; merge `main` into the pull request's branch and
+  push it over SSH to clear that.

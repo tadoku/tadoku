@@ -32,6 +32,37 @@ test('an uncaught error and an unhandled rejection in the browser are each repor
   }
 })
 
+// Safari cancels the scripts a page is still loading when its visitor leaves, and fails their imports.
+test('leaving a page while a script loads reports nothing', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const sent = reports(page)
+  await page.route('**/e2e-entry.js', route => route.fulfill({ contentType: 'text/javascript', body: "import('/e2e-slow.js')" }))
+  await page.route('**/e2e-slow.js', () => {})
+  await page.goto('/')
+  await hydrated(page)
+
+  const loading = page.waitForRequest('**/e2e-slow.js')
+  await page.addScriptTag({ url: '/e2e-entry.js', type: 'module' })
+  await loading
+  await page.goto('/blog/1')
+  await hydrated(page)
+  expect(sent.map(request => request.postData())).toEqual([])
+})
+
+test('errors are reported again when leaving a page is called off', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const sent = reports(page)
+  // The browser stays on the page when an address answers 204.
+  await page.route('**/e2e-stay', route => route.fulfill({ status: 204 }))
+  await page.goto('/')
+  await hydrated(page)
+  await page.evaluate(() => { location.assign('/e2e-stay') })
+  await expect.poll(async () => {
+    await page.evaluate(() => { setTimeout(() => { throw new Error('e2e error after staying') }) })
+    return sent.length
+  }, { timeout: 10_000 }).toBe(1)
+})
+
 // The smoke script checks the line this writes: none of `SECRET`, `token=` or the address, with the frames' coordinates.
 test('a report is accepted with tokens in its URLs and an email address, which the server redacts', async ({ request }) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')

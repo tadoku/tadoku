@@ -46,7 +46,8 @@ Commands:
       branch tenant has no administrator, production administrators included, until one is granted. Needs only the
       runtime role's credentials. Refuses a banned user and an account being deleted.
   development-accounts --tenant <key> --admin-id <uuid> --reader-id <uuid>
-      Seed Dev Admin, as the tenant's administrator, and Dev Reader into a development branch tenant.
+      Seed Dev Admin, as the tenant's administrator, and Dev Reader into a development branch tenant, and add both
+      to the oauth-apps-access segment of the tenant's provisioned Flipt namespace.
   canonical-development-accounts --admin-id <uuid> --reader-id <uuid>
       Seed the canonical Dev Admin and Dev Reader into the development base's tadoku/prod. Existing accounts
       keep their data.
@@ -69,8 +70,9 @@ Settings:
   %s.
       TENANT_POSTGRES_URL is no longer supported and is refused.
   TENANT_VALKEY_URL: provision and teardown.
-  TENANT_FLIPT_MANAGEMENT_URL: provision and teardown; the direct, provisioning-authorized Flipt endpoint. The
-      API's service-token route (an oathkeeper-proxy host, or a /flipt or /token-exchange path) is refused.
+  TENANT_FLIPT_MANAGEMENT_URL: provision, teardown and development-accounts; the direct, provisioning-authorized
+      Flipt endpoint. The API's service-token route (an oathkeeper-proxy host, or a /flipt or /token-exchange path)
+      is refused.
   TENANT_FLIPT_ENVIRONMENT: Flipt environment of tenant namespaces (default test).
   TENANT_PRODUCTION: default true, which refuses the development account and oauth-token commands.
   TENANT_POSTGRES_HOST must be tadoku-dev-db.tdk-dev-data or loopback for the development account and oauth-token
@@ -134,9 +136,27 @@ func parseCommand(args []string) (command, error) {
 }
 
 type config struct {
-	ValkeyURL          string `envconfig:"valkey_url" required:"true"`
-	FliptManagementURL string `envconfig:"flipt_management_url" required:"true"`
-	FliptEnvironment   string `envconfig:"flipt_environment" default:"test"`
+	ValkeyURL string `envconfig:"valkey_url" required:"true"`
+}
+
+// fliptManagement manages test tenant namespaces through TENANT_FLIPT_MANAGEMENT_URL.
+func fliptManagement(httpClient *http.Client) (*fliptmanagement.Client, error) {
+	cfg := struct {
+		URL         string `envconfig:"flipt_management_url" required:"true"`
+		Environment string `envconfig:"flipt_environment" default:"test"`
+	}{}
+	if err := envconfig.Process("TENANT", &cfg); err != nil {
+		return nil, err
+	}
+	endpoint, err := providerURL(cfg.URL)
+	if err != nil {
+		return nil, err
+	}
+	targets, err := flipt.NewTargets("production", "default", cfg.Environment)
+	if err != nil {
+		return nil, err
+	}
+	return fliptmanagement.NewClient(fliptmanagement.Config{URL: endpoint, Targets: targets, HTTPClient: httpClient})
 }
 
 func run(ctx context.Context, args []string) error {
@@ -199,11 +219,9 @@ func run(ctx context.Context, args []string) error {
 	if err := envconfig.Process("TENANT", &cfg); err != nil {
 		return err
 	}
-	cfg.FliptManagementURL, err = providerURL(cfg.FliptManagementURL)
-	if err != nil {
-		return err
-	}
-	targets, err := flipt.NewTargets("production", "default", cfg.FliptEnvironment)
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+	defer httpClient.CloseIdleConnections()
+	management, err := fliptManagement(httpClient)
 	if err != nil {
 		return err
 	}
@@ -211,14 +229,6 @@ func run(ctx context.Context, args []string) error {
 	if client != nil {
 		defer client.Close()
 	}
-	if err != nil {
-		return err
-	}
-	httpClient := &http.Client{Timeout: 30 * time.Second}
-	defer httpClient.CloseIdleConnections()
-	management, err := fliptmanagement.NewClient(fliptmanagement.Config{
-		URL: cfg.FliptManagementURL, Targets: targets, HTTPClient: httpClient,
-	})
 	if err != nil {
 		return err
 	}

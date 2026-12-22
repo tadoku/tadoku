@@ -3,14 +3,21 @@ package main
 import (
 	"context"
 	"errors"
+	"net/http"
+	"os"
 	"reflect"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/bazelbuild/rules_go/go/runfiles"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/authz"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/flipt"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/testflipt"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -61,8 +68,83 @@ func developmentDatabase(t *testing.T) *testpostgres.Database {
 	t.Setenv("TENANT_POSTGRES_PASSWORD", "fixture-only")
 	t.Setenv("TADOKU_DEV_ADMIN_PASSWORD", "tadoku")
 	t.Setenv("TADOKU_DEV_READER_PASSWORD", "tadoku")
+	developmentFlipt(t)
 
 	return db
+}
+
+// developmentFlipt seeds both development tenants' Flipt namespaces from the development base's features file, as
+// tadoku-tenant provision does before development-accounts runs, and points the command at them.
+func developmentFlipt(t *testing.T) {
+	t.Helper()
+
+	path, err := runfiles.Rlocation("tadoku/k8s/dev/base/flipt/features.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	features, err := fliptmanagement.ParseFeatures(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fixture := testflipt.New()
+	t.Cleanup(fixture.Close)
+	t.Setenv("TENANT_FLIPT_MANAGEMENT_URL", fixture.URL())
+	t.Setenv("TENANT_FLIPT_ENVIRONMENT", "test")
+	for _, raw := range []string{developmentTenant, otherDevelopmentTenant} {
+		key, err := tenant.ParseTestTenant(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := developmentManagement(t).ProvisionTestNamespace(t.Context(), key, features); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func developmentManagement(t *testing.T) *fliptmanagement.Client {
+	t.Helper()
+
+	targets, err := flipt.NewTargets("production", "default", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := fliptmanagement.NewClient(fliptmanagement.Config{
+		URL:        os.Getenv("TENANT_FLIPT_MANAGEMENT_URL"),
+		Targets:    targets,
+		HTTPClient: &http.Client{Timeout: time.Second},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
+
+// assertOAuthAppsAccess checks the oauth-apps flag's access segment in the tenant's own Flipt namespace.
+func assertOAuthAppsAccess(t *testing.T, raw string, want bool) {
+	t.Helper()
+
+	key, err := tenant.ParseTestTenant(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	segment := fliptmanagement.Segment{
+		Key:         "oauth-apps-access",
+		Name:        "OAuth apps access",
+		Description: "Account IDs explicitly granted OAuth apps access.",
+	}
+	for _, id := range []string{developmentAdmin, developmentReader} {
+		state, err := developmentManagement(t).GetNamedUserAccess(
+			tenant.WithKey(t.Context(), key.Key()), segment, uuid.MustParse(id))
+		if err != nil || state.Enabled != want {
+			t.Fatalf("oauth-apps access of fixture %s in %s = %v (error=%v), want %v",
+				id, raw, state.Enabled, err, want)
+		}
+	}
 }
 
 func developmentArgs(key string) []string {
@@ -147,6 +229,8 @@ func TestDevelopmentAccountsCommand(t *testing.T) {
 	}
 	assertDevelopmentFixtures(t, db, developmentTenant, "tadoku")
 	assertDevelopmentAdmin(t, db, developmentTenant)
+	assertOAuthAppsAccess(t, developmentTenant, true)
+	assertOAuthAppsAccess(t, otherDevelopmentTenant, false)
 	before := developmentSnapshot(t, db)
 	for range 2 {
 		if err := run(t.Context(), args); err != nil {

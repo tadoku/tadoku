@@ -1,6 +1,6 @@
 ---
 title: Development data
-description: How to seed fixture accounts, reseed a branch tenant, turn on its feature flags and run a branch that changes a migration.
+description: How to seed fixture accounts, reseed a branch tenant, which feature flags its fixture accounts get and how to run a branch that changes a migration.
 ---
 
 # Development data
@@ -45,29 +45,10 @@ branch API.
 
 Each branch tenant has its own Flipt namespace, `tadoku_<route>` in environment
 `test`, seeded from `k8s/dev/base/flipt/features.yaml`, where every gated flag
-starts off for everyone. To test a gated page, put Dev Admin and Dev Reader in
-the flag's access segment (`oauth-apps-access` for `oauth-apps`). Forward the
-development Flipt service in another terminal:
-
-```sh
-kubectl --context homelab-talos-prod -n tdk-dev-flipt port-forward svc/flipt 18080:8080
-```
-
-then set the segment's members in your namespace only:
-
-```sh
-route=$(dev status --owner alice | jq -r .route)
-api=http://127.0.0.1:18080/api/v2/environments/test/namespaces/tadoku_$route/resources
-curl -fsS "$api/flipt.core.Segment/oauth-apps-access" |
-  jq '{key: .resource.key, revision, payload: (.resource.payload
-    | .constraints[0].value = (["00000000-0000-4000-8000-000000000001",
-                                "00000000-0000-4000-8000-000000000002"] | tojson))}' |
-  curl -fsS -X PUT -H 'Content-Type: application/json' --data @- "$api" >/dev/null
-```
-
-The list replaces the segment's members, and `[]` turns the flag off again; a
-tenant reseed keeps them, and `dev down` deletes the namespace. Never change the
-shared namespaces or a flag's rollout policy this way.
+starts off for everyone. Seeding the tenant then adds its Dev Admin and Dev
+Reader to `oauth-apps-access`, so `oauth-apps` is on for those two accounts
+only; other accounts, the shared namespaces and production keep it off. A
+reseed adds them back, and `dev down` deletes the namespace.
 
 ## Migration branches
 

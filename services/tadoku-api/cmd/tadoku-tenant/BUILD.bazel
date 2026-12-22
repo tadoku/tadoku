@@ -56,6 +56,7 @@ go_test(
         "oauth_token_test.go",
         "terminal_linux_test.go",
     ],
+    data = ["//k8s/dev/base/flipt:features.yaml"],
     embed = [":tadoku-tenant_lib"],
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
     shard_count = 3,
@@ -66,10 +67,15 @@ go_test(
     deps = [
         "//services/common/postgresconfig",
         "//services/tadoku-api/features/authz",
+        "//services/tadoku-api/infra/flipt",
+        "//services/tadoku-api/infra/fliptmanagement",
+        "//services/tadoku-api/internal/tenant",
+        "//services/tadoku-api/internal/testflipt",
         "//services/tadoku-api/internal/testpostgres",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@org_golang_x_crypto//bcrypt",
+        "@rules_go//go/runfiles",
     ],
 )
 

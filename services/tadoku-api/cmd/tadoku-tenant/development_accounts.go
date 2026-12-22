@@ -6,13 +6,16 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/kelseyhightower/envconfig"
 	"github.com/tadoku/tadoku/services/common/postgresconfig"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -111,5 +114,28 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 		})
 	}
 	application := tenantlifecycle.NewApplication(pool, nil, nil)
-	return application.SeedDevelopmentAccounts(ctx, key, adminAccount, readerAccount)
+	if err := application.SeedDevelopmentAccounts(ctx, key, adminAccount, readerAccount); err != nil {
+		return err
+	}
+	httpClient := &http.Client{Timeout: 30 * time.Second}
+	defer httpClient.CloseIdleConnections()
+	management, err := fliptManagement(httpClient)
+	if err != nil {
+		return err
+	}
+	// key is a test tenant, so this resolves to its own namespace in the test environment, never production's.
+	ctx = tenant.WithKey(ctx, key.Key())
+	for _, id := range []uuid.UUID{adminID, readerID} {
+		if _, err := management.SetNamedUserAccess(ctx, oauthAppsAccess, id, true); err != nil {
+			return fmt.Errorf("grant development accounts oauth-apps: %w", err)
+		}
+	}
+	return nil
+}
+
+// oauthAppsAccess is the oauth-apps flag's access segment in k8s/dev/base/flipt/features.yaml.
+var oauthAppsAccess = fliptmanagement.Segment{
+	Key:         "oauth-apps-access",
+	Name:        "OAuth apps access",
+	Description: "Account IDs explicitly granted OAuth apps access.",
 }

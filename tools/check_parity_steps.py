@@ -128,7 +128,6 @@ STEPS = {
     "verify-dev-base.yaml verify: Classify changes for digest-only bumps and authv2 rebuild @9e5a57d1":
         "ci-only: selects base proof scope",
     "verify-dev-base.yaml verify: Install locked YAML parser dependencies @ec5cf318": "ci-only: part of the base image proof",
-    "verify-dev-base.yaml verify: Pull Docker Hub images through mirror.gcr.io @bf07346e": "ci-only: configures the runner's Docker daemon",
     "verify-dev-base.yaml verify: Run real-image migration, ownership and frontend E2E in parallel @84b8d265": "ci-only: image build",
     "verify-dev-scripts.yaml test: Run each script test @cc348f3c": [
         'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh '

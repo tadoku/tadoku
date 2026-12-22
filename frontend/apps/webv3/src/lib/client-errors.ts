@@ -10,10 +10,14 @@ export const clientErrorLimits = { message: 500, stack: 4_000, path: 500, build:
 const maxReports = 5
 const sent = new Set<string>()
 let serverRecorded = false
-/** When the visitor last left the page. Safari then cancels the scripts still loading and fails their imports. */
-let leftAt = -Infinity
-/** How long nothing is reported after leaving. The page stays open after a download or when leaving is called off. */
+/**
+ * When the visitor last started to leave. Safari cancels the scripts still loading right then, before `pagehide`, and
+ * fails their imports with this message. It says the same about a script that is missing, which is reported again
+ * `leavingTime` later: the page stays open after a download or when leaving is called off.
+ */
+let leavingAt = -Infinity
 const leavingTime = 3_000
+const failedScript = 'Importing a module script failed.'
 
 /**
  * Sends one report of an error the browser met. Each message is sent once per page load, so a chunk error reported by
@@ -25,9 +29,10 @@ export function reportClientError(kind: ClientErrorKind, error: unknown) {
     serverRecorded = true
     return
   }
-  if (performance.now() - leftAt < leavingTime || (serverRecorded && kind === 'hydration')) return
+  if (serverRecorded && kind === 'hydration') return
 
   const message = (error instanceof Error ? error.message : String(error)).slice(0, clientErrorLimits.message)
+  if (message === failedScript && performance.now() - leavingAt < leavingTime) return
   if (typeof navigator === 'undefined' || sent.size >= maxReports || sent.has(message)) return
   sent.add(message)
 
@@ -41,7 +46,7 @@ export function reportClientError(kind: ClientErrorKind, error: unknown) {
 
 /** Reports uncaught errors, unhandled rejections and chunks that fail to load, for the page's lifetime. */
 export function listenForClientErrors() {
-  window.addEventListener('beforeunload', () => { leftAt = performance.now() })
+  window.addEventListener('beforeunload', () => { leavingAt = performance.now() })
   window.addEventListener('error', event => reportClientError('error', event.error ?? event.message))
   window.addEventListener('unhandledrejection', event => reportClientError('unhandledrejection', event.reason))
   window.addEventListener('vite:preloadError', event => reportClientError('chunk', (event as Event & { payload: unknown }).payload))

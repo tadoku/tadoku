@@ -13,6 +13,16 @@ const amountPlural = new Intl.PluralRules(numberLocale, { maximumFractionDigits:
 /** Today's UTC date, `YYYY-MM-DD`. Read it in a loader, never while rendering, so server and browser agree. */
 export const utcToday = () => new Date().toISOString().slice(0, 10)
 
+const relativeTime = new Intl.RelativeTimeFormat(numberLocale, { numeric: 'auto' })
+
+/** How long before `today`, from `utcToday`, a timestamp's UTC day was, such as `today`, `3 days ago` or `2 years ago`. */
+export function timeAgo(timestamp: string, today: string) {
+  const days = Math.max(0, Math.round((Date.parse(today) - Date.parse(timestamp.slice(0, 10))) / 86_400_000))
+  if (days < 60) return relativeTime.format(-days, 'day')
+  if (days < 730) return relativeTime.format(-Math.floor(days / 30.4), 'month')
+  return relativeTime.format(-Math.floor(days / 365.25), 'year')
+}
+
 /** A timestamp to the minute in UTC, such as `2025-04-09 18:22 UTC`. */
 export const utcMinute = (timestamp: string) => `${new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ')} UTC`
 

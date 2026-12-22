@@ -40,6 +40,7 @@ export function FieldFrame({
   hint,
   error,
   required,
+  labelVisibility = "visible",
   children,
 }: {
   readonly id: string;
@@ -47,9 +48,10 @@ export function FieldFrame({
   readonly hint?: string;
   readonly error?: string;
   readonly required?: boolean;
+  readonly labelVisibility?: "visible" | "screen-reader";
   readonly children: ReactNode;
 }) {
-  const slots = fieldStyles({ invalid: Boolean(error) });
+  const slots = fieldStyles({ invalid: Boolean(error), labelVisibility });
   return (
     <div className={slots.root()}>
       <label className={slots.label()} htmlFor={id} id={`${id}-label`}>

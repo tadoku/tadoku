@@ -47,6 +47,8 @@ export interface SelectProps
   readonly options: readonly Option<string>[];
   readonly groups?: readonly OptionGroup<string>[];
   readonly placeholder?: string;
+  /** Hides the label visually while it still names the field. Only when its options or context say the same. */
+  readonly labelVisibility?: "visible" | "screen-reader";
 }
 
 export function Select({
@@ -56,6 +58,7 @@ export function Select({
   options,
   groups,
   placeholder,
+  labelVisibility,
   id: providedId,
   ...props
 }: SelectProps) {
@@ -64,7 +67,7 @@ export function Select({
   const { field, error } = useField<string>();
   const frame = selectFrame();
   return (
-    <FieldFrame id={id} label={label} hint={hint} required={required} error={error}>
+    <FieldFrame id={id} label={label} hint={hint} required={required} error={error} labelVisibility={labelVisibility}>
       <span className={frame.root()}>
         <select
           {...props}

@@ -96,17 +96,30 @@ page.
   the inspector, and the rename, ban and deletion actions. [Webv3 admin users](webv3-admin-users.md) describes
   them and their checks.
 - **Applications** (`/admin/apps`), behind `oauth-apps`: a list and detail
-  page of every OAuth app. The list opens on Needs review, filters by status
-  with a count each, and searches app and owner names through `?q=`. A row
-  shows the app, its owner, its permissions, when it was created and its
-  connected users, out of 25 until it is approved. An app's page
-  (`/admin/apps/<id>`) has its status, owner and client ID in the inspector,
-  and its permissions, setup, use this week and history. Approve, Suspend,
-  Unsuspend, Reject and Delete app each confirm in a dialog; all but Approve
-  ask for a reason. The sidebar shows Applications only when the list reads,
-  and the page is not found while the flag is off.
-  `frontend/apps/webv3/src/lib/admin-apps.ts` owns the reads and writes;
-  [OAuth app moderation](../architecture/oauth-moderation.md) describes the actions.
+  page of every OAuth app, laid out for deciding on a new app first. The list
+  opens on Needs review, oldest first, and a status select beside the search
+  switches to Approved, Suspended, Rejected or All; a status's count shows only
+  when it holds apps. The search matches app and owner names through `?q=`
+  within the chosen status. A row holds the app's name and owner, with how long
+  it has waited while it needs review, or its connected users otherwise, and
+  its status only under All. An app's page (`/admin/apps/<id>`) has no
+  inspector: its header holds the name, the status, the reason for a
+  suspension or rejection, and the actions the status allows, with the
+  decision the status calls for as buttons and the rest under More: Approve…
+  and Reject… with Suspend… and Delete app… under More for an app in review,
+  Suspend… with Reject… and Delete app… for an approved one, Unsuspend… with
+  the same for a suspended one, and only Delete app… for a rejected one. One
+  list of facts follows in the order a review needs them: what it can do, with
+  write access marked; its owner, linked to their admin page, with how long
+  ago they joined; whether it runs on its owner's server or on people's
+  devices; its redirect URLs, left out for a device app without any; its
+  connected users, last use and logs added this week; when it was created;
+  and its client ID with Copy. Its history comes last. Every action confirms
+  in a dialog; all but Approve ask for a reason. The sidebar shows
+  Applications only when the list reads, and the page is not found while the
+  flag is off. `frontend/apps/webv3/src/lib/admin-apps.ts` owns the reads and
+  writes; [OAuth app moderation](../architecture/oauth-moderation.md)
+  describes the actions.
 - **Languages** (`/admin/languages`): a list and detail page of the languages
   learners can log. The list holds every language with its code, searched by
   name or code in the browser as the search changes, which the address keeps
@@ -214,9 +227,11 @@ namespace, and the frame for Dev Admin: the
 dashboard, the absence of the site navigation and footer, the full-width
 content column and the header menu at phone width. [Webv3 admin users](webv3-admin-users.md#checks) lists the Users pages' checks.
 `frontend/apps/webv3/e2e/admin-apps.spec.ts` covers the 404 for Dev Reader,
-the status filters and search by app name, an app's page, every moderation
-action with its dialog and the reason the app's page shows, and screenshots of
-the list and an app in light and dark at 1280 and 390 pixels. `TestOAuthAdminApps`
+the status select and its counts, search by app name, the list's rows, an
+app's facts for a server app and a device app, the actions each status
+offers in the header and under More, every moderation action with its dialog
+and the reason the app's header shows, and screenshots of the list and an app
+in light and dark at 1280 and 390 pixels. `TestOAuthAdminApps`
 checks that the owner sees the suspension reason. It needs `oauth-apps` on for Dev
 Reader and Dev Admin in the branch's Flipt namespace.
 `frontend/apps/webv3/e2e/admin-languages.spec.ts`

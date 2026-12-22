@@ -18,9 +18,8 @@ export const scopeWords: Record<AppScope, string> = {
   'logs:write': 'Add, edit and delete logs',
 }
 
-/** An app's permissions in consent words, always in the order of `scopeWords`. */
-export const permissions = (scopes: AppScope[]) =>
-  (Object.keys(scopeWords) as AppScope[]).filter(scope => scopes.includes(scope)).map(scope => scopeWords[scope])
+/** An app's permissions, always in the order of `scopeWords`. */
+export const orderedScopes = (scopes: AppScope[]) => (Object.keys(scopeWords) as AppScope[]).filter(scope => scopes.includes(scope))
 
 /** The list's filters in order; Needs review is the default, which the address leaves out. */
 export const appFilters = [
@@ -35,7 +34,7 @@ export type AppFilter = (typeof appFilters)[number]['id']
 
 /** Users connected, against the 25-user limit while Tadoku hasn't reviewed the app. */
 export const connectedLabel = (app: Pick<AdminApp, 'status' | 'connectedUsers'>) =>
-  app.status === 'needs_review' ? `${app.connectedUsers} of 25 users connected` : countLabel(app.connectedUsers, 'user')
+  app.status === 'needs_review' ? `${app.connectedUsers} of 25 users connected` : `${countLabel(app.connectedUsers, 'user')} connected`
 
 /** The address of the list, or of one app, with the list's filter and search. */
 export const appsHref = (search: { status?: Exclude<AppFilter, 'needs_review'>; q?: string }, id?: string) =>

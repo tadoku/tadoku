@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.10.0
+          version: 10.34.10
           run_install: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -289,7 +289,7 @@ jobs:
       # Installs itself with npm, which this runner's image has only once setup-node ran.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10.10.0
+          version: 10.34.10
           run_install: false
       - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
         working-directory: frontend

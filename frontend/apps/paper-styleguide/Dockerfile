@@ -1,7 +1,7 @@
 FROM docker.io/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS build
 
 WORKDIR /app
-RUN npm install -g pnpm@10.10.0 && pnpm config set store-dir .pnpm-store
+RUN npm install -g pnpm@10.34.10 && pnpm config set store-dir .pnpm-store
 COPY pnpm-lock.yaml .npmrc* ./
 COPY patches ./patches
 RUN pnpm fetch

@@ -12,14 +12,14 @@
   "rebaseWhen": "conflicted",
   "labels": ["dependencies"],
   // Pin Renovate's artifact pnpm to the same version CI uses
-  // (.github/workflows/build-frontend-*.yaml → 10.10.0). Without this,
+  // (.github/workflows/build-frontend-*.yaml → 10.34.10). Without this,
   // Renovate falls back to pnpm@latest for frontend/pnpm-lock.yaml; pnpm 11
   // ignores package.json pnpm.overrides and rewrites the lockfile without the
   // react/react-dom 18.2.0 pins (ERR_PNPM_LOCKFILE_CONFIG_MISMATCH on frozen
   // install). Hosted Mend does not allow arbitrary postUpgradeTasks on the
   // Community plan, so constraints.pnpm is the supported fix.
   "constraints": {
-    "pnpm": "10.10.0"
+    "pnpm": "10.34.10"
   },
   "packageRules": [
     {

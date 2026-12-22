@@ -13,8 +13,8 @@ export type AppScope = 'profile:read' | 'logs:read' | 'logs:write'
 
 const scopeOrder: AppScope[] = ['profile:read', 'logs:read', 'logs:write']
 
-/** An app's permissions, always in the same order. */
-export const orderedScopes = (scopes: AppScope[]) => scopeOrder.filter(scope => scopes.includes(scope))
+/** An app's scopes in one order. A scope this page doesn't know yet comes first, so a review never misses it. */
+export const orderedScopes = (scopes: AppScope[]) => [...scopes].sort((a, b) => scopeOrder.indexOf(a) - scopeOrder.indexOf(b))
 
 /** The list's filters in order; Needs review is the default, which the address leaves out. */
 export const appFilters = [

@@ -152,9 +152,9 @@ export function AdminApp({ id }: { id: string }) {
           {orderedScopes(data.scopes).map(scope => scope === 'logs:write' ? (
             <li key={scope} className="flex items-center gap-1.5 font-semibold text-warning">
               <ExclamationTriangleIcon className={iconClassName('compact')} aria-hidden="true" />
-              <code className="text-sm">{scope}</code>
+              <code className="font-mono text-sm">{scope}</code>
             </li>
-          ) : <li key={scope}><code className="text-sm">{scope}</code></li>)}
+          ) : <li key={scope}><code className="font-mono text-sm">{scope}</code></li>)}
         </ul>
       ),
     },
@@ -245,7 +245,7 @@ function ClientId({ id }: { id: string }) {
 
   return (
     <span className="flex flex-wrap items-baseline gap-x-3">
-      <code className="text-sm wrap-anywhere">{id}</code>
+      <code className="font-mono text-sm wrap-anywhere">{id}</code>
       <Button variant="link" onClick={() => void copyId()} onBlur={() => setCopy(state => state === 'copied' ? 'idle' : state)}>
         {copy === 'copied' ? 'Copied' : 'Copy'}
       </Button>

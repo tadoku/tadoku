@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -66,6 +68,22 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 	if cfg.Production {
 		return errors.New("development accounts are unavailable in production")
 	}
+	var management *fliptmanagement.Client
+	if !canonical {
+		fliptURL, err := url.Parse(os.Getenv("TENANT_FLIPT_MANAGEMENT_URL"))
+		if err != nil || !slices.Contains(
+			[]string{"flipt.tdk-dev-flipt.svc.cluster.local", "flipt.tdk-dev-flipt", "127.0.0.1", "localhost"},
+			fliptURL.Hostname(),
+		) {
+			return errors.New("development accounts require the development Flipt service or loopback")
+		}
+		httpClient := &http.Client{Timeout: 30 * time.Second}
+		defer httpClient.CloseIdleConnections()
+		management, err = fliptManagement(httpClient)
+		if err != nil {
+			return err
+		}
+	}
 
 	postgresConfig, err := postgresconfig.Load("TENANT_POSTGRES", "TENANT_POSTGRES_URL")
 	if err != nil {
@@ -117,16 +135,10 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 	if err := application.SeedDevelopmentAccounts(ctx, key, adminAccount, readerAccount); err != nil {
 		return err
 	}
-	httpClient := &http.Client{Timeout: 30 * time.Second}
-	defer httpClient.CloseIdleConnections()
-	management, err := fliptManagement(httpClient)
-	if err != nil {
-		return err
-	}
 	ctx = tenant.WithKey(ctx, key.Key())
 	for _, id := range []uuid.UUID{adminID, readerID} {
 		if _, err := management.SetNamedUserAccess(ctx, oauthAppsAccess, id, true); err != nil {
-			return fmt.Errorf("grant development accounts oauth-apps: %w", err)
+			return fmt.Errorf("grant oauth-apps to development account %s in %s: %w", id, key, err)
 		}
 	}
 	return nil

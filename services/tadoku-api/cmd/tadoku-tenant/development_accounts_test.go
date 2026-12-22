@@ -15,7 +15,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/authz"
-	"github.com/tadoku/tadoku/services/tadoku-api/infra/flipt"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testflipt"
@@ -95,12 +94,13 @@ func developmentFlipt(t *testing.T) {
 	t.Cleanup(fixture.Close)
 	t.Setenv("TENANT_FLIPT_MANAGEMENT_URL", fixture.URL())
 	t.Setenv("TENANT_FLIPT_ENVIRONMENT", "test")
+	management := developmentManagement(t)
 	for _, raw := range []string{developmentTenant, otherDevelopmentTenant} {
 		key, err := tenant.ParseTestTenant(raw)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := developmentManagement(t).ProvisionTestNamespace(t.Context(), key, features); err != nil {
+		if err := management.ProvisionTestNamespace(t.Context(), key, features); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -109,22 +109,15 @@ func developmentFlipt(t *testing.T) {
 func developmentManagement(t *testing.T) *fliptmanagement.Client {
 	t.Helper()
 
-	targets, err := flipt.NewTargets("production", "default", "test")
-	if err != nil {
-		t.Fatal(err)
-	}
-	client, err := fliptmanagement.NewClient(fliptmanagement.Config{
-		URL:        os.Getenv("TENANT_FLIPT_MANAGEMENT_URL"),
-		Targets:    targets,
-		HTTPClient: &http.Client{Timeout: time.Second},
-	})
+	client, err := fliptManagement(&http.Client{Timeout: time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return client
 }
 
-// assertOAuthAppsAccess checks the oauth-apps flag's access segment in the tenant's own Flipt namespace.
+// assertOAuthAppsAccess checks the oauth-apps flag's access segment in the tenant's own Flipt namespace. An account
+// that is not a fixture never has access.
 func assertOAuthAppsAccess(t *testing.T, raw string, want bool) {
 	t.Helper()
 
@@ -132,17 +125,16 @@ func assertOAuthAppsAccess(t *testing.T, raw string, want bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	segment := fliptmanagement.Segment{
-		Key:         "oauth-apps-access",
-		Name:        "OAuth apps access",
-		Description: "Account IDs explicitly granted OAuth apps access.",
-	}
-	for _, id := range []string{developmentAdmin, developmentReader} {
-		state, err := developmentManagement(t).GetNamedUserAccess(
-			tenant.WithKey(t.Context(), key.Key()), segment, uuid.MustParse(id))
+	management := developmentManagement(t)
+	for id, want := range map[string]bool{
+		developmentAdmin:                       want,
+		developmentReader:                      want,
+		"5f0c8a5e-7d1b-4c3a-9e2f-1a2b3c4d5e6f": false,
+	} {
+		state, err := management.GetNamedUserAccess(
+			tenant.WithKey(t.Context(), key.Key()), oauthAppsAccess, uuid.MustParse(id))
 		if err != nil || state.Enabled != want {
-			t.Fatalf("oauth-apps access of fixture %s in %s = %v (error=%v), want %v",
-				id, raw, state.Enabled, err, want)
+			t.Fatalf("oauth-apps access of %s in %s = %v (error=%v), want %v", id, raw, state.Enabled, err, want)
 		}
 	}
 }
@@ -240,6 +232,7 @@ func TestDevelopmentAccountsCommand(t *testing.T) {
 	if !reflect.DeepEqual(before, developmentSnapshot(t, db)) {
 		t.Fatal("rerun changed existing users, accounts or sessions")
 	}
+	assertOAuthAppsAccess(t, developmentTenant, true)
 
 	for _, blocked := range []string{"tadoku/prod", "e2e/missing-0123abcd"} {
 		if err := run(t.Context(), developmentArgs(blocked)); err == nil {
@@ -253,6 +246,40 @@ func TestDevelopmentAccountsCommand(t *testing.T) {
 	if !reflect.DeepEqual(before, developmentSnapshot(t, db)) {
 		t.Fatal("denied invocation changed data")
 	}
+}
+
+func TestDevelopmentAccountsRefuseFliptSettings(t *testing.T) {
+	db := developmentDatabase(t)
+	fixtureURL := os.Getenv("TENANT_FLIPT_MANAGEMENT_URL")
+	before := developmentSnapshot(t, db)
+	cases := []struct {
+		name, url, environment, refusal string
+	}{
+		{name: "missing URL", environment: "test"},
+		{name: "production Flipt", url: "http://flipt.flipt.svc.cluster.local:8080", environment: "test",
+			refusal: "development accounts require the development Flipt service or loopback"},
+		{name: "lookalike host", url: "http://flipt.tdk-dev-flipt.example:8080", environment: "test",
+			refusal: "development accounts require the development Flipt service or loopback"},
+		{name: "service-token route", url: fixtureURL + "/flipt", environment: "test"},
+		{name: "production environment", url: fixtureURL, environment: "production"},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("TENANT_FLIPT_MANAGEMENT_URL", test.url)
+			if test.url == "" {
+				_ = os.Unsetenv("TENANT_FLIPT_MANAGEMENT_URL")
+			}
+			t.Setenv("TENANT_FLIPT_ENVIRONMENT", test.environment)
+			err := run(t.Context(), developmentArgs(developmentTenant))
+			if err == nil || (test.refusal != "" && err.Error() != test.refusal) {
+				t.Fatalf("seed with %s: error = %v, want refusal %q", test.name, err, test.refusal)
+			}
+			if !reflect.DeepEqual(before, developmentSnapshot(t, db)) {
+				t.Fatalf("seed with %s changed users, accounts or sessions", test.name)
+			}
+		})
+	}
+	assertOAuthAppsAccess(t, developmentTenant, false)
 }
 
 func TestDevelopmentAccountsOwnerIsolation(t *testing.T) {
@@ -437,6 +464,7 @@ func TestDevelopmentAccountsConcurrentSeed(t *testing.T) {
 	if err != nil || count != 2 {
 		t.Fatalf("concurrent seeds: accounts=%d error=%v", count, err)
 	}
+	assertOAuthAppsAccess(t, developmentTenant, true)
 }
 
 func TestDevelopmentAccountsRefuseConcurrentBan(t *testing.T) {

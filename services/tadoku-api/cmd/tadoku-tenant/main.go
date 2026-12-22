@@ -64,7 +64,7 @@ Commands:
       Revoke the token's grant and every token in it.
 
 Provision and teardown of one tenant hold a PostgreSQL lock for their whole run, so they serialize whoever runs
-them; the other commands are single transactions.
+them. development-accounts commits its PostgreSQL transaction, then changes Flipt; rerunning it converges.
 
 Settings:
   %s.
@@ -73,7 +73,9 @@ Settings:
   TENANT_FLIPT_MANAGEMENT_URL: provision, teardown and development-accounts; the direct, provisioning-authorized
       Flipt endpoint. The API's service-token route (an oathkeeper-proxy host, or a /flipt or /token-exchange path)
       is refused.
-  TENANT_FLIPT_ENVIRONMENT: Flipt environment of tenant namespaces (default test).
+      development-accounts also requires its host to be flipt.tdk-dev-flipt.svc.cluster.local, flipt.tdk-dev-flipt
+      or loopback, and checks the Flipt settings before writing to PostgreSQL.
+  TENANT_FLIPT_ENVIRONMENT: Flipt environment of tenant namespaces (default test); production is refused.
   TENANT_PRODUCTION: default true, which refuses the development account and oauth-token commands.
   TENANT_POSTGRES_HOST must be tadoku-dev-db.tdk-dev-data or loopback for the development account and oauth-token
       commands.

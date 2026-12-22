@@ -67,7 +67,6 @@ go_test(
     deps = [
         "//services/common/postgresconfig",
         "//services/tadoku-api/features/authz",
-        "//services/tadoku-api/infra/flipt",
         "//services/tadoku-api/infra/fliptmanagement",
         "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/testflipt",

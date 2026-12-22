@@ -139,7 +139,7 @@ function ListControls({ query, status, counts, statusFocus, onStatusFocus }: {
 
   return (
     <form.AppForm>
-      <form.Form role="search" aria-label="Applications" className="grid grid-cols-content-end gap-2">
+      <form.Form role="search" aria-label="Applications" className="grid gap-2">
         <form.AppField name="q">
           {field => (
             <field.Input

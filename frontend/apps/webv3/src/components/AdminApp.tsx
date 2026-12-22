@@ -171,7 +171,8 @@ export function AdminApp({ id }: { id: string }) {
         <ul className="m-0 grid list-none gap-0.5 p-0">{data.redirectUris.map(uri => <li key={uri} className="wrap-anywhere">{uri}</li>)}</ul>
       ) : 'No redirect URLs',
     }] : []),
-    { label: 'Use', value: use.map((part, index) => <Fragment key={index}>{index ? ' · ' : null}{part}</Fragment>) },
+    // Rejecting ends every connection for good.
+    ...(data.status === 'rejected' ? [] : [{ label: 'Use', value: use.map((part, index) => <Fragment key={index}>{index ? ' · ' : null}{part}</Fragment>) }]),
     { label: 'Created', value: <>{day(data.createdAt)} · {ago(data.createdAt)}</> },
     { label: 'Client ID', value: <ClientId key={data.id} id={data.clientId} /> },
   ]

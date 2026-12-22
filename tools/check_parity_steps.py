@@ -7,7 +7,7 @@ step's script and in `tools/check --dry-run --all`; "X => Y" means the step runs
 """
 
 STEPS = {
-    "build-bazel.yaml build: Configure private Bazel cache and resource budget @90d5a12a": "ci-only: runner cache configuration",
+    "build-bazel.yaml build: Configure private Bazel cache and resource budget @cf5d7994": "ci-only: runner cache configuration",
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
     "build-bazel.yaml build: Check changed forward migrations for risky SQL @7cf2f20d": [
         "//tools/ci/migrationsafety/cmd -- -skip db-object"],
@@ -23,7 +23,7 @@ STEPS = {
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
         "tools/ci/check_image_targets.sh"],
     "build-bazel.yaml build: Disable PostgreSQL durability @13459fc8": "ci-only: tools/test-services.sh starts it that way",
-    "build-bazel.yaml build: Build and run tests @82b4b1fd": ["tools/ci/dev_image_targets", "bazel test", "--nobuild_tests_only"],
+    "build-bazel.yaml build: Build and run tests @c7914b04": ["tools/ci/dev_image_targets", "bazel test", "--nobuild_tests_only"],
     "build-bazel.yaml build: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "build-bazel.yaml build: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
     "build-bazel.yaml build: Record test resource evidence @03a2356b": "ci-only: records runner resource use",

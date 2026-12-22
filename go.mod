@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/MicahParks/keyfunc v1.9.0
-	github.com/bazelbuild/rules_go v0.63.0
+	github.com/bazelbuild/rules_go v0.66.0
 	github.com/bwmarrin/discordgo v0.29.0
 	github.com/getkin/kin-openapi v0.154.0
 	github.com/golang-jwt/jwt/v4 v4.5.2

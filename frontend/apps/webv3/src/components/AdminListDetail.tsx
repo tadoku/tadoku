@@ -63,7 +63,9 @@ export function AdminDetail({ label, header, tabs = [], flush = false, inspector
   )
 }
 
-/** An `AdminDetail` inspector: its `InspectorRow`s, and a `foot`, such as a delete action, held at its bottom edge. */
+/**
+ * An `AdminDetail` inspector: everything that changes the record, while the view beside it only shows the record. Its `InspectorRow`s, and a `foot`, such as a delete action, held at its bottom edge.
+ */
 export interface Inspector {
   /** Names the inspector's landmark, such as "Publishing". */
   label: string

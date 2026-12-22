@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { AdminApps } from '../../components/AdminApps'
 import { appsQuery } from '../../lib/admin-apps'
+import { utcToday } from '../../lib/format'
 import { z } from '../../lib/zod'
 
 /**
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/admin/apps')({
   }),
   loader: async ({ context: { queryClient } }) => {
     if ((await queryClient.ensureQueryData(appsQuery())).kind === 'not-found') throw notFound()
+    return { today: utcToday() }
   },
   component: AdminApps,
 })

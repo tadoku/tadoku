@@ -1,15 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
-import { Button, EmptyState, Flash, Modal, PageHeader, SectionHeading, StatusTag, Surface, buttonClassName, usePaperForm, useStore } from 'paper-ui'
-import { TrashIcon, iconClassName } from 'paper-ui/icons'
-import { useId, useState, type ReactNode } from 'react'
-import { appQuery, appsHref, connectedLabel, permissions, useModerateApp, type AdminAppDetail, type AppAction, type AppEvent, type ModerationResult } from '../lib/admin-apps'
+import {
+  Button, EmptyState, Flash, Modal, PageHeader, buttonClassName, usePaperForm, useStore,
+} from 'paper-ui'
+import { ExclamationTriangleIcon, TrashIcon, iconClassName } from 'paper-ui/icons'
+import { Fragment, useId, useState, type ReactNode } from 'react'
+import {
+  appQuery, appsHref, connectedLabel, orderedScopes, useModerateApp, type AdminAppDetail, type AppAction, type AppEvent,
+  type ModerationResult,
+} from '../lib/admin-apps'
 import { reasonLimit } from '../lib/admin-users'
-import { formatDate, numberFormat, utcMinute } from '../lib/format'
+import { countLabel, formatDate, timeAgo, utcMinute } from '../lib/format'
 import { adminRefused } from './admin-refused'
-import { statusTags } from './AdminApps'
-import { AdminDetail, InspectorAction, InspectorRow, inspectorFootAction } from './AdminListDetail'
-import { IdRow } from './AdminUserActions'
+import { statusLabels } from './AdminApps'
+import { AdminDetail, InspectorRow, inspectorFootAction } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/apps')
@@ -82,12 +86,19 @@ const actions: Record<AppAction, {
   },
 }
 
-/** The actions each status allows, besides Delete, which every status allows. */
+/** The status changes each status allows, the likeliest first and the irreversible Reject last. */
 const statusActions: Record<AdminAppDetail['status'], AppAction[]> = {
   needs_review: ['approve', 'suspend', 'reject'],
   approved: ['suspend', 'reject'],
   suspended: ['unsuspend', 'reject'],
   rejected: [],
+}
+
+const statusDots: Record<AdminAppDetail['status'], string> = {
+  needs_review: 'bg-warning',
+  approved: 'bg-success',
+  suspended: 'bg-danger',
+  rejected: 'bg-muted',
 }
 
 const failures: Record<Extract<ModerationResult, { ok: false }>['reason'], string> = {
@@ -99,11 +110,13 @@ const failures: Record<Extract<ModerationResult, { ok: false }>['reason'], strin
 }
 
 /**
- * One app: its permissions, setup, use and history, with its status, owner and client ID in the inspector, the status
- * changes its status allows, and its deletion at the inspector's foot. Below `lg` it links back to the list.
+ * One app: its facts in the order a review needs them, then its history, with everything that changes it in the
+ * inspector: its status with the changes that status allows, and its deletion at the foot. Below `lg` it links back to
+ * the list.
  */
 export function AdminApp({ id }: { id: string }) {
   const { status, q } = route.useSearch()
+  const { today } = route.useLoaderData()
   const app = useQuery(appQuery(id))
   const backHref = appsHref({ status, q })
 
@@ -125,93 +138,121 @@ export function AdminApp({ id }: { id: string }) {
   }
 
   const data = app.data.data
-  const tag = statusTags[data.status]
+  const ago = (timestamp: string) => <time dateTime={timestamp}>{timeAgo(timestamp, today)}</time>
+  const use = [
+    connectedLabel(data),
+    data.lastUsedAt ? <>last used {ago(data.lastUsedAt)}</> : 'never used',
+    data.logsThisWeek ? `${countLabel(data.logsThisWeek, 'log')} added this week` : null,
+  ].filter(Boolean)
+  const facts: { label: string; value: ReactNode }[] = [
+    {
+      label: 'Access',
+      value: (
+        <ul aria-label="Access" className="m-0 grid list-none gap-0.5 p-0">
+          {orderedScopes(data.scopes).map(scope => scope === 'logs:write' ? (
+            <li key={scope} className="flex items-center gap-1.5 font-semibold text-warning">
+              <ExclamationTriangleIcon className={iconClassName('compact')} aria-hidden="true" />
+              <code className="font-mono text-sm">{scope}</code>
+            </li>
+          ) : <li key={scope}><code className="font-mono text-sm">{scope}</code></li>)}
+        </ul>
+      ),
+    },
+    {
+      label: 'Owner',
+      value: <>
+        <AppLink href={`/admin/users/${data.owner.id}`} className="font-semibold wrap-anywhere text-link underline underline-offset-link hover:text-link-hover">
+          {data.owner.name}
+        </AppLink> · joined {ago(data.ownerJoinedAt)}
+      </>,
+    },
+    { label: 'Runs on', value: data.hasSecret ? 'Its owner’s server' : 'People’s devices' },
+    // An app on people's devices returns to them through built-in callbacks, so only extra URLs say anything.
+    ...(data.redirectUris.length || data.hasSecret ? [{
+      label: 'Redirects to',
+      value: data.redirectUris.length ? (
+        <ul className="m-0 grid list-none gap-0.5 p-0">{data.redirectUris.map(uri => <li key={uri} className="wrap-anywhere">{uri}</li>)}</ul>
+      ) : 'No redirect URLs',
+    }] : []),
+    // Rejecting ends every connection for good.
+    ...(data.status === 'rejected' ? [] : [{ label: 'Use', value: use.map((part, index) => <Fragment key={index}>{index ? ' · ' : null}{part}</Fragment>) }]),
+    { label: 'Created', value: <>{day(data.createdAt)} · {ago(data.createdAt)}</> },
+    { label: 'Client ID', value: <ClientId key={data.id} id={data.clientId} /> },
+  ]
+
   return (
     <AdminDetail
       label="App sections"
       header={(
         <PageHeader
           title={data.name}
-          status={<StatusTag tone={tag.tone}>{tag.label}</StatusTag>}
-          lead={`by ${data.owner.name}`}
           backLink={{ href: backHref, label: 'Applications' }}
           renderLink={renderLink}
-          classNames={{ back: 'lg:hidden', title: 'text-section leading-section tracking-section' }}
+          classNames={{ root: 'mb-6', back: 'lg:hidden', title: 'text-section leading-section tracking-section' }}
         />
       )}
       inspector={{
         label: 'App',
-        rows: <>
+        rows: (
           <InspectorRow label="Status">
-            <p className="m-0 font-semibold">{tag.label}</p>
+            <p className="m-0 flex items-center gap-2 font-semibold">
+              <span aria-hidden="true" className={`size-2 shrink-0 rounded-pill ${statusDots[data.status]}`} />
+              {statusLabels[data.status]}
+            </p>
             {data.moderation ? <p className="m-0 text-sm text-muted wrap-anywhere">“{data.moderation.reason}” · {day(data.moderation.at)}</p> : null}
             {statusActions[data.status].length ? (
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
+              <div className="grid gap-2 pt-3">
                 {statusActions[data.status].map(action => <ModerationDialog key={`${action}-${data.id}`} app={data} action={action} />)}
               </div>
             ) : null}
           </InspectorRow>
-          <InspectorRow label="Owner">
-            <AppLink href={`/admin/users/${data.owner.id}`} className="font-semibold wrap-anywhere">{data.owner.name}</AppLink>
-            <p className="m-0 text-sm text-muted">Joined {day(data.ownerJoinedAt)}</p>
-          </InspectorRow>
-          <IdRow key={`client-${data.id}`} id={data.clientId} label="Client ID" />
-        </>,
+        ),
         foot: <ModerationDialog key={`delete-${data.id}`} app={data} action="delete" />,
       }}
     >
-      <div className="grid gap-6">
-        <Surface as="section" aria-labelledby="app-permissions" className="grid gap-3 p-record-inset">
-          <SectionHeading level={2} id="app-permissions" title="Permissions" />
-          <ul className="m-0 grid gap-1 ps-5">
-            {permissions(data.scopes).map(words => <li key={words}>{words}</li>)}
-          </ul>
-        </Surface>
-        <Surface as="section" aria-labelledby="app-setup" className="grid gap-3 p-record-inset">
-          <SectionHeading level={2} id="app-setup" title="Setup" />
-          <Facts facts={[
-            ['Client secret', data.hasSecret ? 'Yes' : 'No'],
-            ['Redirect URLs', data.redirectUris.length ? (
-              <ul className="m-0 grid list-none gap-1 p-0">{data.redirectUris.map(uri => <li key={uri} className="wrap-anywhere font-mono text-sm">{uri}</li>)}</ul>
-            ) : 'None'],
-            ['Created', day(data.createdAt)],
-          ]} />
-        </Surface>
-        <Surface as="section" aria-labelledby="app-use" className="grid gap-3 p-record-inset">
-          <SectionHeading level={2} id="app-use" title="Use" />
-          <Facts facts={[
-            ['Users connected', connectedLabel(data)],
-            ['Last used', data.lastUsedAt ? utcMinute(data.lastUsedAt) : 'Never'],
-            ['Logs added this week', numberFormat.format(data.logsThisWeek)],
-          ]} />
-        </Surface>
-        <Surface as="section" aria-labelledby="app-history" className="grid gap-3 p-record-inset">
-          <SectionHeading level={2} id="app-history" title="History" />
-          <ol aria-label="History" className="m-0 grid list-none divide-y divide-rule border-y border-rule p-0">
-            {data.history.map(event => (
-              <li key={event.id} className="grid gap-1 py-3">
-                <p className="m-0"><span className="font-semibold">{eventLabels[event.action]}</span> by {event.actor.name ?? 'Deleted user'}</p>
-                <p className="m-0 text-metadata text-muted">{utcMinute(event.occurredAt)}</p>
-                {event.reason ? <p className="m-0 text-sm wrap-anywhere">“{event.reason}”</p> : null}
+      <div className="grid max-w-measure-footnote gap-8">
+        <dl className="m-0 grid">
+          {facts.map(fact => (
+            <div key={fact.label} className="grid gap-x-4 gap-y-0.5 border-b border-rule py-3 first:pt-0 last:border-b-0 sm:grid-cols-facts-inline sm:items-baseline">
+              <dt className="text-sm text-muted sm:text-base">{fact.label}</dt>
+              <dd className="m-0 min-w-0">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <section aria-labelledby="app-history" className="grid gap-2">
+          <h2 id="app-history" className="m-0 text-base font-semibold">History</h2>
+          <ol aria-label="History" className="m-0 grid list-none divide-y divide-rule border-t border-rule p-0">
+            {data.history.map((event, index) => (
+              <li key={event.id} className="grid grid-cols-content-end items-baseline gap-x-4 gap-y-1 py-2.5 text-sm">
+                <p className="m-0 wrap-anywhere"><span className="font-semibold">{eventLabels[event.action]}</span> by {event.actor.name ?? 'Deleted user'}</p>
+                <time dateTime={event.occurredAt} className="text-metadata tabular-nums text-muted">{utcMinute(event.occurredAt)}</time>
+                {/* The newest event of a suspended or rejected app is that decision, whose reason the inspector shows. */}
+                {event.reason && !(index === 0 && data.moderation) ? <p className="col-span-full m-0 text-muted wrap-anywhere">“{event.reason}”</p> : null}
               </li>
             ))}
           </ol>
-        </Surface>
+        </section>
       </div>
     </AdminDetail>
   )
 }
 
-function Facts({ facts }: { facts: [string, ReactNode][] }) {
+/** The client ID with a Copy action; its "Copied" lasts until the action loses focus, a failure until the next try. */
+function ClientId({ id }: { id: string }) {
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle')
+  // Without a clipboard (an insecure page) writeText isn't there to call, so the call itself sits in the promise.
+  const copyId = () => Promise.resolve().then(() => navigator.clipboard.writeText(id)).then(() => setCopy('copied'), () => setCopy('failed'))
+
   return (
-    <dl className="m-0 grid gap-3">
-      {facts.map(([term, value]) => (
-        <div key={term} className="grid gap-0.5">
-          <dt className="text-sm text-muted">{term}</dt>
-          <dd className="m-0 min-w-0">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <span className="flex flex-wrap items-baseline gap-x-3">
+      <code className="font-mono text-sm wrap-anywhere">{id}</code>
+      <Button variant="link" onClick={() => void copyId()} onBlur={() => setCopy(state => state === 'copied' ? 'idle' : state)}>
+        {copy === 'copied' ? 'Copied' : 'Copy'}
+      </Button>
+      <span role="status" className={copy === 'failed' ? 'basis-full text-sm text-danger' : 'sr-only'}>
+        {copy === 'copied' ? 'Client ID copied' : copy === 'failed' ? 'Couldn’t copy. Select the client ID to copy it.' : ''}
+      </span>
+    </span>
   )
 }
 
@@ -257,7 +298,7 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
         <Button variant="destructive-ghost" className={inspectorFootAction} leadingIcon={<TrashIcon className={iconClassName('compact')} />}>
           {copy.trigger}
         </Button>
-      ) : <InspectorAction>{copy.trigger}</InspectorAction>}
+      ) : <Button fullWidth variant={action === 'approve' || action === 'unsuspend' ? 'default' : 'outline'}>{copy.trigger}</Button>}
       open={open}
       onOpenChange={changeOpen}
       title={copy.title(app.name)}

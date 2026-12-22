@@ -6,7 +6,7 @@ import {
 import { ExclamationTriangleIcon, TrashIcon, iconClassName } from 'paper-ui/icons'
 import { Fragment, useId, useState, type ReactNode } from 'react'
 import {
-  appQuery, appsHref, connectedLabel, orderedScopes, scopeWords, useModerateApp, type AdminAppDetail, type AppAction, type AppEvent,
+  appQuery, appsHref, connectedLabel, orderedScopes, useModerateApp, type AdminAppDetail, type AppAction, type AppEvent,
   type ModerationResult,
 } from '../lib/admin-apps'
 import { reasonLimit } from '../lib/admin-users'
@@ -152,9 +152,9 @@ export function AdminApp({ id }: { id: string }) {
           {orderedScopes(data.scopes).map(scope => scope === 'logs:write' ? (
             <li key={scope} className="flex items-center gap-1.5 font-semibold text-warning">
               <ExclamationTriangleIcon className={iconClassName('compact')} aria-hidden="true" />
-              {scopeWords[scope]}
+              <code className="text-sm">{scope}</code>
             </li>
-          ) : <li key={scope}>{scopeWords[scope]}</li>)}
+          ) : <li key={scope}><code className="text-sm">{scope}</code></li>)}
         </ul>
       ),
     },

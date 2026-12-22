@@ -117,8 +117,8 @@ page.
   statuses when that one has none. A row holds the app's name and owner, with how long
   it has waited while it needs review, or its connected users otherwise, and
   its status only under All. An app's page (`/admin/apps/<id>`) shows the app in
-  one list of facts, in the order a review needs them: what it can do, with
-  write access marked; its owner, linked to their admin page, with how long
+  one list of facts, in the order a review needs them: its OAuth scopes as
+  the API names them, with write access marked; its owner, linked to their admin page, with how long
   ago they joined; whether it runs on its owner's server or on people's
   devices; its redirect URLs, left out for a device app without any; its
   connected users, last use and logs added this week, unless it is rejected;

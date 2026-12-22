@@ -11,15 +11,10 @@ import { z } from './zod'
 export type AppStatus = 'needs_review' | 'approved' | 'suspended' | 'rejected'
 export type AppScope = 'profile:read' | 'logs:read' | 'logs:write'
 
-/** What each permission lets an app do, in the consent screen's words. */
-export const scopeWords: Record<AppScope, string> = {
-  'profile:read': 'See display name and user ID',
-  'logs:read': 'Read and export logs',
-  'logs:write': 'Add, edit and delete logs',
-}
+const scopeOrder: AppScope[] = ['profile:read', 'logs:read', 'logs:write']
 
-/** An app's permissions, always in the order of `scopeWords`. */
-export const orderedScopes = (scopes: AppScope[]) => (Object.keys(scopeWords) as AppScope[]).filter(scope => scopes.includes(scope))
+/** An app's permissions, always in the same order. */
+export const orderedScopes = (scopes: AppScope[]) => scopeOrder.filter(scope => scopes.includes(scope))
 
 /** The list's filters in order; Needs review is the default, which the address leaves out. */
 export const appFilters = [

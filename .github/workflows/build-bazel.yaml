@@ -186,7 +186,7 @@ jobs:
           test --local_test_jobs=8
           test --remote_download_outputs=minimal
           test --remote_download_regex=.*test[.](xml|log)$
-          test --test_env=TADOKU_TEST_SERVICES=$services
+          build --test_env=TADOKU_TEST_SERVICES=$services
           EOF
           # Idle runner Pods prefetch main's module metadata, Gazelle, the OpenAPI generator and service images.
           # Prewarm failure falls back to cold setup; the receipt then reports cold.
@@ -268,6 +268,8 @@ jobs:
         id: tests
         run: |
           mapfile -t excluded < tools/ci/dev_image_targets
+          # Compile first: with an empty cache, tests with short deadlines time out while the compiler takes the CPU.
+          bazel build --lockfile_mode=error --remote_download_outputs=minimal -- //... "${excluded[@]/#/-}"
           bazel test --lockfile_mode=error --nobuild_tests_only --test_output=errors \
             --profile="$RUNNER_TEMP/bazel-tests.profile" --build_event_json_file="$RUNNER_TEMP/bazel-tests.json" \
             -- //... "${excluded[@]/#/-}"

@@ -14,8 +14,9 @@ while their output differs; see
 All workflows live in `.github/workflows/`.
 
 Backend CI runs on the repository-scoped `tadoku-ci` Kubernetes runner
-pool. The build job uses `bazel test --nobuild_tests_only` to build the full
-target set and run its tests together against disposable services (with PostgreSQL
+pool. The build job builds the full target set with `bazel build`, then runs its
+tests with `bazel test --nobuild_tests_only`, so that compiling with an empty cache
+doesn't take the CPU from tests with short deadlines. The tests use disposable services (with PostgreSQL
 mounted on `tmpfs` and durability disabled); Bazel runs
 up to eight actions, tests included, at once. Development-only images listed in
 `tools/ci/dev_image_targets` are excluded from the main test target set and built

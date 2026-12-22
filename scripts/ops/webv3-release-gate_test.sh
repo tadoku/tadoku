@@ -102,13 +102,20 @@ read -r port <&"${SERVER[0]}"
 nss=sql:$STUB/home/.pki/nssdb
 certutil -N -d "$nss" --empty-password
 not_ca() { local out; out=$("$@" 2>&1) || true; [[ $out != *'CA bundle'* ]]; }
+# The NSS database must trust the repository's Lab CA. NODE_EXTRA_CA_CERTS is a system bundle whose first certificate is
+# another CA, as on the T3 VMs.
+lab_ca=$root/k8s/dev/base/lab-root-ca.crt
+cat "$pki/ca.crt" "$lab_ca" >"$pki/bundle.crt"
 preflight() {
-  HOME=$STUB/home GATE_BASE_URL=https://127.0.0.1:$port NODE_EXTRA_CA_CERTS=$pki/ca.crt CURL_CA_BUNDLE=$pki/ca.crt "$@"
+  HOME=$STUB/home GATE_BASE_URL=https://127.0.0.1:$port NODE_EXTRA_CA_CERTS=$pki/bundle.crt CURL_CA_BUNDLE=$pki/ca.crt "$@"
 }
 check "preflight refuses an NSS database without the CA" says 'NSS database' preflight "$tool" preflight
-certutil -A -d "$nss" -n 'Gate CA' -t ',,' -i "$pki/ca.crt"
+certutil -A -d "$nss" -n 'Other CA' -t 'C,,' -i "$pki/ca.crt"
+check "preflight refuses an NSS database that trusts only another CA" says 'NSS database' preflight "$tool" preflight
+certutil -D -d "$nss" -n 'Other CA'
+certutil -A -d "$nss" -n 'Lab CA' -t ',,' -i "$lab_ca"
 check "preflight refuses the CA without SSL trust" says 'NSS database' preflight "$tool" preflight
-certutil -M -d "$nss" -n 'Gate CA' -t 'C,,'
+certutil -M -d "$nss" -n 'Lab CA' -t 'C,,'
 check "preflight passes a configured runner" prints 'trusts the Lab CA' preflight "$tool" preflight
 check "preflight refuses a system bundle without the CA" says 'add the Lab CA to the system CA bundle' \
   preflight env CURL_CA_BUNDLE="$root/k8s/dev/base/lab-root-ca.crt" "$tool" preflight

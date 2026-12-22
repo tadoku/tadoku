@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Outlet, getRouteApi, useMatch, useNavigate } from '@tanstack/react-router'
-import { Button, EmptyState, cn, usePaperForm, type StatusTagTone } from 'paper-ui'
+import { Button, EmptyState, cn, usePaperForm } from 'paper-ui'
 import { MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef } from 'react'
 import { appFilters, appsHref, appsQuery, type AdminApp, type AppFilter, type AppStatus } from '../lib/admin-apps'
@@ -10,14 +10,14 @@ import { AppLink } from './router-link'
 
 const route = getRouteApi('/admin/apps')
 
-export const statusTags: Record<AppStatus, { label: string; tone: StatusTagTone }> = {
-  needs_review: { label: 'Needs review', tone: 'warning' },
-  approved: { label: 'Approved', tone: 'success' },
-  suspended: { label: 'Suspended', tone: 'danger' },
-  rejected: { label: 'Rejected', tone: 'neutral' },
+export const statusLabels: Record<AppStatus, string> = {
+  needs_review: 'Needs review',
+  approved: 'Approved',
+  suspended: 'Suspended',
+  rejected: 'Rejected',
 }
 
-/** A status as a list row names it, in its tag's colour. */
+/** A status as a list row names it, in its colour. */
 const statusText: Record<AppStatus, string> = {
   needs_review: 'text-warning',
   approved: 'text-success',
@@ -60,7 +60,7 @@ function AppList({ selected }: { selected: string | undefined }) {
   const Heading = selected ? 'h2' : 'h1'
 
   return (
-    <section aria-labelledby="admin-apps-title" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
+    <section aria-labelledby="admin-apps-title" className="grid min-w-0 content-start gap-5 px-gutter py-frame-top lg:px-4 lg:py-5">
       <Heading id="admin-apps-title" className="m-0 font-display text-section font-bold leading-section">Applications</Heading>
       <ListControls query={q} status={current} counts={counts} />
       {apps.data && apps.data.kind !== 'found' ? (
@@ -80,7 +80,7 @@ function AppList({ selected }: { selected: string | undefined }) {
           ) : null}
         </div>
       ) : (
-        <ul aria-label="Apps" className="-mx-2 m-0 grid list-none gap-px p-0">
+        <ul aria-label="Apps" className="-mx-2 m-0 grid list-none gap-1 p-0">
           {shown.map(app => (
             <li key={app.id}>
               <AppRow app={app} today={today} current={app.id === selected} href={appsHref({ status, q }, app.id)} showStatus={current === 'all'} />
@@ -107,7 +107,7 @@ function AppRow({ app, today, current, href, showStatus }: { app: AdminApp; toda
       )}
     >
       <span className={cn('truncate text-sm font-semibold', !showStatus && 'col-span-2')}>{app.name}</span>
-      {showStatus ? <span className={cn('justify-self-end text-metadata font-semibold', statusText[app.status])}>{statusTags[app.status].label}</span> : null}
+      {showStatus ? <span className={cn('justify-self-end text-metadata font-semibold', statusText[app.status])}>{statusLabels[app.status]}</span> : null}
       <span className="truncate text-metadata text-muted">{app.owner.name}</span>
       <span className="justify-self-end text-metadata tabular-nums text-muted">
         {app.status === 'needs_review' ? <time dateTime={app.createdAt}>{timeAgo(app.createdAt, today)}</time>

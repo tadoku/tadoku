@@ -12,7 +12,7 @@ import {
 import { reasonLimit } from '../lib/admin-users'
 import { countLabel, formatDate, timeAgo, utcMinute } from '../lib/format'
 import { adminRefused } from './admin-refused'
-import { statusTags } from './AdminApps'
+import { statusLabels } from './AdminApps'
 import { AdminDetail, InspectorRow, inspectorFootAction } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
@@ -197,7 +197,7 @@ export function AdminApp({ id }: { id: string }) {
           <InspectorRow label="Status">
             <p className="m-0 flex items-center gap-2 font-semibold">
               <span aria-hidden="true" className={`size-2 shrink-0 rounded-pill ${statusDots[data.status]}`} />
-              {statusTags[data.status].label}
+              {statusLabels[data.status]}
             </p>
             {data.moderation ? <p className="m-0 text-sm text-muted wrap-anywhere">“{data.moderation.reason}” · {day(data.moderation.at)}</p> : null}
             {statusActions[data.status].length ? (
@@ -224,7 +224,7 @@ export function AdminApp({ id }: { id: string }) {
           <ol aria-label="History" className="m-0 grid list-none divide-y divide-rule border-t border-rule p-0">
             {data.history.map((event, index) => (
               <li key={event.id} className="grid grid-cols-content-end items-baseline gap-x-4 gap-y-1 py-2.5 text-sm">
-                <p className="m-0"><span className="font-semibold">{eventLabels[event.action]}</span> by {event.actor.name ?? 'Deleted user'}</p>
+                <p className="m-0 wrap-anywhere"><span className="font-semibold">{eventLabels[event.action]}</span> by {event.actor.name ?? 'Deleted user'}</p>
                 <time dateTime={event.occurredAt} className="text-metadata tabular-nums text-muted">{utcMinute(event.occurredAt)}</time>
                 {/* The newest event of a suspended or rejected app is that decision, whose reason the inspector shows. */}
                 {event.reason && !(index === 0 && data.moderation) ? <p className="col-span-full m-0 text-muted wrap-anywhere">“{event.reason}”</p> : null}

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import {
-  ActionMenu, Button, EmptyState, Flash, Modal, PageHeader, StatusTag, buttonClassName, usePaperForm, useStore,
+  Button, EmptyState, Flash, Modal, PageHeader, buttonClassName, usePaperForm, useStore,
 } from 'paper-ui'
-import { ExclamationTriangleIcon, iconClassName } from 'paper-ui/icons'
-import { Fragment, useId, useState, type ReactElement, type ReactNode } from 'react'
+import { ExclamationTriangleIcon, TrashIcon, iconClassName } from 'paper-ui/icons'
+import { Fragment, useId, useState, type ReactNode } from 'react'
 import {
   appQuery, appsHref, connectedLabel, orderedScopes, scopeWords, useModerateApp, type AdminAppDetail, type AppAction, type AppEvent,
   type ModerationResult,
@@ -13,7 +13,7 @@ import { reasonLimit } from '../lib/admin-users'
 import { countLabel, formatDate, timeAgo, utcMinute } from '../lib/format'
 import { adminRefused } from './admin-refused'
 import { statusTags } from './AdminApps'
-import { AdminDetail } from './AdminListDetail'
+import { AdminDetail, InspectorRow, inspectorFootAction } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/apps')
@@ -86,15 +86,19 @@ const actions: Record<AppAction, {
   },
 }
 
-/**
- * What each status offers, as the server allows it: the decisions the status calls for as buttons, and the rest under
- * More. Delete app is allowed in every status.
- */
-const statusActions: Record<AdminAppDetail['status'], { primary: AppAction[]; more: AppAction[] }> = {
-  needs_review: { primary: ['approve', 'reject'], more: ['suspend', 'delete'] },
-  approved: { primary: ['suspend'], more: ['reject', 'delete'] },
-  suspended: { primary: ['unsuspend'], more: ['reject', 'delete'] },
-  rejected: { primary: ['delete'], more: [] },
+/** The status changes each status allows, the likeliest first and the irreversible Reject last. */
+const statusActions: Record<AdminAppDetail['status'], AppAction[]> = {
+  needs_review: ['approve', 'suspend', 'reject'],
+  approved: ['suspend', 'reject'],
+  suspended: ['unsuspend', 'reject'],
+  rejected: [],
+}
+
+const statusDots: Record<AdminAppDetail['status'], string> = {
+  needs_review: 'bg-warning',
+  approved: 'bg-success',
+  suspended: 'bg-danger',
+  rejected: 'bg-muted',
 }
 
 const failures: Record<Extract<ModerationResult, { ok: false }>['reason'], string> = {
@@ -106,9 +110,9 @@ const failures: Record<Extract<ModerationResult, { ok: false }>['reason'], strin
 }
 
 /**
- * One app: a header with its name, status and the actions its status allows, then what decides a review, in order:
- * what it can do with people's data, who made it, where it runs and sends people, and how many use it; then its client
- * ID, creation and history. Below `lg` it links back to the list.
+ * One app: its facts in the order a review needs them, then its history, with everything that changes it in the
+ * inspector: its status with the changes that status allows, and its deletion at the foot. Below `lg` it links back to
+ * the list.
  */
 export function AdminApp({ id }: { id: string }) {
   const { status, q } = route.useSearch()
@@ -134,7 +138,6 @@ export function AdminApp({ id }: { id: string }) {
   }
 
   const data = app.data.data
-  const tag = statusTags[data.status]
   const ago = (timestamp: string) => <time dateTime={timestamp}>{timeAgo(timestamp, today)}</time>
   const use = [
     connectedLabel(data),
@@ -183,14 +186,29 @@ export function AdminApp({ id }: { id: string }) {
       header={(
         <PageHeader
           title={data.name}
-          status={<StatusTag tone={tag.tone}>{tag.label}</StatusTag>}
-          lead={data.moderation ? <span className="wrap-anywhere">“{data.moderation.reason}” · {day(data.moderation.at)}</span> : undefined}
-          actions={<AppActions key={data.id} app={data} />}
           backLink={{ href: backHref, label: 'Applications' }}
           renderLink={renderLink}
-          classNames={{ root: 'mb-6 max-w-measure-footnote', back: 'lg:hidden', title: 'text-section leading-section tracking-section' }}
+          classNames={{ root: 'mb-6', back: 'lg:hidden', title: 'text-section leading-section tracking-section' }}
         />
       )}
+      inspector={{
+        label: 'App',
+        rows: (
+          <InspectorRow label="Status">
+            <p className="m-0 flex items-center gap-2 font-semibold">
+              <span aria-hidden="true" className={`size-2 shrink-0 rounded-pill ${statusDots[data.status]}`} />
+              {statusTags[data.status].label}
+            </p>
+            {data.moderation ? <p className="m-0 text-sm text-muted wrap-anywhere">“{data.moderation.reason}” · {day(data.moderation.at)}</p> : null}
+            {statusActions[data.status].length ? (
+              <div className="grid gap-2 pt-3">
+                {statusActions[data.status].map(action => <ModerationDialog key={`${action}-${data.id}`} app={data} action={action} />)}
+              </div>
+            ) : null}
+          </InspectorRow>
+        ),
+        foot: <ModerationDialog key={`delete-${data.id}`} app={data} action="delete" />,
+      }}
     >
       <div className="grid max-w-measure-footnote gap-8">
         <dl className="m-0 grid">
@@ -208,7 +226,7 @@ export function AdminApp({ id }: { id: string }) {
               <li key={event.id} className="grid grid-cols-content-end items-baseline gap-x-4 gap-y-1 py-2.5 text-sm">
                 <p className="m-0"><span className="font-semibold">{eventLabels[event.action]}</span> by {event.actor.name ?? 'Deleted user'}</p>
                 <time dateTime={event.occurredAt} className="text-metadata tabular-nums text-muted">{utcMinute(event.occurredAt)}</time>
-                {/* The newest event of a suspended or rejected app is that decision, whose reason the header shows. */}
+                {/* The newest event of a suspended or rejected app is that decision, whose reason the inspector shows. */}
                 {event.reason && !(index === 0 && data.moderation) ? <p className="col-span-full m-0 text-muted wrap-anywhere">“{event.reason}”</p> : null}
               </li>
             ))}
@@ -238,38 +256,6 @@ function ClientId({ id }: { id: string }) {
   )
 }
 
-/** The status's decisions as buttons, Approve filled, and its other actions under More, each confirmed in its dialog. */
-function AppActions({ app }: { app: AdminAppDetail }) {
-  const [opened, setOpened] = useState<AppAction | null>(null)
-  const { primary, more } = statusActions[app.status]
-  const dialog = (action: AppAction, trigger?: ReactElement) => (
-    <ModerationDialog
-      key={action}
-      app={app}
-      action={action}
-      open={opened === action}
-      onOpenChange={next => setOpened(next ? action : null)}
-      trigger={trigger}
-    />
-  )
-
-  return (
-    <>
-      {primary.map(action => dialog(action, (
-        <Button variant={action === 'approve' ? 'default' : 'outline'}>{actions[action].trigger}</Button>
-      )))}
-      {more.length ? (
-        <ActionMenu
-          label="More actions"
-          iconOnly
-          items={more.map(action => ({ id: action, label: actions[action].trigger, destructive: actions[action].destructive, onSelect: () => setOpened(action) }))}
-        />
-      ) : null}
-      {more.map(action => dialog(action))}
-    </>
-  )
-}
-
 const reasonProblem = (reason: string) => {
   const length = Array.from(reason.trim()).length
   if (length === 0) return 'Enter a reason.'
@@ -277,22 +263,14 @@ const reasonProblem = (reason: string) => {
   return undefined
 }
 
-/**
- * One status change or the deletion, confirmed in a dialog that asks for a reason for every action but approve. Its
- * `trigger` opens it, or, without one, its owner through `open`, such as from a menu.
- */
-function ModerationDialog({ app, action, open, onOpenChange, trigger }: {
-  app: AdminAppDetail
-  action: AppAction
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  trigger?: ReactElement
-}) {
+/** One status change or the deletion, confirmed in a dialog that asks for a reason for every action but approve. */
+function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAction }) {
   const moderate = useModerateApp()
   const navigate = useNavigate()
   const { status, q } = route.useSearch()
   const formId = useId()
   const copy = actions[action]
+  const [open, setOpen] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const form = usePaperForm({
     defaultValues: { reason: '' },
@@ -300,25 +278,27 @@ function ModerationDialog({ app, action, open, onOpenChange, trigger }: {
       setFailure(null)
       const result = await moderate({ appId: app.id, action, reason: value.reason.trim() })
       if (!result.ok) return setFailure(failures[result.reason])
-      form.reset()
-      onOpenChange(false)
+      setOpen(false)
       if (action === 'delete') await navigate({ href: appsHref({ status, q }) })
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)
-  // Closing empties the dialog, so every opening starts afresh whichever control opened it.
   const changeOpen = (next: boolean) => {
     if (pending) return
-    if (!next) {
+    if (next) {
       form.reset()
       setFailure(null)
     }
-    onOpenChange(next)
+    setOpen(next)
   }
 
   return (
     <Modal
-      {...(trigger ? { trigger } : {})}
+      trigger={action === 'delete' ? (
+        <Button variant="destructive-ghost" className={inspectorFootAction} leadingIcon={<TrashIcon className={iconClassName('compact')} />}>
+          {copy.trigger}
+        </Button>
+      ) : <Button fullWidth variant={action === 'approve' || action === 'unsuspend' ? 'default' : 'outline'}>{copy.trigger}</Button>}
       open={open}
       onOpenChange={changeOpen}
       title={copy.title(app.name)}

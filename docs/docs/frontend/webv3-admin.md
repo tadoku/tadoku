@@ -77,6 +77,19 @@ the record; only the dialog's committing button is filled red. Below `lg` the li
 its own page and its header links back to the list. Keep the list's search and
 page in the address of every record link.
 
+**The inspector changes the record; the middle shows it.** Keep to this split
+on every list and detail page:
+
+- The inspector holds the record's current status and every control that
+  changes the record. A record that can be changed always has one; don't move
+  its actions to the header, a menu or the middle.
+- Status changes are full-width buttons stacked under the status, the likeliest
+  first, and only the ones the status allows. Deletion sits in the foot.
+- The middle holds the record's facts, content and history. An editor's fields
+  are its content.
+- Show each fact in one place. The status belongs beside the buttons that
+  change it, so don't repeat it in the header.
+
 Admin code stays out of member pages' scripts. Admin modules are imported only
 from admin routes and other admin modules. The CMS editor's CodeMirror and
 Prettier load only when an editor opens.
@@ -103,19 +116,18 @@ page.
   within the chosen status, and links to its matches in all
   statuses when that one has none. A row holds the app's name and owner, with how long
   it has waited while it needs review, or its connected users otherwise, and
-  its status only under All. An app's page (`/admin/apps/<id>`) has no
-  inspector: its header holds the name, the status, the reason for a
-  suspension or rejection, and the actions the status allows, with the
-  decision the status calls for as buttons and the rest under More: Approve…
-  and Reject… with Suspend… and Delete app… under More for an app in review,
-  Suspend… with Reject… and Delete app… for an approved one, Unsuspend… with
-  the same for a suspended one, and only Delete app… for a rejected one. One
-  list of facts follows in the order a review needs them: what it can do, with
+  its status only under All. An app's page (`/admin/apps/<id>`) shows the app in
+  one list of facts, in the order a review needs them: what it can do, with
   write access marked; its owner, linked to their admin page, with how long
   ago they joined; whether it runs on its owner's server or on people's
   devices; its redirect URLs, left out for a device app without any; its
-  connected users, last use and logs added this week, unless it is rejected; when it was created;
-  and its client ID with Copy. Its history comes last. Every action confirms
+  connected users, last use and logs added this week, unless it is rejected;
+  when it was created; and its client ID with Copy. Its history comes last. The
+  inspector changes the app: its status, the reason for a suspension or
+  rejection, and a button for each change the status allows, which are
+  Approve…, Suspend… and Reject… for an app in review, Suspend… and Reject…
+  for an approved one, Unsuspend… and Reject… for a suspended one, and none for
+  a rejected one. Delete app… is at its foot in every status. Every action confirms
   in a dialog; all but Approve ask for a reason. The sidebar shows
   Applications only when the list reads, and the page is not found while the
   flag is off. `frontend/apps/webv3/src/lib/admin-apps.ts` owns the reads and
@@ -230,8 +242,8 @@ content column and the header menu at phone width. [Webv3 admin users](webv3-adm
 `frontend/apps/webv3/e2e/admin-apps.spec.ts` covers the 404 for Dev Reader,
 the status select and its counts, search by app name, the list's rows, an
 app's facts for a server app and a device app, the actions each status
-offers in the header and under More, every moderation action with its dialog
-and the reason the app's header shows, and screenshots of the list and an app
+offers in the inspector, every moderation action with its dialog
+and the reason the inspector shows, and screenshots of the list and an app
 in light and dark at 1280 and 390 pixels. `TestOAuthAdminApps`
 checks that the owner sees the suspension reason. It needs `oauth-apps` on for Dev
 Reader and Dev Admin in the branch's Flipt namespace.

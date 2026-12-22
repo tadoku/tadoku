@@ -12,7 +12,9 @@ const appRows = (page: Page) => page.getByRole('list', { name: 'Apps' }).getByRo
 const appLink = (page: Page, name: string) => appRows(page).getByRole('link', { name: new RegExp(`^${name}`) })
 const statusSelect = (page: Page) => page.getByRole('search', { name: 'Applications' }).getByRole('combobox', { name: 'Status' })
 const statusOption = (page: Page, status: string) => statusSelect(page).locator(`option[value="${status}"]`)
-/** The open app's header: its name, status, the reason for a suspension or rejection, and its actions. */
+/** The open app's inspector: its status, the reason for a suspension or rejection, and every action. */
+const inspector = (page: Page) => page.getByRole('complementary', { name: 'App' })
+/** The open app's header, which only names it. */
 const appHeader = (page: Page) => page.getByRole('main').locator('header').filter({ has: page.getByRole('heading', { level: 1 }) })
 /** One fact of the open app, such as Access or Use. */
 const fact = (page: Page, label: string) => page.getByRole('main').locator(`dt:text-is("${label}") + dd`)
@@ -51,24 +53,8 @@ async function openApps(page: Page, path = '/admin/apps') {
   await expect(page.getByRole('heading', { name: 'Applications' }).first()).toBeVisible()
 }
 
-/** Opens the header's More menu; a click before the page hydrates opens nothing, so it tries again until it opens. */
-async function openMore(page: Page) {
-  await expect(async () => {
-    await appHeader(page).getByRole('button', { name: 'More actions' }).click()
-    await expect(page.getByRole('menu')).toBeVisible({ timeout: 1_000 })
-  }).toPass()
-}
-
-/** Opens an action's dialog from its button in the app's header, or from More when the status keeps it there. */
-async function choose(page: Page, trigger: string) {
-  const button = appHeader(page).getByRole('button', { name: trigger, exact: true })
-  if (await button.count()) return button.click()
-  await openMore(page)
-  await page.getByRole('menuitem', { name: trigger, exact: true }).click()
-}
-
 async function moderate(page: Page, trigger: string, title: string, confirm: string, reason?: string) {
-  await choose(page, trigger)
+  await inspector(page).getByRole('button', { name: trigger, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: title })
   await expect(dialog).toBeVisible()
   if (reason !== undefined) await dialog.getByRole('textbox', { name: 'Reason' }).fill(reason)
@@ -135,8 +121,10 @@ test('an administrator finds an app by status and name and reads its details', a
     await appLink(page, bot).click()
     await expect(page).toHaveURL(url => url.pathname === `/admin/apps/${ids[0]}` && url.searchParams.get('q') === run)
     await expect(page.getByRole('heading', { level: 1, name: bot })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('complementary')).toHaveCount(0)
-    await expect(appHeader(page)).toContainText('Needs review')
+    await expect(inspector(page)).toContainText('Needs review')
+    await expect(inspector(page)).not.toContainText(reader.name)
+    await expect(appHeader(page)).not.toContainText('Needs review')
+    await expect(page.getByRole('main').locator('header').getByRole('button')).toHaveCount(0)
     await expect(appHeader(page)).not.toContainText(reader.name)
     await expect(page.getByRole('list', { name: 'Access' }).getByRole('listitem')).toHaveText(['See display name and user ID', 'Read and export logs'])
     await expect(fact(page, 'Owner').getByRole('link', { name: reader.name })).toHaveAttribute('href', /^\/admin\/users\/[0-9a-f-]{36}$/)
@@ -187,23 +175,20 @@ test('an administrator approves, suspends, unsuspends, rejects and deletes an ap
     await openApps(page, `/admin/apps/${id}`)
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 15_000 })
 
-    await expect(appHeader(page).getByRole('button', { name: /…$/ })).toHaveText(['Approve…', 'Reject…'])
-    await openMore(page)
-    await expect(page.getByRole('menuitem')).toHaveText(['Suspend…', 'Delete app…'])
-    await page.keyboard.press('Escape')
+    await expect(inspector(page).getByRole('button', { name: /…$/ })).toHaveText(['Approve…', 'Suspend…', 'Reject…', 'Delete app…'])
 
-    await appHeader(page).getByRole('button', { name: 'Approve…' }).click()
+    await inspector(page).getByRole('button', { name: 'Approve…' }).click()
     const approve = page.getByRole('dialog', { name: `Approve ${name}?` })
     await expect(approve).toContainText('This removes the 25-user limit. People will no longer see “Not reviewed by Tadoku” when they connect.')
     await approve.getByRole('button', { name: 'Cancel' }).click()
     await expect(approve).toBeHidden()
-    await expect(appHeader(page)).toContainText('Needs review')
+    await expect(inspector(page)).toContainText('Needs review')
     await moderate(page, 'Approve…', `Approve ${name}?`, 'Approve app')
-    await expect(appHeader(page)).toContainText('Approved')
+    await expect(inspector(page)).toContainText('Approved')
     await expect(fact(page, 'Use')).toHaveText('0 users connected · never used')
-    await expect(appHeader(page).getByRole('button', { name: /…$/ })).toHaveText(['Suspend…'])
+    await expect(inspector(page).getByRole('button', { name: /…$/ })).toHaveText(['Suspend…', 'Reject…', 'Delete app…'])
 
-    await appHeader(page).getByRole('button', { name: 'Suspend…' }).click()
+    await inspector(page).getByRole('button', { name: 'Suspend…' }).click()
     const suspend = page.getByRole('dialog', { name: `Suspend ${name}?` })
     await expect(suspend).toContainText(`${name} will lose access to all connected accounts right away. No one can connect while it’s suspended.`)
     await expect(suspend).toContainText('Shown to the app owner and kept in the audit log.')
@@ -212,21 +197,19 @@ test('an administrator approves, suspends, unsuspends, rejects and deletes an ap
     await suspend.getByRole('textbox', { name: 'Reason' }).fill('Webv3 admin journey: suspend')
     await suspend.getByRole('button', { name: 'Suspend app' }).click()
     await expect(suspend).toBeHidden()
-    await expect(appHeader(page)).toContainText('“Webv3 admin journey: suspend”')
-    await expect(appHeader(page).getByRole('button', { name: /…$/ })).toHaveText(['Unsuspend…'])
+    await expect(inspector(page)).toContainText('“Webv3 admin journey: suspend”')
+    await expect(inspector(page).getByRole('button', { name: /…$/ })).toHaveText(['Unsuspend…', 'Reject…', 'Delete app…'])
 
     await moderate(page, 'Unsuspend…', `Unsuspend ${name}?`, 'Unsuspend app', 'Webv3 admin journey: unsuspend')
-    await expect(appHeader(page).getByText('Approved', { exact: true })).toBeVisible()
-    await openMore(page)
-    await page.getByRole('menuitem', { name: 'Reject…' }).click()
+    await expect(inspector(page).getByText('Approved', { exact: true })).toBeVisible()
+    await inspector(page).getByRole('button', { name: 'Reject…' }).click()
     await page.getByRole('dialog', { name: `Reject ${name}?` }).getByRole('button', { name: 'Cancel' }).click()
-    await expect(appHeader(page).getByRole('button', { name: 'More actions' })).toBeFocused()
+    await expect(inspector(page).getByRole('button', { name: 'Reject…' })).toBeFocused()
     await moderate(page, 'Reject…', `Reject ${name}?`, 'Reject app', 'Webv3 admin journey: reject')
-    await expect(appHeader(page).getByText('Rejected', { exact: true })).toBeVisible()
-    await expect(appHeader(page)).toContainText('“Webv3 admin journey: reject”')
-    await expect(appHeader(page).getByRole('button', { name: /^(Approve|Suspend|Unsuspend|Reject)…$/ })).toHaveCount(0)
-    await expect(appHeader(page).getByRole('button', { name: 'More actions' })).toHaveCount(0)
-    await expect(appHeader(page).getByRole('button', { name: /…$/ })).toHaveText(['Delete app…'])
+    await expect(inspector(page).getByText('Rejected', { exact: true })).toBeVisible()
+    await expect(inspector(page)).toContainText('“Webv3 admin journey: reject”')
+    await expect(inspector(page).getByRole('button', { name: /^(Approve|Suspend|Unsuspend|Reject)…$/ })).toHaveCount(0)
+    await expect(inspector(page).getByRole('button', { name: /…$/ })).toHaveText(['Delete app…'])
     await expect(fact(page, 'Use')).toHaveCount(0)
 
     const history = page.getByRole('list', { name: 'History' })

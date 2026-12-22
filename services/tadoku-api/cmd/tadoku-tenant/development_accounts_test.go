@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -82,12 +83,11 @@ func developmentFlipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	file, err := os.Open(path)
+	seed, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
-	features, err := fliptmanagement.ParseFeatures(file)
+	features, err := fliptmanagement.ParseFeatures(bytes.NewReader(seed))
 	if err != nil {
 		t.Fatal(err)
 	}

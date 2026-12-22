@@ -118,7 +118,7 @@ check "preflight refuses the CA without SSL trust" says 'NSS database' preflight
 certutil -M -d "$nss" -n 'Lab CA' -t 'C,,'
 check "preflight passes a configured runner" prints 'trusts the Lab CA' preflight "$tool" preflight
 check "preflight refuses a system bundle without the CA" says 'add the Lab CA to the system CA bundle' \
-  preflight env CURL_CA_BUNDLE="$root/k8s/dev/base/lab-root-ca.crt" "$tool" preflight
+  preflight env CURL_CA_BUNDLE="$lab_ca" "$tool" preflight
 check "preflight refuses an unreachable development base" says 'cannot reach' \
   preflight env GATE_BASE_URL=https://127.0.0.1:1 "$tool" preflight
 check "and does not blame the CA bundle for it" not_ca preflight env GATE_BASE_URL=https://127.0.0.1:1 "$tool" preflight

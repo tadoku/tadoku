@@ -151,8 +151,8 @@ export function AdminApp({ id }: { id: string }) {
         <ul aria-label="Access" className="m-0 grid list-none gap-0.5 p-0">
           {orderedScopes(data.scopes).map(scope => scope === 'logs:write' ? (
             <li key={scope} className="flex items-center gap-1.5 font-semibold text-warning">
-              <ExclamationTriangleIcon className={iconClassName('compact')} aria-hidden="true" />
               <code className="font-mono text-sm">{scope}</code>
+              <ExclamationTriangleIcon className={iconClassName('compact')} aria-hidden="true" />
             </li>
           ) : <li key={scope}><code className="font-mono text-sm">{scope}</code></li>)}
         </ul>

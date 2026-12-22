@@ -1,0 +1,12 @@
+name: Docker Hub mirror
+description: Makes the runner's Docker daemon pull Docker Hub images through mirror.gcr.io, with Docker Hub as the fallback. Restarts Docker, so use it before any step that starts a container.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        config="$(sudo cat /etc/docker/daemon.json 2>/dev/null || true)"
+        config="$(jq -s '(.[0] // {}) + {"registry-mirrors": ["https://mirror.gcr.io"]}' <<<"$config")"
+        sudo tee /etc/docker/daemon.json <<<"$config"
+        sudo systemctl restart docker
+        docker info --format '{{json .RegistryConfig.Mirrors}}' | grep -F https://mirror.gcr.io

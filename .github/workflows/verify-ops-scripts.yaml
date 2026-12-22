@@ -18,11 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The release gate's preflight test builds a throwaway NSS database.
       - name: Install certutil
         run: command -v certutil || { sudo apt-get update && sudo apt-get install -y --no-install-recommends libnss3-tools; }
+
+      - uses: ./.github/actions/docker-hub-mirror
 
       - name: Run each scripts/ops test against disposable services
         run: for test in scripts/ops/*_test.sh; do "$test" || exit 1; done

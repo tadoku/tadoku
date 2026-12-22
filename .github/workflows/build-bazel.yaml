@@ -156,7 +156,7 @@ jobs:
           --health-retries 5
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
 
@@ -278,7 +278,7 @@ jobs:
 
       - name: Retain HTTP E2E diagnostics after test failure
         if: failure() && steps.tests.outcome == 'failure'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: http-e2e-${{ github.job }}-${{ github.run_attempt }}
           path: |
@@ -391,7 +391,7 @@ jobs:
       # cgroup snapshots cover setup and the build and test phase, not scheduler or runner-factory queue time.
       - name: Retain CI performance evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bazel-performance-${{ github.run_attempt }}
           path: |

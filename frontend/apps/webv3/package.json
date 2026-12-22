@@ -47,7 +47,7 @@
     "@playwright/test": "1.63.0",
     "@tadoku/lint": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
-    "@types/jsdom": "27.0.0",
+    "@types/jsdom": "30.0.0",
     "@types/node": "22.20.8",
     "@types/react": "18.3.31",
     "@types/react-dom": "18.3.7",

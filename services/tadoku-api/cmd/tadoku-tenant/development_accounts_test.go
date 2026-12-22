@@ -252,16 +252,13 @@ func TestDevelopmentAccountsRefuseFliptSettings(t *testing.T) {
 	db := developmentDatabase(t)
 	fixtureURL := os.Getenv("TENANT_FLIPT_MANAGEMENT_URL")
 	before := developmentSnapshot(t, db)
-	cases := []struct {
-		name, url, environment, refusal string
-	}{
-		{name: "missing URL", environment: "test"},
-		{name: "production Flipt", url: "http://flipt.flipt.svc.cluster.local:8080", environment: "test",
-			refusal: "development accounts require the development Flipt service or loopback"},
-		{name: "lookalike host", url: "http://flipt.tdk-dev-flipt.example:8080", environment: "test",
-			refusal: "development accounts require the development Flipt service or loopback"},
-		{name: "service-token route", url: fixtureURL + "/flipt", environment: "test"},
-		{name: "production environment", url: fixtureURL, environment: "production"},
+	const refusal = "development accounts require the development Flipt service or loopback"
+	cases := []struct{ name, url, environment, refusal string }{
+		{"missing URL", "", "test", ""},
+		{"production Flipt", "http://flipt.flipt.svc.cluster.local:8080", "test", refusal},
+		{"lookalike host", "http://flipt.tdk-dev-flipt.example:8080", "test", refusal},
+		{"service-token route", fixtureURL + "/flipt", "test", ""},
+		{"production environment", fixtureURL, "production", ""},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {

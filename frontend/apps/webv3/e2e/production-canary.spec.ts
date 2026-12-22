@@ -12,8 +12,10 @@ test('a signed-in member loads home, a contest, their profile and the log form w
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return route.continue()
     if (request.method() === 'POST' && /\/(actions|identity)\/login$/.test(new URL(request.url()).pathname)) return route.continue()
     const { pathname } = new URL(request.url())
-    // An error report is refused with the other writes, so name the error here: no server logs it.
-    const report = pathname === '/client-error' ? ` ${/"kind":.*?(?=,"stack":|$)/.exec(request.postData() ?? '')?.[0] ?? ''}` : ''
+    // An error report is refused with the other writes, so name the error here: no server logs it. The run's log is
+    // public, so words that could hold an address's query or an email address are left out, as the server does.
+    const { kind, message } = pathname === '/client-error' ? request.postDataJSON() : {}
+    const report = kind ? ` ${kind}: ${String(message).replace(/\S*[?#@]\S*/g, '…')}` : ''
     writes.push(`${request.method()} ${pathname}${report}`)
     return route.abort()
   })

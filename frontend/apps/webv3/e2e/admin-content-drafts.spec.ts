@@ -189,7 +189,7 @@ test('a schedule needs a future time, and Undo puts back only the publication, k
   await deleteOpen(page, 'post')
 })
 
-test('an Undo closes as soon as the next publication change starts, so only the latest change can be undone', async ({ adminContext }) => {
+test('an Undo closes as soon as the next status change starts, and works only once', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(120_000)
   await proveBranch(adminContext)
@@ -198,23 +198,36 @@ test('an Undo closes as soon as the next publication change starts, so only the 
   await draftPost(page, 'tadoku', `Webv3 undo ${unique()}`, 'Undo body.')
   await expect(publishing(page).getByRole('button', { name: 'Delete post…' }), 'the saved draft is open').toBeVisible()
   const undo = toasts(page).getByRole('button', { name: 'Undo' })
-  await publishing(page).getByRole('button', { name: 'Publish' }).click()
+  const publish = () => publishing(page).getByRole('button', { name: 'Publish' }).click()
+  await publish()
   await expect(undo).toBeVisible()
 
-  let release = () => {}
-  const held = new Promise<void>(resolve => { release = resolve })
+  let held = Promise.resolve()
   await page.route('**/_serverFn/**', async route => {
     if (route.request().method() === 'POST') await held
     await route.continue()
   })
-  await changeStatus(page, 'Unpublish')
-  await expect(undo, 'the Undo for publishing is gone while unpublishing is saved').toHaveCount(0, { timeout: 2_000 })
-  await page.screenshot({ path: test.info().outputPath('unpublish-pending.png') })
-  release()
-  await undo.click()
-  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  // Publishing submits the form and unpublishing changes only the status, so each is held once while it is saved.
+  for (const [name, change] of [['unpublish', () => changeStatus(page, 'Unpublish')], ['publish', publish]] as const) {
+    let release = () => {}
+    held = new Promise<void>(resolve => { release = resolve })
+    try {
+      await change()
+      await expect(undo, `the earlier Undo is gone while ${name} is saved`).toHaveCount(0, { timeout: 2_000 })
+      await page.screenshot({ path: test.info().outputPath(`${name}-pending.png`) })
+    } finally {
+      release()
+    }
+    await expect(undo).toBeVisible()
+  }
+
+  // The second press meets a toast that is closing.
+  await undo.dblclick()
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
+  await expect(toasts(page).getByText('Unpublished.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Another change is still being saved.')).toHaveCount(0)
   await page.reload()
   await adminHydrated(page)
-  await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
+  await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
   await deleteOpen(page, 'post')
 })

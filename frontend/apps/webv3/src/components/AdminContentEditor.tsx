@@ -91,15 +91,24 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const toast = useToast()
   // One confirmation at a time; an Undo puts back only the publication, on the document as it is when pressed.
   const shownToast = useRef<{ id: string; undo: boolean }>()
+  // Closes when a save or a status change starts: the new status shows before that write settles.
+  const closeToast = () => {
+    if (shownToast.current) toast.close(shownToast.current.id)
+    shownToast.current = undefined
+  }
   const mounted = useRef(true)
   const notify = (title: string, change?: PublicationChange) => {
-    if (shownToast.current) toast.close(shownToast.current.id)
+    closeToast()
     // A write that finishes after the editor closed confirms without an Undo.
     const undo = change !== undefined && mounted.current
     const id = toast.add({
       title,
       variant: 'success',
-      actionProps: undo ? { children: 'Undo', onClick: () => void changeLatest.current(change) } : undefined,
+      actionProps: undo ? {
+        children: 'Undo',
+        // A toast can still be pressed while it closes.
+        onClick: () => { if (shownToast.current?.id === id) void changeLatest.current(change) },
+      } : undefined,
     })
     shownToast.current = { id, undo }
   }
@@ -125,6 +134,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
     onSubmitMeta: { intent },
     onSubmit: ({ value, meta }) => exclusive(async () => {
       setFailure(null)
+      closeToast()
       const id = saved?.id ?? crypto.randomUUID()
       const result = await saveContent({
         kind,
@@ -183,8 +193,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const changePublication = async (publishedAt: PublicationChange) => {
     if (!saved) return
     setFailure(null)
-    // The new status shows before its write settles, so the earlier change's Undo closes first.
-    if (!writing && shownToast.current) toast.close(shownToast.current.id)
+    if (!writing) closeToast()
     const result = await write(saved, { publishedAt }, 'keep')
     if (!result) return setFailure(writePending)
     if (!result.ok) return setFailure(result.reason === 'forbidden' ? adminRefused : changeFailure(publishedAt))

@@ -11,6 +11,7 @@ on:
       - "services/tadoku-api/migrations/**"
       - "frontend/pnpm-lock.yaml"
       - ".github/workflows/verify-dev-base.yaml"
+      - ".github/actions/docker-hub-mirror/**"
   push:
     branches: [main]
     paths:
@@ -21,6 +22,7 @@ on:
       - "services/tadoku-api/migrations/**"
       - "frontend/pnpm-lock.yaml"
       - ".github/workflows/verify-dev-base.yaml"
+      - ".github/actions/docker-hub-mirror/**"
   workflow_dispatch:
 
 permissions:
@@ -128,8 +130,16 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - if: steps.scope.outputs.skip != 'true'
+        uses: ./.github/actions/docker-hub-mirror
+
       - if: steps.scope.outputs.skip != 'true' && steps.scope.outputs.build_authv2 == 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Build authv2 from the tested revision for isolated E2E
         if: steps.scope.outputs.skip != 'true' && steps.scope.outputs.build_authv2 == 'true'

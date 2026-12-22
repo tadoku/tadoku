@@ -118,6 +118,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
     return () => {
       mounted.current = false
       if (shownToast.current?.undo) toast.close(shownToast.current.id)
+      shownToast.current = undefined
     }
   }, [toast])
   const [formatting, setFormatting] = useState(false)
@@ -193,8 +194,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const changePublication = async (publishedAt: PublicationChange) => {
     if (!saved) return
     setFailure(null)
-    if (!writing) closeToast()
-    const result = await write(saved, { publishedAt }, 'keep')
+    const result = await write(saved, { publishedAt }, 'keep', closeToast)
     if (!result) return setFailure(writePending)
     if (!result.ok) return setFailure(result.reason === 'forbidden' ? adminRefused : changeFailure(publishedAt))
     if (publishedAt === 'now') movedPublication(result.data)

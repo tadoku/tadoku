@@ -14,8 +14,9 @@ test('a signed-in member loads home, a contest, their profile and the log form w
     const { pathname } = new URL(request.url())
     // An error report is refused with the other writes, so name the error here: no server logs it. The run's log is
     // public, so words that could hold an address's query or an email address are left out, as the server does.
-    const { kind, message } = pathname === '/client-error' ? request.postDataJSON() : {}
-    const report = kind ? ` ${kind}: ${String(message).replace(/\S*[?#@]\S*/g, '…')}` : ''
+    // Matched rather than parsed: a body that isn't JSON must not keep the request from being refused.
+    const [, kind, message] = /^\{"kind":"(\w+)","message":"((?:[^"\\]|\\.)*)"/.exec(pathname === '/client-error' ? request.postData() ?? '' : '') ?? []
+    const report = kind ? ` ${kind}: ${message.replace(/\S*[?#@]\S*/g, '…')}` : ''
     writes.push(`${request.method()} ${pathname}${report}`)
     return route.abort()
   })

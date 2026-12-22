@@ -32,7 +32,7 @@ export const writePending = 'Another change is still being saved. Try again once
  * The document behind an editor's form, as last read or written. `edited` names the fields whose values differ from
  * it, which hold unsaved changes. A newer `item` becomes the saved document and fills the fields without unsaved
  * changes. `write` saves the saved document with `changes`, leaving the form out, then fills the form from the result:
- * keeping unsaved changes, or replacing them.
+ * keeping unsaved changes, or replacing them. It calls `started` once no other write is pending.
  *
  * Every write replaces the whole document, so the editor runs one at a time: `exclusive` runs a write unless another
  * is pending, and otherwise resolves to undefined without running it. `writing` is true while one is pending; the
@@ -81,7 +81,9 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
     document: ContentItem,
     changes: Partial<Pick<ContentSave, 'title' | 'body' | 'publishedAt'>>,
     unsaved: 'keep' | 'replace',
+    started?: () => void,
   ) => exclusive(async () => {
+    started?.()
     const result = await saveContent({ kind, namespace, mode: 'update', ...document, ...changes })
     if (result.ok) adopt(result.data, unsaved)
     return result

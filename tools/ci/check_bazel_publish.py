@@ -152,7 +152,7 @@ def main():
         shutil.copy(root / "tools/ci/run_bazel_images.sh", workspace)
         (workspace / "MODULE.bazel").write_text('''module(name = "wrapper_publish_check")
 bazel_dep(name = "rules_oci", version = "2.3.0")
-bazel_dep(name = "rules_shell", version = "0.8.0")
+bazel_dep(name = "rules_shell", version = "0.10.0")
 ''')
         (workspace / "probe.py").write_text(PROBE)
         build = ['load("@rules_oci//oci:defs.bzl", "oci_image", "oci_push", "oci_load")',

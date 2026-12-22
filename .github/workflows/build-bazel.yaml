@@ -268,8 +268,10 @@ jobs:
         id: tests
         run: |
           mapfile -t excluded < tools/ci/dev_image_targets
-          # Compile first: with an empty cache, tests with short deadlines time out while the compiler takes the CPU.
-          bazel build --lockfile_mode=error --remote_download_outputs=minimal -- //... "${excluded[@]/#/-}"
+          # Compile first: with an empty cache, tests with short deadlines time out while the compiler takes CPU and memory.
+          bazel build --lockfile_mode=error --remote_download_outputs=minimal \
+            --profile="$RUNNER_TEMP/bazel-build.profile" --build_event_json_file="$RUNNER_TEMP/bazel-build.json" \
+            -- //... "${excluded[@]/#/-}"
           bazel test --lockfile_mode=error --nobuild_tests_only --test_output=errors \
             --profile="$RUNNER_TEMP/bazel-tests.profile" --build_event_json_file="$RUNNER_TEMP/bazel-tests.json" \
             -- //... "${excluded[@]/#/-}"

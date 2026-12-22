@@ -32,6 +32,46 @@ test('an uncaught error and an unhandled rejection in the browser are each repor
   }
 })
 
+// Safari cancels the scripts a page is still loading when its visitor starts to leave, and fails their imports.
+test('leaving a page while a script loads reports nothing', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const sent = reports(page)
+  await page.route('**/e2e-entry.js', route => route.fulfill({ contentType: 'text/javascript', body: "await import('/e2e-slow.js')" }))
+  await page.route('**/e2e-slow.js', () => {})
+  await page.goto('/')
+  await hydrated(page)
+
+  const loading = page.waitForRequest('**/e2e-slow.js')
+  await page.addScriptTag({ url: '/e2e-entry.js', type: 'module' })
+  await loading
+  await page.goto('/blog/1')
+  await hydrated(page)
+  expect(sent.map(request => request.postData())).toEqual([])
+})
+
+test('after a visitor starts to leave but stays, only failed scripts go unreported, and only for a moment', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const sent = reports(page)
+  const messages = () => sent.map(request => request.postDataJSON().message)
+  const fail = (message: string) => page.evaluate(text => { void Promise.reject(new TypeError(text)) }, message)
+  // A download or, as here, an answer without content leaves the page open.
+  await page.route('**/e2e-stay', route => route.fulfill({ status: 204 }))
+  await page.clock.install()
+  await page.goto('/')
+  await hydrated(page)
+
+  const answered = page.waitForResponse('**/e2e-stay')
+  await page.evaluate(() => { location.assign('/e2e-stay') })
+  await answered
+  await fail('Importing a module script failed.')
+  await fail('e2e error while leaving')
+  await expect.poll(messages).toEqual(['e2e error while leaving'])
+
+  await page.clock.fastForward(3_000)
+  await fail('Importing a module script failed.')
+  await expect.poll(messages).toEqual(['e2e error while leaving', 'Importing a module script failed.'])
+})
+
 // The smoke script checks the line this writes: none of `SECRET`, `token=` or the address, with the frames' coordinates.
 test('a report is accepted with tokens in its URLs and an email address, which the server redacts', async ({ request }) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')

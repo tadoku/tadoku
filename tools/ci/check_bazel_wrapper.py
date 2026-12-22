@@ -31,7 +31,7 @@ FAILURE_CASES = [
 ]
 
 sys.dont_write_bytecode = True
-from bazel_wrapper_fixture import ACTION, DEFS, PROBE
+from bazel_wrapper_fixture import ACTION, DEFS, PROBE, with_private_lock
 
 
 def wait_for(predicate, description, timeout=90):
@@ -72,6 +72,7 @@ def main():
     assert bazel, "bazel (Bazelisk) required"
     version = (repo / ".bazelversion").read_text()
     hook = repo / "tools/bazel"
+    lock = evidence / "bazel.lock"
     home = evidence / "home"
     (home / ".docker").mkdir(parents=True, exist_ok=True)
     (home / ".docker/config.json").write_text('{"auths":{}}\n')
@@ -114,8 +115,9 @@ def main():
             'action(name="action", src="action.py", directory=' + json.dumps(str(workspace)) + ')\n')
         if not options.unwrapped:
             (workspace / "tools").mkdir(exist_ok=True)
-            if not (workspace / "tools/bazel").is_symlink():
-                (workspace / "tools/bazel").symlink_to(hook)
+            (workspace / "tools/bazel").unlink(missing_ok=True)
+            (workspace / "tools/bazel").write_text(with_private_lock(hook.read_text(), lock))
+            (workspace / "tools/bazel").chmod(0o755)
     manifest = {"revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip(),
                 "command": sys.argv, "failure_cases": FAILURE_CASES, "bazel": bazel,
                 "cli_version": None if options.prepare_only else subprocess.check_output(
@@ -241,13 +243,12 @@ def main():
         run(["run", "--incompatible_autoload_externally=", "//:missing"], expected=1)
         assert not list(tmp.glob("tadoku-bazel-*")), "failed build leaked private scripts"
         pass_check("failure cleanup/exit")
-        lock = Path("/tmp") / f"tadoku-bazel-{os.getuid()}.lock"
         held = evidence / "held"
         holder = subprocess.Popen(["flock", "-o", str(lock), sys.executable, "-c",
             "import pathlib,sys,time; pathlib.Path(sys.argv[1]).touch(); time.sleep(20)", str(held)],
             start_new_session=True)
         processes.append(holder)
-        wait_for(held.exists, "held production lock")
+        wait_for(held.exists, "held lock")
         queued = start(["info", "server_pid"])
         wait_for(lambda: list(tmp.glob("tadoku-bazel-*")), "queued wrapper")
         os.killpg(queued.pid, signal.SIGINT)
@@ -260,7 +261,6 @@ def main():
         ready = evidence / "target.pid"
         child = start(["run", "--incompatible_autoload_externally=", "//:probe", "--", "wait", str(ready)])
         wait_for(ready.exists, "long running target")
-        lock = Path("/tmp") / f"tadoku-bazel-{os.getuid()}.lock"
         assert subprocess.run(["flock", "-n", str(lock), "true"]).returncode == 0, "target owns build lock"
         assert not list(tmp.glob("tadoku-bazel-*")), "private script survives long running target"
         target, launcher = process_info(int(ready.read_text())), process_info(child.pid)

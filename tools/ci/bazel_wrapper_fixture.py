@@ -67,3 +67,10 @@ out.write_text(json.dumps({key: os.environ.get(key) for key in
     ("GH_TOKEN", "NEW_PROVIDER_SECRET", "TADOKU_TEST_POSTGRES_URL")}))
 directory.joinpath("finished").write_text(str(time.monotonic()))
 '''
+
+
+def with_private_lock(hook, lock):
+    """The hook's source with its lock, which all the user's worktrees share, replaced by a file of this check."""
+    shared = 'f"/tmp/tadoku-bazel-{os.getuid()}.lock"'
+    assert hook.count(shared) == 1, "tools/bazel must lock one file shared by all worktrees"
+    return hook.replace(shared, repr(str(lock)))

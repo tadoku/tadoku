@@ -3,8 +3,11 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { Wordmark } from "../components/page-structure/Wordmark";
 import { themeCss } from "../tokens/css";
 import { chartPalette, chartSeries } from "./chart-palette";
 import { documentClassName } from "./document";
@@ -74,6 +77,17 @@ describe("Paper visual foundations", () => {
     expect(mark).toContain("M7 38h13v18H7zM25 24h14v32H25zM44 8h13v48H44z");
     expect(mark).toContain("M2 43L62 17");
     expect(mark).toContain('stroke-width="8"');
+  });
+
+  // The wordmark exists twice, as a themed component and as a file for email, so an edit to one can miss the other.
+  it("draws the same wordmark in the component and the asset", () => {
+    const geometry = (svg: string) => svg.match(/ (?:viewBox|transform|d|stroke-width|fill-rule)="[^"]*"/g);
+    const asset = readFileSync(resolve(assetsRoot, "brand/wordmark.svg"), "utf8");
+    const mark = readFileSync(resolve(assetsRoot, "brand/cut-meter.svg"), "utf8");
+    const drawn = geometry(asset);
+
+    expect(geometry(renderToStaticMarkup(createElement(Wordmark)))).toEqual(drawn);
+    expect(drawn).toEqual(expect.arrayContaining(mark.match(/ (?:d|stroke-width)="[^"]*"/g)!));
   });
 
   it("matches the checked-in production asset hashes", () => {

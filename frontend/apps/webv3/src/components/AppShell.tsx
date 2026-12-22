@@ -1,9 +1,5 @@
 import { rootRouteId, useLoaderData, useRouterState } from '@tanstack/react-router'
-import { Button, EmptyState, Navbar, SiteFooter, SkipLink, adoptStoredTheme, appFrame, buttonClassName, navbarStyles, type NavbarItem } from 'paper-ui'
-import mark from 'paper-ui/assets/brand/cut-meter.svg?url'
-import reversedMark from 'paper-ui/assets/brand/cut-meter-reversed.svg?url'
-import wordmark from 'paper-ui/assets/brand/wordmark-accent.svg?url'
-import reversedWordmark from 'paper-ui/assets/brand/wordmark-reversed.svg?url'
+import { Button, EmptyState, Navbar, SiteFooter, SkipLink, Wordmark, adoptStoredTheme, appFrame, buttonClassName, navbarStyles, type NavbarItem } from 'paper-ui'
 import { Fragment, useEffect, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { DiscordIcon, GitHubIcon, TwitterIcon } from './BrandIcons'
@@ -16,16 +12,6 @@ import { AppLink, renderLink } from './router-link'
 
 const discordUrl = 'https://discord.gg/AsC9vZs2Ex'
 const frame = appFrame()
-
-/** The header's mark and wordmark, in the theme's colours. */
-export function HeaderBrand() {
-  return <>
-    <img className="block h-auto w-brand-mark dark:hidden" src={mark} width="40" height="40" alt="" />
-    <img className="block h-auto w-brand-mark hidden dark:block" src={reversedMark} width="40" height="40" alt="" />
-    <img className="block h-auto w-brand dark:hidden" src={wordmark} width="158" height="29" alt="Tadoku" />
-    <img className="block h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
-  </>
-}
 
 /** The live region `router.tsx` fills with the page title after each client navigation. */
 export const routeAnnouncerId = 'route-announcer'
@@ -53,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className={frame.header()}>
         <Navbar
           contained
-          brand={<HeaderBrand />}
+          brand={<Wordmark />}
           brandHref="/"
           navigation={navigation}
           isLoading={navigating}
@@ -72,12 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {viewer?.status === 'banned' ? <Suspended /> : children}
       </main>
       <SiteFooter
-        brand={<>
-          <img className="block dark:hidden" src={mark} width="32" height="32" alt="" />
-          <img className="hidden dark:block" src={reversedMark} width="32" height="32" alt="" />
-          <img className="block dark:hidden" src={wordmark} width="126" height="23" alt="" />
-          <img className="hidden dark:block" src={reversedWordmark} width="126" height="23" alt="" />
-        </>}
+        brand={<Wordmark aria-hidden className="h-8" />}
         brandHref={links.home}
         brandLabel="Tadoku home"
         renderLink={renderLink}

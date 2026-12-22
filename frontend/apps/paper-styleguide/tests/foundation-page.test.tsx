@@ -6,7 +6,6 @@ import {
 } from 'paper-ui/catalog'
 import { theme } from 'paper-ui/tokens'
 import cutMeterUrl from 'paper-ui/assets/brand/cut-meter.svg?no-inline'
-import wordmarkUrl from 'paper-ui/assets/brand/wordmark-accent.svg?no-inline'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { DocsShell } from '../src/app/DocsShell'
@@ -185,9 +184,10 @@ describe('foundation documents', () => {
       'alt',
       '',
     )
+    // Light, dark and the brand link example.
     expect(
-      within(specimen).getAllByRole('img', { name: 'Tadoku' })[0],
-    ).toHaveAttribute('src', wordmarkUrl)
+      within(specimen).getAllByRole('img', { name: 'Tadoku' }),
+    ).toHaveLength(3)
   })
 
   it.each(foundationDocuments)(

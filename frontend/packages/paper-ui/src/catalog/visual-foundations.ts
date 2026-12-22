@@ -75,11 +75,11 @@ export const visualFoundationDocuments = [
   }),
   guidanceDocument({
     id: "foundation.brand", route: "/foundations/brand", name: "Brand", kind: "foundation",
-    summary: "Canonical Cut Meter, wordmarks, favicons, and monochrome-first lockup rules.",
+    summary: "Canonical Cut Meter, wordmark and favicons, and how to colour them.",
     keywords: ["brand", "logo", "cut meter", "favicon"], sourcePath: "src/assets/brand/README.md",
     whenToUse: ["Use the packaged canonical asset that matches the surface and available width."],
-    content: ["The Cut Meter is proven in solid monochrome first, reversed second, and accented only as an optional third expression.", "Never filter, redraw, stretch, recolor individual bars, or reconstruct the diagonal cut."],
+    content: ["The wordmark pairs a violet Cut Meter with a neutral word in both themes. On its own, the Cut Meter is solid monochrome first and reversed second.", "Never filter, redraw, stretch, recolor individual bars, or reconstruct the diagonal cut."],
     requirements: ["Use meaningful alternate text only when the surrounding wordmark does not already name Tadoku."],
-    publicContract: ["Import brand files through `paper-ui/assets/brand/*`."],
+    publicContract: ["Render the wordmark with `<Wordmark />`, sized by a height utility. Import other brand files through `paper-ui/assets/brand/*`."],
   }),
 ] as const;

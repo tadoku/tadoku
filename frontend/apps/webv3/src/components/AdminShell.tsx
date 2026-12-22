@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useRouterState } from '@tanstack/react-router'
-import { Loading, Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
+import { Loading, Navbar, Sidebar, SkipLink, ToastProvider, Wordmark, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
 import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, ShieldCheckIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { appsQuery } from '../lib/admin-apps'
@@ -11,7 +11,7 @@ import { useDebouncedValue } from '../lib/debounced-value'
 import { viewerQueryOptions } from '../lib/session'
 import type { FileRoutesByFullPath } from '../routeTree.gen'
 import { AccountMenu, LogoutForm } from './AccountMenu'
-import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
+import { MobileAccount, routeAnnouncerId } from './AppShell'
 import { renderExactLink, renderLink } from './router-link'
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
@@ -99,7 +99,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <Navbar
           contained
           label="Admin"
-          brand={<HeaderBrand />}
+          brand={<Wordmark />}
           brandHref="/"
           navigation={[]}
           isLoading={navigating}

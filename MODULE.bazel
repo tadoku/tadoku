@@ -212,7 +212,7 @@ pkg_tar(
     visibility = ["//visibility:public"],
 )
 """,
-    integrity = "sha512-1hXbJG/nDyXc/qbY1z3ueCziPiJF48T2+Igkn7VoFJMYY33Kc8LFyO8qTKDVZX+5VnGIv6tH9WbR7mzph4FcOQ==",
+    integrity = "sha512-0/VP2B0ZRYbSINWus5ieYnqjzQrYomFiuuKkpuCkF41emQVtjTP2MDSwYz2pQsf1n4Q7q6Nxapg3qCbJqqAeSg==",
     strip_prefix = "package",
-    urls = ["https://registry.npmjs.org/pnpm/-/pnpm-10.10.0.tgz"],
+    urls = ["https://registry.npmjs.org/pnpm/-/pnpm-10.34.10.tgz"],
 )

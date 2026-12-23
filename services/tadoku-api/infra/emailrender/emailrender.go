@@ -12,6 +12,8 @@ import (
 	client "github.com/tadoku/tadoku/services/tadoku-api/generated/openapi/emailrender"
 )
 
+// Renderer POSTs template data to the email renderer. Its client follows no redirect: a 307/308 would replay
+// the body, including recovery_url, to another host.
 type Renderer struct{ client *client.ClientWithResponses }
 
 func New(baseURL string, timeout time.Duration) (*Renderer, error) {
@@ -24,7 +26,10 @@ func New(baseURL string, timeout time.Duration) (*Renderer, error) {
 		return nil, errors.New("email renderer timeout must be positive")
 	}
 
-	api, err := client.NewClientWithResponses(baseURL, client.WithHTTPClient(&http.Client{Timeout: timeout}))
+	api, err := client.NewClientWithResponses(baseURL, client.WithHTTPClient(&http.Client{
+		Timeout:       timeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}))
 	if err != nil {
 		return nil, err
 	}

@@ -231,6 +231,11 @@ func NewHandler(
 		nil,
 		v1.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc: func(w stdhttp.ResponseWriter, request *stdhttp.Request, err error) {
+				var tooLarge *stdhttp.MaxBytesError
+				if errors.As(err, &tooLarge) {
+					w.WriteHeader(stdhttp.StatusRequestEntityTooLarge)
+					return
+				}
 				writeV1Error(w, request, errx.NewInvalidInputError("invalid request"))
 			},
 			ResponseErrorHandlerFunc: writeV1Error,

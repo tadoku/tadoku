@@ -11,6 +11,18 @@ export const publishing = (page: Page) => page.getByRole('complementary', { name
 /** Write confirmations show as toasts; the newest is first, while a closed one animates out. */
 export const toasts = (page: Page) => page.getByRole('region', { name: 'Notifications' })
 export const toasted = (page: Page, text: string) => toasts(page).getByText(text, { exact: true }).first()
+/** Waits for `leave` to close the toast that holds `undo`, and presses `undo` once while the toast closes. */
+export async function pressWhileClosing(undo: Locator, leave: () => Promise<void>) {
+  await undo.evaluate(button => new MutationObserver((_, observer) => {
+    if (!button.closest('[data-ending-style]')) return
+    observer.disconnect()
+    ;(button as HTMLElement).click()
+    document.body.dataset.pressed = 'late'
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-ending-style'] }))
+  await leave()
+  await expect(undo.page().locator('body')).toHaveAttribute('data-pressed', 'late')
+  await expect(undo).toHaveCount(0)
+}
 export const statusRow = (page: Page) => publishing(page).getByRole('region', { name: 'Status' })
 export const preview = (page: Page) => page.getByRole('region', { name: 'Preview' })
 export const slugBox = (page: Page) => publishing(page).getByRole('textbox', { name: 'Slug', exact: true })

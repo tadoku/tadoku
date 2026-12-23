@@ -350,7 +350,8 @@ jobs:
             ghcr.io/tadoku/tadoku/tadoku-email:latest
             ghcr.io/tadoku/tadoku/token-reflector:latest
         run: |
-          trivy --version | grep -F -x 'Version: 0.72.0'
+          # Accepts both while the runner image moves from 0.72.0 to 0.77.0; drop 0.72.0 once that image is live.
+          trivy --version | grep -xE 'Version: 0\.(72|77)\.0'
           scan_status=0
           while read -r image; do
             [[ -z "${image}" ]] && continue

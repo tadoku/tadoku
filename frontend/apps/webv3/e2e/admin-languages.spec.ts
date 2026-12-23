@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import type { BrowserContext, Page } from '@playwright/test'
 import type { ImmersionLanguage } from 'api-client'
+import { pressWhileClosing } from './admin-content-helpers'
 import { faultyWebv3, type Fault } from './fault-server'
 import { admin, api, branch, expect, test, webv3 } from './logging-fixtures'
 
@@ -229,6 +230,25 @@ test.describe('successful changes', () => {
     await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0)
     await expect(detailTitle(page)).toHaveText('Japanese')
     expect(write.bodies).toEqual([JSON.stringify({ name: 'Japanese (renamed)' }), JSON.stringify({ name: 'Japanese' })])
+  })
+
+  test('leaving a language uses its Undo up, even while its toast is still closing', async ({ adminContext }) => {
+    await proveBranch(adminContext)
+    const { page, origin } = await localAdmin(adminContext)
+    const write: Fault & { kind: 'json' } = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
+    await openLanguages(page, `${origin}/admin/languages/jpn`)
+
+    await inspector(page).getByRole('button', { name: 'Rename' }).click()
+    inject(write)
+    await inspector(page).getByRole('textbox', { name: 'Display name' }).fill('Japanese (renamed)')
+    await inspector(page).getByRole('textbox', { name: 'Display name' }).press('Enter')
+    const undo = page.getByRole('button', { name: 'Undo' })
+    await expect(undo).toBeVisible()
+    await pressWhileClosing(undo, () => languageList(page).getByRole('link', { name: /English/ }).click())
+    await expect(detailTitle(page)).toHaveText('English')
+    await page.reload()
+    await adminHydrated(page)
+    expect(write.bodies, 'the late press wrote nothing').toEqual([JSON.stringify({ name: 'Japanese (renamed)' })])
   })
 
   test('a save finishing after its language was left confirms without moving or offering an Undo', async ({ adminContext }) => {

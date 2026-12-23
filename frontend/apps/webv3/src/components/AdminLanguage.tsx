@@ -114,6 +114,8 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
     return () => {
       mounted.current = false
       if (undoToast.current) toast.close(undoToast.current)
+      // A toast can still be pressed while it closes.
+      undoToast.current = undefined
     }
   }, [toast])
   const open = () => {

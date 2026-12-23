@@ -9,6 +9,7 @@ import {
   editor,
   namespaceButton,
   namespaceList,
+  pressWhileClosing,
   proveBranch,
   publishAt,
   publishing,
@@ -252,15 +253,7 @@ test('an Undo closes as soon as the next status change starts, and works only on
   await publish()
   await expect(undo).toBeVisible()
   writes = 0
-  await undo.evaluate(button => new MutationObserver((_, observer) => {
-    if (!button.closest('[data-ending-style]')) return
-    observer.disconnect()
-    ;(button as HTMLElement).click()
-    document.body.dataset.pressed = 'late'
-  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-ending-style'] }))
-  await adminSections(page).getByRole('link', { name: 'Pages' }).click()
-  await expect(page.locator('body')).toHaveAttribute('data-pressed', 'late')
-  await expect(undo).toHaveCount(0)
+  await pressWhileClosing(undo, () => adminSections(page).getByRole('link', { name: 'Pages' }).click())
   await page.goto(post)
   await adminHydrated(page)
   await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()

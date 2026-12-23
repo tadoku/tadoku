@@ -104,3 +104,21 @@ func TestRequestTextBoundaryThroughGateway(t *testing.T) {
 
 	g.check("hidden account route", "GET", "/api/internal/identity/oauth/apps?other=%00", "", "", "", 404, "")
 }
+
+// TestV1OversizedBody proves an oversized /api/v1 JSON body answers 413 with an empty body after admission, matching
+// writeRequestError and the OAuth protocol handler.
+func TestV1OversizedBody(t *testing.T) {
+	g := startOAuthGateway(t)
+	user := g.user(true)
+	read, write := bearer(g.issue(user, "logs:read")), bearer(g.issue(user, "logs:write"))
+	oversized := `{"language_code":"jpn","activity_id":1,"amount":1,"unit_key":"pages","padding":"` +
+		strings.Repeat("a", documentedRequestBodyLimit) + `"}`
+
+	g.check("v1 oversized body without the scope", "POST", "/api/v1/logs", read, "", oversized, 403,
+		`"insufficient_scope"`)
+	_, got := g.check("v1 oversized body", "POST", "/api/v1/logs", write, "", oversized,
+		http.StatusRequestEntityTooLarge, "")
+	if got != "" {
+		t.Errorf("v1 oversized body: body=%q, want empty", got)
+	}
+}

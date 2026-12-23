@@ -49,6 +49,32 @@ func TestRenderReturnsContent(t *testing.T) {
 	}
 }
 
+func TestRenderDoesNotFollowRedirect(t *testing.T) {
+	t.Parallel()
+	var targetHits atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		targetHits.Add(1)
+	}))
+	t.Cleanup(target.Close)
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+"/render", http.StatusTemporaryRedirect)
+	}))
+	t.Cleanup(source.Close)
+	renderer, err := emailrender.New(source.URL, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, _, _, err = renderer.Render(t.Context(), "account.recovery", recoveryData)
+
+	if err == nil {
+		t.Error("Render accepted a redirect response")
+	}
+	if targetHits.Load() != 0 {
+		t.Errorf("redirect target was hit %d times, want 0", targetHits.Load())
+	}
+}
+
 func TestRenderRejectsFailedResponses(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

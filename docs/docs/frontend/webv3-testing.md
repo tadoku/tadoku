@@ -79,7 +79,7 @@ registering themselves:
   test ends.
 - `learner` is a newly registered, signed-in account for one test, with its ID
   and credentials. Use it only when the test writes as an untouched account,
-  such as one with no logs or no registrations: each use spends a registration.
+  such as one with no logs or no registrations.
   The API refuses contest creation to accounts younger than a month, so a
   learner cannot create contests.
 - `newcomer` has the same shape but is one untouched account shared by every

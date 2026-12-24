@@ -153,7 +153,7 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   }, { timeout: 30_000 }).toBe(renamed)
   await profilePage.close()
 
-  // One account for both: the release gate registers at most ten per 15 minutes, and the lifted ban leaves it as new.
+  // The lifted ban leaves the account as new.
   await adminHydrated(page)
   await account(page).getByRole('button', { name: 'Delete account…' }).click()
   const deletion = page.getByRole('dialog', { name: `Delete ${renamed}’s account?` })

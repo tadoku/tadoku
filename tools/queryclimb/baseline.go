@@ -28,6 +28,7 @@ type latency struct {
 	MedianCandidate float64      `json:"median_candidate_ms"`
 	Noise           float64      `json:"noise"`
 	Executions      int          `json:"executions_per_batch"`
+	CandidateExecs  int          `json:"candidate_executions_per_batch"`
 	Probe           [2][]float64 `json:"probe_ms"`
 	AA              bool         `json:"aa_control"`
 }
@@ -118,7 +119,8 @@ func baseline(ctx context.Context, root string, args []string) error {
 }
 
 // collectBaseline times every case. On failure it writes the failing case after the completed ones so its raw
-// samples survive.
+// samples survive. A read candidate gets its own execution count, because the baseline's would leave a much
+// faster one's batch too short to time. Writes share one, because each rolled-back execution leaves dead rows behind.
 func collectBaseline(
 	ctx context.Context,
 	root, candidateRoot, database, candidateDB, casesPath string,
@@ -213,7 +215,7 @@ func collectBaseline(
 		if err != nil {
 			return nil, err
 		}
-		caseIterations := iterations
+		caseIterations := [3]int{iterations, iterations, iterations}
 		queryIDs := make([]int64, 3)
 		var baselineSample metrics
 		for i, q := range []query{a, b, a} {
@@ -235,28 +237,52 @@ func collectBaseline(
 					return nil, errors.New("baseline/candidate fingerprints differ before timing")
 				}
 			}
-			if i == 0 && caseIterations == 0 {
+			if iterations == 0 {
 				var plan []map[string]any
 				if err := json.Unmarshal(sample.Plan, &plan); err != nil {
 					return nil, err
 				}
 				elapsed, _ := plan[0]["Execution Time"].(float64)
-				caseIterations = chooseIterations(elapsed, batchMS, iterations)
+				caseIterations[i] = chooseIterations(elapsed, batchMS, 0)
 			}
 		}
 		writeSide := [3]bool{a.Write, b.Write, a.Write}
 		if iterations == 0 {
-			pilot, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations, queryIDs[2])
-			if err != nil {
-				return nil, err
+			for _, side := range []int{2, 1} {
+				if side == 1 && (sameInput || a.Write) {
+					caseIterations[1] = caseIterations[2]
+					break
+				}
+				pilot, err := timedBatch(
+					ctx,
+					admin,
+					connections[side],
+					c,
+					writeSide[side],
+					caseIterations[side],
+					queryIDs[side],
+				)
+				if err != nil {
+					return nil, err
+				}
+				caseIterations[side] = chooseIterations(pilot, batchMS, 0)
 			}
-			caseIterations = chooseIterations(pilot, batchMS, 0)
+			caseIterations[0] = caseIterations[2]
 		}
-		fmt.Fprintf(os.Stderr, "case %s/%s: %d executions per batch\n", c.Query, c.Name, caseIterations)
+		fmt.Fprintf(os.Stderr, "case %s/%s: %d baseline and %d candidate executions per batch\n",
+			c.Query, c.Name, caseIterations[0], caseIterations[1])
 
 		for warm := 0; warm < 2; warm++ {
 			for side := 0; side < 3; side++ {
-				_, err := timedBatch(ctx, admin, connections[side], c, writeSide[side], caseIterations, queryIDs[side])
+				_, err := timedBatch(
+					ctx,
+					admin,
+					connections[side],
+					c,
+					writeSide[side],
+					caseIterations[side],
+					queryIDs[side],
+				)
 				if err != nil {
 					return nil, err
 				}
@@ -266,7 +292,7 @@ func collectBaseline(
 		probe := [2][]float64{}
 		for n := 0; n < probePairs; n++ {
 			for side := 0; side < 2; side++ {
-				ms, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations, queryIDs[2])
+				ms, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations[2], queryIDs[2])
 				if err != nil {
 					return nil, err
 				}
@@ -275,12 +301,13 @@ func collectBaseline(
 		}
 		probeNoise := spread(pairedLogRatios(probe[0], probe[1]))
 		result := latency{
-			Query:      c.Query,
-			Case:       c.Name,
-			Noise:      probeNoise,
-			Executions: caseIterations,
-			Probe:      probe,
-			AA:         sameInput,
+			Query:          c.Query,
+			Case:           c.Name,
+			Noise:          probeNoise,
+			Executions:     caseIterations[0],
+			CandidateExecs: caseIterations[1],
+			Probe:          probe,
+			AA:             sameInput,
 		}
 		keep := func(err error) ([]latency, error) {
 			if outputPath != "" {
@@ -307,13 +334,21 @@ func collectBaseline(
 			}
 			var pair [2]float64
 			for _, side := range order {
-				ms, err := timedBatch(ctx, admin, connections[side], c, writeSide[side], caseIterations, queryIDs[side])
+				ms, err := timedBatch(
+					ctx,
+					admin,
+					connections[side],
+					c,
+					writeSide[side],
+					caseIterations[side],
+					queryIDs[side],
+				)
 				if err != nil {
 					return keep(err)
 				}
 				pair[side] = ms
 			}
-			inRunProbe, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations, queryIDs[2])
+			inRunProbe, err := timedBatch(ctx, admin, connections[2], c, a.Write, caseIterations[2], queryIDs[2])
 			if err != nil {
 				return keep(err)
 			}
@@ -352,6 +387,11 @@ func collectBaseline(
 	return results, nil
 }
 
+// timedBatch times a batch after untimed executions have brought the clone's own pages back into shared_buffers. The
+// other clones' batches evict them, so without this a batch's first executions measure how long ago the clone last ran.
+// They stop once one reads nothing, or three in a row read about the same, as a query that never fits does. Two are not
+// enough: a query that fits can read as much twice while its pages still load. Five bound a query whose reads keep
+// changing.
 func timedBatch(
 	ctx context.Context,
 	admin, conn *pgx.Conn,
@@ -360,17 +400,46 @@ func timedBatch(
 	iterations int,
 	queryID int64,
 ) (float64, error) {
+	previous, alike := int64(0), 0
+	for range 5 {
+		_, read, err := runBatch(ctx, admin, conn, c, write, 1, queryID)
+		if err != nil {
+			return 0, err
+		}
+		if math.Abs(float64(read-previous)) < 0.05*float64(read) {
+			alike++
+		} else {
+			alike = 0
+		}
+		if read == 0 || alike == 2 {
+			break
+		}
+		previous = read
+	}
 	if err := machineQuiet(); err != nil {
 		return 0, err
 	}
+	elapsed, _, err := runBatch(ctx, admin, conn, c, write, iterations, queryID)
+	return elapsed, err
+}
+
+// runBatch returns the mean execution time in ms and the blocks read from outside shared_buffers.
+func runBatch(
+	ctx context.Context,
+	admin, conn *pgx.Conn,
+	c caseSpec,
+	write bool,
+	iterations int,
+	queryID int64,
+) (float64, int64, error) {
 	if _, err := admin.Exec(ctx, "select pg_stat_statements_reset()"); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if write {
 		for n := 0; n < iterations; n++ {
 			err := scoped(ctx, conn, c.Tenant, func() error { _, _, err := execute(ctx, conn, c); return err })
 			if err != nil {
-				return 0, err
+				return 0, 0, err
 			}
 		}
 	} else {
@@ -383,23 +452,24 @@ func timedBatch(
 			return nil
 		})
 		if err != nil {
-			return 0, err
+			return 0, 0, err
 		}
 	}
 	var elapsed float64
-	var calls int64
-	err := admin.QueryRow(ctx, `select coalesce(sum(total_exec_time), 0), coalesce(sum(calls), 0)::bigint
+	var calls, read int64
+	err := admin.QueryRow(ctx, `select coalesce(sum(total_exec_time), 0), coalesce(sum(calls), 0)::bigint,
+        coalesce(sum(shared_blks_read), 0)::bigint
       from pg_stat_statements
       where userid = (select oid from pg_roles where rolname = 'tadoku')
         and dbid = (select oid from pg_database where datname = $1)
-        and queryid = $2 and toplevel`, conn.Config().Database, queryID).Scan(&elapsed, &calls)
+        and queryid = $2 and toplevel`, conn.Config().Database, queryID).Scan(&elapsed, &calls, &read)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if calls != int64(iterations) {
-		return 0, fmt.Errorf("pg_stat_statements calls: got %d, want %d", calls, iterations)
+		return 0, 0, fmt.Errorf("pg_stat_statements calls: got %d, want %d", calls, iterations)
 	}
-	return elapsed / float64(calls), nil
+	return elapsed / float64(calls), read, nil
 }
 
 func median(values []float64) float64 {

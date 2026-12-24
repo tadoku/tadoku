@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/logfilters"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
@@ -380,8 +381,7 @@ func validateLanguageCode(code string) error {
 	if code == "" {
 		return errx.NewInvalidInputError("language_code is required")
 	}
-	length := utf8.RuneCountInString(code)
-	if length < 1 || length > 10 {
+	if utf8.RuneCountInString(code) > logfilters.MaxLanguageLength {
 		return errx.NewInvalidInputError("language_code must be 1 to 10 characters")
 	}
 	return nil

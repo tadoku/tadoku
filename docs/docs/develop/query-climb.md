@@ -37,6 +37,20 @@ needs `queryclimb init` and `queryclimb seed`, as
 - Size each case to a target batch duration with `--batch-ms` (default `50` ms)
   and `--batches` (default `35`, minimum `15`) instead of passing one global
   `--iterations` across mixed-latency cases.
+- A read candidate gets its own execution count, so one far faster than the
+  baseline is not timed over a batch too short to measure. The count stops
+  growing below 0.03 ms per execution, where batches fall short of `--batch-ms`.
+  A/A runs and writes use one count for both sides.
+- Before each batch the collector runs the query untimed until it reads nothing
+  from outside `shared_buffers`, reads about the same three times in a row, or
+  has run five times. The three clones evict each other's pages there, so a batch
+  would otherwise time how long ago its clone last ran. This at least doubles the
+  time to collect a query slower than `--batch-ms`; one that never fits takes
+  four to five times as long, at most six.
+- Latencies leave out the reads of a cold cache, so also compare the target's
+  `shared_buffers` in the baseline and candidate metrics. Do not compare latencies
+  with samples from a binary that did not run the query untimed first, and collect
+  the A/A calibration and the candidate run with the same binary.
 - The gate recomputes every noise number from raw samples: the 31 initial probe
   pairs, the alternating baseline and candidate batches, and one in-run probe per
   batch (`in_run_probe_ms`). Recollect evidence that lacks raw in-run probes or

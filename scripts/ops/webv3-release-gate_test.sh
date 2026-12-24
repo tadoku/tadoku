@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E test for scripts/webv3-release-gate.sh's test, preflight and verify commands. pnpm is a stand-in that writes a
+# E2E test for scripts/webv3-release-gate.sh's deploy, test, preflight and verify commands. pnpm is a stand-in that writes a
 # Playwright report; certutil, openssl and curl are real, against a throwaway NSS database and a loopback TLS server.
 set -euo pipefail
 
@@ -164,6 +164,38 @@ verify_case "verify writes the digest after a passed suite" pass '{"passed": tru
 verify_case "verify refuses a failed suite" fail '{"passed": false}'
 verify_case "verify refuses a missing suite result" fail ''
 verify_case "verify refuses an unreadable suite result" fail 'not json'
+
+# deploy starts the branch while the development base still rolls out. Its kubectl reports a base on another image until
+# dev up ran, then on the image in $STUB/settles-on, and its curl is that base serving the branch's route.
+mkdir -p "$STUB/deploy-bin"
+cat >"$STUB/deploy-bin/kubectl" <<EOF
+#!/usr/bin/env bash
+base=sha256:$(printf '%064d' 2)
+[[ ! -e $STUB/dev-up ]] || base=\$(<$STUB/settles-on)
+"$STUB/verify-bin/kubectl" "\$@" | sed "s/$candidate/\$base/"
+EOF
+cat >"$STUB/deploy-bin/dev" <<EOF
+#!/usr/bin/env bash
+case "\$*" in
+  up*) touch "$STUB/dev-up" ;;
+  *next.tadoku.lab*) echo https://r1.next.tadoku.lab/ ;;
+  url*) echo https://r1.tadoku.lab/ ;;
+esac
+EOF
+cat >"$STUB/deploy-bin/curl" <<'EOF'
+#!/usr/bin/env bash
+printf 'x-dev-backend: frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local\r\nx-dev-selected: r1\r\n'
+EOF
+chmod +x "$STUB/deploy-bin/kubectl" "$STUB/deploy-bin/dev" "$STUB/deploy-bin/curl"
+deploy() {
+  rm -f "$STUB/dev-up"
+  echo "$1" >"$STUB/settles-on"
+  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=0 \
+    "$tool" deploy "$candidate" "$(mktemp -d "$STUB/evidence.XXXX")"
+}
+check "deploy starts the branch before the base settles" prints "The development base runs $candidate" deploy "$candidate"
+check "deploy refuses a base that settles on another image" says "never settled on $candidate" \
+  deploy "sha256:$(printf '%064d' 3)"
 
 if ((failures)); then
   echo "$failures webv3-release-gate checks failed" >&2

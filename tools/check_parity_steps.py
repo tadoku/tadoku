@@ -87,7 +87,7 @@ STEPS = {
     "build-frontend-webv3.yaml gate: pnpm --filter paper-ui build @21db411c": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require that the runner trusts the Lab CA @7325f11a": "ci-only: main only",
     "build-frontend-webv3.yaml gate: pnpm --filter webv3 exec playwright install chromium webkit @7e0b0fe9": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: Deploy the gate's branch once the development base runs the candidate @d629326a":
+    "build-frontend-webv3.yaml gate: Deploy the gate's branch and wait for the development base to run the candidate @d629326a":
         "ci-only: main only",
     "build-frontend-webv3.yaml gate: Run the suite against the candidate @54ed27ad": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Check that the development base served the candidate throughout @9c6d8241": "ci-only: main only",

@@ -43,7 +43,9 @@ up() {
   down
   trap 'down; exit 1' ERR
   docker network create "$name" >/dev/null
-  start "$name-postgres" 0 5432 --network "$name" -e POSTGRES_PASSWORD=postgres "$(image 'postgres:[^@]+')" \
+  # On tmpfs, as in CI: on a disk that Bazel keeps busy, dropping one schema can take over 5 seconds.
+  start "$name-postgres" 0 5432 --network "$name" --mount type=tmpfs,destination=/var/lib/postgresql \
+    -e POSTGRES_PASSWORD=postgres "$(image 'postgres:[^@]+')" \
     -c fsync=off -c full_page_writes=off -c synchronous_commit=off -c max_connections=400
   start "$name-valkey" 1 6379 "$(image 'valkey/valkey:9')"
   ready "$name-postgres" pg_isready -h 127.0.0.1 -U postgres

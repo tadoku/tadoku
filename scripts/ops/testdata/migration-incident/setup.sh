@@ -16,19 +16,22 @@ database=migration_incident_$suffix
 sql() { docker run --rm -i --network host "$psql_image" psql -X -At -v ON_ERROR_STOP=1 "postgresql://postgres:postgres@127.0.0.1:$port/${2:-$database}" -c "$1"; }
 
 failures=0
+# A failed case prints the end of its output; TEST_LOG keeps the full output of every case.
 check() {
-  local name=$1
+  local name=$1 output=$STUB/check.log
   shift
-  if ! "$@" >>"${TEST_LOG:-/dev/null}" 2>&1; then
+  if ! "$@" >"$output" 2>&1; then
     echo "FAIL: $name"
+    tail -n 40 "$output" | cut -c1-500 | sed 's/^/  /'
     failures=$((failures + 1))
   fi
+  cat "$output" >>"${TEST_LOG:-/dev/null}"
 }
 refuses() { ! "$@"; }
 # says <text> <command...>: the command fails and its output names the reason.
 says() {
   local out
-  if out=$("${@:2}" 2>&1); then return 1; fi
+  if out=$("${@:2}" 2>&1); then echo "unexpected success: $out"; return 1; fi
   [[ $out == *"$1"* ]] || { echo "unexpected failure: $out"; return 1; }
 }
 

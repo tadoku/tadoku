@@ -9,17 +9,20 @@ trap 'rm -rf "$STUB"' EXIT
 export STUB PATH="$root/scripts/ops/testdata/image-migrations/bin:$PATH"
 
 failures=0
+# A failed case prints the end of its output; TEST_LOG keeps the full output of every case.
 check() {
-  local name=$1
+  local name=$1 output=$STUB/check.log
   shift
-  if ! "$@" >>"${TEST_LOG:-/dev/null}" 2>&1; then
+  if ! "$@" >"$output" 2>&1; then
     echo "FAIL: $name"
+    tail -n 40 "$output" | cut -c1-500 | sed 's/^/  /'
     failures=$((failures + 1))
   fi
+  cat "$output" >>"${TEST_LOG:-/dev/null}"
 }
 says() { # says <text> <command...>: the command fails and its output names the reason.
   local out
-  if out=$("${@:2}" 2>&1); then return 1; fi
+  if out=$("${@:2}" 2>&1); then echo "unexpected success: $out"; return 1; fi
   [[ $out == *"$1"* ]] || { echo "unexpected failure: $out"; return 1; }
 }
 # image <layer-dir>...: an image whose layers, bottom first, hold each directory's files.

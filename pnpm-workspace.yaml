@@ -5,3 +5,6 @@ packages:
 hoist: false
 # rules_js needs the list even when empty.
 onlyBuiltDependencies: []
+overrides:
+  # CVE-2026-145164 and CVE-2026-145165 have no 3.x fix. Remove once react-email no longer brings in domutils 3.
+  htmlparser2>domutils: 4.1.2

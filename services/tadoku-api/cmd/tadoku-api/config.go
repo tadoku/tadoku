@@ -43,6 +43,8 @@ type config struct {
 	IdentityTrustedProxyCIDRs []string `envconfig:"identity_trusted_proxy_cidrs"`
 	identityTrustedProxies    []netip.Prefix
 
+	IdentityRegistrationLimitDisabled bool `envconfig:"identity_registration_limit_disabled" default:"false"`
+
 	PostgresMaxConnections int32                 `envconfig:"postgres_max_connections" default:"4"`
 	Postgres               postgresconfig.Config `ignored:"true"`
 	ValkeyURL              string                `envconfig:"valkey_url"`
@@ -137,6 +139,11 @@ func loadConfig() (config, error) {
 	}
 	if cfg.Production && len(cfg.identityTrustedProxies) == 0 {
 		return config{}, fmt.Errorf("validate config: production requires IdentityTrustedProxyCIDRs")
+	}
+
+	if _, branch := cfg.deployment.Key(); cfg.IdentityRegistrationLimitDisabled && (cfg.Production || !branch) {
+		return config{}, fmt.Errorf(
+			"validate config: API_IDENTITY_REGISTRATION_LIMIT_DISABLED needs API_PRODUCTION=false and an API_BRANCH")
 	}
 
 	cfg.Postgres, err = postgresconfig.Load("API_POSTGRES", "API_POSTGRES_URL")

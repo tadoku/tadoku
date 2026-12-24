@@ -14,10 +14,18 @@ import (
 type Throttle struct {
 	client  valkeygo.Client
 	timeout time.Duration
+
+	unlimitedRegistration bool
 }
 
 func NewThrottle(client valkeygo.Client, timeout time.Duration) *Throttle {
 	return &Throttle{client: client, timeout: timeout}
+}
+
+// AdmitEveryRegistration stops counting registrations, for branch environments whose tests register an account each.
+// Every other budget still applies.
+func (t *Throttle) AdmitEveryRegistration() {
+	t.unlimitedRegistration = true
 }
 
 type loginCounts struct {
@@ -63,6 +71,9 @@ func (t *Throttle) countLogin(ctx context.Context, window time.Duration, email E
 }
 
 func (t *Throttle) countRegistration(ctx context.Context, window time.Duration, ip string) (int64, error) {
+	if t.unlimitedRegistration {
+		return 0, nil
+	}
 	prefix, err := throttlePrefix(ctx, "registration")
 	if err != nil {
 		return 0, err

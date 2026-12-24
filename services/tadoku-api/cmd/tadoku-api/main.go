@@ -255,9 +255,13 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 	scoringObserver := observability.NewScoringObserver(metrics, logger, cfg.ScoringEngineEnabled)
 	scoringService := scoring.NewService(scoringRepository, cfg.ScoringEngineEnabled, scoringObserver)
 	identityRepository := identity.NewRepository(pool)
+	identityThrottle := identity.NewThrottle(valkeyClient, cfg.ValkeyTimeout)
+	if cfg.IdentityRegistrationLimitDisabled {
+		identityThrottle.AdmitEveryRegistration()
+	}
 	identityService := identity.NewService(
 		identityRepository,
-		identity.NewThrottle(valkeyClient, cfg.ValkeyTimeout),
+		identityThrottle,
 		cfg.IdentityCookieDomain,
 		logger,
 	)

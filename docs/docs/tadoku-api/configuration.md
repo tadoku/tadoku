@@ -12,6 +12,9 @@ sidebar_position: 9
 
 - List in `API_IDENTITY_TRUSTED_PROXY_CIDRS` only proxies whose edge overwrites
   `X-Real-IP`; clients behind an unlisted proxy share its peer-IP login budget.
+- `API_IDENTITY_REGISTRATION_LIMIT_DISABLED` lets the browser suites register an
+  account per test. Only `.dev/tadoku-api.yaml` sets it; the API refuses to start
+  with it in production or without `API_BRANCH`.
 
 ## Metrics
 

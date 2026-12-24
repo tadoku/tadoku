@@ -2,7 +2,6 @@ import { adminHydrated, userRows, account, access, tab, audit, auditFilters, aud
 import { expectDeletedUserReadOnly } from './admin-deleted-user'
 import { accountId, admin, api, branch, expect, test, webv3 } from './logging-fixtures'
 
-// The ban journey continues on its own account rather than spend another of the release gate's ten registrations.
 test('a ban needs a reason, lifting it restores the site and the Audit log tab lists both, a rename shows everywhere and is audited, then deleting the account refuses another address, needs a reason and files it, and the deleted account opens read-only without the old names', async ({ adminContext, learner }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(120_000)
@@ -154,7 +153,7 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   }, { timeout: 30_000 }).toBe(renamed)
   await profilePage.close()
 
-  // One account for both: the release gate registers at most ten per 15 minutes, and the lifted ban leaves it as new.
+  // The lifted ban leaves the account as new.
   await adminHydrated(page)
   await account(page).getByRole('button', { name: 'Delete account…' }).click()
   const deletion = page.getByRole('dialog', { name: `Delete ${renamed}’s account?` })

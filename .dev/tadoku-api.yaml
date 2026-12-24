@@ -38,6 +38,8 @@ spec:
           value: tadoku.lab
         - name: API_IDENTITY_TRUSTED_PROXY_CIDRS
           value: 10.52.0.0/16
+        - name: API_IDENTITY_REGISTRATION_LIMIT_DISABLED
+          value: "true"
         - name: API_OATHKEEPER_AUTHZ_TOKEN
           valueFrom:
             secretKeyRef:

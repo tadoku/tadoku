@@ -79,7 +79,7 @@ registering themselves:
   test ends.
 - `learner` is a newly registered, signed-in account for one test, with its ID
   and credentials. Use it only when the test writes as an untouched account,
-  such as one with no logs or no registrations: each use spends a registration.
+  such as one with no logs or no registrations.
   The API refuses contest creation to accounts younger than a month, so a
   learner cannot create contests.
 - `newcomer` has the same shape but is one untouched account shared by every
@@ -100,14 +100,14 @@ in 15 minutes the fixtures register a replacement. Switch to Dev Admin with
 fixture account spends from a budget no replacement can restore. A complete run
 must stay repeatable straight away on the same tenant: a test that adds a
 login with a fixture account on every run must keep two consecutive runs within
-the login budgets. A registration the API refuses waits in its fixture, apart
-from the test's timeout, until the window ends, so an eleventh registration in
-15 minutes delays the run by up to 15 minutes instead of failing it. The
-release gate runs the whole suite in one tenant from one runner within minutes,
-so to release without that wait the suite registers at most ten accounts across
-both browser projects, counting every `learner`, the `newcomer` and the stored
-learner. Where a journey leaves its `learner` reusable, continue it on that
-account rather than add a test that takes another.
+the login budgets.
+
+`dev up` turns the registration limit off for a branch's own API
+(`API_IDENTITY_REGISTRATION_LIMIT_DISABLED` in `.dev/tadoku-api.yaml`), as the
+release gate deploys one, so give a test its own `learner` whenever that keeps it
+isolated. A Webv3-only branch uses the shared development API, which keeps the
+limit: there an eleventh registration in 15 minutes waits in its fixture, apart
+from the test's timeout, until the window ends.
 
 A spec may change Dev Finished Round's seeded Dev Reader log, since the round
 keeps its saved score.

@@ -6,13 +6,15 @@ hash of its script. A new or changed CI step therefore fails this test until too
 declared CI-only there.
 
 For a workflow with a pull_request `paths` filter, each pattern (other than negations) becomes
-one sample path, and tools/check must run that workflow's checks when only the sample changes.
+one sample path, and tools/check must run that workflow's checks when only the sample changes. A step in
+CONDITIONAL runs in CI only when one of its own inputs changes, so those inputs are its samples instead.
 """
 
 import hashlib
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -21,7 +23,7 @@ import tempfile
 import yaml
 
 sys.dont_write_bytecode = True
-from check_parity_steps import STEPS  # noqa: E402
+from check_parity_steps import CONDITIONAL, STEPS  # noqa: E402
 
 
 
@@ -101,13 +103,25 @@ def main():
             if not runs(lines, directory, local or ci):
                 where = f" in {directory}/" if directory else ""
                 errors.append(f"{key}: tools/check --all does not run {local or ci!r}{where}")
+    for gate, key in CONDITIONAL.items():
+        inputs = re.search(r"git diff --quiet HEAD\^1 HEAD -- (.*?); then", steps[gate][1], re.S) if gate in steps else None
+        if not inputs or key not in STEPS:
+            errors.append(f"{gate}: no such CI step or no inputs in it; update CONDITIONAL in tools/check_parity_steps.py")
+            continue
+        for pattern in shlex.split(inputs.group(1).replace("\\\n", " ")):
+            path = os.path.normpath(os.path.join(steps[gate][0], pattern.replace("*", "x")))
+            if not Path(pattern).suffix:
+                path += "/x"
+            sample = selected(root / "tools/check", path, env)
+            errors += [f"{key}: CI runs it when {path} changes, but tools/check does not run {command!r}"
+                       for command in STEPS[key] if not runs(sample, steps[key][0], command)]
     for workflow, patterns in path_filters(root / ".github/workflows").items():
         for pattern in patterns:
             if pattern.startswith("!"):
                 continue
             path = pattern.replace("**", "x/y").replace("*", "x")
             sample = selected(root / "tools/check", path, env)
-            for key in sorted(key for key in steps.keys() & STEPS.keys() if key.startswith(f"{workflow} ")):
+            for key in sorted(key for key in steps.keys() & STEPS.keys() if key.startswith(f"{workflow} ") and key not in CONDITIONAL.values()):
                 for command in [] if isinstance(STEPS[key], str) else STEPS[key]:
                     local = command.partition("=>")[2].strip() or command.strip()
                     if not runs(sample, steps[key][0], local):

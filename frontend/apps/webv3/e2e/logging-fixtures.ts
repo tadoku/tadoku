@@ -264,8 +264,9 @@ async function storedSession(browser: Browser, account: Account) {
 const budgetWindow = 15 * 60_000
 
 /**
- * Registers an account in the selected tenant; registration starts its session without spending a login. When the
- * tenant has no registration left for this machine, waits for the API's window to end instead of failing the run.
+ * Registers an account in the selected tenant; registration starts its session without spending a login. A branch with
+ * its own API, like the release gate's, has no registration limit. The shared development API does: when it has no
+ * registration left for this machine, waits for its window to end instead of failing the run.
  */
 async function register(browser: Browser): Promise<Learner> {
   const context = await browser.newContext({ baseURL: webv3 })
@@ -319,8 +320,8 @@ async function storedLearner(browser: Browser, spendLogin: boolean) {
 }
 
 /**
- * Accounts for journeys, within the identity API's budgets: ten logins per account and ten registrations per tenant
- * and client IP, each in 15 minutes. A registration past the tenth waits for the window to end.
+ * Accounts for journeys, within the identity API's budget of ten logins per account in 15 minutes. On a branch without
+ * its own API, a registration past the tenth in 15 minutes waits for the window to end.
  * - `readerContext` and `adminContext` hold Dev Reader's and Dev Admin's stored sessions. Never log them out.
  * - `learner` is a new account per test, signed in, for journeys that write as an untouched account.
  * - `newcomer` is one untouched account per worker, signed in, for journeys that only read a new account's pages.

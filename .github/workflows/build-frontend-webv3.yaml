@@ -301,7 +301,7 @@ jobs:
       - run: pnpm --filter webv3 exec playwright install chromium webkit
         working-directory: frontend
       # Only the steps that run kubectl or dev-cli receive KUBECONFIG, and only the suite reads the fixture accounts.
-      - name: Deploy the gate's branch once the development base runs the candidate
+      - name: Deploy the gate's branch and wait for the development base to run the candidate
         id: deploy
         timeout-minutes: 35
         env:

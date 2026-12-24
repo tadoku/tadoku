@@ -86,6 +86,8 @@ deploy() {
   require_digest "$candidate"
   use_cluster
   deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
+  # The branch reaches Webv3 only through the base's route, so it starts while the base still rolls out.
+  dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log"
   until state="$(base_state)" && jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null; do
     if ((SECONDS >= deadline)); then
       fail "The development base never settled on $candidate: ${state:-unreadable}"
@@ -95,7 +97,6 @@ deploy() {
   done
   echo "The development base runs $candidate."
 
-  dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log"
   webv3="$(dev url --owner "$owner" --host next.tadoku.lab / | tail -n 1)"
   app="$(dev url --owner "$owner" / | tail -n 1)"
   [[ $webv3 =~ ^https://([a-z0-9-]+)\.next\.tadoku\.lab/$ ]] || fail "dev url printed '$webv3'."
@@ -117,7 +118,7 @@ deploy() {
   # verify requires these exact pods after the suite, so no rollout can come and go unseen.
   state="$(base_state)"
   jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null ||
-    fail "The development base moved off $candidate during dev up: $state"
+    fail "The development base moved off $candidate while the route was checked: $state"
   jq . <<<"$state" | tee "$evidence/base-before.json"
 }
 

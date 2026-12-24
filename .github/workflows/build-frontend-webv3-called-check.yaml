@@ -1,0 +1,115 @@
+name: build-frontend-webv3-called-check
+
+# The container journeys of build-frontend-webv3.yaml, its only caller; it is never triggered directly.
+
+on:
+  workflow_call:
+    inputs:
+      digest:
+        description: The published image to check; without one, the image is built from the checkout
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: run
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CANDIDATE: ${{ inputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.34.10
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
+        working-directory: frontend
+      - run: pnpm --filter paper-ui build
+        working-directory: frontend
+      - name: Verify lint and Paper boundaries before promotion
+        if: github.event_name != 'pull_request'
+        working-directory: frontend
+        run: pnpm check:paper-boundaries && pnpm --filter webv3 lint
+      - run: pnpm --filter webv3 typecheck
+        working-directory: frontend
+      - name: Resolve Playwright version
+        id: playwright
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        working-directory: frontend
+        run: |
+          version="$(node -p "require('./apps/webv3/package.json').devDependencies['@playwright/test']")"
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright_cache
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Playwright browsers and system dependencies
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        working-directory: frontend
+        env:
+          CACHE_HIT: ${{ steps.playwright_cache.outputs.cache-hit }}
+        run: |
+          command=(install --with-deps)
+          [[ $CACHE_HIT == true ]] && command=(install-deps)
+          install() { timeout --kill-after=10 "$1" pnpm --filter webv3 exec playwright "${command[@]}" chromium webkit; }
+          install 120 && exit
+          # The runner's first package mirror sometimes serves the 140 MB at under 250 kB/s. apt keeps what it has.
+          echo "::warning::The browser install failed or took over 2 minutes; trying again without the Azure mirror."
+          sudo pkill -x apt-get || true
+          timeout 60 bash -c 'while sudo fuser -s /var/lib/dpkg/lock{,-frontend} /var/lib/apt/lists/lock; do sleep 1; done'
+          sudo dpkg --configure -a
+          sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+          sudo apt-get --fix-broken install -y
+          install 600
+      - name: Pull the published image
+        if: env.CANDIDATE != ''
+        run: |
+          docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"
+          docker tag "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE" webv3:ci
+      - if: env.CANDIDATE == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+      - name: Build webv3 image
+        if: env.CANDIDATE == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          file: frontend/apps/webv3/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: webv3:ci
+          cache-from: type=gha,scope=webv3
+      - name: Keep server configuration out of the browser bundle
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        run: |
+          node --test scripts/check-client-bundle.test.mjs
+          docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node webv3:ci /check/check-client-bundle.mjs /app/public
+        working-directory: frontend
+      - name: Run container journeys
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence
+        run: node scripts/smoke-webv3-image.mjs webv3:ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+        with:
+          name: webv3-container-journeys
+          path: ${{ runner.temp }}/webv3-evidence

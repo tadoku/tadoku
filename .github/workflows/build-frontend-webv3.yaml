@@ -34,6 +34,7 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
       - ".github/workflows/build-frontend-webv3.yaml"
+      - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
   push:
     branches: [main]
@@ -56,6 +57,7 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
       - ".github/workflows/build-frontend-webv3.yaml"
+      - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
 
 concurrency:
@@ -68,98 +70,23 @@ permissions:
 jobs:
   check:
     name: webv3 / container journeys
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10.34.10
-          run_install: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
-        working-directory: frontend
-      - run: pnpm --filter paper-ui build
-        working-directory: frontend
-      - name: Verify lint and Paper boundaries before publication
-        if: github.event_name != 'pull_request'
-        working-directory: frontend
-        run: pnpm check:paper-boundaries && pnpm --filter webv3 lint
-      - run: pnpm --filter webv3 typecheck
-        working-directory: frontend
-      - name: Resolve Playwright version
-        id: playwright
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        working-directory: frontend
-        run: |
-          version="$(node -p "require('./apps/webv3/package.json').devDependencies['@playwright/test']")"
-          echo "version=$version" >>"$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: playwright_cache
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Playwright browsers and system dependencies
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        working-directory: frontend
-        env:
-          CACHE_HIT: ${{ steps.playwright_cache.outputs.cache-hit }}
-        run: |
-          if [[ "$CACHE_HIT" == true ]]; then
-            pnpm --filter webv3 exec playwright install-deps chromium webkit
-          else
-            pnpm --filter webv3 exec playwright install --with-deps chromium webkit
-          fi
-      - if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
-      - name: Build webv3 image
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: frontend
-          file: frontend/apps/webv3/Dockerfile
-          platforms: linux/amd64
-          load: true
-          push: false
-          tags: webv3:ci
-          cache-from: type=gha,scope=webv3
-          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max,scope=webv3' || '' }}
-      - name: Keep server configuration out of the browser bundle
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        run: |
-          node --test scripts/check-client-bundle.test.mjs
-          docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node webv3:ci /check/check-client-bundle.mjs /app/public
-        working-directory: frontend
-      - name: Run container journeys
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-        working-directory: frontend
-        env:
-          PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-evidence
-        run: node scripts/smoke-webv3-image.mjs webv3:ci
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-        with:
-          name: webv3-container-journeys
-          path: ${{ runner.temp }}/webv3-evidence
+    # On main this tests the published image beside the release gate; promote waits for both. On a pull request publish
+    # is skipped and this builds the image itself.
+    needs: publish
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
+    uses: ./.github/workflows/build-frontend-webv3-called-check.yaml
+    with:
+      digest: ${{ needs.publish.outputs.digest }}
   heap:
     name: webv3 / heap check
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: publish
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || needs.publish.result == 'skipped') && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     uses: ./.github/workflows/build-frontend-webv3-called-heap.yaml
+    with:
+      digest: ${{ needs.publish.outputs.digest }}
   publish:
     name: webv3 / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [check, heap]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -180,7 +107,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Development follows latest, so the development base runs this image before the release gate tests it.
+      # Development follows latest, so the development base runs this image before the image checks and the release gate
+      # test it.
       - name: Build and publish the candidate image
         id: image
         # Only a push's first attempt builds; a re-run reuses what that attempt published, so it cannot move latest.
@@ -193,6 +121,7 @@ jobs:
           build-args: VITE_BUILD_ID=${{ github.sha }}
           push: true
           cache-from: type=gha,scope=webv3
+          cache-to: type=gha,mode=max,scope=webv3,ignore-error=true
           tags: |
             ghcr.io/tadoku/tadoku/frontend-webv3:${{ github.sha }}
             ghcr.io/tadoku/tadoku/frontend-webv3:latest
@@ -345,10 +274,10 @@ jobs:
 
   promote:
     name: webv3 / promote to prod
-    needs: [publish, gate]
-    # Runs after every gate result so a dry run reports a blocked release too, but never in a cancelled run. Only a gate
-    # that passed on the published digest moves prod, only while that digest is still latest, and it moves it to that
-    # digest without rebuilding.
+    needs: [publish, check, heap, gate]
+    # Runs after every result so a dry run reports a blocked release too, but never in a cancelled run. Only container
+    # journeys, a heap check and a gate that all passed on the published digest move prod, only while that digest is
+    # still latest, and they move it to that digest without rebuilding.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -359,6 +288,8 @@ jobs:
       IMAGE: ghcr.io/tadoku/tadoku/frontend-webv3
       CANDIDATE: ${{ needs.publish.outputs.digest }}
       TESTED: ${{ needs.gate.outputs.tested_digest }}
+      CHECK: ${{ needs.check.result }}
+      HEAP: ${{ needs.heap.result }}
       GATE: ${{ needs.gate.result }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       FORCED: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
@@ -368,7 +299,9 @@ jobs:
         run: |
           latest="$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Manifest.Digest}}' | jq -r .)" ||
             latest=""
-          if [[ $GATE != success || ! $CANDIDATE =~ ^sha256:[0-9a-f]{64}$ || $TESTED != "$CANDIDATE" || $FORCED == true ]]; then
+          if [[ $CHECK != success || $HEAP != success ]]; then
+            decision="blocked: the container journeys' result is $CHECK and the heap check's is $HEAP; prod unchanged"
+          elif [[ $GATE != success || ! $CANDIDATE =~ ^sha256:[0-9a-f]{64}$ || $TESTED != "$CANDIDATE" || $FORCED == true ]]; then
             decision="blocked: the release gate's result is $GATE and it tested '${TESTED:-nothing}'; prod unchanged"
           elif [[ $latest != "$CANDIDATE" ]]; then
             decision="blocked: latest is now '${latest:-unreadable}', so $CANDIDATE is no longer the newest candidate; prod unchanged"
@@ -383,6 +316,7 @@ jobs:
             echo "- Published: \`$CANDIDATE\`"
             echo "- Tested: \`${TESTED:-none}\`"
             echo "- latest: \`${latest:-unreadable}\`"
+            echo "- Container journeys: \`$CHECK\`, heap check: \`$HEAP\`"
             echo "- Gate: \`$GATE\`, dry run \`$DRY_RUN\`, forced failure \`$FORCED\`"
           } >>"$GITHUB_STEP_SUMMARY"
           echo "Decision: $decision"

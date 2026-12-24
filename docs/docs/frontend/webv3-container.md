@@ -23,7 +23,7 @@ check. `node frontend/scripts/smoke-webv3-heap.mjs --help` describes the heap
 check, which fails an image that keeps finished requests in memory.
 
 Merging source that matches the Webv3 workflow's paths, including the shared
-lockfile, rolls production once the
-[release gate](../develop/webv3-release-gate.md) passes. Require
-`webv3 / container journeys` and `webv3 / heap check / run` on the exact
+lockfile, rolls production once the container journeys, the heap check and the
+[release gate](../develop/webv3-release-gate.md) pass on the published image. Require
+`webv3 / container journeys / run` and `webv3 / heap check / run` on the exact
 reviewed source head before landing such changes.

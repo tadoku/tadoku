@@ -68,16 +68,19 @@ STEPS = {
     "build-frontend-webv3.yaml check: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-webv3.yaml check: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],
-    "build-frontend-webv3.yaml check: Verify lint and Paper boundaries before publication @10783c72": "ci-only: not on pull requests",
+    "build-frontend-webv3.yaml check: Verify lint and Paper boundaries before promotion @10783c72": "ci-only: not on pull requests",
     "build-frontend-webv3.yaml check: pnpm --filter webv3 typecheck @ee2256bb": [
         "pnpm --filter webv3 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-webv3.yaml check: Resolve Playwright version @e149bc65": "ci-only: computes browser cache key",
-    "build-frontend-webv3.yaml check: Install Playwright browsers and system dependencies @55133b73":
+    "build-frontend-webv3.yaml check: Install Playwright browsers and system dependencies @41482628":
         "ci-only: browsers for the image smoke",
+    "build-frontend-webv3.yaml check: Pull the published image @72a50df1": "ci-only: main only",
     "build-frontend-webv3.yaml check: Keep server configuration out of the browser bundle @56e6f8e0": [
         "node --test scripts/check-client-bundle.test.mjs",
         "check-client-bundle.mjs /app/public => node scripts/check-client-bundle.mjs apps/webv3/.output/public"],
     "build-frontend-webv3.yaml check: Run container journeys @a9da6489": "ci-only: image build",
+    "build-frontend-webv3.yaml heap: Pull the published image @72a50df1": "ci-only: main only",
+    "build-frontend-webv3.yaml heap: Run heap check @210ec60d": "ci-only: image build",
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require the gate's configuration @8086e9d1": "ci-only: main only",
@@ -92,7 +95,7 @@ STEPS = {
     "build-frontend-webv3.yaml gate: Run the suite against the candidate @54ed27ad": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Check that the development base served the candidate throughout @9c6d8241": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Tear the gate's branch down @3fdf6f59": "ci-only: main only",
-    "build-frontend-webv3.yaml promote: Decide @fb6a6448": "ci-only: main only",
+    "build-frontend-webv3.yaml promote: Decide @452f4335": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Tag the tested digest prod @f7dc04e9": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Check that prod names the tested digest @91431e10": "ci-only: main only",
     "deploy-docs.yaml build: Install dependencies @f733afb2": ["pnpm install --frozen-lockfile"],

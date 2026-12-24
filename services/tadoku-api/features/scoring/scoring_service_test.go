@@ -505,6 +505,11 @@ func TestValidatePreviewLanguageCode(t *testing.T) {
 		want         string
 	}{
 		{
+			name:         "empty",
+			languageCode: "",
+			want:         "language_code is required",
+		},
+		{
 			name:         "too long",
 			languageCode: strings.Repeat("あ", 11),
 			want:         "language_code must be 1 to 10 characters",

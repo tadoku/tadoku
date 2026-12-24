@@ -144,11 +144,11 @@ STEPS = {
     "verify-frontend-lint.yaml lint: pnpm lint:ci | tee lint-fast.log @af22bee7": ["pnpm lint:ci => pnpm lint"],
     "verify-frontend-lint.yaml lint: pnpm lint:types | tee lint-types.log @e6af9319": ["pnpm lint:types"],
     "verify-frontend-lint.yaml lint: pnpm check:paper-boundaries && node scripts/check-config.mjs && node --test apps/webv3/admin-server-functions.test.mjs @e01d0b00": [
-        "pnpm check:paper-boundaries", "node scripts/check-config.mjs => pnpm check:lint",
+        "pnpm check:paper-boundaries", "node scripts/check-config.mjs",
         "node --test apps/webv3/admin-server-functions.test.mjs"],
     "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @e045df36":
         "ci-only: gates linter self-tests on PRs",
-    "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a": ["pnpm check:lint:rules => pnpm check:lint"],
+    "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a": ["pnpm check:lint:rules"],
     "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
@@ -177,4 +177,10 @@ STEPS = {
     "verify-sqlc.yaml verify: Regenerate sqlc code @ca0de794": ["./scripts/generate-sqlc.sh"],
     "verify-sqlc.yaml verify: Verify generated code is current @455a2bcc": [
         "git status --porcelain => unchanged ./scripts/generate-sqlc.sh"],
+}
+
+# {step that lists the inputs of a conditional step: that step}
+CONDITIONAL = {
+    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @e045df36":
+        "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a",
 }

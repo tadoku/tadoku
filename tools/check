@@ -7,9 +7,8 @@
 # tools/check_parity_test.py fails when a pull request workflow runs a check that this script does not.
 #
 # Go and Bazel changes start disposable PostgreSQL, PgBouncer and Valkey with tools/test-services.sh and
-# stop them afterwards; with TADOKU_TEST_POSTGRES_URL set, the tests use your services instead. Every
-# `tools/test-services.sh up` publishes new ports, so Bazel reruns the tests that read them; with your own
-# services, pass --nocache_test_results to bazel test after changing them.
+# stop them afterwards; with TADOKU_TEST_POSTGRES_URL set, the tests use your services instead. With
+# your own services, pass --nocache_test_results to bazel test after changing them.
 #
 # Generators run in place. After changing an OpenAPI fragment, SQL query or migration, run tools/check: it
 # regenerates the OpenAPI bundle and server, the docs API reference, the frontend api-client and sqlc, and
@@ -185,14 +184,22 @@ if has '^\.github/workflows/race-bazel\.yaml$'; then
     "\$(bazel query --lockfile_mode=error 'attr(tags, \"(\\[| )race(,|\\])\", tests(//services/tadoku-api/...))')"
 fi
 if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
-  run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries" \
-    "&& node --test scripts/check-paper-boundaries.test.mjs && pnpm lint && pnpm lint:types && pnpm check:lint" \
+  # The inputs that verify-frontend-lint.yaml's "Check whether linter self-test inputs changed" step lists.
+  lint_rules='' paper=''
+  if has '^frontend/(\.oxlintrc[^/]*\.json$|paper-boundaries\.json$|package\.json$|pnpm-lock\.yaml$|packages/(lint|paper-ui)/|packages/api-client/tsconfig\.json$|scripts/(check-(lint|lint-types|paper-lint|config|config\.test|paper-boundaries|paper-boundaries\.test)|lint-(batch-runner|compat|cases-[^/]*))\.mjs$)|^\.github/workflows/verify-frontend-lint\.yaml$'; then
+    lint_rules='&& pnpm check:lint:rules'
+  fi
+  # build-frontend-paper-styleguide.yaml's paths filter.
+  if has '^frontend/((apps/paper-styleguide|packages/paper-ui)/|scripts/(check-paper-boundaries(\.test)?\.mjs|smoke-paper-image\.sh)$|paper-boundaries\.json$|package\.json$|pnpm-(workspace|lock)\.yaml$|\.oxlintrc[^/]*\.json$|\.npmrc$|\.dockerignore$)|^\.github/workflows/build-frontend-paper-styleguide\.yaml$'; then
+    paper='&& pnpm --filter paper-ui --filter paper-styleguide test && pnpm --filter paper-ui examples:check'
+    paper+=' && pnpm --filter paper-ui consumer:typecheck && pnpm --filter paper-ui pack:check'
+  fi
+  run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries && node scripts/check-config.mjs" \
+    "&& pnpm lint && pnpm lint:types $lint_rules" \
     "&& node --test apps/webv3/admin-server-functions.test.mjs && pnpm build && node --test scripts/check-client-bundle.test.mjs" \
     "&& node scripts/check-client-bundle.mjs apps/webv3/.output/public apps/authv2/.output/public" \
     "&& pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \
-    "typecheck && pnpm --filter paper-ui --filter paper-styleguide test" \
-    "&& pnpm --filter paper-ui examples:check && pnpm --filter paper-ui consumer:typecheck" \
-    "&& pnpm --filter paper-ui pack:check"
+    "typecheck $paper"
 fi
 # Last, and only when everything else passed: the local model review prints the Review-Stamp for the PR body.
 ((${#failed[@]})) || run tools/review/review.py "$base"

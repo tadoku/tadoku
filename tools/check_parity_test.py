@@ -28,15 +28,22 @@ from check_parity_steps import CONDITIONAL, STEPS  # noqa: E402
 
 
 def ci_steps(workflows):
-    """Returns {key: (working directory, script)} for every run step of a workflow with a pull_request trigger."""
+    """Returns {key: (working directory, script)} for every run step of a workflow with a pull_request trigger. The
+    steps of a local workflow that a job calls belong to that job."""
     steps = {}
     for path in sorted([*workflows.glob("*.yaml"), *workflows.glob("*.yml")]):
         workflow = yaml.safe_load(path.read_text())
         triggers = workflow.get(True) or workflow.get("on")
         if "pull_request" not in ([triggers] if isinstance(triggers, str) else triggers or []):
             continue
+        jobs = []
         for job_id, job in workflow["jobs"].items():
-            directory = (job.get("defaults") or workflow.get("defaults") or {}).get("run", {}).get("working-directory", "")
+            called = workflow
+            if job.get("uses", "").startswith("./"):
+                called = yaml.safe_load((workflows / Path(job["uses"]).name).read_text())
+            jobs += [(job_id, called, each) for each in (called["jobs"].values() if called is not workflow else [job])]
+        for job_id, source, job in jobs:
+            directory = (job.get("defaults") or source.get("defaults") or {}).get("run", {}).get("working-directory", "")
             for step in job.get("steps") or []:
                 if "run" in step:
                     name = step.get("name") or step["run"].strip().splitlines()[0]

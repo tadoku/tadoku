@@ -7,7 +7,8 @@
 // ops-2    build-bazel.yaml regenerates the OpenAPI bundle and Go code unconditionally and fails on a diff.
 // ops-9    A step that pushes a latest or prod tag, or Bazel's release images, runs only on main; off main, a push
 //          uses only the commit tag.
-// ops-10   Webv3's prod tag moves only to the digest the release gate tested.
+// ops-10   Webv3's prod tag moves only to the published digest that the container journeys, the heap check and the
+//          release gate all passed on.
 // ops-86   pr-branch.yaml's authorize job uses no action and has only pull-requests and issues write.
 // ops-87   No run or github-script script contains a ${{ }} expression; pass values through env.
 // ops-88   Workflows reachable from pull_request_target use only allowlisted actions, with caching off.
@@ -187,8 +188,37 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 {
   const wf = workflows['build-frontend-webv3.yaml'] ?? { jobs: {} }
   const promote = wf.jobs.promote ?? {}
+  const published = '${{ needs.publish.outputs.digest }}'
+  const calledFile = (name) => `build-frontend-webv3-called-${name}.yaml`
+  if (
+    text(promote.env?.CHECK) !== '${{ needs.check.result }}' ||
+    text(promote.env?.HEAP) !== '${{ needs.heap.result }}' ||
+    ['check', 'heap'].some((name) => text(wf.jobs[name]?.with?.digest) !== published || wf.jobs[name]?.uses !== `./.github/workflows/${calledFile(name)}`)
+  ) {
+    fail('build-frontend-webv3.yaml promote', 'ops-10', "let check and heap call their own workflow with the published digest, and pass their results to promote as CHECK and HEAP")
+  }
+  // Both checks pull that digest, build only without one, run their smoke script on it, and hide no failure.
+  const pullsImage = 'docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"\ndocker tag "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE" webv3:ci'
+  const undrafted = "github.event_name != 'pull_request' || !github.event.pull_request.draft"
+  for (const [name, smoke, when] of [
+    ['check', 'smoke-webv3-image.mjs', undrafted],
+    ['heap', 'smoke-webv3-heap.mjs', ''],
+  ]) {
+    const file = calledFile(name)
+    const job = workflows[file]?.jobs?.[name] ?? {}
+    if (text(job.env?.CANDIDATE) !== '${{ inputs.digest }}') fail(`${file} ${name}`, 'ops-10', 'set CANDIDATE to inputs.digest')
+    const ran = steps(job).findIndex((s) => text(s.run).trim() === `node scripts/${smoke} webv3:ci` && condition(s.if).trim() === when)
+    const pulled = steps(job).findIndex((s) => text(s.run).trim() === pullsImage && requires(s.if, "env.CANDIDATE != ''"))
+    const builds = steps(job).filter((s) => /^docker\/(build-push|bake)-action@/.test(s.uses ?? '') || /\bdocker (buildx )?(build|bake)\b/.test(script(s)))
+    if (pulled < 0 || ran < pulled || builds.some((s) => !requires(s.if, "env.CANDIDATE == ''"))) {
+      fail(`${file} ${name}`, 'ops-10', `pull $CANDIDATE as webv3:ci, build only when it is empty, then run node scripts/${smoke} webv3:ci`)
+    }
+    if (job['continue-on-error'] || steps(job).some((s) => s['continue-on-error'])) {
+      fail(`${file} ${name}`, 'ops-10', 'let no step continue after a failure; promote reads this job\'s result')
+    }
+  }
   const decided = steps(promote).findIndex(
-    (s) => !s.if && !s['continue-on-error'] && /\$GATE != success\b/.test(text(s.run)) && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /^\s*exit 1\b/m.test(text(s.run)),
+    (s) => !s.if && !s['continue-on-error'] && text(s.run).includes('if [[ $CHECK != success || $HEAP != success ]]; then') && /\$GATE != success\b/.test(text(s.run)) && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /^\s*exit 1\b/m.test(text(s.run)),
   )
   // Every gate step up to the one that outputs tested_digest must fail the job when it fails.
   const gate = wf.jobs.gate ?? {}
@@ -219,13 +249,13 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
       if (!pushes(step) || !(PROD_TAG.test(script(step) + text(step.with)) || prodEnv)) continue
       const ok =
         name === 'promote' &&
-        needs(promote).includes('gate') &&
+        ['check', 'heap', 'gate'].every((need) => needs(promote).includes(need)) &&
         decided >= 0 &&
         decided < index &&
         // A status function in the condition drops the implicit success(), so it must be stated.
         (!/\b(always|failure|cancelled|success)\(/.test(condition(step.if)) || requires(step.if, 'success()')) &&
         /@\$CANDIDATE\b/.test(text(step.run))
-      if (!ok) fail(`build-frontend-webv3.yaml ${name}`, 'ops-10', 'tag prod only in promote, which needs gate, after an unconditional step without continue-on-error that fails unless $GATE is success and $TESTED (the gate\'s tested_digest) equals $CANDIDATE, on $CANDIDATE')
+      if (!ok) fail(`build-frontend-webv3.yaml ${name}`, 'ops-10', 'tag prod only in promote, which needs check, heap and gate, after an unconditional step without continue-on-error that fails unless $CHECK, $HEAP and $GATE are success and $TESTED (the gate\'s tested_digest) equals $CANDIDATE, on $CANDIDATE')
     }
   }
 }

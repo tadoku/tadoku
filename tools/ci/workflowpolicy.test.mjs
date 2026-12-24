@@ -90,8 +90,46 @@ test('ops-9: only main pushes prod or latest tags', () => {
   })
 })
 
-test('ops-10: Webv3 prod moves only to the digest the gate tested', () => {
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['    needs: [publish, gate]\n', '    needs: [publish]\n']] })
+test('ops-10: Webv3 prod moves only to a digest that both checks and the gate passed on', () => {
+  // The image checks run beside the gate, so prod must wait for all three and for their success.
+  for (const need of ['check', 'heap', 'gate']) {
+    const others = ['publish', 'check', 'heap', 'gate'].filter((name) => name !== need).join(', ')
+    fails('ops-10', { 'build-frontend-webv3.yaml': [['    needs: [publish, check, heap, gate]\n', `    needs: [${others}]\n`]] })
+  }
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['$CHECK != success || ', '']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [[' || $HEAP != success', '']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      CHECK: ${{ needs.check.result }}\n', '      CHECK: success\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['      HEAP: ${{ needs.heap.result }}\n', '      HEAP: success\n']] })
+  // They test the published digest, not a rebuild of its commit, in their own workflows.
+  const heapFile = 'build-frontend-webv3-called-heap.yaml'
+  const checkFile = 'build-frontend-webv3-called-check.yaml'
+  for (const file of [checkFile, heapFile]) {
+    const call = `    uses: ./.github/workflows/${file}\n    with:\n      digest: \${{ needs.publish.outputs.digest }}\n`
+    fails('ops-10', { 'build-frontend-webv3.yaml': [[call, call.replace(/ {4}with:[^]*/, '')]] })
+    fails('ops-10', { 'build-frontend-webv3.yaml': [[call, call.replace(file, 'verify-frontend-lint.yaml')]] })
+    fails('ops-10', { [file]: [['      CANDIDATE: ${{ inputs.digest }}\n', '      CANDIDATE: ""\n']] })
+  }
+  const pull = '          docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"\n'
+  const build = "      - name: Build webv3 image\n        if: env.CANDIDATE == ''"
+  for (const file of [checkFile, heapFile]) {
+    fails('ops-10', { [file]: [[build, build.replace("if: env.CANDIDATE == ''", "if: env.CANDIDATE != 'x'")]] })
+    fails('ops-10', { [file]: [[pull, '          docker pull "ghcr.io/tadoku/tadoku/frontend-webv3:latest"\n']] })
+  }
+  // A failure of either check must reach promote.
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['$CHECK != success || $HEAP != success', '$CHECK != success && $HEAP != success']] })
+  fails('ops-10', { [checkFile]: [['  check:\n', '  check:\n    continue-on-error: true\n']] })
+  fails('ops-10', { [heapFile]: [['  heap:\n', '  heap:\n    continue-on-error: true\n']] })
+  for (const [file, name, run] of [
+    [checkFile, 'Run container journeys', 'run: node scripts/smoke-webv3-image.mjs webv3:ci'],
+    [heapFile, 'Run heap check', 'run: node scripts/smoke-webv3-heap.mjs webv3:ci'],
+  ]) {
+    fails('ops-10', { [file]: [[`      - name: ${name}\n`, `      - name: ${name}\n        continue-on-error: true\n`]] })
+    fails('ops-10', { [file]: [[run, `${run} || true`]] })
+    fails('ops-10', { [file]: [[run, 'run: "true"']] })
+  }
+  fails('ops-10', { [heapFile]: [['      - name: Run heap check\n', "      - name: Run heap check\n        if: env.CANDIDATE == ''\n"]] })
+  const journeys = "      - name: Run container journeys\n        if: github.event_name != 'pull_request' || !github.event.pull_request.draft\n"
+  fails('ops-10', { [checkFile]: [[journeys, "      - name: Run container journeys\n        if: github.event_name == 'pull_request'\n"]] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['needs.gate.outputs.tested_digest', 'needs.publish.outputs.digest']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE" || ', '']] })
   // A prod tag the checker cannot see is not a pass.

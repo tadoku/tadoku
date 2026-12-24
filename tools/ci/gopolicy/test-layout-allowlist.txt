@@ -13,8 +13,6 @@ services/shiori/autocomplete_test.go
 services/shiori/fakes_test.go
 services/shiori/main_test.go
 services/shiori/register_test.go
-services/tadoku-api/app/api/email_token_test.go
-services/tadoku-api/app/permissionmodel/permissionmodel_test.go
 services/tadoku-api/app/worker/email_contract_test.go
 services/tadoku-api/app/worker/job_contract_test.go
 services/tadoku-api/app/worker/worker_fixture_test.go

@@ -20,5 +20,5 @@ go_library(
 go_test(
     name = "permissionmodel_test",
     srcs = ["permissionmodel_test.go"],
-    embed = [":permissionmodel"],
+    deps = [":permissionmodel"],
 )

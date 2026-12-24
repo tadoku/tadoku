@@ -49,7 +49,15 @@ jobs:
       - name: Run CI tool and policy self-tests
         env:
           EVENT_NAME: ${{ github.event_name }}
+        # The longest start first. Each suite works in its own temporary directory; the lock keeps
+        # its output in one piece.
         run: |
+          suites() {
+            cat <<'SUITES'
+          tools/ci/check_pr_diff_test.sh
+          node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
+          tools/check_parity_test.py
+          tools/ci/check_pr_body_test.py
           tools/ci/check_dev_cli_version_test.sh
           tools/ci/check_repo_rules_test.py
           tools/ci/check_fixture_tokens_test.py
@@ -58,17 +66,22 @@ jobs:
           python3 tools/ci/configcontract/self_check.py
           scripts/generate-feature-flags_test.sh
           tools/ci/check_migration_edits_test.sh
-          tools/ci/check_pr_body_test.py
           tools/review/review_test.py
-          node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
-          tools/ci/check_pr_diff_test.sh
           tools/ci/check_pr_diff_edit_test.sh
           tools/check_test.sh
-          tools/check_parity_test.py
           tools/ci/check_file_sizes_test.sh
           tools/ci/summarize_test_failures_test.py
           tools/ci/check_race_tags_test.sh
           tools/ci/check_api_compat_test.sh
+          SUITES
+          }
+          lock=$(mktemp); export lock
+          suites | xargs -d '\n' -P 4 -I{} bash -c '
+            start=$SECONDS out=$(mktemp) status=0
+            {} >"$out" 2>&1 || status=$?
+            exec 9>"$lock"; flock 9
+            echo "::group::{} ($((SECONDS - start))s, exit $status)"; cat "$out"; echo "::endgroup::"
+            ((status == 0)) || { echo "::error::{} failed"; exit 1; }'
           changed="$(git diff --name-only HEAD^1 HEAD)"
           if [[ "$EVENT_NAME" == pull_request ]] && grep -qE '^tools/ci/(check_migrations_deployed|image_migrations)' <<<"$changed"; then
             tools/ci/check_migrations_deployed_test.sh

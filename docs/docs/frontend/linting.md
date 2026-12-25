@@ -18,6 +18,10 @@ reason. A timer, observer or subscription started
 outside an effect, such as in an event handler, says in a comment where it is
 stopped; `paper/effect-cleanup` checks only effects.
 
+Hook rules fail lint: `react/rules-of-hooks`, `react/exhaustive-deps` and every
+enabled `hooks-compat` rule. `react/only-export-components` only warns, because it
+protects hot reload during development and nothing in production.
+
 ## Swallowed errors
 
 `tadoku/no-swallowed-errors`, from `frontend/packages/lint/plugin.mjs`, rejects

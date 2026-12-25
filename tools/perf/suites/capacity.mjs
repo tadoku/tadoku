@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { lab, runInLab } from '../lab/lab.mjs'
 import { quantile } from '../lab/samples.mjs'
-import { IMAGES, awaitFile, k6Main, labFile, labStack, mount, pushApi, resources } from '../lab/stack.mjs'
+import { IMAGES, apiCpu, awaitFile, k6Main, labFile, labStack, mount, pushApi, resources } from '../lab/stack.mjs'
 import { verdict } from '../verdict.mjs'
 
 // Samples pg_stat_activity every 50 ms until k6 finishes: time, sessions waiting on an advisory lock, active sessions.
@@ -63,7 +63,7 @@ export async function capacity({ root, out, budgets }) {
 
 function analyze(run, out, budgets) {
   const budget = budgets.capacity
-  const environment = `perf lab ${lab.context}/${lab.namespace}, run ${run.runId}; one API at 250m CPU and 128 Mi`
+  const environment = `perf lab ${lab.context}/${lab.namespace}, run ${run.runId}; one API at ${apiCpu}m CPU and 128 Mi`
   const limits = [
     'Lock wait is the mean number of sessions waiting on the advisory lock, sampled every 50 ms, divided by ' +
       'throughput (Little\'s law): a mean per commit, not the p95 the design names.',
@@ -128,8 +128,8 @@ function analyze(run, out, budgets) {
       throughput,
       p95: quantile(writes.ms, 0.95),
       lockWaitMs: waiting / throughput * 1000,
-      cpu: next ? (next.probe.process_cpu_seconds_total - entry.probe.process_cpu_seconds_total) / stepSeconds / 0.25
-        : NaN,
+      cpu: next ? (next.probe.process_cpu_seconds_total - entry.probe.process_cpu_seconds_total) / stepSeconds
+        / (apiCpu / 1000) : NaN,
       errorRate: writes.errors / writes.ms.length,
     })
   }
@@ -143,7 +143,7 @@ function analyze(run, out, budgets) {
         ...verdict({ kind: 'exact', value: Math.max(...reps.map(r => r.errorRate)), budget: { max: budgets.api.maxErrorRate } }) },
       { id: 'B5', name: `${writers} writers: mean lock wait per create`, unit: 'ms',
         ...verdict({ kind: 'exact', value: med(reps, 'lockWaitMs'), budget: { max: budget.lockWaitMs } }) },
-      { id: 'B5', name: `${writers} writers: API CPU used of its 250m limit`, unit: 'ratio',
+      { id: 'B5', name: `${writers} writers: API CPU used of its ${apiCpu}m limit`, unit: 'ratio',
         ...verdict({ kind: 'exact', value: med(reps, 'cpu') }) },
     )
   }

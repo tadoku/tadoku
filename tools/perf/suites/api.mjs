@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { lab, runInLab } from '../lab/lab.mjs'
 import { costPerRequest, pairClasses, readSamples } from '../lab/samples.mjs'
-import { k6Main, labFile, labStack, pushApi, resources } from '../lab/stack.mjs'
+import { apiCpu, k6Main, labFile, labStack, pushApi, resources } from '../lab/stack.mjs'
 import { verdict } from '../verdict.mjs'
 
 const SIDES = { a: { port: 8001, metricsPort: 9091 }, b: { port: 8002, metricsPort: 9092 } }
@@ -45,7 +45,7 @@ export async function api({ root, out, budgets, baseline }) {
 }
 
 function analyze(run, out, budget) {
-  const environment = `perf lab ${lab.context}/${lab.namespace}, run ${run.runId}; API at 250m CPU and 128 Mi; ` +
+  const environment = `perf lab ${lab.context}/${lab.namespace}, run ${run.runId}; API at ${apiCpu}m CPU and 128 Mi; ` +
     'PostgreSQL 18 and Valkey 9 in the pod'
   const limits = [
     'Lab PostgreSQL and Valkey run on the lab worker\'s local disk and loopback, not PlanetScale and Upstash.',

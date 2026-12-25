@@ -1,6 +1,6 @@
 ---
 title: Frontend linting
-description: Rule ownership, swallowed errors, effect exceptions, module mocks and the CLI acceptance checks.
+description: Rule ownership, swallowed errors, effect exceptions, type rules, module mocks and the CLI acceptance checks.
 ---
 
 # Frontend linting
@@ -40,6 +40,13 @@ Otherwise rethrow, or let the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.
 `eslint/no-empty` covers other empty blocks.
 
+## Module mocks
+
+`eslint/no-restricted-properties` rejects `vi.mock` and `vi.doMock`: test the
+real modules, end to end in an app's `e2e/` or through a package's exports.
+`vi.stubGlobal` stays allowed for fakes at the network boundary, such as
+`fetch`.
+
 ## Exhaustive switches
 
 `typescript/switch-exhaustiveness-check` requires a `switch` over a union to
@@ -47,13 +54,6 @@ name every member. A `default` alone doesn't count, because it hides a member
 added later: list the members that share its answer above it. When only a few
 members matter, use `if` instead. The rule needs types, so `.oxlintrc.json`
 turns `typeAware` on.
-
-## Module mocks
-
-`eslint/no-restricted-properties` rejects `vi.mock` and `vi.doMock`: test the
-real modules, end to end in an app's `e2e/` or through a package's exports.
-`vi.stubGlobal` stays allowed for fakes at the network boundary, such as
-`fetch`.
 
 ## Changing policy
 

@@ -12,6 +12,7 @@ import { classCases } from './lint-cases-classes.mjs'
 import { cleanupCases } from './lint-cases-cleanup.mjs'
 import { moreCleanupCases } from './lint-cases-cleanup-more.mjs'
 import { effectCases } from './lint-cases-effects.mjs'
+import { switchCases } from './lint-cases-switch.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
@@ -55,10 +56,6 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src', 'raw-button', 'export const Example = () => <button type="button" className="border-0 p-2">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'unstyled-button', 'export const Example = () => <button type="button">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'recipe-button', 'import {buttonClassName, cn} from "paper-ui"; export const Example = () => <><button type="button" className={buttonClassName({variant: "ghost"})}>Save</button><button type="button" className={cn(buttonClassName({variant: "outline"}), "w-full")}>Save</button></>', null],
-  ['apps/webv3/src', 'switch-missing', 'export function read(kind: "a" | "b") { switch (kind) { case "a": return 1 } return 0 }', 'switch-exhaustiveness-check'],
-  ['apps/authv2/src', 'switch-default', 'export function read(kind: "a" | "b") { switch (kind) { case "a": return 1; default: return 0 } }', 'switch-exhaustiveness-check'],
-  ['packages/paper-ui/src', 'switch-paper', 'export function read(kind: "a" | "b") { switch (kind) { case "a": return 1; default: return 0 } }', 'switch-exhaustiveness-check'],
-  ['apps/webv3/src', 'switch-handled', 'export function read(kind: "a" | "b") { switch (kind) { case "a": return 1; case "b": default: return 0 } }', null],
   ...classCases,
   ...cleanupCases,
   ...moreCleanupCases,
@@ -148,6 +145,7 @@ if (!process.argv.includes('--effects')) cases.push(
   ...tadokuClockCases,
   ...tadokuDataCases,
   ...tadokuMoreCases,
+  ...switchCases,
 )
 try {
   runLintCases({ cases, fixture, root })

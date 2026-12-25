@@ -18,6 +18,11 @@ Never keep form fields in plain `useState`.
 Use `form.reset(values, { keepDefaultValues: true })` to load another draft
 without replacing the hook's default values on the next render.
 
+## Types
+
+Lint keeps the type checker in charge; [Frontend linting](linting.md) describes
+the rules, such as `typescript/switch-exhaustiveness-check`.
+
 ## Cross-app URLs
 
 Use `requestUrls()` or `urlsForHost()` from

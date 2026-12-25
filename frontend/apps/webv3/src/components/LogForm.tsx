@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useHydrated, useNavigate } from '@tanstack/react-router'
-import { Button, cn, formFooter, type Option, type OptionGroup, PageHeader, Surface, usePaperForm, useStore, useToast, withPaperForm } from 'paper-ui'
+import { Button, cn, formFooter, type Option, type OptionGroup, PageHeader, Surface, usePaperForm, useStore, withPaperForm } from 'paper-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   draftFromLog,
@@ -16,7 +16,7 @@ import {
   type LogDraft,
 } from '../lib/log-draft'
 import { logName, numberFormat } from '../lib/format'
-import { readLastLogged, rememberLastLogged } from '../lib/log-preferences'
+import { adoptStoredChoices, readLastLogged } from '../lib/log-preferences'
 import { useDebouncedValue } from '../lib/debounced-value'
 import { useLinks } from '../lib/links'
 import {
@@ -33,12 +33,9 @@ import { TagsSidebar, maxTags } from './TagsSidebar'
 /** A new activity, or a change to a saved one, whose activity and contest submissions stay fixed. */
 export type LogFormTarget = { kind: 'new'; amount?: number } | { kind: 'edit'; log: ImmersionLog }
 
-const choicesLost = 'Log saved. Your browser blocked us from remembering your language and activity.'
-
 export function LogForm({ options, viewerId, target }: { options: LogOptions; viewerId: string; target: LogFormTarget }) {
   const hydrated = useHydrated()
   const navigate = useNavigate()
-  const toast = useToast()
   const saveLog = useSaveLog()
   const updateLog = useUpdateLog()
   const [failure, setFailure] = useState<SaveLogFailure | null>(null)
@@ -46,7 +43,10 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   // save made. A saved draft leaves the form, and the next form makes its own key.
   const draftKey = useRef<string>(undefined)
   const schema = useMemo(() => logDraftSchema(options), [options])
-  const [defaultValues] = useState(() => target.kind === 'edit' ? draftFromLog(options, target.log) : firstDraft(options, target.amount))
+  // The hydrating render must match the server's; later ones read the browser, which cached options can predate.
+  const [defaultValues] = useState(() => target.kind === 'edit'
+    ? draftFromLog(options, target.log)
+    : firstDraft(options, target.amount, hydrated ? readLastLogged() : options.lastLogged))
   const form = usePaperForm({
     defaultValues,
     validators: { onChange: schema, onSubmit: schema },
@@ -60,19 +60,14 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
 
       const result = await saveLog(toNewLog(value, options, viewerId, draftKey.current ??= crypto.randomUUID()))
       if (!result.ok) return setFailure(result.reason)
-      const { id, language, activity } = result.data
-      try {
-        rememberLastLogged(language.code, activity.id)
-      } catch {
-        toast.add({ variant: 'warning', description: choicesLost })
-      }
+      const { id } = result.data
       // Contests are chosen in a separate step after saving.
       return options.registrations.length
         ? navigate({ to: '/logs/$logId/contests', params: { logId: id }, search: { preselect: 1 }, replace: true })
         : navigate({ to: '/logs/$logId', params: { logId: id }, replace: true })
     },
   })
-  useRestoredChoices(form, options, target)
+  useAdoptedChoices(form, options, target)
   const pending = useStore(form.store, state => state.isSubmitting)
   const languageCode = useStore(form.store, state => state.values.languageCode)
   const activityId = useStore(form.store, state => state.values.activityId)
@@ -132,19 +127,15 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
 }
 
 /**
- * Replaces a new draft's language and activity with the browser's last logged ones once, after hydration, so the
- * server and the first client render agree. Controls stay disabled until then, so no entry is overwritten.
+ * Starts a new draft from choices remembered before the cookie existed, once per browser: they move into the cookie,
+ * which the next draft's first render already reads.
  */
-function useRestoredChoices(form: { reset: (values: LogDraft, options: { keepDefaultValues: true }) => void }, options: LogOptions, target: LogFormTarget) {
-  const restored = useRef(false)
-  // oxlint-disable-next-line paper/no-effect -- Restore browser-stored draft choices once after hydration.
+function useAdoptedChoices(form: { reset: (values: LogDraft, options: { keepDefaultValues: true }) => void }, options: LogOptions, target: LogFormTarget) {
+  // oxlint-disable-next-line paper/no-effect -- The server can't see browser storage, so it is read after hydration.
   useEffect(() => {
-    if (restored.current || target.kind !== 'new') return
-    restored.current = true
-    const last = readLastLogged()
-    if (last.languageCode !== null || last.activityId !== null) {
-      form.reset(firstDraft(options, target.amount, last), { keepDefaultValues: true })
-    }
+    if (target.kind !== 'new') return
+    const last = adoptStoredChoices()
+    if (last) form.reset(firstDraft(options, target.amount, last), { keepDefaultValues: true })
   }, [form, options, target])
 }
 

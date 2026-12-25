@@ -1,4 +1,4 @@
-import type { BrowserContext, Locator, Page } from '@playwright/test'
+import type { Browser, BrowserContext, Locator, Page } from '@playwright/test'
 import {
   addTags,
   amountInput,
@@ -31,6 +31,22 @@ async function record(context: BrowserContext, id: string) {
   const response = await context.request.get(`${api}/immersion/logs/${id}`)
   expect(response.headers()['x-dev-selected']).toBe(branch)
   return response.json()
+}
+
+/** The form as the server renders it for this browser's cookies, which is what the browser paints first. */
+async function expectFirstPaint(browser: Browser, context: BrowserContext, languageCode: string, activityName: 'Reading' | 'Listening') {
+  const scriptless = await browser.newContext({ baseURL: webv3, javaScriptEnabled: false })
+  try {
+    await scriptless.addCookies(await context.cookies())
+    const page = await scriptless.newPage()
+    await page.goto('/logs/new')
+    await expect(activity(page).locator('option:checked')).toHaveText(activityName)
+    await expect(language(page)).toHaveValue(languageCode)
+    await expect(timeSpent(page)).toBeVisible()
+    await expect(amountInput(page)).toHaveCount(activityName === 'Listening' ? 0 : 1)
+  } finally {
+    await scriptless.close()
+  }
 }
 
 test('tags are chips with the viewer\'s own tags and usage counts suggested by the API', async ({ page, readerContext }) => {
@@ -106,7 +122,7 @@ test('the tag sidebar toggles tags, stops at ten and follows the activity, besid
   await page.screenshot({ path: testInfo.outputPath('new-390.png'), fullPage: true })
 })
 
-test('the last logged language and activity are restored for the next log, and `?amount=` still prefills', async ({ page, readerContext }) => {
+test('the last logged language and activity are restored for the next log, and `?amount=` still prefills', async ({ page, readerContext, browser }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const consoleErrors: string[] = []
   page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()) })
@@ -128,6 +144,7 @@ test('the last logged language and activity are restored for the next log, and `
   await expect(activity(page)).toHaveValue(String((await record(readerContext, timed)).activity.id))
   await expect(amountInput(page)).toHaveCount(0)
   await expect(timeSpent(page)).toHaveValue('')
+  await expectFirstPaint(browser, readerContext, listened, 'Listening')
 
   await language(page).selectOption(read)
   await activity(page).selectOption({ label: 'Reading' })
@@ -142,7 +159,49 @@ test('the last logged language and activity are restored for the next log, and `
   expect(consoleErrors.filter(error => /hydrat/i.test(error))).toEqual([])
 })
 
-test('without browser storage the form starts from its defaults, saves, and says it could not remember the choices', async ({ readerContext }) => {
+test('choices remembered in browser storage before the cookie existed are adopted once', async ({ page, readerContext, browser }) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const stored = () => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('log-form-v2:')))
+  const remember = (languageCode: string, activityId: string) => page.evaluate(([languageCode, activityId]) => {
+    localStorage.setItem('log-form-v2:last-logged-language', languageCode)
+    localStorage.setItem('log-form-v2:last-logged-activity', activityId)
+  }, [languageCode, activityId])
+  await openForm(page)
+  const initial = await language(page).inputValue()
+  const codes = await language(page).locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value))
+  const other = codes.find(code => code && code !== initial)!
+  const listening = await activity(page).locator('option', { hasText: 'Listening' }).getAttribute('value')
+
+  await remember(other, listening!)
+  await openForm(page)
+  await expect(language(page)).toHaveValue(other)
+  await expect(activity(page)).toHaveValue(listening!)
+  expect(await stored()).toEqual([])
+  await expectFirstPaint(browser, readerContext, other, 'Listening')
+
+  // The cookie is newer than anything still in storage.
+  await remember(initial, '1')
+  await openForm(page)
+  await expect(language(page)).toHaveValue(other)
+  await expect(activity(page)).toHaveValue(listening!)
+})
+
+test('a remembered choice that is malformed or no longer offered starts the form from its defaults', async ({ page, readerContext }) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await openForm(page)
+  const initial = await language(page).inputValue()
+  for (const value of ['zzz.99', '%3Cscript%3E.2', 'jpn', '%E0%A4%A.1']) {
+    await readerContext.addCookies([{ name: 'last_logged', value, url: webv3! }])
+    await openForm(page)
+    await expect(language(page)).toHaveValue(initial)
+    await expect(activity(page).locator('option:checked')).toHaveText('Reading')
+  }
+  expect(errors).toEqual([])
+})
+
+test('without browser storage the form saves and still remembers the choices', async ({ readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const page = await readerContext.newPage()
   await page.addInitScript(() => {
@@ -151,12 +210,15 @@ test('without browser storage the form starts from its defaults, saves, and says
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await openForm(page)
-  await amountInput(page).fill('5')
-  // Not createLog: its reload of the contest step would drop the toast, which lives only in this page's memory.
+  await activity(page).selectOption({ label: 'Listening' })
+  await timeSpent(page).fill('5')
   await saveButton(page).click()
   await page.waitForURL(url => savedLogUrl.test(url.href) || contestStepUrl.test(url.href))
-  await expect(page.getByText('Log saved. Your browser blocked us from remembering your language and activity.')).toBeVisible()
-  expect((await record(readerContext, savedLogId(page))).amount).toBe(5)
+  expect((await record(readerContext, savedLogId(page))).duration_seconds).toBe(300)
+  // Without a reload, the form's cached options predate the save.
+  await page.getByRole('banner').getByRole('link', { name: 'Log activity', exact: true }).click()
+  await expect(page).toHaveURL(/\/logs\/new$/)
+  await expect(activity(page).locator('option:checked')).toHaveText('Listening')
   expect(errors).toEqual([])
 })
 

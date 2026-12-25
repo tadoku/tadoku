@@ -25,3 +25,7 @@ is lost, saving again is safe: the API returns the log the first save made. If
 the draft changed in between, the API refuses the save, and the form says the
 first save stands and the changes were not saved. The next draft makes its own
 key.
+
+A saved log's language and activity are remembered in the browser's `last_logged`
+cookie through `frontend/apps/webv3/src/lib/log-preferences.ts`, so the server
+renders the next draft with them.

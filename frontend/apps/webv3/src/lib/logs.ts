@@ -15,6 +15,7 @@ import {
   logUpdateSchema,
   newLogSchema,
   scorePreviewSchema,
+  type LastLogged,
   type LogContestsUpdate,
   type LogUpdate,
   type NewLog,
@@ -31,8 +32,15 @@ export type { ImmersionLog }
 /** A registration the form can offer: the contract leaves its ID and contest optional because request bodies share it. */
 export type Registration = ImmersionContestRegistration & { id: string; contest: ImmersionContestView }
 
-/** What the activity form offers one account: languages, activities and units, and its ongoing registrations. */
-export type LogOptions = { configuration: ImmersionLogConfigurationOptions; registrations: Registration[] }
+/**
+ * What the activity form offers one account: languages, activities and units, and its ongoing registrations.
+ * `lastLogged` is what this browser remembered when the server read them, for the page it renders.
+ */
+export type LogOptions = {
+  configuration: ImmersionLogConfigurationOptions
+  registrations: Registration[]
+  lastLogged?: LastLogged
+}
 
 export type LogFailure =
   | 'signed-out'

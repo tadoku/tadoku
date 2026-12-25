@@ -89,7 +89,7 @@ this run. Keep unrelated canonical writes outside the count boundary.
 4. **Open admission.** With the main hostname selected for the branch, the
    same readable API operation must return 200 anonymously and for Dev
    Reader and Dev Admin. Record `X-Dev-Selected` on each actual API response.
-   Admin inherits the canonical parent's administrator permit. Do not inject
+   Dev Admin is seeded as the branch tenant's own administrator. Do not inject
    identities or bypass login.
 5. **In-flight teardown.** Queue jobs through frontend-only A, then immediately
    run `dev down --owner <owner-a>` while work is due or in flight. Prove the

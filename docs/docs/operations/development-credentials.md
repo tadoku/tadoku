@@ -1,6 +1,6 @@
 ---
 title: Development credentials
-description: How the development base generates database and provider credentials, references them in workloads and handles rotation.
+description: How to bootstrap, back up and rotate the development base's credentials.
 ---
 
 # Development credentials

@@ -1,0 +1,27 @@
+name: verify-pr-size
+
+on:
+  pull_request:
+    # A label starts a new run, so setting large-ok turns the check green.
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-pr-size-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size:
+    name: At most 20 files
+    if: ${{ !startsWith(github.head_ref, 'renovate/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - name: Count the changed files
+        env:
+          LARGE_OK: ${{ contains(github.event.pull_request.labels.*.name, 'large-ok') }}
+        run: tools/ci/check_pr_size.sh HEAD^1 HEAD

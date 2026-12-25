@@ -48,7 +48,7 @@ base=$(git rev-parse "$base^{commit}")
 # -z: git quotes paths with special characters in line output, even with core.quotePath=false.
 changed=$({ git diff -z --no-renames --name-only "$base"; git ls-files -z --others --exclude-standard; } | tr '\0' '\n' | sort -u)
 
-has() { $all || grep -qE "$1" <<<"$changed"; }
+has() { $all || grep -qE "$1" <<<"${2-$changed}"; }
 failed=()
 run() {
   echo "+ $*"
@@ -130,6 +130,9 @@ if has '^\.github/|^tools/ci/(actionlint\.sh|workflowpolicy)|^scripts/webv3-rele
 fi
 run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
+# The perf harness runs outside Bazel. Keep the tools/** policy checks above
+# and count any BUILD files, Go code or other changes in the same diff.
+bazel_paths=$(sed -E '/^tools\/perf\/.*\.(m?js|sh|sql|json)$/d' <<<"$changed")
 bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
 bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$|^scripts/dev/seed/|^\.dev/(seed\.sql|tenant\.sh|[^/]+\.yaml)$'
 bazel+='|^k8s/dev/base/(flipt|services)/|^k8s/dev/base/e2e/worker_metadata_test\.sh$|^feature-flags\.contract\.json$'
@@ -138,7 +141,7 @@ if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(test
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
     services/tadoku-api/infra/postgres/internal/pgxcompat
 fi
-if has "$bazel"; then
+if has "$bazel" "$bazel_paths"; then
   run unchanged ./scripts/generate-openapi.sh services/tadoku-api/spec/openapi.yaml \
     services/tadoku-api/spec/v1/openapi.yaml services/tadoku-api/generated/openapi
 fi
@@ -164,7 +167,7 @@ if has '^scripts/ops/|^scripts/webv3-release-gate\.sh$|^tools/ci/image_migration
 fi
 services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
 [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''
-if has "$bazel"; then
+if has "$bazel" "$bazel_paths"; then
   run bazel mod deps --lockfile_mode=error
   run bazel run @rules_go//go -- mod tidy -diff
   run unchanged "'bazel run //:gazelle'" "'*BUILD.bazel'"

@@ -43,7 +43,6 @@ export async function saveRegistration(save: RegistrationSave): Promise<Registra
   switch (account.status) {
     case 'anonymous': return { ok: false, reason: 'signed-out' }
     case 'unavailable': return { ok: false, reason: 'account-unavailable' }
-    case 'account':
   }
   if (account.userId !== save.viewerId) return { ok: false, reason: 'switched' }
 

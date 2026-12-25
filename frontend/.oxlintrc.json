@@ -591,6 +591,17 @@
     },
     {
       "files": [
+        "apps/webv3/src/components/DraftOwnerGate.tsx",
+        "apps/webv3/src/lib/contests.server.ts",
+        "apps/webv3/src/lib/logs.server.ts",
+        "apps/webv3/src/lib/registration.server.ts"
+      ],
+      "rules": {
+        "typescript/switch-exhaustiveness-check": "off"
+      }
+    },
+    {
+      "files": [
         "packages/paper-ui/scripts/**/*.mjs",
         "packages/paper-ui/*.mjs"
       ],

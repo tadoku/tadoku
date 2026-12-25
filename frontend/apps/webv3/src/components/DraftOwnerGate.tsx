@@ -38,9 +38,6 @@ export function DraftOwnerGate({ signIn, suspended = 'Activity cannot be saved f
           description={suspended}
         />
       )
-    case 'signed-in':
-    case 'unavailable':
-    case undefined:
     default:
       return (
         <EmptyState

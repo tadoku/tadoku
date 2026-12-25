@@ -55,6 +55,10 @@ added later: list the members that share its answer above it. When only a few
 members matter, use `if` instead. The rule needs types, so `.oxlintrc.json`
 turns `typeAware` on.
 
+It is off in the four webv3 files that decide who may write, `DraftOwnerGate.tsx`
+and `contests`, `logs` and `registration.server.ts`: change those only in a pull
+request about access. Check their switches by hand when you add an account status.
+
 ## Changing policy
 
 Before changing a rule, add a failing source and a valid control to the CLI

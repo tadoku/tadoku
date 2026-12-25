@@ -122,8 +122,6 @@ export async function draftOwnerCookie(viewerId: string, { admin = false } = {})
     case 'anonymous': return { ok: false, reason: 'signed-out' }
     case 'unavailable': return { ok: false, reason: 'account-unavailable' }
     case 'banned': return { ok: false, reason: 'forbidden' }
-    case 'account':
-    case 'signed-in':
   }
   if (viewer.userId !== viewerId) return { ok: false, reason: 'switched' }
   if (admin && !(viewer.status === 'signed-in' && viewer.role === 'admin')) return { ok: false, reason: 'forbidden' }

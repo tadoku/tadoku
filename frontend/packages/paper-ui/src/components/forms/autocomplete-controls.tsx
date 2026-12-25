@@ -139,9 +139,12 @@ export interface AutocompleteMultiInputProps<Value> extends AutocompleteContract
   readonly maxSelections?: number;
 }
 
-/** Describes the input with its chosen values, whose chips are not Tab stops, and announces each change. */
+/**
+ * Describes the input with its chosen values, whose chips are not Tab stops, and announces each change. Open suggestions
+ * hide the rest of the page from screen readers, except elements with `aria-live`.
+ */
 function ChosenValues({ id, values }: { readonly id: string; readonly values: readonly string[] }) {
-  return <p id={`${id}-chosen`} role="status" className="sr-only">{values.length ? `Chosen: ${values.join(", ")}` : "None chosen"}</p>;
+  return <p id={`${id}-chosen`} role="status" aria-live="polite" className="sr-only">{values.length ? `Chosen: ${values.join(", ")}` : "None chosen"}</p>;
 }
 
 export function AutocompleteMultiInput<Value>({

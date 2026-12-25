@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -33,6 +34,7 @@ type emailSMTP struct {
 	config   smtpinfra.Config
 	mu       sync.Mutex
 	messages []string
+	envelope []string
 	attempts int
 	reject   bool
 	// Test safety: runs on the server goroutine after DATA and before the reply; set it before sending.
@@ -97,6 +99,9 @@ func (s *emailSMTP) serve(conn net.Conn, cert tls.Certificate) {
 		case strings.HasPrefix(line, "AUTH PLAIN"):
 			_ = peer.PrintfLine("235 authenticated")
 		case strings.HasPrefix(line, "MAIL FROM"), strings.HasPrefix(line, "RCPT TO"):
+			s.mu.Lock()
+			s.envelope = append(s.envelope, line)
+			s.mu.Unlock()
 			_ = peer.PrintfLine("250 ok")
 		case line == "DATA":
 			_ = peer.PrintfLine("354 data")
@@ -276,11 +281,16 @@ func TestEmailWorkerDelivery(t *testing.T) {
 				fixture.mu.Lock()
 				attempts := fixture.attempts
 				messages := append([]string(nil), fixture.messages...)
+				envelope := append([]string(nil), fixture.envelope...)
 				fixture.mu.Unlock()
 				if attempts != tc.attempts+resent {
 					t.Errorf("SMTP attempts=%d want %d", attempts, tc.attempts+resent)
 				}
 				if tc.status == "sent" {
+					want := []string{"MAIL FROM:<no-reply@tadoku.app>", "RCPT TO:<reader@example.test>"}
+					if !slices.Equal(envelope, want) {
+						t.Errorf("SMTP envelope=%q want %q", envelope, want)
+					}
 					message, err := textproto.NewReader(bufio.NewReader(strings.NewReader(messages[0]))).ReadMIMEHeader()
 					if err != nil {
 						t.Fatal(err)

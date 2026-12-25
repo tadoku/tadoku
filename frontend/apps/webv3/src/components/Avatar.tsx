@@ -1,12 +1,6 @@
-import { cn } from 'paper-ui'
+import { cn, initials } from 'paper-ui'
 import { useState } from 'react'
 import { useLinks } from '../lib/links'
-
-/** The first letters of the first two words, or the first two letters of a one-word name. */
-const initials = (name: string) => {
-  const words = name.trim().split(/\s+/)
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.trim().slice(0, 2)).toUpperCase()
-}
 
 /** Each size's rendered width and height in CSS pixels, matching its `size-*` class, for the image's dimensions. */
 const pixels = { sm: 20, md: 24, nav: 32, lg: 64 } as const
@@ -40,7 +34,7 @@ export function Avatar({ userId, name, size, className }: {
       )}
       aria-hidden="true"
     >
-      {size === 'sm' ? initials(name).slice(0, 1) : initials(name)}
+      {initials(name, size === 'sm' ? 1 : 2)}
       <AvatarImage src={links.avatar(userId)} pixels={pixels[size]} />
     </span>
   )

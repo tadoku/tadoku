@@ -14,8 +14,6 @@ deployment.
   Updater, canonical Envoy ListenerSets and HTTPRoutes, and Lab CA certificates.
 - The Postgres operator and Envoy Gateway are platform components that must
   exist before the base syncs.
-- Authv2's development image rolls out only after its GHCR package is public;
-  delayed public visibility can block its Pod and later sync waves.
 
 Topology, bootstrap, credentials, migrations, verification and
 recovery are documented in

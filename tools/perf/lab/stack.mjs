@@ -19,6 +19,8 @@ export const resources = (cpu, memory, storage) => ({
   requests: { cpu, memory, 'ephemeral-storage': storage },
   limits: { cpu, memory, 'ephemeral-storage': storage },
 })
+// Production's CPU limit for the API container, in millicores.
+export const apiCpu = 500
 export const mount = (name, mountPath) => ({ name, mountPath })
 export const labFile = name => readFileSync(join(LAB, name), 'utf8')
 
@@ -95,7 +97,7 @@ function apiContainer({ name, image, port, metricsPort, database, valkeyUrl }) {
     restartPolicy: 'Always',
     env: Object.entries(env).map(([key, value]) => ({ name: key, value })),
     // Production limits for the API container.
-    resources: resources('250m', '128Mi', '256Mi'),
+    resources: resources(`${apiCpu}m`, '128Mi', '256Mi'),
     startupProbe: { httpGet: { path: '/readyz', port }, periodSeconds: 2, failureThreshold: 60 },
   }
 }

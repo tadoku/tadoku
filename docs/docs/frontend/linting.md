@@ -18,6 +18,10 @@ reason. A timer, observer or subscription started
 outside an effect, such as in an event handler, says in a comment where it is
 stopped; `paper/effect-cleanup` checks only effects.
 
+Hook rules fail lint: `react/rules-of-hooks`, `react/exhaustive-deps` and every
+enabled `hooks-compat` rule. `react/only-export-components` only warns, because it
+protects hot reload during development and nothing in production.
+
 ## Swallowed errors
 
 `tadoku/no-swallowed-errors`, from `frontend/packages/lint/plugin.mjs`, rejects
@@ -51,5 +55,6 @@ real modules, end to end in an app's `e2e/` or through a package's exports.
 
 Before changing a rule, add a failing source and a valid control to the CLI
 acceptance checks, and run the actual pinned CLI; testing only a config object
-does not establish enforcement. After changing config paths or dependencies,
-check the editor integration.
+does not establish enforcement. The stock type-aware rules in
+`frontend/.oxlintrc.types.json` need no such cases: `pnpm lint:types` runs them.
+After changing config paths or dependencies, check the editor integration.

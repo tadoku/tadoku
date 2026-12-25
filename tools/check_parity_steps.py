@@ -132,9 +132,9 @@ STEPS = {
         "ci-only: selects base proof scope",
     "verify-dev-base.yaml verify: Install locked YAML parser dependencies @ec5cf318": "ci-only: part of the base image proof",
     "verify-dev-base.yaml verify: Run real-image migration, ownership and frontend E2E in parallel @84b8d265": "ci-only: image build",
-    "verify-dev-scripts.yaml test: Run each script test @cc348f3c": [
+    "verify-dev-scripts.yaml test: Run each script test @ae5481c6": [
         'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh '
-        'frontend/scripts/bump-transitive_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'],
+        'tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client... @66535542": [
         "pnpm install --frozen-lockfile"],
     "verify-frontend-api-client.yaml verify: Verify generated code is current @1b1f0a07": ["pnpm --filter api-client check:generated"],
@@ -149,7 +149,7 @@ STEPS = {
     "verify-frontend-lint.yaml lint: pnpm check:paper-boundaries && node scripts/check-config.mjs && node --test apps/webv3/admin-server-functions.test.mjs @e01d0b00": [
         "pnpm check:paper-boundaries", "node scripts/check-config.mjs",
         "node --test apps/webv3/admin-server-functions.test.mjs"],
-    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @e045df36":
+    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @c21473f6":
         "ci-only: gates linter self-tests on PRs",
     "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a": ["pnpm check:lint:rules"],
     "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
@@ -165,7 +165,7 @@ STEPS = {
     "verify-repo-hygiene.yaml verify: Check migration shipping, edits and deployment order @1751308c": [
         "tools/ci/check_standalone_migrations.sh", "tools/ci/check_migration_edits.sh",
         "tools/ci/check_migrations_deployed.sh"],
-    "verify-repo-hygiene.yaml verify: Detect whether Go-backed PR diff checks are needed @faa0a354":
+    "verify-repo-hygiene.yaml verify: Detect whether Go-backed PR diff checks are needed @42839c66":
         "ci-only: gates Go setup on PR diff",
     "verify-repo-hygiene.yaml verify: Reject long added Go lines, stray files, stale TLA+ models and breaking OpenAPI changes @5798cc0b": [
         "tools/ci/check_pr_diff.sh", "tools/ci/check_api_compat.sh"],
@@ -185,6 +185,6 @@ STEPS = {
 
 # {step that lists the inputs of a conditional step: that step}
 CONDITIONAL = {
-    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @e045df36":
+    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @c21473f6":
         "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a",
 }

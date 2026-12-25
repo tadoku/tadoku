@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router'
-import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, useToast, type NavigationLinkProps } from 'paper-ui'
+import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, initials, useToast, type NavigationLinkProps } from 'paper-ui'
 import { ArrowLeftIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -131,12 +131,6 @@ function SettingRow({ editor, label, value, view, next, children }: {
       )}
     </section>
   )
-}
-
-/** The first letters of the first two words, or the first two letters of a one-word name. */
-function initials(name: string) {
-  const words = name.trim().split(/\s+/)
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.trim().slice(0, 2)).toLocaleUpperCase()
 }
 
 /**

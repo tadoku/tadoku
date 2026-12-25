@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 
-const warningsOnly = new Set(['exhaustive-deps', 'only-export-components'])
+const warningsOnly = new Set(['only-export-components'])
 
 export function runLintCases({ cases, fixture, root }) {
   const directiveCases = []

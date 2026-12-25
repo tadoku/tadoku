@@ -177,12 +177,19 @@ func collectBaseline(
 	cleanup = append(cleanup, probeDB)
 	if database == candidateDB {
 		original := database
+		plan, err := planBranchMigrations(ctx, root, candidateRoot, original)
+		if err != nil {
+			return nil, err
+		}
 		database, candidateDB = "qc_attempt_aa_"+suffix, "qc_attempt_ab_"+suffix
 		for _, name := range []string{database, candidateDB} {
 			if err := clone(ctx, original, name); err != nil {
 				return nil, err
 			}
 			cleanup = append(cleanup, name)
+		}
+		if err := plan.applyToBranchClone(ctx, candidateDB); err != nil {
+			return nil, err
 		}
 		for key, oracle := range qualification.pages {
 			if oracle.Database == original {

@@ -60,7 +60,7 @@ jobs:
           if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- \
             '.oxlintrc*.json' paper-boundaries.json package.json pnpm-lock.yaml \
             packages/lint packages/paper-ui packages/api-client/tsconfig.json \
-            scripts/check-lint.mjs scripts/check-lint-types.mjs scripts/check-paper-lint.mjs \
+            scripts/check-lint.mjs scripts/check-paper-lint.mjs \
             scripts/lint-batch-runner.mjs scripts/lint-compat.mjs scripts/check-config.mjs \
             scripts/check-config.test.mjs scripts/check-paper-boundaries.mjs \
             scripts/check-paper-boundaries.test.mjs 'scripts/lint-cases-*.mjs' \

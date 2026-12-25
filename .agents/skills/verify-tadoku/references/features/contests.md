@@ -9,6 +9,9 @@ leaderboards when aggregation changes. The Webv3 specs
 `frontend/apps/webv3/e2e/contest-activity.spec.ts` and
 `frontend/apps/webv3/e2e/contest-profile.spec.ts` compare these pages with the
 API and write in the selected tenant.
+`frontend/apps/webv3/e2e/long-content.spec.ts` checks from 320 to 1280 pixels
+that a list of every language, a long title or description in a back link
+and an unbreakable name don't break the layout.
 
 ## Verify
 

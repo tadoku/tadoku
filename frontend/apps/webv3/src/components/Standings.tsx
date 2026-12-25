@@ -76,7 +76,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
       cellClassName: 'max-md:px-2',
       cell: row => (
         <Person you={row.user_id === viewerId}>
-          <AppLink className="text-ink no-underline wrap-anywhere hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={profileHref(row.user_id)}>{row.user_display_name}</AppLink>
+          <AppLink className="text-ink no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={profileHref(row.user_id)}>{row.user_display_name}</AppLink>
         </Person>
       ),
     },

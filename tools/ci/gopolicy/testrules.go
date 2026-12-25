@@ -44,7 +44,7 @@ func testRules(s *source) {
 			)
 		}
 	}
-	fliptAliases(s)
+	fliptClients(s)
 	for _, decl := range s.file.Decls {
 		function, ok := decl.(*ast.FuncDecl)
 		if !ok || function.Body == nil {

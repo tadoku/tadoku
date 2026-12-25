@@ -3,8 +3,8 @@
 # Rejects added Go lines over 120 columns (tab = 4), added private keys or kubeconfig credentials, added plan,
 # notes or media files outside asset directories, and changes to a TLA+ model's sources without a change to the
 # model's .tla file; the tla-unaffected label (TLA_UNAFFECTED=true) allows the change. Also rejects:
-# - changing a released job payload golden (domain/jobs/testdata), or adding an omitempty or omitzero field to a
-#   released payload type;
+# - changing a released job payload golden (domain/jobs/testdata), or omitempty or omitzero in a job payload, which
+#   the golden cannot see;
 # - a whitespace-only change to a handwritten file other than test data and Python, YAML, Markdown, Starlark, TLA+
 #   and Makefiles, where indentation is syntax: reformat only what you change; the reformat label (REFORMAT=true)
 #   allows a deliberate reformatting pull request;
@@ -28,7 +28,6 @@
 # or tests/ in the same package. Frontend images declare no build argument but VITE_BUILD_ID, and take no
 # private CA or NODE_EXTRA_CA_CERTS: supply those at runtime.
 set -euo pipefail
-tools_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$(git rev-parse --show-toplevel)"
 
 base=${1:-$(git merge-base origin/main HEAD)}
@@ -87,39 +86,12 @@ its own golden instead of changing it."
   status=1
 done < <(tree_diff --no-renames --name-only --diff-filter=MT "$base" -- \
   'services/tadoku-api/domain/jobs/testdata/*.json')
-# A field omitted when empty is invisible to the payload golden; a new versioned type may still use one. A field is
-# new when its job type (or its struct, without a one-statement Type method) lacks it on the base, and allowed only
-# when that job type has no golden on the base. tools/ci/payloadfields attributes fields with go/parser.
-jobs=services/tadoku-api/domain/jobs
-if ! tree_diff --quiet "$base" -- "$jobs/*.go" ':!*_test.go'; then
-  go -C "$tools_root" build -buildvcs=false -o "$tmp/payloadfields" ./tools/ci/payloadfields
-  mkdir -p "$tmp/base"
-  if git cat-file -e "$base:$jobs" 2>/dev/null; then
-    git archive "$base" -- "$jobs" | tar -x -C "$tmp/base"
-  fi
-  omitted() {
-    [[ -d $1 ]] || return 0
-    "$tmp/payloadfields" "$1" | awk -F'\t' -v OFS='\t' '{ print ($1 == "-" ? "struct " $2 : $1), $3, $4, $2 }'
-  }
-  omitted "$tmp/base/$jobs" >"$tmp/base-fields"
-  if ! omitted "$jobs" >"$tmp/head-fields"; then
-    echo "::error file=$jobs::tools/ci/payloadfields cannot read $jobs; fix the Go syntax error it reports."
-    status=1
-  fi
-  while IFS=$'\t' read -r owner name position struct; do
-    if [[ $owner != "struct "* ]]; then
-      git cat-file -e "$base:$jobs/testdata/$owner.json" 2>/dev/null || continue
-      what="released job type $owner ($struct),"
-    else
-      what="$struct, whose job type this check cannot resolve from a one-statement Type method,"
-    fi
-    IFS=: read -r path line _ <<<"$position"
-    echo "::error file=$path,line=$line::$path:$line adds omitted-when-empty field $name to $what which strict \
-decoding in older workers rejects and the golden cannot see; add a new versioned type instead."
-    status=1
-  done < <(awk -F'\t' 'FILENAME == ARGV[1] { seen[$1 FS $2]; next } !(($1 FS $2) in seen)' \
-    "$tmp/base-fields" "$tmp/head-fields")
-fi
+while IFS=: read -r path line _; do
+  echo "::error file=$path,line=$line::$path:$line uses omitempty or omitzero in a job payload, which is refused in new \
+versions too: strict decoding in older workers rejects the field and the golden cannot see it. Always send the field; on \
+a released type, add a new version."
+  status=1
+done < <(git grep --cached --no-color -nE ',(omitempty|omitzero)' -- 'services/tadoku-api/domain/jobs/*.go' ':!*_test.go')
 changed=$(tree_diff --no-renames --name-only "$base")
 fail() { echo "::error file=$1::$1 $2"; status=1; }
 

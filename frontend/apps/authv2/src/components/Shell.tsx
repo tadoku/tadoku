@@ -10,7 +10,7 @@ const frame = appFrame()
 export function Shell({ identity, children }: { readonly identity: Identity; readonly children: ReactNode }) {
   const account = identity.status === 'ready' ? identity.session.account : null
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-svh flex-col">
       <SkipLink href="#main">Skip to content</SkipLink>
       <header className={frame.header()}>
         <Navbar

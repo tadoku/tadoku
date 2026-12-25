@@ -8,7 +8,7 @@ const pageHeader = tv({
   slots: {
     root: "paper-page-header @container mb-8 mt-0 min-w-0",
     back: [
-      "paper-page-header__back mb-4 inline-flex items-center gap-1 text-sm leading-150 text-link max-md:py-1.5",
+      "paper-page-header__back mb-4 inline-flex max-w-full items-center gap-1 text-sm leading-150 text-link max-md:py-1.5",
       "underline underline-offset-link hover:text-link-hover hover:decoration-hover rtl:*:scale-x-mirror",
     ],
     main: "paper-page-header__main flex flex-wrap items-baseline justify-between gap-x-6 gap-y-4 lg:flex-nowrap",
@@ -66,7 +66,7 @@ export function PageHeader({
             children: (
               <>
                 <ChevronLeftIcon className={iconClassName("compact")} aria-hidden="true" />
-                <span>{backLink.label}</span>
+                <span className="min-w-0 truncate" title={backLink.label}>{backLink.label}</span>
               </>
             ),
           })

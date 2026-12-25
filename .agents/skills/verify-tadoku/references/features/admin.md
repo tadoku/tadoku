@@ -6,25 +6,29 @@ Sign in as a development administrator on the Webv3 host, then user menu →
 **Admin**, which opens `/admin`; see
 [Webv3 admin](../../../../../docs/docs/frontend/webv3-admin.md). The sidebar's
 sections are Overview (Dashboard at `/admin`), Content (Posts, Pages and
-Announcements) and Platform (Languages and Users). Content routes use namespace
-`tadoku`: `/admin/posts/tadoku`, `/admin/pages/tadoku`,
+Announcements) and Platform (Languages, Users and, while `oauth-apps` is on for
+the administrator, Applications). Content routes use namespace `tadoku`: `/admin/posts/tadoku`, `/admin/pages/tadoku`,
 `/admin/announcements/tadoku`, each with `/new`; the bare
 `/admin/posts`, `/admin/pages` and `/admin/announcements` open that namespace.
 Posts and pages are list and detail pages: a document opens in its editor at
 `/admin/posts/<namespace>/<id>` beside the list, with Write or Edit and
-Preview, and Versions, as tabs, and Publishing and Danger zone in its
-inspector; the old `/<id>/edit` address redirects there. The list's namespace
-picker counts each namespace's documents and opens another by name.
+Preview, and Versions, as tabs, and Publishing in its inspector, with
+Delete post… or Delete page… at its foot; the old `/<id>/edit` address
+redirects there. The list's namespace picker counts each namespace's documents
+and opens another by name.
 Announcements are list and detail pages the same way, with their window,
-style and link in the inspector.
-Platform/moderation routes are `/admin/languages` and `/admin/users`; a
+style and link in the inspector and Delete announcement… at its foot.
+Platform/moderation routes are `/admin/languages`, `/admin/users` and
+`/admin/apps`, whose apps open at `/admin/apps/<id>`; a
 language opens at `/admin/languages/<code>` and the new-language form at
 `/admin/languages/new-language`, keeping the list's `?q=`, and a user
 opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`, with
-Profile, Contests, Logs, Sign-ins and Audit log tabs at `/admin/users/<id>`,
-`…/contests`, `…/logs`, `…/sign-ins` and `…/audit`. Its
-inspector's Access section bans or lifts the ban of a non-admin user, and its
-Danger zone files the account's deletion; administrators get neither.
+Contests, Logs, Sign-ins and Audit log tabs at `…/contests`, `…/logs`,
+`…/sign-ins` and `…/audit`; the bare address redirects to Contests. Its
+inspector holds the account's details and renames it, until its deletion is
+filed. Its Access section bans
+or lifts the ban of a non-admin user, and its foot files the account's deletion;
+administrators get neither of those two.
 
 ## Verify
 
@@ -50,7 +54,7 @@ Danger zone files the account's deletion; administrators get neither.
   against stand-in API answers. Existing language codes aren't editable.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
-  user from the list and check the profile, and below `lg` the way back. The Logs
+  user from the list and check the inspector's details, and below `lg` the way back. The Logs
   tab lists a learner's logs with their logged time, tags, score and contests,
   each linking to its public page; deleted ones are muted and tagged Deleted in
   place, without that link.
@@ -65,8 +69,8 @@ Danger zone files the account's deletion; administrators get neither.
 - Delete only accounts you registered in the branch tenant, never fixture
   users. The worker deletes a filed account within seconds; the next list load
   no longer shows it, and filing again answers that it no longer exists. Its
-  page at `/admin/users/<id>` still opens, read-only: tagged Deleted, with no
-  inspector or actions.
+  page at `/admin/users/<id>` still opens, read-only: tagged Deleted, with its
+  label, deletion day and ID in the inspector and no rename, ban or deletion action.
 
 ## Traps
 

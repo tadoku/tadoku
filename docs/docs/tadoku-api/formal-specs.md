@@ -1,6 +1,6 @@
 ---
 title: TLA+ models
-description: How Tadoku API state machines are modelled in TLA+ and checked by TLC as Bazel tests, how to run and read the checks, and how models are kept in step with the code they describe.
+description: Rules for writing and changing the TLA+ models of Tadoku API state machines, how a known or accepted violation is marked, and how to read a TLC counterexample.
 sidebar_position: 5.5
 ---
 

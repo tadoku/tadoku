@@ -25,7 +25,7 @@ export const layoutSpacing = {
   'card-pad': 'clamp(1.5rem, 6vw, 2.25rem)',
   /** The styleguide navbar: a comfortable control plus its rule, also inside compact regions. */
   'docs-navbar': '2.8125rem',
-  /** The admin frame's header: a contained Navbar's control-high bar, its block padding and the band's bottom rule. */
+  /** An application or admin frame's header: a contained Navbar's control-high bar, its block padding and the band's bottom rule. */
   'admin-header': 'calc(var(--spacing-control) + 1rem + 1px)',
   /** The admin sidebar collapsed to its icons, and the inset that centres an icon in it in both states. */
   'admin-rail': '4rem',
@@ -77,8 +77,10 @@ export const layoutContainer = {
 } as const
 
 export const layoutHeight = {
-  'docs-sidebar': 'calc(100vh - var(--spacing-docs-navbar))',
-  'admin-sidebar': 'calc(100vh - var(--spacing-admin-header))',
+  'docs-sidebar': 'calc(100dvh - var(--spacing-docs-navbar))',
+  'admin-sidebar': 'calc(100dvh - var(--spacing-admin-header))',
+  /** The phone menu under an application frame's sticky header: the rest of the visible screen. */
+  'mobile-menu': 'calc(100dvh - var(--spacing-admin-header))',
   code: '32rem',
   'metadata-line': 'var(--leading-metadata)',
   card: '11rem',

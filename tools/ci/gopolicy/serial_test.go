@@ -117,108 +117,29 @@ func TestAnalyzeSerialMutations(t *testing.T) {
 			want: []string{"e2e-the-world"},
 		},
 		{
-			name: "real Flipt SDK clients without the guard",
+			name: "parallel tests beside real Flipt SDK clients",
 			path: api + "infra/flipt/x_test.go",
-			source: "package flipt\n\nimport (\n\t\"testing\"\n\n\tfliptsdk \"go.flipt.io/flipt-client\"\n)\n\n" +
+			source: "package flipt\n\nimport \"testing\"\n\n" +
 				"func TestX(t *testing.T) {\n\t_, _ = New(t.Context(), cfg, nil)\n" +
-				"\t_, _ = NewProvider(t.Context(), cfg, targets, nil)\n" +
-				"\t_, _ = newClient(t.Context(), cfg, nil,\n" +
-				"\t\tfunc(ctx context.Context, options ...fliptsdk.Option) (sdkClient, error) {\n" +
-				"\t\treturn fliptsdk.NewClient(ctx, options...)\n\t})\n}\n",
-			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
+				"\tt.Run(\"a\", func(t *testing.T) { t.Parallel() })\n}\n",
+			want: []string{"serial-mutation"},
 		},
 		{
-			name: "real Flipt SDK clients behind the guard, and fakes",
-			path: api + "infra/flipt/x_test.go",
-			source: "package flipt\n\nimport (\n\t\"testing\"\n\n\tfliptsdk \"go.flipt.io/flipt-client\"\n" +
-				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n" +
-				"func TestX(t *testing.T) {\n\tserialtest.Require(t, \"a real Flipt SDK client\")\n" +
-				"\t_, _ = New(t.Context(), cfg, nil)\n\t_, _ = fliptsdk.NewClient(t.Context())\n}\n\n" +
-				"func TestY(t *testing.T) {\n\tt.Parallel()\n\t_, _ = newClient(t.Context(), cfg, nil, fakeFactory)\n" +
-				"\t_, _ = NewTargets(\"local\", \"default\", \"test\")\n}\n",
+			name: "parallel tests beside a configuration that enables Flipt",
+			path: api + "cmd/tadoku-api/main_test.go",
+			source: "package main\n\nimport \"testing\"\n\n" +
+				"func TestX(t *testing.T) {\n\tt.Parallel()\n\tstart(config{FliptEnabled: true})\n}\n",
+			want: []string{"serial-mutation"},
 		},
 		{
-			name: "Flipt constructors used as factories",
+			name: "real Flipt SDK clients in another package, called, aliased and passed on",
 			path: api + "e2e/x_test.go",
 			source: "package e2e_test\n\nimport (\n\t\"testing\"\n\n\tfliptsdk \"go.flipt.io/flipt-client\"\n" +
 				"\tfliptclient \"github.com/tadoku/tadoku/services/tadoku-api/infra/flipt\"\n)\n\n" +
-				"func TestX(t *testing.T) {\n\tt.Parallel()\n\topen := fliptclient.NewProvider\n" +
-				"\tbuild(fliptsdk.NewClient)\n\t_, _ = open(t.Context(), cfg, targets, nil)\n}\n",
+				"var open = fliptclient.NewProvider\n\n" +
+				"func TestX(t *testing.T) {\n\t_, _ = fliptclient.New(t.Context(), cfg, nil)\n" +
+				"\tbuild(fliptsdk.NewClient)\n\t_, _ = fliptclient.NewTargets(\"local\", \"default\", \"test\")\n}\n",
 			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
-		},
-		{
-			name: "a Flipt constructor held in a package-level variable",
-			path: api + "infra/flipt/x_test.go",
-			source: "package flipt\n\nimport \"testing\"\n\nvar createRealClient = New\n\n" +
-				"func TestX(t *testing.T) {\n\tt.Parallel()\n\t_, _ = createRealClient(t.Context(), cfg, nil)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
-		},
-		{
-			name: "a Flipt constructor alias for other files",
-			path: api + "infra/flipt/fixtures_test.go",
-			source: "package flipt\n\nimport fliptsdk \"go.flipt.io/flipt-client\"\n\n" +
-				"var openClient = fliptsdk.NewClient\n",
-			want: []string{"serial-mutation"},
-		},
-		{
-			name: "Flipt constructors referenced in tables, returns, closures and maps",
-			path: api + "infra/flipt/x_test.go",
-			source: "package flipt\n\nimport \"testing\"\n\n" +
-				"var openReal = func(ctx context.Context) { _, _ = New(ctx, cfg, nil) }\n\n" +
-				"func realFactory() clientFactory {\n\treturn New\n}\n\n" +
-				"func TestX(t *testing.T) {\n\tfor _, test := range []struct{ factory any }{{factory: New}} {\n" +
-				"\t\tt.Run(\"x\", func(t *testing.T) {\n\t\t\tt.Parallel()\n\t\t\tuse(test.factory)\n\t\t})\n\t}\n" +
-				"\tuse(map[string]any{\"real\": NewProvider}, client.New)\n}\n",
-			want: []string{
-				"serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation", "serial-mutation",
-			},
-		},
-		{
-			name: "parallel subtests under a guarded parent holding a Flipt constructor",
-			path: api + "infra/flipt/x_test.go",
-			source: "package flipt\n\nimport (\n\t\"testing\"\n\n" +
-				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n" +
-				"func TestX(t *testing.T) {\n\tserialtest.Require(t, \"a real Flipt SDK client\")\n" +
-				"\topen := New\n" +
-				"\tt.Run(\"a\", func(t *testing.T) {\n\t\tt.Parallel()\n" +
-				"\t\t_, _ = open(t.Context(), cfg, nil)\n\t})\n}\n",
-			want: []string{"serial-mutation"},
-		},
-		{
-			name: "parallel subtests under a guarded parent enabling Flipt",
-			path: api + "cmd/tadoku-api/main_test.go",
-			source: "package main\n\nimport (\n\t\"testing\"\n\n" +
-				"\t\"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest\"\n)\n\n" +
-				"func TestX(t *testing.T) {\n\tserialtest.Require(t, \"a real Flipt SDK client\")\n" +
-				"\tcfg := validConfig(t)\n\tcfg.FliptEnabled = true\n\tother := config{FliptEnabled: true}\n" +
-				"\tt.Run(\"a\", func(t *testing.T) {\n\t\tt.Parallel()\n\t\tstart(cfg, other)\n\t})\n}\n",
-			want: []string{"serial-mutation"},
-		},
-		{
-			name: "production helpers that open a real SDK engine",
-			path: api + "infra/flipt/x_test.go",
-			source: "package flipt\n\nimport \"testing\"\n\n" +
-				"func TestX(t *testing.T) {\n\tt.Parallel()\n\ttransport := &observedTransport{state: state}\n" +
-				"\t_ = loadSnapshot(t.Context(), \"default\", payload)\n\tuse(transport)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
-		},
-		{
-			name: "a configuration that enables Flipt",
-			path: api + "cmd/tadoku-api/main_test.go",
-			source: "package main\n\nimport \"testing\"\n\n" +
-				"func TestX(t *testing.T) {\n\tcfg := validConfig(t)\n\tcfg.FliptEnabled = true\n" +
-				"\tother := config{FliptEnabled: true}\n\tcfg.FliptEnabled = false\n\tcfg.FliptEnabled = enabled\n" +
-				"\tuse(other)\n}\n",
-			want: []string{"serial-mutation", "serial-mutation", "serial-mutation"},
-		},
-		{
-			name: "a real Flipt provider in another package",
-			path: api + "e2e/x_test.go",
-			source: "package e2e_test\n\nimport (\n\t\"testing\"\n\n" +
-				"\tfliptclient \"github.com/tadoku/tadoku/services/tadoku-api/infra/flipt\"\n)\n\n" +
-				"func TestX(t *testing.T) {\n\t_, _ = fliptclient.NewProvider(t.Context(), cfg, targets, nil)\n" +
-				"\t_, _ = fliptclient.NewTargets(\"local\", \"default\", \"test\")\n}\n",
-			want: []string{"serial-mutation"},
 		},
 		{
 			name: "clock and UUID writes outside e2e",

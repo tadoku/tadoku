@@ -268,7 +268,7 @@ const container = {
 const height = {
   textarea: '5.5rem',
   popup: '18rem',
-  modal: 'min(42rem, calc(100vh - 2rem))',
+  modal: 'min(42rem, calc(100dvh - 2rem))',
   ...layoutHeight,
 } satisfies Record<string, TokenValue>
 

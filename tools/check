@@ -133,7 +133,7 @@ run node --test docs/scripts/docs-check.test.mjs
 bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
 bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$|^scripts/dev/seed/|^\.dev/(seed\.sql|tenant\.sh|[^/]+\.yaml)$'
 bazel+='|^k8s/dev/base/(flipt|services)/|^k8s/dev/base/e2e/worker_metadata_test\.sh$|^feature-flags\.contract\.json$'
-bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$|^\.github/workflows/build-bazel\.yaml$'
+bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$|^\.github/workflows/(build|release)-bazel\.yaml$'
 if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$|^\.github/workflows/verify-sqlc\.yaml$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
     services/tadoku-api/infra/postgres/internal/pgxcompat

@@ -80,9 +80,9 @@ test('ops-9: only main pushes prod or latest tags', () => {
   fails('ops-9', offMain(['--tag "$GITHUB_SHA"\n', '--tag "$GITHUB_SHA" --tag "$EXTRA"\n'], ['          GHCR_TOKEN:', '          EXTRA: prod\n          GHCR_TOKEN:']))
   fails('ops-9', offMain([branchPublish, `${branchPublish}          docker push "$DEST"\n`], ['          GHCR_TOKEN:', '          DEST: ghcr.io/tadoku/tadoku/frontend-authv2:prod\n          GHCR_TOKEN:']))
   fails('ops-9', offMain(["        if: github.ref == 'refs/heads/main'\n", "        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"]))
-  fails('ops-9', { 'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main'\n", '      - name: Publish validated images\n']] })
+  fails('ops-9', { 'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main' && inputs.publish\n", '      - name: Publish validated images\n']] })
   fails('ops-9', {
-    'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main'\n", '      - name: Publish validated images\n'], ['bazel run --lockfile_mode=error --config=release //:push_images', 'bazel run --lockfile_mode=error \\\n            --config=release //:push_images']],
+    'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main' && inputs.publish\n", '      - name: Publish validated images\n'], ['bazel run --lockfile_mode=error --config=release //:push_images', 'bazel run --lockfile_mode=error \\\n            --config=release //:push_images']],
   })
   // pull_request_target runs main's workflow, so a main check proves nothing in a workflow it calls.
   fails('ops-9', {

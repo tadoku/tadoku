@@ -31,7 +31,7 @@ STEPS = {
     "build-bazel.yaml build: Print release image digests @853484d4": "ci-only: release image builds pull base images",
     "build-bazel.yaml build: Load backend images for scanning @fe6e7a65": "ci-only: not on pull requests",
     "build-bazel.yaml build: Scan backend images @0ffa7146": "ci-only: not on pull requests",
-    "build-bazel.yaml build: Publish validated images @06f62159": "ci-only: main only",
+    "build-bazel.yaml build: Publish validated images @4e6a1698": "ci-only: main only",
     "build-bazel.yaml build: Record queue, setup and total time @a5b1e0fc": "ci-only: records runner timing",
     "build-bazel.yaml migration-safety-override: Record the approval @21293b4e": "ci-only: approval gate",
     "build-bazel.yaml migration-safety: Require clean migrations or an approved override @9574665d": "ci-only: approval gate",

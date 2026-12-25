@@ -61,7 +61,8 @@ describe("Base UI autocomplete controls", () => {
     render(<ValidatedAutocomplete />);
     await user.click(screen.getByRole("button", { name: "Save registration" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose an eligible contest language.");
-    expect(screen.getByRole("combobox", { name: "Contest language" })).toHaveAccessibleDescription("Choose an eligible contest language.");
+    expect(screen.getByRole("combobox", { name: "Contest language" }))
+      .toHaveAccessibleDescription(`Choose an eligible contest language.${multiple ? " Chosen: Japanese" : ""}`);
     expect(saved).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Use eligible selection" }));
     await user.click(screen.getByRole("button", { name: "Save registration" }));

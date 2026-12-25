@@ -8,7 +8,7 @@ import ToggleModifiersExample from "./examples/toggle-select.modifiers";
 import ToggleModifiersSource from "./examples/toggle-select.modifiers.tsx?raw";
 import EmptyToggleModifiersExample from "./examples/toggle-select.modifiers.empty";
 import EmptyToggleModifiersSource from "./examples/toggle-select.modifiers.empty.tsx?raw";
-import { defineCatalogFixture } from "./schema";
+import { fixture } from "./page-composition-document";
 import {
   disabledProp,
   fieldProps,
@@ -57,33 +57,27 @@ export const choiceGroupCommonMistakes: Record<string, string> = {
 };
 
 export const toggleSelectFixtures = [
-  defineCatalogFixture({
+  fixture({
     id: "toggle-select.modifiers",
     name: "Optional reading modifier",
     description: "Choose one modifier, clear it, save the selection, and restore the initial value.",
     tags: ["toggle", "selection", "modifiers"],
-    themes: ["light", "dark"],
-    densities: ["comfortable", "compact"],
     viewports: [
       { id: "phone", label: "Phone", width: 320, height: 720 },
       { id: "desktop", label: "Desktop", width: 1280, height: 800 },
     ],
-    deterministic: true,
     code: ToggleModifiersSource,
     render: () => <ToggleModifiersExample />,
   }),
-  defineCatalogFixture({
+  fixture({
     id: "toggle-select.modifiers.empty",
     name: "Single optional modifier",
     description: "An empty selection is valid. Turn passive listening on or off before saving.",
     tags: ["toggle", "selection", "modifiers", "empty"],
-    themes: ["light", "dark"],
-    densities: ["comfortable", "compact"],
     viewports: [
       { id: "phone", label: "Phone", width: 320, height: 720 },
       { id: "desktop", label: "Desktop", width: 1280, height: 800 },
     ],
-    deterministic: true,
     code: EmptyToggleModifiersSource,
     render: () => <EmptyToggleModifiersExample />,
   }),
@@ -108,7 +102,7 @@ export const toggleSelectSpec: DocSpec = {
 };
 
 export const radioSelectFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "radio-select.viewport",
   "name": "Preview size",
   "description": "A segmented choice of three preview sizes.",
@@ -117,40 +111,11 @@ export const radioSelectFixtures = [
     "select",
     "viewport"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: RadioSelectViewportSource, render: () => <RadioSelectViewport /> }),
 ] as const;
 
 export const radioSelectNativeFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "radio-select.native",
   "name": "Native radio presentation",
   "description": "Compare default radios with the segmented example, including a disabled option.",
@@ -159,42 +124,13 @@ export const radioSelectNativeFixtures = [
     "select",
     "native"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: RadioSelectNativeSource, render: () => <RadioSelectNative /> }),
 ] as const;
 
 export const radioSelectSpec: DocSpec = { id: "component.radio-select", route: "/components/forms/radio-select", name: "RadioSelect", category: "forms", summary: "Shows concise mutually exclusive options as native radios, with an optional connected segmented presentation.", fixtureId: "radio-select.viewport", sourcePath: "src/components/forms/choice-controls.tsx", react: ["RadioSelect"], types: ["RadioSelectProps", "RadioSelectVariant", "Option"], when: "Use for two to four short choices that benefit from remaining visible; use segmented for compact peer choices such as preview sizes.", avoid: "Use [Select](component.select) for longer sets, [RadioGroup](component.radio-group) when each choice needs description copy, and [Button](component.button) when activation does not select a form value.", choose: "Default exposes familiar radio controls; segmented visually connects short peers without changing their native semantics.", variants: "Default presents inline native radios. Segmented presents the same inputs as a connected quiet-surface group with an accent edge and check for the selected value.", states: "Both variants cover selected, unselected, focus-visible, disabled, and invalid states in light, dark, comfortable, compact, narrow, and forced-color settings.", behavior: "Arrow keys move within the native same-name radio set and Space selects. Segmented remains a form control and never exposes button or aria-pressed semantics.", content: "Use two to four parallel, concise nouns such as Phone, Tablet, and Desktop; require and initialize one value when the decision cannot be empty.", accessibility: "A fieldset and legend name the group while each label names its native radio. The segmented check and accent edge reinforce selection without replacing checked state.", pageSections: ["examples", "usage", "variantsAndStates", "behavior", "contentGuidance", "accessibility"] };
 
 export const radioGroupFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "radio-group.format",
   "name": "Reading format",
   "description": "Starts with no format chosen; saving shows the error. Other is unavailable.",
@@ -203,35 +139,6 @@ export const radioGroupFixtures = [
     "group",
     "format"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: RadioGroupFormatSource, render: () => <RadioGroupFormat /> }),
 ] as const;
 

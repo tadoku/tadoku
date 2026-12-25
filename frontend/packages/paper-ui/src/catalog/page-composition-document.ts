@@ -4,6 +4,7 @@ import {
   defineCatalogDocument,
   defineCatalogFixture,
   type CatalogDocument,
+  type CatalogFixtureViewport,
   type RequiredComponentSections,
 } from "./schema";
 import { PACKAGE_VERSION } from "./guidance-document";
@@ -22,13 +23,14 @@ export function fixture(input: {
   readonly tags: readonly string[];
   readonly code: string;
   readonly minHeight?: number;
+  readonly viewports?: readonly CatalogFixtureViewport[];
   readonly render: () => ReactNode;
 }) {
   return defineCatalogFixture({
+    viewports: VIEWPORTS,
     ...input,
     themes: ["light", "dark"],
     densities: ["comfortable", "compact"],
-    viewports: VIEWPORTS,
     deterministic: true,
   });
 }

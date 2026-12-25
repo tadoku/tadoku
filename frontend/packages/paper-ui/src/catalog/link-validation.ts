@@ -46,6 +46,7 @@ function guideProse(blocks: NonNullable<CatalogDocument["guide"]>["blocks"], pat
       case "table":
         // A table row is read on its own, as a changelog entry is, so each row is its own section.
         return block.rows.flatMap((row, rowIndex) => list(`${blockPath}.rows[${rowIndex}]`, row));
+      case "code":
       default:
         return [];
     }

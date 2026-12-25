@@ -356,6 +356,11 @@ function FailureAction({ failure, viewerId }: { failure: SaveLogFailure; viewerI
           Check your activity
         </a>
       )
+    case 'account-unavailable':
+    case 'deleting':
+    case 'forbidden':
+    case 'invalid':
+    case 'not-found':
     default:
       return null
   }

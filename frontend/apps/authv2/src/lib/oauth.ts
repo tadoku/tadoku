@@ -70,20 +70,14 @@ const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`
 
 /** Why the device page refused a code, with the wait Tadoku answered for too many attempts. */
 export function deviceProblem(problem: Code | 'required', wait = 900) {
-  switch (problem) {
-    case 'required':
-      return 'Enter a code.'
-    case 'device_code_invalid':
-      return 'Check the code in your app or on your device and try again.'
-    case 'device_code_expired':
-      return 'This code has expired. Get a new one from the app or device.'
-    case 'device_code_used':
-      return 'This code has already been used. Get a new one from the app or device.'
-    case 'throttled':
-      return `Too many attempts. Try again in ${wait < 60 ? count(wait, 'second') : count(Math.ceil(wait / 60), 'minute')}.`
-    default:
-      return 'Something went wrong on our side. Try again in a moment.'
+  if (problem === 'required') return 'Enter a code.'
+  if (problem === 'device_code_invalid') return 'Check the code in your app or on your device and try again.'
+  if (problem === 'device_code_expired') return 'This code has expired. Get a new one from the app or device.'
+  if (problem === 'device_code_used') return 'This code has already been used. Get a new one from the app or device.'
+  if (problem === 'throttled') {
+    return `Too many attempts. Try again in ${wait < 60 ? count(wait, 'second') : count(Math.ceil(wait / 60), 'minute')}.`
   }
+  return 'Something went wrong on our side. Try again in a moment.'
 }
 
 export const getSignInPage = createServerFn({ method: 'GET' }).handler(async () => {
@@ -226,16 +220,15 @@ const requestCodes = {
 export function oauthProblem(code: Code | undefined, decided: boolean, app = 'This app') {
   if (code && code in requestCodes) return { message: requestCodes[code as keyof typeof requestCodes] }
   if (!decided) return { message: 'This link doesn’t work. Open a new one from the app.' }
-  switch (code) {
-    case 'banned_account':
-      return { message: 'Your account is banned, so you can’t connect or create apps. Nothing changed.' }
-    case 'app_full':
-      return { message: `${app} can’t accept more than 25 users until Tadoku approves it. Nothing was shared with it.` }
-    default:
-      return confirmedFailure(code)
-        ? { message: 'We couldn’t connect the app. Nothing changed. Try again.', retry: true }
-        : { message: 'Something went wrong on our side. Try again in a moment.', retry: true }
+  if (code === 'banned_account') {
+    return { message: 'Your account is banned, so you can’t connect or create apps. Nothing changed.' }
   }
+  if (code === 'app_full') {
+    return { message: `${app} can’t accept more than 25 users until Tadoku approves it. Nothing was shared with it.` }
+  }
+  return confirmedFailure(code)
+    ? { message: 'We couldn’t connect the app. Nothing changed. Try again.', retry: true }
+    : { message: 'Something went wrong on our side. Try again in a moment.', retry: true }
 }
 
 /** Whether a failed write was refused by the API, so nothing changed, rather than left without an answer. */

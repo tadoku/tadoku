@@ -101,6 +101,7 @@ export async function readContestEditor(accountId: string): Promise<ContestEdito
     case 200: return options.data?.activities.length ? { kind: 'allowed', options: options.data } : { kind: 'unavailable' }
     case 401: return { kind: 'signed-out' }
     case 403: return { kind: 'forbidden' }
+    case undefined:
     default: return { kind: 'unavailable' }
   }
 }

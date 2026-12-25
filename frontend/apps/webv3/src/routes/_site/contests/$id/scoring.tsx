@@ -56,6 +56,8 @@ function Scoring() {
           actions={<a className={buttonClassName()} href={loginUrl}>Log in</a>}
         />
       )
+    case 'unavailable':
+    case undefined:
     default:
       return (
         <EmptyState

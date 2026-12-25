@@ -242,6 +242,7 @@
         "typescript/prefer-as-const": 2,
         "typescript/prefer-namespace-keyword": 2,
         "typescript/triple-slash-reference": 2,
+        "typescript/switch-exhaustiveness-check": 2,
         "legacy-syntax/no-octal": "error"
       }
     },
@@ -676,7 +677,8 @@
     }
   ],
   "options": {
-    "reportUnusedDisableDirectives": "error"
+    "reportUnusedDisableDirectives": "error",
+    "typeAware": true
   },
   "extends": [
     "./.oxlintrc.paper.json",

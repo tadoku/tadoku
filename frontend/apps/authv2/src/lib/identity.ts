@@ -254,6 +254,26 @@ function describeApp(code: Code, operation: Operation, values: Record<string, st
       return
     case 'unconfirmed':
       return { message: messages.unconfirmed }
+    case 'admin_account':
+    case 'app_full':
+    case 'app_not_active':
+    case 'confirmation_mismatch':
+    case 'device_code_expired':
+    case 'device_code_invalid':
+    case 'device_code_used':
+    case 'email_taken':
+    case 'invalid_display_name':
+    case 'invalid_email':
+    case 'invalid_password':
+    case 'invalid_recovery_token':
+    case 'invalid_return_to':
+    case 'not_implemented':
+    case 'stale_session':
+    case 'throttled':
+    case 'unavailable':
+    case 'unchanged_email':
+    case 'unknown_client':
+    case 'wrong_password':
     default:
       return { message: messages.refused }
   }
@@ -306,7 +326,19 @@ function describe(code: Code, operation: Operation, values?: Record<string, stri
     case 'not_implemented':
     case 'unavailable':
     case 'unconfirmed':
-      return { message: 'Something went wrong on our side. Try again in a moment.' }
+    case 'app_full':
+    case 'app_limit_reached':
+    case 'app_name_format':
+    case 'app_name_required':
+    case 'app_not_active':
+    case 'device_code_expired':
+    case 'device_code_invalid':
+    case 'device_code_used':
+    case 'invalid_app_name':
+    case 'invalid_redirect_uri':
+    case 'scopes_required':
+    case 'unknown_client':
+    case 'wildcard_redirect_uri':
     default:
       // App refusals reach here only from the app operations, which describeApp answers.
       return { message: 'Something went wrong on our side. Try again in a moment.' }

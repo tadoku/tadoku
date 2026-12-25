@@ -43,6 +43,13 @@ export function ContestScoring({ contestId, viewerId, today }: { contestId: stri
             actions={<a className={buttonClassName()} href={loginUrl}>Log in</a>}
           />
         )
+      case 'account-unavailable':
+      case 'deleting':
+      case 'forbidden':
+      case 'invalid':
+      case 'switched':
+      case 'unavailable':
+      case undefined:
       default:
         return (
           <EmptyState

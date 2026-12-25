@@ -40,6 +40,14 @@ Otherwise rethrow, or let the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.
 `eslint/no-empty` covers other empty blocks.
 
+## Exhaustive switches
+
+`typescript/switch-exhaustiveness-check` requires a `switch` over a union to
+name every member. A `default` alone doesn't count, because it hides a member
+added later: list the members that share its answer above it. When only a few
+members matter, use `if` instead. The rule needs types, so `.oxlintrc.json`
+turns `typeAware` on.
+
 ## Module mocks
 
 `eslint/no-restricted-properties` rejects `vi.mock` and `vi.doMock`: test the

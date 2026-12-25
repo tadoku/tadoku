@@ -38,6 +38,8 @@ export function ContestRegistrationPage({ contestId }: { contestId: string }) {
       )
     case 'banned':
       return <EmptyState headingLevel={1} title="Your account is suspended" description="This account cannot join contests." />
+    case 'unavailable':
+    case undefined:
     default:
       return (
         <EmptyState

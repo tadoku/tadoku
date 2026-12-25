@@ -140,17 +140,17 @@ test('saving another field keeps a window that another administrator changed whi
   endsAt.setUTCSeconds(0, 0)
   const page = await adminContext.newPage()
   try {
+    await page.clock.install()
     await page.goto(item)
     await adminHydrated(page)
-    const opened = await statusRow(page).textContent()
+    const opened = await statusRow(page).innerText()
     const current = await (await adminContext.request.get(url)).json() as Record<string, unknown>
     const changed = await adminContext.request.put(url, { data: { ...current, ends_at: endsAt.toISOString() } })
     expect(changed.ok(), `the other administrator's change answered ${changed.status()}`).toBe(true)
     // The editor's read goes stale after 30 seconds and refreshes when the page regains focus.
-    await expect.poll(async () => {
-      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
-      return statusRow(page).textContent()
-    }, { timeout: 60_000, intervals: [2_000] }).not.toBe(opened)
+    await page.clock.fastForward(31_000)
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    await expect(statusRow(page)).not.toHaveText(opened, { useInnerText: true, timeout: 15_000 })
     // Opening the window starts from the refreshed one.
     await publishing(page).getByRole('button', { name: 'Edit window' }).click()
     await expect(publishing(page).getByLabel('Ends at (UTC)')).toHaveValue(endsAt.toISOString().slice(0, 16))

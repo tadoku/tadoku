@@ -127,6 +127,13 @@ describe("Base UI autocomplete controls", () => {
     expect(remove).not.toHaveTextContent("×");
     await user.click(remove);
     expect(screen.getByTestId("value")).toHaveTextContent("[]");
+    expect(screen.getByRole("status")).toHaveTextContent("None chosen");
+
+    // Choosing without typing leaves the suggestions open, which hides the rest of the page from screen readers.
+    await user.click(input);
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Chosen: Japanese");
   });
 
   it("reuses multi-autocomplete semantics for tags", async () => {

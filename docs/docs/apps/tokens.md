@@ -54,10 +54,11 @@ token that is already invalid. Other users are not affected.
 ### When access ends
 
 A token stops working on its next request when the user removes your app in
-Connected apps, when the user's account is banned or deleted, and when Tadoku
-suspends your app. The API then answers `401` or `403`. A refresh that fails
+Connected apps or signs in from a password recovery link, when the user's
+account is banned or deleted, when Tadoku suspends or rejects your app, and when
+the app is deleted. The API then answers `401` or `403`. A refresh that fails
 with `invalid_grant` means the user must connect again; one that fails with
-`invalid_client` means your app is suspended or its secret changed.
+`invalid_client` means your app is suspended or rejected, or its secret changed.
 
 ## Errors
 
@@ -78,7 +79,7 @@ The API answers with an HTTP status:
 | Status | Means |
 | --- | --- |
 | `401` | No token, or the token expired or was revoked. `WWW-Authenticate: Bearer`. Refresh once; if that fails, ask the user to connect again. |
-| `403` | The token lacks the scope (`insufficient_scope` in `WWW-Authenticate`), or the user may not do this. |
+| `403` | The token lacks the scope (`insufficient_scope` in `WWW-Authenticate`), your app is suspended (`app_suspended` in the body), or the user may not do this. |
 | `404` | Not found, or the user's account doesn't have apps enabled yet. |
 | `429` | A rate limit. Wait the seconds in `Retry-After`. |
 
@@ -89,7 +90,7 @@ The API answers with an HTTP status:
 | 60 requests a minute | Each access token |
 | 600 requests a minute | Each app, all its users together |
 | 60 log writes an hour | Each user, all apps together |
-| 30 requests a minute | The token and revoke endpoints, per app and client address |
+| 30 requests a minute | The token, device authorization and revoke endpoints together, per app and client address |
 
 Over a limit, Tadoku answers `429` with `Retry-After`. The numbers may change;
 always follow `Retry-After` rather than counting yourself.

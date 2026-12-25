@@ -19,7 +19,8 @@ account menu opens them. `admin.tadoku.app` is a permanent redirect to
 Only administrators reach the admin pages, and the check happens twice.
 
 - `frontend/apps/webv3/src/routes/admin/route.tsx` reads the viewer afresh on
-  every admin navigation, before any admin page or loader runs. A preload, such
+  every admin navigation: before any admin page or loader runs on entering the
+  admin, and alongside the page's reads on a move between admin pages. A preload, such
   as on hovering an admin link, uses the viewer already read and doesn't check
   access, so only a navigation, a refresh or a refused read closes a page. A visitor who
   isn't signed in is sent to authv2's login page, which returns to the requested
@@ -115,7 +116,7 @@ page.
   when it holds apps. The search matches app and owner names through `?q=`
   within the chosen status, and links to its matches in all
   statuses when that one has none. A row holds the app's name and owner, with how long
-  it has waited while it needs review, or its connected users otherwise, and
+  it has waited while it needs review, its connected users once approved or suspended, and
   its status only under All. An app's page (`/admin/apps/<id>`) shows the app in
   one list of facts, in the order a review needs them: its OAuth scopes as
   the API names them, with write access marked; its owner, linked to their admin page, with how long

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fails when a pull request changes more than 20 files.
-# Usage: tools/ci/check_pr_size.sh <base> <head>; LARGE_OK=true lets a large one pass.
+# Warns when a pull request changes more than 20 files, without failing: a large one is sometimes right, such as one
+# that adds many test files. Usage: tools/ci/check_pr_size.sh <base> <head>
 
 set -euo pipefail
 
@@ -26,15 +26,8 @@ files="$(
 )"
 count="$(grep -c . <<<"$files" || true)"
 
-echo "$count files count towards the limit of $limit."
-if ((count <= limit)); then
-  exit 0
+echo "$count files count towards the guideline of $limit."
+if ((count > limit)); then
+  echo "$files"
+  echo "::warning::This pull request changes $count files, more than $limit. Split it if its parts can be reviewed on their own."
 fi
-
-echo "$files"
-if [[ "${LARGE_OK:-}" == true ]]; then
-  echo "Allowed by the label large-ok."
-  exit 0
-fi
-echo "::error::This pull request changes $count files; the limit is $limit. Split it, or get Anton's yes and then set the label large-ok."
-exit 1

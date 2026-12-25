@@ -92,12 +92,8 @@ STEPS = {
     "build-frontend-webv3.yaml gate: Name the gate's branch @c1e6d82b": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Read the private Bazel cache for branch images @c4c73276": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: pnpm --filter paper-ui build @21db411c": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require that the runner trusts the Lab CA @7325f11a": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: pnpm --filter webv3 exec playwright install chromium webkit @7e0b0fe9": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: Deploy the gate's branch and wait for the development base to run the candidate @d629326a":
-        "ci-only: main only",
+    "build-frontend-webv3.yaml gate: Deploy the gate's branch while preparing the browser tests @300947f3": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Run the suite against the candidate @54ed27ad": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Check that the development base served the candidate throughout @9c6d8241": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Tear the gate's branch down @3fdf6f59": "ci-only: main only",

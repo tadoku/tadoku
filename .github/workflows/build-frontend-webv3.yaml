@@ -273,24 +273,30 @@ jobs:
         with:
           version: 10.34.10
           run_install: false
-      - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
-        working-directory: frontend
-      - run: pnpm --filter paper-ui build
-        working-directory: frontend
-      # The runner image provides Chromium's and WebKit's system libraries and the Lab CA in its NSS database and system bundle.
       - name: Require that the runner trusts the Lab CA
         run: scripts/webv3-release-gate.sh preflight
-      - run: pnpm --filter webv3 exec playwright install chromium webkit
-        working-directory: frontend
-      # Only the steps that run kubectl or dev-cli receive KUBECONFIG, and only the suite reads the fixture accounts.
-      - name: Deploy the gate's branch and wait for the development base to run the candidate
+      - name: Deploy the gate's branch while preparing the browser tests
         id: deploy
         timeout-minutes: 35
-        env:
-          KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
+        shell: bash
         run: |
           mkdir -p "$EVIDENCE"
-          scripts/webv3-release-gate.sh deploy "$CANDIDATE" "$EVIDENCE"
+          (
+            cd frontend
+            pnpm install --frozen-lockfile --filter frontend --filter webv3...
+            pnpm --filter paper-ui build
+            pnpm --filter webv3 exec playwright install chromium webkit
+          ) &
+          setup=$!
+          KUBECONFIG=/run/secrets/tadoku-release-gate/kubeconfig \
+            scripts/webv3-release-gate.sh deploy "$CANDIDATE" "$EVIDENCE" &
+          deploy=$!
+
+          # Wait for both even on failure. Teardown must not race dev up.
+          status=0
+          wait "$setup" || status=$?
+          wait "$deploy" || status=$?
+          exit "$status"
       - name: Run the suite against the candidate
         id: test
         timeout-minutes: 30

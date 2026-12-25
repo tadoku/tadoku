@@ -16,7 +16,6 @@ test('ops-1: the Bazel wrapper check runs daily and on wrapper PRs', () => {
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', '      - name: Verify image publication authentication\n        continue-on-error: true\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['    runs-on: ubuntu-latest\n', '    runs-on: ubuntu-latest\n    continue-on-error: true\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['--evidence-dir "$RUNNER_TEMP/bazel-publish"', '--evidence-dir "$RUNNER_TEMP/bazel-publish" || true']] })
-  // A new hosted runner image is the drift this catches, so the probes run on GitHub-hosted runners.
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['    runs-on: ubuntu-latest\n', '    runs-on: tadoku-ci\n']] })
   const probe = 'run: python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish"\n'
   fails('ops-1', {
@@ -24,13 +23,11 @@ test('ops-1: the Bazel wrapper check runs daily and on wrapper PRs', () => {
   })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [[probe, 'run: python3 tools/ci/check_bazel_publish.py --evidence-dir "$RUNNER_TEMP/bazel-publish" | tee "$RUNNER_TEMP/publish.log"\n']] })
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['      - name: Verify image publication authentication\n', "      - name: Verify image publication authentication\n        if: github.event_name != 'pull_request'\n"]] })
-  // A needed job that is skipped on pull requests skips the probes with it.
   fails('ops-1', { 'verify-bazel-wrapper.yaml': [['jobs:\n  verify:\n', "jobs:\n  scheduled:\n    if: github.event_name != 'pull_request'\n    runs-on: ubuntu-latest\n    steps:\n      - run: \"true\"\n  verify:\n    needs: scheduled\n"]] })
 })
 
 const openapi = '      - name: Verify Tadoku API OpenAPI generation\n'
 test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
-  // Only a main release handed to a newer workflow may skip the build.
   fails('ops-2', { 'build-bazel.yaml': [["!cancelled() && (github.ref !=", "!cancelled() && (github.ref =="]] })
   fails('ops-2', { 'build-bazel.yaml': [["needs.release-source.outputs.commit != ''", "needs.release-source.outputs.commit == ''"]] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        if: github.event_name == 'push'\n`]] })
@@ -65,7 +62,6 @@ const offMain = (...edits) => ({
 })
 
 test('ops-9: only main pushes prod or latest tags', () => {
-  // dev/ branches may push the commit tag.
   passes(offMain())
   fails('ops-9', offMain(['--tag "$GITHUB_SHA"', '--tag "$GITHUB_SHA" --tag latest']))
   fails('ops-9', offMain([branchPublish, '          docker build --push -t "$IMAGE_NAME:latest" .\n']))
@@ -118,7 +114,6 @@ test('ops-10: Webv3 prod moves only to a digest that both checks and the gate pa
     fails('ops-10', { [file]: [[build, build.replace("if: env.CANDIDATE == ''", "if: env.CANDIDATE != 'x'")]] })
     fails('ops-10', { [file]: [[pull, '          docker pull "ghcr.io/tadoku/tadoku/frontend-webv3:latest"\n']] })
   }
-  // A failure of either check must reach promote.
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$CHECK != success || $HEAP != success', '$CHECK != success && $HEAP != success']] })
   fails('ops-10', { [checkFile]: [['  check:\n', '  check:\n    continue-on-error: true\n']] })
   fails('ops-10', { [heapFile]: [['  heap:\n', '  heap:\n    continue-on-error: true\n']] })
@@ -135,7 +130,6 @@ test('ops-10: Webv3 prod moves only to a digest that both checks and the gate pa
   fails('ops-10', { [checkFile]: [[journeys, "      - name: Run container journeys\n        if: github.event_name == 'pull_request'\n"]] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['needs.gate.outputs.tested_digest', 'needs.publish.outputs.digest']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE" || ', '']] })
-  // A prod tag the checker cannot see is not a pass.
   fails('ops-10', { 'build-frontend-webv3.yaml': [['--tag "$IMAGE:prod"', '--tag "$IMAGE:$RELEASE"']] })
   const promoted = "        if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}\n"
   const loosened = "        if: ${{ !cancelled() && env.DRY_RUN != 'true' }}\n"

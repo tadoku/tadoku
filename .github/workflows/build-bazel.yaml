@@ -2,7 +2,6 @@ name: build-bazel
 
 on:
   schedule:
-    # monthly at 5th of every month
     - cron: "0 0 5 * *"
 
   workflow_dispatch:
@@ -25,7 +24,6 @@ on:
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "tsconfig.base.json"
-      # Bazel packages, and the scripts this workflow and //:BUILD.bazel run.
       - "tools/ci/*/**"
       - "tools/ci/check_image_targets.sh"
       - "tools/ci/check_race_tags.sh"
@@ -67,7 +65,6 @@ on:
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
       - "tsconfig.base.json"
-      # Bazel packages, and the scripts this workflow and //:BUILD.bazel run.
       - "tools/ci/*/**"
       - "tools/ci/check_image_targets.sh"
       - "tools/ci/check_race_tags.sh"
@@ -102,8 +99,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Every run that can publish shares a queue, including scheduled builds and
-  # manual benchmarks on main. Never interrupt a multi-image publish.
+  # Serialize all publishers, including manual benchmarks on main.
   group: build-bazel-${{ github.event.pull_request.number || github.ref }}-default
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -148,7 +144,6 @@ jobs:
     if: >-
       !cancelled() && (github.ref != 'refs/heads/main' ||
       (needs.release-source.result == 'success' && needs.release-source.outputs.commit != ''))
-    # ARC admits at most five tadoku-ci runners and each run takes at most one; excess jobs queue.
     runs-on: ${{ inputs.runner || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'tadoku-ci' || 'ubuntu-latest') }}
     outputs:
       migration-findings: ${{ steps.migration-safety.outcome == 'failure' }}
@@ -217,7 +212,6 @@ jobs:
           ref: ${{ needs.release-source.outputs.commit }}
           fetch-depth: 2
 
-      # Hosted isolation is retained for fork PRs and the benchmark control.
       - name: Setup hosted Bazel
         if: runner.environment == 'github-hosted'
         uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
@@ -226,7 +220,6 @@ jobs:
         if: runner.environment == 'self-hosted'
         env:
           UPLOAD_RESULTS: ${{ github.event_name != 'pull_request' }}
-        # Test results stay cached until the service containers or their PostgreSQL settings change.
         run: |
           services="$(sed -n -e '/^    services:/,/^    steps:/p' -e '/^      - name: Disable PostgreSQL durability$/,/pg_reload_conf/p' \
             .github/workflows/build-bazel.yaml | sha256sum | cut -d' ' -f1)"
@@ -310,7 +303,6 @@ jobs:
       - name: Check image aggregates cover all production image targets
         run: ./tools/ci/check_image_targets.sh
 
-      # The service data is disposable, so test fixtures need no durable commits.
       - name: Disable PostgreSQL durability
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
@@ -420,7 +412,7 @@ jobs:
           done <<< "${BACKEND_IMAGES}"
           exit "${scan_status}"
 
-      # Publication across repositories is not atomic and never rolls back: another image may already be published.
+      # A failed push can leave some images published.
       - name: Publish validated images
         if: github.ref == 'refs/heads/main'
         env:
@@ -429,7 +421,6 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
           bazel run --lockfile_mode=error --config=release //:push_images
 
-      # Compare complete runs by total_wall_seconds: it includes queueing, setup, tests and publication.
       - name: Record queue, setup and total time
         if: always()
         continue-on-error: true
@@ -445,7 +436,6 @@ jobs:
                  total_wall_seconds: (now - ($job.created_at | t) | floor)}' >"$RUNNER_TEMP/bazel-timing.json"
           cat "$RUNNER_TEMP/bazel-timing.json"
 
-      # cgroup snapshots cover setup and the build and test phase, not scheduler or runner-factory queue time.
       - name: Retain CI performance evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

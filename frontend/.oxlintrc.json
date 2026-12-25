@@ -446,7 +446,7 @@
       ],
       "rules": {
         "react/rules-of-hooks": 2,
-        "react/exhaustive-deps": 1,
+        "react/exhaustive-deps": 2,
         "hooks-compat/component-hook-factories": 2,
         "hooks-compat/config": 2,
         "hooks-compat/gating": 2,
@@ -460,14 +460,14 @@
         "hooks-compat/static-components": 2,
         "hooks-compat/use-memo": 2,
         "hooks-compat/preserve-manual-memoization": 2,
-        "hooks-compat/incompatible-library": 1,
+        "hooks-compat/incompatible-library": 2,
         "hooks-compat/immutability": 2,
         "hooks-compat/globals": 2,
         "hooks-compat/refs": 2,
         "hooks-compat/set-state-in-effect": 2,
         "hooks-compat/error-boundaries": 2,
         "hooks-compat/set-state-in-render": 2,
-        "hooks-compat/unsupported-syntax": 1
+        "hooks-compat/unsupported-syntax": 2
       }
     },
     {
@@ -561,7 +561,7 @@
       ],
       "rules": {
         "react/rules-of-hooks": 2,
-        "react/exhaustive-deps": 1,
+        "react/exhaustive-deps": 2,
         "hooks-compat/component-hook-factories": 2,
         "hooks-compat/config": 2,
         "hooks-compat/gating": 2,
@@ -569,14 +569,14 @@
         "hooks-compat/static-components": 2,
         "hooks-compat/use-memo": 2,
         "hooks-compat/preserve-manual-memoization": 2,
-        "hooks-compat/incompatible-library": 1,
+        "hooks-compat/incompatible-library": 2,
         "hooks-compat/immutability": 2,
         "hooks-compat/globals": 2,
         "hooks-compat/refs": 2,
         "hooks-compat/set-state-in-effect": 2,
         "hooks-compat/error-boundaries": 2,
         "hooks-compat/set-state-in-render": 2,
-        "hooks-compat/unsupported-syntax": 1
+        "hooks-compat/unsupported-syntax": 2
       }
     },
     {

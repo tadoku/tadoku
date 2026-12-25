@@ -22,6 +22,10 @@ so they cannot replace a waiting build. Publication and promotion share one
 lock across both queues. If the candidate changes during a recheck, the gate
 blocks promotion.
 
+If a fetch or dispatch fails before publication, a retry has no new image to
+check. Run the workflow on main with `rebuild` on, `dry_run` off and
+`force_failure` off. Invalid rebuilds stay out of the build queue.
+
 ## API revision
 
 The suite and the branch tenant's API come from the workflow's revision, which

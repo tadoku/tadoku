@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Usage: scripts/ops/check.sh <base|--all>
+# The Webv3 gate has a standalone TLS and shell test. No migration or
+# recovery test uses it. Keep the full suite unless the diff proves isolation.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+base=${1:?pass a base revision or --all}
+gate=scripts/ops/webv3-release-gate_test.sh
+other=(. ':(exclude)scripts/webv3-release-gate.sh' ":(exclude)$gate")
+
+if [[ ! -x $gate ]]; then
+  echo "Missing executable gate test: $gate" >&2
+  exit 1
+fi
+if [[ $base != --all ]] && git diff --quiet --no-renames "$base" -- "${other[@]}" &&
+  untracked=$(git ls-files --others --exclude-standard -- "${other[@]}") && [[ -z $untracked ]]; then
+  exec "$gate"
+fi
+for test in scripts/ops/*_test.sh; do
+  "$test"
+done

@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       # The release gate's preflight test builds a throwaway NSS database.
       - name: Install certutil
@@ -30,5 +32,5 @@ jobs:
 
       - uses: ./.github/actions/docker-hub-mirror
 
-      - name: Run each scripts/ops test against disposable services
-        run: for test in scripts/ops/*_test.sh; do "$test" || exit 1; done
+      - name: Test affected operations scripts
+        run: scripts/ops/check.sh HEAD^1

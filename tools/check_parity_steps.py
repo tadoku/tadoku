@@ -64,6 +64,8 @@ STEPS = {
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-styleguide build @d12d9d1e": [
         "pnpm --filter paper-styleguide build => pnpm build"],
     "build-frontend-paper-styleguide.yaml static-image: Smoke production image @bff45deb": "ci-only: image build",
+    "build-frontend-authv2.yaml publish: Hand changed inputs to a fresh release on main @aa37a1e8": "ci-only: main only",
+    "build-frontend-paper-styleguide.yaml publish: Hand changed inputs to a fresh release on main @fe26082f": "ci-only: main only",
     "build-frontend-paper-styleguide.yaml publish: Record release identity @982e999f": "ci-only: main only",
     "build-frontend-webv3.yaml check: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": [
         "pnpm install --frozen-lockfile"],

@@ -149,7 +149,7 @@ STEPS = {
     "verify-frontend-lint.yaml lint: pnpm check:paper-boundaries && node scripts/check-config.mjs && node --test apps/webv3/admin-server-functions.test.mjs @e01d0b00": [
         "pnpm check:paper-boundaries", "node scripts/check-config.mjs",
         "node --test apps/webv3/admin-server-functions.test.mjs"],
-    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @e045df36":
+    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @c21473f6":
         "ci-only: gates linter self-tests on PRs",
     "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a": ["pnpm check:lint:rules"],
     "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
@@ -185,6 +185,6 @@ STEPS = {
 
 # {step that lists the inputs of a conditional step: that step}
 CONDITIONAL = {
-    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @e045df36":
+    "verify-frontend-lint.yaml lint: Check whether linter self-test inputs changed @c21473f6":
         "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a",
 }

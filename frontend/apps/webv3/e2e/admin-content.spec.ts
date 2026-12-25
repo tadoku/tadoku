@@ -195,8 +195,9 @@ test('a post is formatted, scheduled, its slug must be unique, and its old edit 
   await expect(titleBox(page)).toHaveValue('')
   await titleBox(page).fill(`Webv3 post ${run}`)
   await typeContent(page, /^Content/, 'Another body')
-  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  await publishing(page).getByRole('button', { name: 'Save draft' }).press('Enter')
   await expect(page.getByRole('alert')).toHaveText('Another post in this namespace already uses this slug.')
+  await expect(publishing(page).getByRole('button', { name: 'Save draft' })).toBeFocused()
 
   await page.goto(`${created}/edit`)
   await expect(page).toHaveURL(created)

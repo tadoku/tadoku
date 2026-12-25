@@ -90,6 +90,17 @@ test('login, exact return, SSR reload, foreign-origin refusal and logout invalid
   await anonymous.dispose()
 })
 
+test('on a phone held sideways the whole signed-in menu can be reached', async ({ returningLearner }) => {
+  const page = await returningLearner.context.newPage()
+  await page.setViewportSize({ width: 750, height: 340 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+  const logOutButton = page.getByRole('region', { name: `${returningLearner.name} account` })
+    .getByRole('button', { name: 'Log out', exact: true })
+  await logOutButton.scrollIntoViewIfNeeded()
+  await expect(logOutButton).toBeInViewport({ ratio: 1 })
+})
+
 test('an expired session cookie renders anonymous', async ({ context, page, loginLearner }) => {
   await page.goto('/pages/manual')
   await page.getByRole('link', { name: 'Log in', exact: true }).click()

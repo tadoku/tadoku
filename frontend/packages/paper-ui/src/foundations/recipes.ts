@@ -72,7 +72,7 @@ export const focusRing = tv({
  */
 export const appFrame = tv({
   slots: {
-    root: 'flex min-h-screen flex-col',
+    root: 'flex min-h-svh flex-col',
     header: 'sticky top-0 z-header border-b border-rule bg-paper',
     content: 'mx-auto w-full min-w-0 max-w-frame flex-1 px-gutter pb-frame-bottom pt-frame-top focus:outline-none',
     container: 'mx-auto max-w-content',
@@ -86,7 +86,7 @@ export const appFrame = tv({
  */
 export const adminFrame = tv({
   slots: {
-    root: 'flex min-h-screen flex-col',
+    root: 'flex min-h-svh flex-col',
     header: 'sticky top-0 z-header border-b border-rule bg-paper',
     body: 'grid flex-1 grid-cols-admin-shell max-lg:grid-cols-single',
     sidebar: [

@@ -6,8 +6,7 @@ description: How Argo CD runs the always-on Tadoku development base in the tdk-d
 # Development base
 
 Read this when you operate the Argo CD development base in `k8s/dev/base/`:
-first activation, credentials, migrations, image updates, worker ownership or
-recovery.
+first activation, credentials, migrations, image updates, email or recovery.
 
 `k8s/dev/base/` runs only in the Tadoku development namespaces (`tdk-dev-*`) of
 the shared homelab production cluster (`homelab-talos-prod`). It shares that
@@ -31,8 +30,8 @@ database, see [Migration branches](../develop/development-data.md#migration-bran
 
 ## Identity session callback
 
-[Identity gateway configuration](identity-gateway.md) covers the callback
-contract shared with production.
+[Identity gateway configuration](identity-gateway.md) covers keeping the
+callback contract the same as production's.
 
 ## Development email
 

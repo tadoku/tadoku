@@ -14,11 +14,10 @@
 # regenerates the OpenAPI bundle and server, the docs API reference, the frontend api-client and sqlc, and
 # fails while the output differs from your checkout. Review and commit the output, then run it again.
 #
-# A pull request labelled migration-move may only move applied migrations, unchanged and in whole pairs; set
-# MIGRATION_MOVE=true to check one locally. Likewise DB_OBJECT_APPROVED=true mirrors the db-object-approved label,
-# which allows a migration to create a database function, procedure or trigger, TLA_UNAFFECTED=true the
-# tla-unaffected label, which allows a TLA+ model source change without its model, REFORMAT=true the reformat
-# label (whitespace-only changes), AUTH_BUNDLED=true the auth-bundled label (an authentication or ban enforcement
+# DB_OBJECT_APPROVED=true mirrors the db-object-approved pull request label, which allows a migration to
+# create a database function, procedure or trigger. Likewise TLA_UNAFFECTED=true mirrors the tla-unaffected
+# label, which allows a TLA+ model source change without its model, REFORMAT=true the reformat label
+# (whitespace-only changes), AUTH_BUNDLED=true the auth-bundled label (an authentication or ban enforcement
 # change bundled with other code; see tools/ci/check_pr_diff.sh), API_BREAKING=true the api-breaking label,
 # which allows an incompatible canonical OpenAPI contract change, and API_V1_BREAKING=true the api-v1-breaking
 # label, which allows one in the public API v1 document.

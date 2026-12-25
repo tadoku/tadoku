@@ -28,10 +28,11 @@ export const Route = createFileRoute('/_site/')({
       contestRead.then(contestId => (contestId ? queryClient.prefetchQuery(homeBoardQuery(contestId)) : null)),
       viewerRead.then(viewer => {
         if (viewer.status !== 'signed-in') return null
-        const [statistics, logs] = memberDashboardQueries(viewer, year)
+        const [statistics, logs, joined] = memberDashboardQueries(viewer, year)
         return Promise.all([
           queryClient.prefetchQuery(statistics),
           queryClient.prefetchQuery(logs),
+          queryClient.prefetchQuery(joined),
           queryClient.prefetchQuery(gettingGoingClearedQuery(viewer.userId)),
           readsLastYear(utcToday()) ? queryClient.prefetchQuery(lastYearStatisticsQuery(viewer, year)) : null,
         ])

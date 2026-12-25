@@ -7,7 +7,8 @@ import { contestsHref } from '../lib/contests'
 import { dayAndMonth, formatDay, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { gettingGoingClearedQuery, lastYearStatisticsQuery, memberDashboardQueries } from '../lib/home'
-import { activeDaysGoal, activityWeeks, homeActivity, readsLastYear } from '../lib/recent-activity'
+import { activeDaysGoal, activityWeeks, homeActivity, readsLastYear, type ContestPeriod } from '../lib/recent-activity'
+import type { Read } from '../lib/result'
 import type { Viewer } from '../lib/session'
 import { LogEntries } from './LogEntries'
 import { AppLink } from './router-link'
@@ -22,7 +23,9 @@ const rows = listRows()
  */
 export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: number }) {
   const links = useLinks()
-  const statistics = useQuery(memberDashboardQueries(viewer, year)[0]).data
+  const [statisticsQuery, , joinedQuery] = memberDashboardQueries(viewer, year)
+  const statistics = useQuery(statisticsQuery).data
+  const joined = useQuery(joinedQuery).data
   const today = statistics?.status === 'found' ? statistics.today : undefined
   const lastYear = useQuery({ ...lastYearStatisticsQuery(viewer, year), enabled: today !== undefined && readsLastYear(today) }).data
   const clearedBefore = useQuery(gettingGoingClearedQuery(viewer.userId)).data === true
@@ -31,7 +34,7 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
   // Last year's activity is a bonus: when it can't be read, the window and history simply start on 1 January.
   const previous = lastYear?.status === 'found' && readsLastYear(statistics.today) ? lastYear : undefined
   const days = [...(previous?.activity?.ok ? previous.activity.data.scores : []), ...statistics.activity.data.scores]
-  const contests = [statistics, previous].flatMap(read => (read?.contests?.ok ? read.contests.data.contests : []))
+  const contests = knownContests(joined, statistics, previous)
   const activity = homeActivity(new Map(days.map(day => [day.date, day.score])), statistics.today, contests, clearedBefore)
   const title = activity.kind === 'active' ? 'Past 30 days' : 'Get started'
 
@@ -100,6 +103,18 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
   )
 }
 
+type JoinedContest = ContestPeriod & { id: string; title: string }
+type ContestsRead = Read<{ contests: readonly JoinedContest[] }> | null | undefined
+
+/**
+ * The learner's contests, each once, from the reads that could be loaded: the Joined list, newest first and in any year,
+ * and the year histories, which list a year's contests by start date.
+ */
+function knownContests(joined: ContestsRead, ...years: ({ contests?: ContestsRead } | undefined)[]) {
+  const reads = [joined, ...years.map(year => year?.contests)]
+  return [...new Map(reads.flatMap(read => (read?.ok ? read.data.contests : [])).map(contest => [contest.id, contest])).values()]
+}
+
 function Step({ done, title, detail, action }: { done: boolean; title: string; detail?: string; action: ReactNode }) {
   return (
     <li className={rows.item({ className: 'flex items-start gap-3' })}>
@@ -121,7 +136,7 @@ function Step({ done, title, detail, action }: { done: boolean; title: string; d
 }
 
 /**
- * Under the home page's top: this year's running contests beside the newest updates. Each part that can't be read is
+ * Under the home page's top: the learner's running contests beside the newest updates. Each part that can't be read is
  * left out rather than shown as an error.
  */
 export function MemberDashboard({ viewer, year, boardContestId, className }: {
@@ -171,17 +186,18 @@ export function MemberDashboard({ viewer, year, boardContestId, className }: {
 }
 
 /**
- * This year's running and upcoming contests, ending soonest first, without the one on the board. Only the year's
- * first page of registrations is read, so a learner with more may miss a running contest.
+ * The learner's running and upcoming contests, ending soonest first, without the one on the board. Only the first pages
+ * of the Joined list and this year's history are read, so a learner with more may miss a long-running contest.
  */
 function MemberContests({ viewer, year, boardContestId }: { viewer: SignedIn; year: number; boardContestId?: string }) {
   const links = useLinks()
-  const [statisticsQuery] = memberDashboardQueries(viewer, year)
+  const [statisticsQuery, , joinedQuery] = memberDashboardQueries(viewer, year)
   const statistics = useQuery(statisticsQuery).data
-  if (statistics?.status !== 'found' || !statistics.contests?.ok) return null
+  const read = useQuery(joinedQuery).data
+  if (statistics?.status !== 'found' || (!read?.ok && !statistics.contests?.ok)) return null
 
   const { today } = statistics
-  const joined = statistics.contests.data.contests
+  const joined = knownContests(read, statistics)
   const running = joined
     .filter(contest => contest.contest_end >= today && contest.id !== boardContestId)
     .sort((a, b) => a.contest_end.localeCompare(b.contest_end))
@@ -213,7 +229,7 @@ function MemberContests({ viewer, year, boardContestId }: { viewer: SignedIn; ye
         <EmptyState
           variant="plain"
           headingLevel={3}
-          title={onBoard ? 'No other contests running' : joined.length ? 'No contests running right now' : `You haven’t joined a contest in ${year}`}
+          title={onBoard ? 'No other contests running' : joined.length ? 'No contests running right now' : 'You haven’t joined a contest yet'}
           actions={<Link className="text-link hover:text-link-hover" to={contestsHref.community()}>Browse contests</Link>}
         />
       )}

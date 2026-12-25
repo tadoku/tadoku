@@ -9,6 +9,19 @@ Read this when a Webv3 release is blocked, when you run a gate dry run, or when 
 `.github/workflows/build-frontend-webv3.yaml` describe what the gate runs, its
 dry runs and how to release a blocked commit.
 
+## Which revision is released
+
+A waiting push can be older than another push it replaced. Before publishing,
+the surviving run compares the frontend, gate script and Webv3 workflows with
+main. If any changed, it dispatches a fresh build on main with `rebuild` enabled
+and leaves the tags alone. That build must pass the same gate.
+
+Leave `rebuild` off to check the existing candidate. A dry run cannot rebuild.
+Retries reuse the image from the first attempt. Rechecks have their own queue
+so they cannot replace a waiting build. Publication and promotion share one
+lock across both queues. If the candidate changes during a recheck, the gate
+blocks promotion.
+
 ## API revision
 
 The suite and the branch tenant's API come from the workflow's revision, which

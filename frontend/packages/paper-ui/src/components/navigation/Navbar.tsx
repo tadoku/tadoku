@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type FocusEvent,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -164,9 +165,13 @@ export function Navbar({
     setMobileOpen(false);
     mobileTriggerRef.current?.focus();
   };
+  // The open panel covers the page, so it would hide the control focus moves to. Switching windows moves focus nowhere.
+  const onMobileBlur = (event: FocusEvent<HTMLElement>) => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMobile();
+  };
 
   return (
-    <nav className={slots.root({ className: [classNames.root, className] })} aria-label={label} onKeyDown={mobileNavigation && mobileOpen ? onMobileKeyDown : undefined} onClick={mobileNavigation && mobileOpen ? onMobileClick : undefined}>
+    <nav className={slots.root({ className: [classNames.root, className] })} aria-label={label} onKeyDown={mobileNavigation && mobileOpen ? onMobileKeyDown : undefined} onClick={mobileNavigation && mobileOpen ? onMobileClick : undefined} onBlur={mobileNavigation && mobileOpen ? onMobileBlur : undefined}>
       <div className={slots.inner({ className: classNames.inner })}>
         <div className={slots.brand({ className: classNames.brand })}>
           {renderNavigationLink(renderLink, {

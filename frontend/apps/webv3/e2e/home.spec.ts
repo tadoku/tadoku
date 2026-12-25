@@ -76,6 +76,24 @@ test('preserves the dark theme and opens the blog through mobile navigation', as
   await page.screenshot({ path: testInfo.outputPath('blog-dark-mobile.png'), fullPage: true })
 })
 
+test('the phone menu closes once Tab moves focus past it', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Open menu', exact: true }).press('Enter')
+  const close = page.getByRole('button', { name: 'Close menu', exact: true })
+  await expect(close).toBeVisible()
+  const header = page.getByRole('banner').getByRole('navigation')
+  const links = await header.getByRole('link').filter({ visible: true }).count()
+  expect(links).toBeGreaterThan(1)
+  for (let index = 0; index <= links && await header.locator(':focus').count(); index++) {
+    await expect(close).toBeVisible()
+    await page.keyboard.press('Tab')
+  }
+  await expect(page.locator(':focus')).toBeVisible()
+  await expect(header.locator(':focus')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Open menu', exact: true })).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('offers the mobile menu as a link before hydration', async ({ browser }, testInfo) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } })
   const page = await context.newPage()

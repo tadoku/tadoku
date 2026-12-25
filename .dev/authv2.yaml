@@ -21,9 +21,11 @@ spec:
         - name: PORT
           value: "3000"
       # A running preview holds 0.6 to 0.8 GiB (December 2026).
+      # Starting takes about 2 CPU-minutes. At a 100m request, previews on workers
+      # running CI builds did not open their port within 6 to 23 minutes.
       resources:
         requests:
-          cpu: 100m
+          cpu: "1"
           memory: 768Mi
         limits:
           cpu: "2"

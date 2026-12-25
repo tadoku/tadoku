@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { lab, runInLab } from '../lab/lab.mjs'
 import { quantile } from '../lab/samples.mjs'
-import { IMAGES, awaitFile, k6Main, labFile, labStack, mount, pushApi, resources } from '../lab/stack.mjs'
+import { IMAGES, apiCpu, awaitFile, k6Main, labFile, labStack, mount, pushApi, resources } from '../lab/stack.mjs'
 import { verdict } from '../verdict.mjs'
 
 const APIS = { cache: { port: 8001, metricsPort: 9091 }, nocache: { port: 8002, metricsPort: 9092 } }
@@ -75,7 +75,7 @@ export async function board({ root, out, budgets }) {
 }
 
 function analyze(run, out, budget) {
-  const environment = `perf lab ${lab.context}/${lab.namespace}, run ${run.runId}; API at 250m CPU and 128 Mi; ` +
+  const environment = `perf lab ${lab.context}/${lab.namespace}, run ${run.runId}; API at ${apiCpu}m CPU and 128 Mi; ` +
     `local Valkey 9 behind toxiproxy adding ${budget.measurement.valkeyRttsMs.join(', ')} ms per round trip in turn`
   const limits = [
     'The PostgreSQL-only path is the API\'s fallback with Valkey unreachable: it still reads the board version.',

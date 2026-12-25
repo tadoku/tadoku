@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"errors"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
@@ -44,6 +45,11 @@ func (s *server) IdentityRecoveryConsume(
 	)
 	if err != nil {
 		s.logOperationError(ctx, "consume account recovery", err)
+		if errors.Is(err, api.ErrInvalidIdentityRecoveryToken) {
+			return openapi.IdentityRecoveryConsume303Response{
+				Headers: openapi.IdentityRecoveryConsume303ResponseHeaders{Location: &result.RedirectTo},
+			}, nil
+		}
 		return nil, err
 	}
 	cookie := identityCookie(result.Login.Cookie)

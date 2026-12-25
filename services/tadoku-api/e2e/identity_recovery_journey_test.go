@@ -142,7 +142,12 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 		t.Fatal("recovery left a usable sibling token")
 	}
 	response = identityRequest(t, api.handler, "tadoku/prod", "GET", path, "", "", nil)
-	requireIdentityStatus(t, response, http.StatusBadRequest)
+	requireIdentityStatus(t, response, http.StatusSeeOther)
+	refused := "https://account.tadoku.lab/recovery?error=invalid_recovery_token&return_to=" +
+		url.QueryEscape(destination)
+	if response.Header().Get("Location") != refused || response.Header().Get("Set-Cookie") != "" {
+		t.Error("used link must open the tenant's recovery page signed out, with its continuation")
+	}
 	response = identityRequest(t, api.handler, "tadoku/prod", "PUT", "/identity/settings/password",
 		`{"password":"Replacement-839!"}`, cookie.String(), nil)
 	requireIdentityStatus(t, response, http.StatusNoContent)
@@ -180,6 +185,8 @@ func TestIdentityRecoverySettingsLocationBounds(t *testing.T) {
 		if response.Header().Get("Location") != want || len(want) > 2048 {
 			t.Error("Settings URL or continuation changed")
 		}
+		response = s.identityRequest(t, api.handler, "identity-a", "GET", path, "", "", nil)
+		requireInvalidRecoveryLink(t, s, "identity-a", response, destination)
 	}
 	for _, destination := range []string{
 		fitsWithoutEditor,
@@ -211,5 +218,5 @@ func TestIdentityRecoverySettingsLocationBounds(t *testing.T) {
 	s := newPairedIdentityScenario(t)
 	token := s.seedRecoveryToken(t, "identity-a", 'b', fixtureInstant.Add(time.Hour), nil)
 	response := s.identityRequest(t, api.handler, "identity-b", "GET", "/identity/recovery/"+token, "", "", nil)
-	requireIdentityStatus(t, response, http.StatusBadRequest)
+	requireInvalidRecoveryLink(t, s, "identity-b", response, "")
 }

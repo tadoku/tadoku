@@ -25,7 +25,9 @@ address.
 
 The `/actions/{operation}` route accepts only same-origin, bounded,
 single-valued forms. Passwords, typed addresses and other account values never
-enter URLs; failures redirect with a public error code only.
+enter URLs; failures redirect with a public error code only. The API does the
+same for a recovery link that is expired, used or unknown: it redirects to
+`/recovery?error=invalid_recovery_token`, where the visitor asks for a new link.
 
 The theme is stored per browser in the `tadoku-theme` cookie on the domain
 authv2 and Webv3 share, not on the account.

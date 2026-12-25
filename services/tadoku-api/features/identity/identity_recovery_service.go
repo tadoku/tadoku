@@ -92,57 +92,87 @@ func (s *Service) WriteRecovery(ctx context.Context, request RecoveryRequest) (R
 	}}}, nil
 }
 
-// ConsumeRecovery requires the application's business transaction through the new session write.
-func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken, device Device) (RecoveryLogin, error) {
+// ConsumeRecovery requires the application's business transaction through the new session write. With
+// ErrInvalidRecoveryToken, RedirectTo is the account page that says the link is invalid and offers a new one, the same
+// whatever made it invalid.
+func (s *Service) ConsumeRecovery(
+	ctx context.Context,
+	raw RecoveryToken,
+	device Device,
+	returnTo *string,
+) (RecoveryLogin, error) {
+	settings, err := s.RecoverySettingsURL(ctx, returnTo)
+	if err != nil {
+		return RecoveryLogin{}, err
+	}
+	login, err := s.loginFromRecovery(ctx, raw, device)
+	if errors.Is(err, ErrInvalidRecoveryToken) {
+		refused, urlErr := s.recoveryURL(ctx, "recovery?error="+ErrInvalidRecoveryToken.Code, returnTo)
+		if urlErr != nil {
+			return RecoveryLogin{}, urlErr
+		}
+		return RecoveryLogin{RedirectTo: refused}, err
+	}
+	if err != nil {
+		return RecoveryLogin{}, err
+	}
+	return RecoveryLogin{Login: login, RedirectTo: settings}, nil
+}
+
+func (s *Service) loginFromRecovery(ctx context.Context, raw RecoveryToken, device Device) (LoginResult, error) {
 	if !validSessionToken(string(raw)) {
-		return RecoveryLogin{}, ErrInvalidRecoveryToken
+		return LoginResult{}, ErrInvalidRecoveryToken
 	}
 	hash := hashToken(string(raw))
 	id, err := s.repository.recoveryAccount(ctx, hash)
 	if err != nil {
-		return RecoveryLogin{}, err
+		return LoginResult{}, err
 	}
 	credential, err := usableAccount(s.repository.lockAccount(ctx, id))
 	if errors.Is(err, errAccountNotFound) {
-		return RecoveryLogin{}, ErrInvalidRecoveryToken
+		return LoginResult{}, ErrInvalidRecoveryToken
 	}
 	if err != nil {
-		return RecoveryLogin{}, err
+		return LoginResult{}, err
 	}
 	if err := s.repository.useRecoveryToken(ctx, hash, timex.Now(ctx)); err != nil {
-		return RecoveryLogin{}, err
+		return LoginResult{}, err
 	}
 	if err := s.repository.invalidateRecoveryTokens(ctx, id, timex.Now(ctx)); err != nil {
-		return RecoveryLogin{}, err
+		return LoginResult{}, err
 	}
 	if err := s.repository.revokeOtherSessions(ctx, id, ""); err != nil {
-		return RecoveryLogin{}, err
+		return LoginResult{}, err
 	}
 
-	login, err := s.loginSession(ctx, credential, signInRecoveryLink, device)
-	if err != nil {
-		return RecoveryLogin{}, err
-	}
-	return RecoveryLogin{Login: login}, nil
+	return s.loginSession(ctx, credential, signInRecoveryLink, device)
 }
 
 func (s *Service) RecoverySettingsURL(ctx context.Context, returnTo *string) (string, error) {
-	location, err := s.appURL(ctx, "account")
+	location, err := s.recoveryURL(ctx, "?edit=password", returnTo)
 	if err != nil {
 		return "", err
-	}
-	location += "?edit=password"
-	if returnTo != nil {
-		if err := ValidateReturnTo(*returnTo); err != nil {
-			return "", err
-		}
-		location += "&return_to=" + url.QueryEscape(*returnTo)
 	}
 	if err := ValidateReturnTo(location); err != nil {
 		return "", &Error{
 			"invalid_return_to",
 			errx.NewInvalidInputError("return_to makes the Settings URL invalid or exceed 2048 bytes"),
 		}
+	}
+	return location, nil
+}
+
+func (s *Service) recoveryURL(ctx context.Context, page string, returnTo *string) (string, error) {
+	location, err := s.appURL(ctx, "account")
+	if err != nil {
+		return "", err
+	}
+	location += page
+	if returnTo != nil {
+		if err := ValidateReturnTo(*returnTo); err != nil {
+			return "", err
+		}
+		location += "&return_to=" + url.QueryEscape(*returnTo)
 	}
 	return location, nil
 }

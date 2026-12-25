@@ -69,7 +69,7 @@ func TestIdentitySignInsJourney(t *testing.T) {
 	s.clock.Set(at(6))
 	replayed := s.identityRequest(t, api.handler, "identity-a", "GET", recovery, "", "",
 		device("10.42.0.10", "198.51.100.33", safari))
-	requireIdentityStatus(t, replayed, http.StatusBadRequest)
+	requireInvalidRecoveryLink(t, s, "identity-a", replayed, recoverySettingsURL)
 
 	recoveryRow := signInRow(at(5), "recovery_link", "safari", 19, "ios", "198.51.100.32", safari)
 	passwordRow := signInRow(at(2), "password", "chrome", 143, "windows", "2001:db8::7a1", chrome)

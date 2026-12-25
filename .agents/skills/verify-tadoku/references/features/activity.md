@@ -20,7 +20,7 @@ leaderboard values; don't edit seed logs or another run's records.
    applicable Overview year, and compare a fresh API read. Inspect real API
    errors, not only toasts.
 3. If editing is affected, edit that log and verify the detail and profile again.
-   For contest submission, check the chosen contest's updates and ranking after
+   For contest submission, check the chosen contest's Activity and ranking after
    a reload; no fixed sleep or worker wait is needed.
 4. Test owner, another user and anonymous access for the changed action. Delete
    only this run's log through the supported UI and verify its removal from the

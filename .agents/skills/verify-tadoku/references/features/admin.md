@@ -6,9 +6,8 @@ Sign in as a development administrator on the Webv3 host, then user menu →
 **Admin**, which opens `/admin`; see
 [Webv3 admin](../../../../../docs/docs/frontend/webv3-admin.md). The sidebar's
 sections are Overview (Dashboard at `/admin`), Content (Posts, Pages and
-Announcements) and Platform (Languages, Users and, while
-`oauth-apps` is on for the administrator, Applications). Content routes use namespace
-`tadoku`: `/admin/posts/tadoku`, `/admin/pages/tadoku`,
+Announcements) and Platform (Languages, Users and, while `oauth-apps` is on for
+the administrator, Applications). Content routes use namespace `tadoku`: `/admin/posts/tadoku`, `/admin/pages/tadoku`,
 `/admin/announcements/tadoku`, each with `/new`; the bare
 `/admin/posts`, `/admin/pages` and `/admin/announcements` open that namespace.
 Posts and pages are list and detail pages: a document opens in its editor at
@@ -18,7 +17,7 @@ Delete post… or Delete page… at its foot; the old `/<id>/edit` address
 redirects there. The list's namespace picker counts each namespace's documents
 and opens another by name.
 Announcements are list and detail pages the same way, with their window,
-style and link in the inspector.
+style and link in the inspector and Delete announcement… at its foot.
 Platform/moderation routes are `/admin/languages`, `/admin/users` and
 `/admin/apps`, whose apps open at `/admin/apps/<id>`; a
 language opens at `/admin/languages/<code>` and the new-language form at
@@ -26,7 +25,8 @@ language opens at `/admin/languages/<code>` and the new-language form at
 opens at `/admin/users/<id>`, keeping the list's `?q=` and `?page=`, with
 Contests, Logs, Sign-ins and Audit log tabs at `…/contests`, `…/logs`,
 `…/sign-ins` and `…/audit`; the bare address redirects to Contests. Its
-inspector holds the account's details and renames it. Its Access section bans
+inspector holds the account's details and renames it, until its deletion is
+filed. Its Access section bans
 or lifts the ban of a non-admin user, and its foot files the account's deletion;
 administrators get neither of those two.
 

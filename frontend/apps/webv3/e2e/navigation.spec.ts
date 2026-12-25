@@ -48,6 +48,29 @@ test('a client navigation focuses and announces the new page, and the first load
   await expectArrival(page)
 })
 
+test('on a phone the menu fades in when opened, and nothing in its button moves on page load', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.setViewportSize({ width: 390, height: 844 })
+  // Every fade the browser starts, by the menu or menu button it belongs to.
+  await page.addInitScript(() => {
+    const fades: string[] = []
+    Object.assign(window, { fades })
+    document.addEventListener('transitionrun', ({ target, propertyName }) => {
+      if (propertyName === 'opacity' && target instanceof Element) fades.push(target.closest('[aria-controls]') ? 'button' : target.id)
+    })
+  })
+  const fades = () => page.evaluate(() => (window as unknown as { fades: string[] }).fades)
+  await page.goto('/')
+  await hydrated(page)
+  const open = page.getByRole('button', { name: 'Open menu', exact: true })
+  const menuId = (await open.getAttribute('aria-controls'))!
+  expect(await fades(), 'the menu button does not fade in on load').not.toContain('button')
+
+  await open.click()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contests', exact: true })).toBeVisible()
+  await expect.poll(fades, { message: 'the menu fades in' }).toContain(menuId)
+})
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 

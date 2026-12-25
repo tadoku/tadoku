@@ -217,7 +217,7 @@ export function Navbar({
             onClick={() => setMobileOpen((open) => !open)}
           >
             {mobileOpen ? (
-              <XMarkIcon className={iconClassName("prominent")} aria-hidden="true" />
+              <XMarkIcon className={iconClassName("prominent", "transition-enter duration-quick ease-out starting:scale-enter starting:opacity-0")} aria-hidden="true" />
             ) : (
               <Bars3Icon className={iconClassName("prominent")} aria-hidden="true" />
             )}

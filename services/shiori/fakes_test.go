@@ -93,6 +93,7 @@ type tadoku struct {
 	tokenDelay    time.Duration
 	gate          chan struct{}
 	options       int
+	troubles      []func(http.ResponseWriter)
 }
 
 var fakeOptions = func() bot.Options {
@@ -130,7 +131,7 @@ func (f *tadoku) want(t *testing.T, name, body string) {
 // with 400, "forbid" with 403 and "busy" with 429, and holds one described "hang" until release closes, telling hung.
 // Like Tadoku, it rotates the refresh token on every refresh and ends the connection when a spent one comes back; it
 // rotates before waiting tokenDelay to answer, as a slow Tadoku would. It holds each options request until gate is
-// closed and counts the requests it answers in options. Its options, fakeOptions, have 29 languages without Norwegian
+// closed and counts the requests it answers in options. Each of its troubles answers one token request instead. Its options, fakeOptions, have 29 languages without Norwegian
 // (nos), so a select of 25 must choose; three activities; and pages, which two activities share, and characters,
 // for Japanese only.
 func fakeTadoku(t *testing.T) *tadoku {
@@ -155,6 +156,13 @@ func fakeTadoku(t *testing.T) *tadoku {
 	})
 	mux.HandleFunc("POST /token", func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
+		if len(f.troubles) > 0 {
+			trouble := f.troubles[0]
+			f.troubles = f.troubles[1:]
+			f.mu.Unlock()
+			trouble(w)
+			return
+		}
 		if r.FormValue("grant_type") == "refresh_token" && r.FormValue("refresh_token") != f.refresh {
 			f.mu.Unlock()
 			write(w, 400, `{"error":"invalid_grant"}`)

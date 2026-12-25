@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
@@ -305,6 +307,65 @@ func TestDialog(t *testing.T) {
 	if tadoku.options != 1 {
 		t.Errorf("Tadoku listed the options %d times, want once: the slow read fills the cache for every later use",
 			tadoku.options)
+	}
+}
+
+// TestLinkOutlastsTrouble allows a sign-in while Tadoku has trouble answering Shiori's polls. It covers these failure
+// modes:
+//   - a rate limit, a failing server or a dropped connection ending the /link while its code still works;
+//   - a poll before the Retry-After that Tadoku asked for;
+//   - polling on after the user denied access.
+func TestLinkOutlastsTrouble(t *testing.T) {
+	refuse := func(status int, header, value, body string) func(http.ResponseWriter) {
+		return func(w http.ResponseWriter) {
+			w.Header().Set("Content-Type", "application/json")
+			if header != "" {
+				w.Header().Set(header, value)
+			}
+			w.WriteHeader(status)
+			_, _ = io.WriteString(w, body)
+		}
+	}
+	command := strings.Replace(slash("bob", "[]"), `"name":"log"`, `"name":"link"`, 1)
+	for _, entry := range []struct {
+		name    string
+		trouble func(http.ResponseWriter)
+		reply   string
+		after   time.Duration
+	}{
+		{"rate limited", refuse(429, "Retry-After", "8", `{"error":"rate_limited"}`), "Linked to Alice on Tadoku.",
+			8 * time.Second},
+		{"server failing", refuse(503, "", "", "unavailable"), "Linked to Alice on Tadoku.", 0},
+		{"connection dropped", func(http.ResponseWriter) { panic(http.ErrAbortHandler) }, "Linked to Alice on Tadoku.",
+			0},
+		{"denied", refuse(400, "", "", `{"error":"access_denied"}`), "You denied access, so nothing was linked.", 0},
+	} {
+		t.Run(entry.name, func(t *testing.T) {
+			tadoku := fakeTadoku(t)
+			shiori := newShiori(t, tadoku.URL)
+			d := fakeDiscord(t)
+			tadoku.mu.Lock()
+			tadoku.troubles = []func(http.ResponseWriter){entry.trouble}
+			tadoku.mu.Unlock()
+
+			started := time.Now()
+			handle(t.Context(), shiori, d.session, []byte(command))
+			var replies []any
+			for len(replies) < 2 && time.Since(started) < 30*time.Second {
+				time.Sleep(50 * time.Millisecond)
+				for _, call := range d.take() {
+					if call.Method == "PATCH" {
+						replies = append(replies, call.Body["content"])
+					}
+				}
+			}
+			if len(replies) != 2 || replies[1] != entry.reply {
+				t.Fatalf("replies %q, want the code and then %q", replies, entry.reply)
+			}
+			if took := time.Since(started); took < entry.after {
+				t.Errorf("linked after %s, want no poll in the %s Tadoku asked for", took, entry.after)
+			}
+		})
 	}
 }
 

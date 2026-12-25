@@ -97,6 +97,16 @@ jobs:
           node --test scripts/check-client-bundle.test.mjs
           docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node authv2:ci /check/check-client-bundle.mjs /app/public
         working-directory: frontend
+      - name: Sign up and recover a password on the image
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        working-directory: frontend
+        run: |
+          pnpm --filter authv2 exec playwright install chromium
+          docker run -d --name authv2 --network host -e PORT=5184 -e TADOKU_WEB_URL=https://tadoku.lab \
+            -e TADOKU_API_URL=http://127.0.0.1:5195/api/internal authv2:ci
+          trap 'docker logs authv2' ERR
+          timeout 30 bash -c 'until curl -fsS http://127.0.0.1:5184/healthz; do sleep 1; done'
+          AUTHV2_REGISTRATION_FIXTURE=true pnpm --filter authv2 exec playwright test e2e/registration.spec.ts
   publish:
     name: authv2 / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

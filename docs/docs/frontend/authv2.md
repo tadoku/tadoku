@@ -113,8 +113,10 @@ obtain its authv2 link. Changes to a Paper component's public types need a full
 
 ## Checks and manual browser smoke
 
-The Playwright suite in `frontend/apps/authv2/e2e/` is run by hand, never in
-CI; its `README.md` says which specs need which setup. Keep TLS verification
+`build-frontend-authv2` releases an image only after sign-up and password
+recovery pass on it in a browser (`registration.spec.ts`), with stand-in API
+answers. The other specs in `frontend/apps/authv2/e2e/` are run by hand; its
+`README.md` says which need which setup. Keep TLS verification
 on, keep reports outside source control, and leave tracing disabled because
 payloads contain credentials.
 

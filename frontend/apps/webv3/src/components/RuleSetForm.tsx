@@ -2,6 +2,7 @@ import { useHydrated } from '@tanstack/react-router'
 import type { ImmersionLogConfigurationOptions, ImmersionScoringRuleSet } from 'api-client'
 import { Button, SectionHeading, Surface, usePaperForm, useStore, withPaperForm } from 'paper-ui'
 import { useState } from 'react'
+import { typed } from '../lib/typed'
 import type { LogFailure } from '../lib/logs'
 import { useChangeScoring } from '../lib/scoring'
 import {
@@ -125,12 +126,12 @@ export function RuleSetForm({ contestId, viewerId, options, platformRuleSets }: 
 
 /** One rule's matchers, score source and rate, with its place in the order. */
 const RuleFields = withPaperForm({
-  defaultValues: {} as ScoringDraft,
+  defaultValues: typed<ScoringDraft>(),
   props: {
     index: 0,
     count: 0,
-    options: {} as ImmersionLogConfigurationOptions,
-    move: (() => {}) as (to: number) => void,
+    options: typed<ImmersionLogConfigurationOptions>(),
+    move: (_to: number) => {},
     remove: () => {},
   },
   render: function RuleFields({ form, index, count, options, move, remove }) {

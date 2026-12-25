@@ -15,6 +15,9 @@ Hide interaction mechanics in controls; screens own product state and effects.
 Paper forms are described in [Paper composition](paper-composition.md#form-composition).
 Never keep form fields in plain `useState`.
 
+Give `withPaperForm` its types with `typed<Fields>()` from
+`frontend/apps/webv3/src/lib/typed.ts`, not `{} as Fields`.
+
 Use `form.reset(values, { keepDefaultValues: true })` to load another draft
 without replacing the hook's default values on the next render.
 

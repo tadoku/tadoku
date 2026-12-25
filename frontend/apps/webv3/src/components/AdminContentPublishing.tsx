@@ -14,6 +14,7 @@ import {
   type ContentItem,
   type ContentKind,
 } from '../lib/admin-content'
+import { typed } from '../lib/typed'
 import { formatDate } from '../lib/format'
 import { contentFields } from './AdminContentDraft'
 import { ContentStatusDot } from './AdminContentList'
@@ -57,8 +58,8 @@ interface PublishingProps {
  */
 export const AdminContentPublishing = withPaperForm({
   defaultValues: contentFields(),
-  onSubmitMeta: { intent: 'save' as SaveIntent },
-  props: {} as PublishingProps,
+  onSubmitMeta: typed<{ intent: SaveIntent }>(),
+  props: typed<PublishingProps>(),
   render: function AdminContentPublishing(props) {
     const { form, kind, namespace, saved, now, writing, blocked, pending, failure } = props
     const { editingSlug, setEditingSlug, intend, changePublication, readClock } = props

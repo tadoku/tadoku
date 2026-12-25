@@ -91,7 +91,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 - fe-103: Use filters to narrow one view and tabs to switch between views. Refactor: none.
 - fe-124, fe-127: New app markup restyles a paper-ui component's look with its token utilities instead of using the component, or a new token repeats an existing token's role under a new name; role tokens may share values (skeleton, disabled). Refactor: none.
 - fe-128: Code or tests under frontend/apps/ select or style paper-* part names; tests select by role, label or text. paper-ui's own code is exempt. Refactor: HeatmapChart exposes its measurement.
-- fe-196, ops-26: Webv3 holds no CMS page copy; public page text (About, Contact) is edited in the admin CMS, never in code, migrations or SQL. Refactor: none.
+- fe-196, ops-26: Webv3 holds no CMS page copy; public page text (About, Contact) is edited in the admin CMS, never in code, migrations or SQL. The Guide at /pages/manual is not a CMS page: its text lives in ManualPage.tsx and is edited there. Refactor: none.
 - fe-207, fe-235: Webv3 never decides registration deadlines, language rules or scores; it shows the API's answer. Refactor: lint for arithmetic on score identifiers.
 - fe-220: A new message for a refused write (the API said no) does not say that nothing changed, or a message for an unavailable write (no answer) claims the change saved or failed. Refactor: typed message table.
 - fe-273: Browser tests check what a page shows for an API answer; API golden cases own the rules behind it. Refactor: none.

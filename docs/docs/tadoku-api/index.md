@@ -60,7 +60,8 @@ same infrastructure contract.
 ## CMS-managed content
 
 Public pages such as Contact and About store their HTML in the CMS (`pages` and
-`pages_content`, namespace `tadoku`).
+`pages_content`, namespace `tadoku`). The Guide at `/pages/manual` is the
+exception: its text is in `frontend/apps/webv3/src/components/ManualPage.tsx`.
 
 ## Pages in this section
 

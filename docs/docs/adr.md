@@ -18,6 +18,12 @@ See https://github.com/joelparkerhenderson/architecture-decision-record.
 Add `NNN-title.md` to `docs/docs/adr/`, with the next free number.
 
 ```markdown
+---
+description: One sentence on what was decided.
+sidebar_position: N
+title: "NNN - Title"
+---
+
 # [NNN] Title
 
 - Status: [proposed | rejected | accepted | deprecated | ... | superseded by ADR-NNN]

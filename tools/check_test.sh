@@ -73,10 +73,10 @@ case_ "config contract input" frontend/apps/webv3/src/lib/urls.server.ts "config
 case_ "workflow" .github/workflows/x.yaml "check_file_sizes,check_pr_diff,check_parity_test,configcontract/check,check_dev_cli_version.sh,commands.test.mjs,review_test" "bazel,pnpm lint"
 case_ "query change" services/tadoku-api/sql/logs/x.sql "check_migrations_deployed.sh" "scripts/ops,check_migrations_deployed_test"
 case_ "api change outside queries" services/tadoku-api/app/x.go "bazel test" "check_migrations_deployed.sh"
-case_ "migration check script" tools/ci/image_migrations.sh "check_migration_edits_test.sh,check_migrations_deployed_test.sh,scripts/ops/*_test.sh" "check_migrations_deployed.sh"
-case_ "ops script" scripts/ops/migration-incident "scripts/ops/*_test.sh" "bazel test,check_migrations_deployed"
-case_ "dev script" scripts/dev/branch-db "scripts/dev/*_test.sh" "scripts/ops/*_test.sh,bazel test"
-case_ "pr-branch workflow" .github/workflows/pr-branch.yaml "pr_branch_authorize_test.sh" "scripts/ops/*_test.sh"
+case_ "migration check script" tools/ci/image_migrations.sh "check_migration_edits_test.sh,check_migrations_deployed_test.sh,scripts/ops/check.sh" "check_migrations_deployed.sh"
+case_ "ops script" scripts/ops/migration-incident "scripts/ops/check.sh" "bazel test,check_migrations_deployed"
+case_ "dev script" scripts/dev/branch-db "scripts/dev/*_test.sh" "scripts/ops/check.sh,bazel test"
+case_ "pr-branch workflow" .github/workflows/pr-branch.yaml "pr_branch_authorize_test.sh" "scripts/ops/check.sh"
 case_ "generated API docs page" docs/docs/api/immersion/x.api.mdx "pnpm install --frozen-lockfile && pnpm api:check" "migrationsafety"
 case_ "generated api-client" frontend/packages/api-client/src/generated/sdk.gen.ts "pnpm --filter api-client check:generated" "migrationsafety"
 case_ "flag contract" feature-flags.contract.json "generate-feature-flags.py --check,generate-feature-flags_test,bazel test" "pnpm lint"
@@ -88,7 +88,7 @@ case_ "dev-cli version check" tools/ci/check_dev_cli_version.sh "check_dev_cli_v
 case_ "workflow policy" .github/workflows/x.yaml "actionlint.sh,workflowpolicy_prbranch.test.mjs,node tools/ci/workflowpolicy.mjs" "bazel,pnpm lint"
 case_ "actionlint config" .github/actionlint.yaml "actionlint.sh,node tools/ci/workflowpolicy.mjs" "bazel"
 case_ "workflow policy rules" tools/ci/workflowpolicy.mjs "actionlint.sh,workflowpolicy.test.mjs" "pnpm lint"
-case_ "release gate script" scripts/webv3-release-gate.sh "scripts/ops/*_test.sh,workflowpolicy.mjs" "bazel test"
+case_ "release gate script" scripts/webv3-release-gate.sh "scripts/ops/check.sh,workflowpolicy.mjs" "bazel test"
 case_ "frontend file skips workflow policy" frontend/apps/webv3/src/x.tsx "pnpm lint" "actionlint.sh,workflowpolicy"
 
 repo=$(mktemp -d)
@@ -139,7 +139,7 @@ git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
 out=$(cd "$repo" && tools/check --dry-run --all HEAD)
 rm -rf "$repo"
 for w in "bazel test" "pnpm lint" "generate-sqlc" "generate-openapi" "api-client check:generated" "pnpm build" \
-  "check_bazel_wrapper" "check_pr_body_test" "migrationsafety/cmd"; do
+  "check_bazel_wrapper" "check_pr_body_test" "migrationsafety/cmd" "scripts/ops/check.sh --all"; do
   grep -qF -- "$w" <<<"$out" || { echo "FAIL: --all with no changes: missing $w"; failures=$((failures + 1)); }
 done
 

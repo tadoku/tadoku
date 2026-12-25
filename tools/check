@@ -164,7 +164,11 @@ if has '^scripts/dev/|^Makefile$|^k8s/dev/base/routing/resources\.yaml$|^\.dev/a
   run 'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'
 fi
 if has '^scripts/ops/|^scripts/webv3-release-gate\.sh$|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
-  run 'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'
+  if $all; then
+    run scripts/ops/check.sh --all
+  else
+    run scripts/ops/check.sh "$base"
+  fi
 fi
 services='trap "tools/test-services.sh down" EXIT && env=$(tools/test-services.sh up) && eval "$env" &&'
 [[ -n ${TADOKU_TEST_POSTGRES_URL:-} ]] && services=''

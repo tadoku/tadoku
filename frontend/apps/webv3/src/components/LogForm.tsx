@@ -15,6 +15,7 @@ import {
   unitsFor,
   type LogDraft,
 } from '../lib/log-draft'
+import { typed } from '../lib/typed'
 import { logName, numberFormat } from '../lib/format'
 import { adoptStoredChoices, readLastLogged } from '../lib/log-preferences'
 import { useDebouncedValue } from '../lib/debounced-value'
@@ -141,7 +142,7 @@ function useAdoptedChoices(form: { reset: (values: LogDraft, options: { keepDefa
 
 /** Tag chips with the viewer's tags containing the typed text, fetched once typing settles for 300 ms. */
 const TagsField = withPaperForm({
-  defaultValues: {} as LogDraft,
+  defaultValues: typed<LogDraft>(),
   props: { viewerId: '' },
   render: function TagsField({ form, viewerId }) {
     const hydrated = useHydrated()
@@ -169,8 +170,8 @@ const TagsField = withPaperForm({
 
 /** An amount in one of the activity's units, unless the activity is timed, and the time spent, which timed ones require. */
 const MeasureField = withPaperForm({
-  defaultValues: {} as LogDraft,
-  props: { timed: false, units: [] as Option[] },
+  defaultValues: typed<LogDraft>(),
+  props: typed<{ timed: boolean; units: Option[] }>(),
   render: function MeasureField({ form, timed, units }) {
     const timeSpent = (
       <form.AppField name="minutes">
@@ -213,8 +214,8 @@ const MeasureField = withPaperForm({
  * offers it; otherwise, and after an activity change, the first unit is selected again.
  */
 const ChoiceFields = withPaperForm({
-  defaultValues: {} as LogDraft,
-  props: { options: {} as LogOptions, showLanguage: true, showActivity: true },
+  defaultValues: typed<LogDraft>(),
+  props: { options: typed<LogOptions>(), showLanguage: true, showActivity: true },
   render: function ChoiceFields({ form, options, showLanguage, showActivity }) {
     const selectDependents = (language: string, activity: string) => {
       form.setFieldValue('unitKey', unitFor(options, language, activity))
@@ -266,8 +267,8 @@ const ChoiceFields = withPaperForm({
  * incomplete draft, a pending first estimate and a failed one show an em dash, and a zero estimate shows N/A.
  */
 const ScoreEstimate = withPaperForm({
-  defaultValues: {} as LogDraft,
-  props: { options: {} as LogOptions },
+  defaultValues: typed<LogDraft>(),
+  props: { options: typed<LogOptions>() },
   render: function ScoreEstimate({ form, options }) {
     const schema = useMemo(() => logDraftSchema(options), [options])
     const draft = useStore(form.store, state => state.values)

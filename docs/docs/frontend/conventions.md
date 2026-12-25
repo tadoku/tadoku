@@ -18,6 +18,9 @@ Never keep form fields in plain `useState`.
 Use `form.reset(values, { keepDefaultValues: true })` to load another draft
 without replacing the hook's default values on the next render.
 
+Give `withPaperForm` its types with `typed<Fields>()` from
+`frontend/apps/webv3/src/lib/typed.ts`, not `{} as Fields`.
+
 ## Cross-app URLs
 
 Use `requestUrls()` or `urlsForHost()` from

@@ -1,5 +1,9 @@
+import { join } from 'node:path'
+import type { BrowserContext } from '@playwright/test'
 import { env } from './env'
-import { expect, hydrated, test } from './logging-fixtures'
+import { faultyWebv3 } from './fault-server'
+import { admin, api, expect, hydrated, joinedContest, statValue, test, webv3 } from './logging-fixtures'
+import { apiJson } from './standings'
 
 test('renders the configured read-only contest and standings before JavaScript runs', async ({ browser, request }, testInfo) => {
   const api = env.api || 'https://tadoku.lab/api/internal'
@@ -20,6 +24,51 @@ test('renders the configured read-only contest and standings before JavaScript r
   }
   await page.screenshot({ path: testInfo.outputPath('homepage-ssr.png'), fullPage: true })
   await context.close()
+})
+
+// The official round's dates and logs vary, so a local server answers with a round of the test's own as the latest one.
+test.describe('a round’s participants', () => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development URLs and the Dev Admin fixture account')
+  let server: Awaited<ReturnType<typeof faultyWebv3>>
+
+  test.beforeAll(async () => {
+    test.setTimeout(150_000)
+    server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
+  })
+  test.afterAll(async () => server?.close())
+
+  test('home and the admin dashboard count a learner who joined but hasn’t logged', async ({ learner, adminContext }, testInfo) => {
+    // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
+    const origin = server.url.replace('127.0.0.1', 'localhost')
+    const signIn = async (context: BrowserContext) => context.addCookies((await context.cookies())
+      .filter(cookie => cookie.name.startsWith('tadoku_session')).map(({ name, value }) => ({ name, value, url: origin })))
+
+    // Its first day: one learner registered, nobody has logged.
+    const round = await joinedContest(adminContext, learner.context)
+    const contest = await apiJson<object>(adminContext.request, `/immersion/contests/${round.id}`)
+    server.faults.splice(0, server.faults.length, { path: /^\/immersion\/contests\/latest-official(\?|$)/, kind: 'json', body: contest })
+    const [{ total_size: registered }, { participant_count: logged }] = await Promise.all([
+      apiJson<{ total_size: number }>(adminContext.request, `/immersion/contests/${round.id}/leaderboard?page_size=5&page=0`),
+      apiJson<{ participant_count: number }>(adminContext.request, `/immersion/contests/${round.id}/summary`),
+    ])
+    expect([registered, logged]).toEqual([1, 0])
+    // Compiling the first page can outlast the server's deadline for its API reads, which would then show no board.
+    await fetch(server.url)
+
+    await signIn(learner.context)
+    const page = await learner.context.newPage()
+    await page.goto(`${origin}/`)
+    await expect(page.getByRole('heading', { name: round.title, exact: true })).toBeVisible()
+    await expect(statValue(page, 'Participants')).toHaveText('1')
+    await page.screenshot({ path: testInfo.outputPath('home-participants.png'), fullPage: true })
+
+    await signIn(adminContext)
+    const dashboard = await adminContext.newPage()
+    await dashboard.goto(`${origin}/admin`)
+    await expect(dashboard.getByRole('heading', { name: round.title, exact: true })).toBeVisible()
+    await expect(statValue(dashboard, 'Round participants')).toHaveText('1')
+    await dashboard.screenshot({ path: testInfo.outputPath('admin-round-participants.png'), fullPage: true })
+  })
 })
 
 test('hydrates without errors or CSP violations and keeps the homepage within mobile and desktop viewports', async ({ page }, testInfo) => {

@@ -349,6 +349,7 @@ export function TagsInput({
           </Combobox.Positioner>
         </Combobox.Portal>
       </Combobox.Root>
+      <ChosenValues id={id} values={values} />
     </FieldFrame>
   );
 }

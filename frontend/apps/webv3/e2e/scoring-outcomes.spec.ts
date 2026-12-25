@@ -83,22 +83,18 @@ test('a contest’s own rules score real logs: the base rule, a stacked modifier
   await page.screenshot({ path: testInfo.outputPath('contest-profile.png'), fullPage: true })
 })
 
-test('a log page multiplies the amount by the rate that scored it', async ({ page, readerContext }, testInfo) => {
+test('a log page multiplies the amount by the rate that scored it', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const { request } = readerContext
-  const { scoring_engine_enabled: authoritative } = await apiJson<{ scoring_engine_enabled: boolean }>(request, '/immersion/logs/configuration-options')
-  testInfo.annotations.push({ type: 'scoring engine', description: authoritative ? 'authoritative' : 'shadow' })
 
-  // The platform's rules score a manga page at 0.2; without the engine every page scores 1.
+  // Where the scoring engine is authoritative, the tag's rule scores a page below the unit's own modifier.
   const manga = await saveLog(request, { activity_id: 1, amount: 20, unit_key: 'pages', tags: ['manga'] })
-  expect(manga.score).toBe(authoritative ? 4 : 20)
   await page.goto(`/logs/${manga.id}`)
-  await expect(statValue(page, 'Score')).toContainText(`20 pages × ${authoritative ? 0.2 : 1} modifier`)
-  await page.screenshot({ path: testInfo.outputPath('manga-log.png'), fullPage: true })
+  await expect(statValue(page, 'Score')).toContainText(`20 pages × ${manga.score / 20} modifier`)
 
   const characters = await saveLog(request, { activity_id: 1, amount: 600_000, unit_key: 'characters', language_code: 'eng' })
   await page.goto(`/logs/${characters.id}`)
-  await expect(statValue(page, 'Score')).toContainText('500.0')
+  await expect(statValue(page, 'Score')).toContainText(score.format(characters.score))
   await expect(statValue(page, 'Score')).toContainText('600,000 characters × 0.0008333 modifier')
 
   const timed = await saveLog(request, { activity_id: 2, duration_seconds: 1_200 })

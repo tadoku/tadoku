@@ -139,7 +139,7 @@ git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
 out=$(cd "$repo" && tools/check --dry-run --all HEAD)
 rm -rf "$repo"
 for w in "bazel test" "pnpm lint" "generate-sqlc" "generate-openapi" "api-client check:generated" "pnpm build" \
-  "check_bazel_wrapper" "check_pr_body_test" "migrationsafety/cmd"; do
+  "check_bazel_wrapper" "check_pr_body_test" "migrationsafety/cmd" "scripts/ops/check.sh --all"; do
   grep -qF -- "$w" <<<"$out" || { echo "FAIL: --all with no changes: missing $w"; failures=$((failures + 1)); }
 done
 

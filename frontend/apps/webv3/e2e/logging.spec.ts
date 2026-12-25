@@ -100,7 +100,10 @@ for (const activity of ['Reading', 'Listening']) {
     await expect(logDescription(page)).toHaveText(text)
     // An amount's score reads as the amount times the rate that scored it; a timed log has no amount to multiply.
     if (timed) await expect(statValue(page, 'Score')).not.toContainText('modifier')
-    else await expect(statValue(page, 'Score')).toContainText(`17 ${record.unit_name.toLowerCase()}s × ${record.score / record.amount} modifier`)
+    else {
+      const rate = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 }).format(record.score / record.amount)
+      await expect(statValue(page, 'Score')).toContainText(`17 ${record.unit_name.toLowerCase()}s × ${rate} modifier`)
+    }
     for (const registration of record.registrations) {
       await expect(page.getByRole('link', { name: registration.title, exact: true })).toBeVisible()
     }

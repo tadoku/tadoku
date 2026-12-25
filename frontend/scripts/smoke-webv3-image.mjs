@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { serverFunctionId } from '../apps/webv3/server-function-id.mjs'
-import { apiPort, checkLanguageShapes, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
+import { apiPort, checkLanguageShapes, contest, fixture, fixtureOptions, learner, learnerLogs, requestIds, writes } from './smoke-webv3-fixture.mjs'
 
 const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
 
@@ -229,6 +229,9 @@ try {
   assert(html.includes(contest.title), 'Runtime API override or SSR failed')
   assert(html.includes('https://account.tadoku.app/login'), 'Production account links missing')
   await checkLanguageShapes(base)
+  // The newest log's tag scores it below its unit's own modifier, so its page must show the rate from the score.
+  const mangaLog = await (await fetch(`${base}/logs/${learnerLogs[0].id}`, { signal: AbortSignal.timeout(15_000) })).text()
+  assert.equal(mangaLog.match(/20 pages × [\d.]+ modifier/)?.[0], '20 pages × 0.2 modifier', 'A log page shows a rate that does not give its score')
   const assets = [...html.matchAll(/(?:src|href)="([^" ]+\.(?:js|css)(?:\?[^" ]*)?)"/g)]
   assert(assets.length > 0, 'SSR has no built assets')
   for (const [, asset] of assets) assert((await fetch(new URL(asset, base), { signal: AbortSignal.timeout(5_000) })).ok, `Asset missing: ${asset}`)

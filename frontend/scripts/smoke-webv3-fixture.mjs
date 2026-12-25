@@ -27,7 +27,7 @@ function profileYear(kind, year) {
 }
 // The learner's logs, newest first: 51 fill two pages of 50; the third is tagged NSFW, which hides its description.
 // The newest is tagged manga, which a scoring rule scores at 0.2 a page; `modifier` stays the unit's own.
-const learnerLogs = Array.from({ length: 51 }, (_, index) => ({
+export const learnerLogs = Array.from({ length: 51 }, (_, index) => ({
   id: `33333333-3333-4333-8333-${String(index).padStart(12, '0')}`, user_id: learner.id,
   user_display_name: learner.display_name, description: `Fixture reading ${51 - index}`,
   language: { code: 'jpn', name: 'Japanese' }, activity: { id: 1, name: 'Reading' }, unit_name: 'Page',

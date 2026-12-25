@@ -96,9 +96,10 @@ test('a log page multiplies the amount by the rate that scored it', async ({ pag
   await expect(statValue(page, 'Score')).toContainText(`20 pages × ${authoritative ? 0.2 : 1} modifier`)
   await page.screenshot({ path: testInfo.outputPath('manga-log.png'), fullPage: true })
 
-  const characters = await saveLog(request, { activity_id: 1, amount: 1_234, unit_key: 'characters', language_code: 'eng' })
+  const characters = await saveLog(request, { activity_id: 1, amount: 600_000, unit_key: 'characters', language_code: 'eng' })
   await page.goto(`/logs/${characters.id}`)
-  await expect(statValue(page, 'Score')).toContainText('1,234 characters × 0.000833 modifier')
+  await expect(statValue(page, 'Score')).toContainText('500.0')
+  await expect(statValue(page, 'Score')).toContainText('600,000 characters × 0.0008333 modifier')
 
   const timed = await saveLog(request, { activity_id: 2, duration_seconds: 1_200 })
   await page.goto(`/logs/${timed.id}`)

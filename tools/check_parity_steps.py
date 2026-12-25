@@ -86,6 +86,7 @@ STEPS = {
     "build-frontend-webv3.yaml gate: Require the gate's configuration @8086e9d1": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Name the gate's branch @c1e6d82b": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Install dev-cli @4955f5e1": "ci-only: main only",
+    "build-frontend-webv3.yaml gate: Read the private Bazel cache for branch images @e237e838": "ci-only: main only",
     "build-frontend-webv3.yaml gate: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": "ci-only: main only",
     "build-frontend-webv3.yaml gate: pnpm --filter paper-ui build @21db411c": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require that the runner trusts the Lab CA @7325f11a": "ci-only: main only",

@@ -85,7 +85,7 @@ export function logDraftSchema(options: LogOptions) {
   return z.custom<LogDraft>().superRefine((draft, context) => {
     const check = (field: keyof LogDraft, rule: z.ZodType, value: unknown) => {
       const result = rule.safeParse(value)
-      if (!result.success) context.addIssue({ code: 'custom', path: [field], message: result.error.issues[0].message })
+      if (!result.success) context.addIssue({ code: 'custom', path: [field], message: result.error.issues[0]?.message })
     }
 
     check('languageCode', languageRule, draft.languageCode)
@@ -115,7 +115,7 @@ export function firstDraft(options: LogOptions, amount = Number.NaN, last?: Last
   const offered = (code: string | undefined) => languages.some(language => language.code === code)
   const languageCode = (offered(last?.languageCode) ? last?.languageCode : ownLanguages.find(offered)) ?? ''
   const remembered = activities.find(activity => String(activity.id) === last?.activityId)
-  const activityId = String((remembered ?? activities[0]).id)
+  const activityId = String((remembered ?? activities[0])?.id ?? '')
   const timed = isTimed(options, activityId)
 
   return {

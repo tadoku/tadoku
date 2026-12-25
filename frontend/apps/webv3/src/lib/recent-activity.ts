@@ -38,10 +38,13 @@ export function clearedGettingGoing(scores: ReadonlyMap<string, number>, contest
   const active = activeDates(scores)
   const inOneContest = (first: string, last: string) =>
     contests.some(contest => contest.contest_start <= first && last <= contest.contest_end)
-  return active.some((date, index) => index + activeDaysGoal - 1 < active.length
-    && daysBetween(date, active[index + activeDaysGoal - 1]) < windowDays)
-    || active.some((date, index) => index > 0 && daysBetween(active[index - 1], date) === 1
-      && inOneContest(active[index - 1], date))
+  return active.some((date, index) => {
+    const goal = active[index + activeDaysGoal - 1]
+    return goal !== undefined && daysBetween(date, goal) < windowDays
+  }) || active.some((date, index) => {
+    const previous = active[index - 1]
+    return previous !== undefined && daysBetween(previous, date) === 1 && inOneContest(previous, date)
+  })
 }
 
 /**

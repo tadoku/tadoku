@@ -313,7 +313,7 @@ export function recordClientError({ kind, message, stack, path, build, userAgent
     error_type: kind,
     error: redact(message),
     stack: stack && redact(stack),
-    path: redact(path.split(/[?#]/)[0]),
+    path: redact(path.replace(/[?#].*/s, '')),
     build_id: build,
     user_agent: userAgent?.slice(0, 256),
   })

@@ -9,6 +9,10 @@ import { ActivityName } from './ActivityName'
 import { Avatar } from './Avatar'
 import { LogDescription } from './LogDescription'
 import { AppLink, renderLink } from './router-link'
+
+/** Whether a log is the first of its day under the log before it, if any. */
+const startsDay = (log: ImmersionLog, previous: ImmersionLog | undefined) => !previous || logDay(previous) !== logDay(log)
+
 /** A page of logs, newest first, each opening its detail page, with its count, pagination and empty states. */
 export function LogEntries({ logs, total, page, pageHref, empty, showParticipant = false, actions }: {
   logs: ImmersionLog[]
@@ -45,7 +49,7 @@ export function LogEntries({ logs, total, page, pageHref, empty, showParticipant
             log={log}
             showParticipant={showParticipant}
             actions={actions?.(log)}
-            firstOfDay={index === 0 || logDay(logs[index - 1]) !== logDay(log)}
+            firstOfDay={startsDay(log, logs[index - 1])}
           />
         ))}
       </ol>

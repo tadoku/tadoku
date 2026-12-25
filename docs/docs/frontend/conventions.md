@@ -35,3 +35,9 @@ webv3, authv2, paper-styleguide and `paper-ui` follow
 (`frontend/scripts/check-paper-boundaries.mjs`, configured by
 `frontend/paper-boundaries.json`) enforces their import, dependency and
 stylesheet boundaries.
+
+## Indexed access
+
+webv3 compiles with `noUncheckedIndexedAccess`: an array element or a record
+value may be `undefined`, so handle that case. Its browser specs have their own
+`e2e/tsconfig.json`, which turns the flag off.

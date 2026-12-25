@@ -70,7 +70,7 @@ export function contestDraftSchema(options: ImmersionContestConfigurationOptions
   return z.custom<ContestDraft>().superRefine((draft, context) => {
     const check = (field: keyof ContestDraft, rule: z.ZodType, value: unknown) => {
       const result = rule.safeParse(value)
-      if (!result.success) context.addIssue({ code: 'custom', path: [field], message: result.error.issues[0].message })
+      if (!result.success) context.addIssue({ code: 'custom', path: [field], message: result.error.issues[0]?.message })
       return result.success
     }
     const issue = (field: keyof ContestDraft, message: string) => context.addIssue({ code: 'custom', path: [field], message })

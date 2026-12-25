@@ -150,7 +150,7 @@ function VersionHistory({ versions, selected, select }: {
               >
                 <span className="flex flex-wrap items-center gap-inline font-semibold">
                   Version {version.version}
-                  {version.id === latest.id ? <StatusTag tone="neutral">Current</StatusTag> : null}
+                  {version.id === latest?.id ? <StatusTag tone="neutral">Current</StatusTag> : null}
                 </span>
                 <span className="text-metadata text-muted">{formatInstant(version.createdAt)}</span>
               </button>

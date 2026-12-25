@@ -138,7 +138,7 @@ function Figures({ data, whole, year }: { data: Summary; whole?: Summary; year: 
   const { score, active_days: days, best_day: best } = data
   const share = whole?.score ? score / whole.score * 100 : 0
   const detail = whole ? `${share > 0 && share < 1 ? 'under 1' : Math.round(share)}% of ${scoreFormat.format(whole.score)}`
-    : year === 'all' ? `since ${data.months[0].date.slice(0, 4)}` : undefined
+    : year === 'all' && data.months[0] ? `since ${data.months[0].date.slice(0, 4)}` : undefined
   return (
     <StatGrid
       className="mb-8 max-tablet:grid-cols-thirds max-tablet:gap-3 max-tablet:[&>:first-child]:col-span-full max-tablet:[&_dd]:text-lg max-tablet:[&>:first-child_dd]:text-hero"
@@ -166,7 +166,7 @@ function HistoryChart({ data, start, today }: { data: Summary; start?: string; t
         <SectionHeading level={3} title={label} classNames={{ title: 'font-display text-heading leading-section' }} />
         <StackedBarChart
           interval={interval}
-          start={`${(start ?? data.months[0].date).slice(0, 4)}-01-01`}
+          start={`${(start ?? data.months[0]?.date ?? today).slice(0, 4)}-01-01`}
           end={today}
           days={[...buckets].map(([date, values]) => ({ date, values }))}
           series={series}

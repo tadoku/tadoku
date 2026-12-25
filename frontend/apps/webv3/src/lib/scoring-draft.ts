@@ -89,12 +89,12 @@ export const scoringDraftSchema = z.custom<ScoringDraft>().superRefine((draft, c
   draft.rules.forEach((rule, index) => {
     const rate = rateRule.safeParse(rule.rate)
     if (!rate.success) {
-      context.addIssue({ code: 'custom', path: ['rules', index, 'rate'], message: rate.error.issues[0].message })
+      context.addIssue({ code: 'custom', path: ['rules', index, 'rate'], message: rate.error.issues[0]?.message })
     }
     const tag = normalizeTag(rule.tag)
     const tagged = tagRule.safeParse(tag)
     if (tag && !tagged.success) {
-      context.addIssue({ code: 'custom', path: ['rules', index, 'tag'], message: tagged.error.issues[0].message })
+      context.addIssue({ code: 'custom', path: ['rules', index, 'tag'], message: tagged.error.issues[0]?.message })
     }
   })
 })

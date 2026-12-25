@@ -7,7 +7,7 @@ step's script and in `tools/check --dry-run --all`; "X => Y" means the step runs
 """
 
 STEPS = {
-    "build-bazel.yaml build: Configure private Bazel cache and resource budget @0d2821d7": "ci-only: runner cache configuration",
+    "build-bazel.yaml build: Configure private Bazel cache and resource budget @6a30d416": "ci-only: runner cache configuration",
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
     "build-bazel.yaml build: Check changed forward migrations for risky SQL @7cf2f20d": [
         "//tools/ci/migrationsafety/cmd -- -skip db-object"],

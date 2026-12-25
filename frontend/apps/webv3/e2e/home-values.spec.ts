@@ -84,6 +84,8 @@ test('a new learner keeps the getting-going checklist until every step is done',
 
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Get started')
+  await expect(page.getByRole('region', { name: 'Your contests', exact: true }).getByRole('heading', { level: 3 }))
+    .toHaveText('You haven’t joined a contest yet')
   for (const name of ['Log your first activity', 'Log something today', 'Join a contest', 'Log two days in a row']) {
     await expect(step(page, name)).toContainText('Not done')
   }
@@ -114,4 +116,24 @@ test('a new learner keeps the getting-going checklist until every step is done',
   // With one contest joined, a page past the end of Joined counts it in the singular.
   await page.goto('/contests/joined/2')
   await expect(page.getByText('The list has 1 contest.', { exact: true })).toBeVisible()
+})
+
+test('a new learner’s home counts and lists contests that start next year or started last year', async ({ learner, adminContext }, testInfo) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development URLs and the Dev Admin fixture account')
+  const { context } = learner
+  const page = await context.newPage()
+  const contests = page.getByRole('region', { name: 'Your contests', exact: true })
+  const year = new Date().getUTCFullYear()
+
+  // 2 January, so a run that crosses New Year still sees a contest that hasn't started.
+  const upcoming = await joinedContest(adminContext, context, { start: `${year + 1}-01-02`, end: `${year + 1}-01-31` })
+  await page.goto('/')
+  await expect(step(page, 'Join a contest')).toContainText('Done')
+  await expect(contests.getByRole('listitem')).toHaveText([`${upcoming.title}Starts 2 Jan`])
+  await page.screenshot({ path: testInfo.outputPath('home-next-year.png'), fullPage: true })
+
+  const running = await joinedContest(adminContext, context, { start: `${year - 1}-12-20` })
+  await page.reload()
+  await expect(contests.getByRole('listitem').filter({ hasText: running.title })).toContainText('Ends')
+  await expect(contests.getByRole('listitem')).toHaveCount(2)
 })

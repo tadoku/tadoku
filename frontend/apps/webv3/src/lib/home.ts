@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from './zod'
 import type { ImmersionContest, ImmersionContestSummary, ImmersionContestView, ImmersionLeaderboard } from 'api-client'
+import { contestsQuery } from './contests'
 import { latestBoardQuery } from './leaderboard'
 import { profileStatisticsQuery, recentLogsQuery } from './profile'
 import type { Read } from './result'
@@ -86,10 +87,14 @@ export function useHomeData() {
   }
 }
 
-/** The home page's reads for a signed-in learner: this year's statistics and their newest logs. */
+/**
+ * The home page's reads for a signed-in learner: this year's statistics, their newest logs and the contests they joined,
+ * in whichever year those run.
+ */
 export const memberDashboardQueries = (viewer: Extract<Viewer, { status: 'signed-in' }>, year: number) => [
   profileStatisticsQuery({ userId: viewer.userId, year, page: 1 }),
   recentLogsQuery(viewer.userId),
+  contestsQuery({ kind: 'joined' }, 1),
 ] as const
 
 /** Last year's statistics, which the home page reads only while its activity map reaches back into last year. */

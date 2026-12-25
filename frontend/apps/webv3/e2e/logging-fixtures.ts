@@ -141,19 +141,21 @@ export async function addTags(page: Page, tags: string[]) {
 /** Paper's amount field is a group labelled "Amount" that holds the amount input and the unit select. */
 export const amountInput = (page: Page) => page.getByRole('spinbutton', { name: 'Amount', exact: true })
 
+const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+
 /**
  * A new open contest created by `organizer` and joined in Japanese by `participant`, so a test need not rely on a
  * seeded round or its dates. `organizer` must be able to create contests, which rules out freshly registered accounts.
- * An unlisted contest shows in the participant's contest history only to the participant.
+ * An unlisted contest shows in the participant's contest history only to the participant. It starts today and runs 30
+ * days unless `start` or `end` says otherwise.
  */
-export async function joinedContest(organizer: BrowserContext, participant: BrowserContext, { unlisted = false } = {}) {
-  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+export async function joinedContest(organizer: BrowserContext, participant: BrowserContext, { unlisted = false, start = day(0), end = day(30) } = {}) {
   const created = await organizer.request.post(`${api}/immersion/contests`, {
     data: {
       title: `Webv3 joined contest ${randomUUID().slice(0, 8)}`,
       description: 'Created by a Webv3 journey.',
-      contest_start: day(0),
-      contest_end: day(30),
+      contest_start: start,
+      contest_end: end,
       registration_end: day(14),
       private: unlisted,
       official: false,

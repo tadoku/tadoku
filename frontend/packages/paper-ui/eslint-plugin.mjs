@@ -16,7 +16,7 @@ const tokenPrefixes = [
   '--leading-',
   '--effect-',
 ]
-const runtimeProperties = new Set(['--anchor-width', '--transform-origin', '--available-height'])
+const runtimeProperties = new Set(['--anchor-width', '--transform-origin', '--available-height', '--toast-swipe-movement-x', '--toast-swipe-movement-y'])
 const classCallees = new Set(['cn', 'tv', 'clsx'])
 
 const allowedProperty = (name) =>

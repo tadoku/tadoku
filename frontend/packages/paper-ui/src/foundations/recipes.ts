@@ -124,6 +124,11 @@ export const motion = tv({
       slide: [
         'duration-standard data-starting-style:translate-x-enter data-ending-style:translate-x-enter',
         'rtl:data-starting-style:-translate-x-enter rtl:data-ending-style:-translate-x-enter',
+        // A swiped toast carries on the way it was thrown. Under reduced motion it fades where it was let go.
+        'data-ending-style:data-[swipe-direction=right]:translate-x-sheet',
+        'data-ending-style:data-[swipe-direction=down]:translate-x-0 data-ending-style:data-[swipe-direction=down]:translate-y-offscreen',
+        'motion-reduce:data-ending-style:data-[swipe-direction=right]:translate-x-(--toast-swipe-movement-x)',
+        'motion-reduce:data-ending-style:data-[swipe-direction=down]:translate-y-(--toast-swipe-movement-y)',
       ],
     },
   },

@@ -10,8 +10,8 @@ const isTravel = (value: TokenValue): value is Travel => typeof value === 'objec
 /** Breakpoints from widest to narrowest, so a narrower override comes later and wins. */
 const breakpoints = Object.entries(theme.breakpoint).sort(([, left], [, right]) => parseFloat(right) - parseFloat(left))
 
-/** Runtime properties that Base UI sets on its positioners and popups. */
-export const runtimeProperties = ['--anchor-width', '--transform-origin', '--available-height'] as const
+/** Runtime properties that Base UI sets on its positioners, popups and toasts. */
+export const runtimeProperties = ['--anchor-width', '--transform-origin', '--available-height', '--toast-swipe-movement-x', '--toast-swipe-movement-y'] as const
 
 type Mode = 'light' | 'dark' | 'comfortable' | 'compact' | 'reduced' | (typeof breakpoints)[number][0]
 

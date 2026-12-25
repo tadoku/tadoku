@@ -22,6 +22,14 @@ needs a `preStop` delay that lets the edge remove the pod first.
 check. `node frontend/scripts/smoke-webv3-heap.mjs --help` describes the heap
 check, which fails an image that keeps finished requests in memory.
 
+The smoke check also fails when a first visit to the home, contest or profile
+page takes more requests, or more KiB of scripts, styles and fonts, than the
+budget in `frontend/scripts/smoke-webv3-budget.mjs`. It measures no timings, so
+the same image always gives the same answer. The `webv3-container-journeys`
+artifact's `page-budget.json` lists every asset with its size. Two pull requests that
+each fit can exceed the budget together on `main`, which blocks the release
+until one shrinks or the limit is raised.
+
 Merging source that matches the Webv3 workflow's paths, including the shared
 lockfile, rolls production once the container journeys, the heap check and the
 [release gate](../develop/webv3-release-gate.md) pass on the published image. Require

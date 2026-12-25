@@ -46,8 +46,8 @@ test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if [[ $GITHUB_EVENT_NAME == push ]]; then\n          ./scripts/generate-openapi.sh\n          fi\n']] })
 })
 
-// Authv2's publish job reshaped into a publisher that also runs on dev/ branches: it pushes the commit tag on every
-// branch and moves latest and prod in a separate main-only step.
+// This Authv2 fixture publishes a commit tag on every branch.
+// A separate step moves latest and prod only on main.
 const authv2If = "    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')\n"
 const authv2Publish = '      - name: Build and publish immutable authv2 image\n        if: steps.current.outputs.publish == \'true\'\n        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0\n        with:\n          context: frontend\n          file: frontend/apps/authv2/Dockerfile\n          platforms: linux/amd64\n          push: true\n          cache-from: type=gha,scope=authv2\n          tags: |\n            ghcr.io/tadoku/tadoku/frontend-authv2:${{ github.sha }}\n            ghcr.io/tadoku/tadoku/frontend-authv2:latest\n            ghcr.io/tadoku/tadoku/frontend-authv2:prod\n'
 const branchPublish = '          ./scripts/publish-image.sh authv2 --repository "$IMAGE_NAME" --tag "$GITHUB_SHA"\n'

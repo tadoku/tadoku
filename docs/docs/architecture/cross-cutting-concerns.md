@@ -21,5 +21,5 @@ build again. `.depolicy.yaml` lists its four parts and where each lives.
 
 ## Design a new concern
 
-Give each part its home from the table. When the only logic is the state's own
-protocol, there is no core logic package.
+Give each part its home from `.depolicy.yaml`. When the only logic is the
+state's own protocol, there is no core logic package.

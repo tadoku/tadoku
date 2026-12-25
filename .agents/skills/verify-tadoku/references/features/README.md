@@ -10,7 +10,7 @@ for these checks.
 | User goal | Entry point | Read |
 | --- | --- | --- |
 | Sign in, register, recover access, change account settings | Main-site Log in/Sign up; account site | [Accounts](accounts.md) |
-| Record learning, edit logs, inspect a learner's progress | Log activity; Profile → Statistics/Updates | [Activity and profiles](activity.md) |
+| Record learning, edit logs, inspect a learner's progress | Log activity; Profile → Overview/Activity | [Activity and profiles](activity.md) |
 | Join/create contests, compare scores and rankings | Contests; Leaderboard | [Contests and leaderboards](contests.md) |
 | Read the homepage, blog, manual and announcements | Home; Blog; footer links | [Public content](content.md) |
 | Walk a member's main path on Webv3 without leaving its host | Webv3 home → contest → participant → Log activity | [Public content](content.md#webv3-member-path) |

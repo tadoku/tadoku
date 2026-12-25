@@ -26,7 +26,7 @@ leaderboard values; don't edit seed logs or another run's records.
    only this run's log through the supported UI and verify its removal from the
    relevant lists and scores; otherwise record retained IDs.
 5. For export changes, download both formats from your own profile and compare
-   the exported count with the unfiltered Updates total across all pages.
+   the exported count with the unfiltered Activity total across all pages.
    Exports are native attachment downloads; inspect the file, not the page.
 
 The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
@@ -59,7 +59,7 @@ same name.
 
 Contest end dates include the whole UTC day; editing a log on that day keeps its
 contest scoring, and scores in finished contests stay unchanged. Heatmap days and
-the `?date=` filter use UTC days, so a filtered Updates list can show rows with
+the `?date=` filter use UTC days, so a filtered Activity list can show rows with
 the neighbouring local date.
 
 Don't reload a draft when testing session recovery: drafts are intentionally

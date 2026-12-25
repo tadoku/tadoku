@@ -26,7 +26,7 @@ concurrency:
 jobs:
   verify:
     name: Verify Bazel wrapper
-    # Hosted runner probes catch ubuntu-latest image drift; tadoku-ci only runs the alert job on scheduled failures.
+    # Hosted runner probes catch ubuntu-latest image drift.
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

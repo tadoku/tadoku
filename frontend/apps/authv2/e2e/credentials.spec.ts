@@ -110,6 +110,34 @@ test('login explains wrong passwords and throttling', async ({ browser }, testIn
   await page.context().close()
 })
 
+test('a refused or unanswered submission shows its error without moving the fields or the button', async ({ browser }, testInfo) => {
+  const page = await newPage(browser, testInfo, { viewport: { width: 390, height: 844 } })
+  const email = `w2-still-${randomUUID()}@example.test`
+  const forms = [
+    { path: '/login', values: { Email: email, Password: 'a-wrong-password' }, button: 'Log in', dropped: false },
+    { path: '/register', values: { 'Display name': 'Still Reader', Email: email, Password: `Still-${randomUUID()}` }, button: 'Create account', dropped: true },
+    { path: '/recovery', values: { Email: email }, button: 'Send recovery link', dropped: true },
+  ]
+  for (const { path, values, button, dropped } of forms) {
+    await page.goto(path)
+    await waitForHydration(page)
+    // The API refuses the login itself; the other forms show an error when their request gets no answer.
+    if (dropped) await page.route('**/api/internal/identity/**', route => route.abort())
+    for (const [label, value] of Object.entries(values)) await page.getByLabel(label).fill(value)
+    const submit = page.getByRole('button', { name: button, exact: true })
+    const controls = [...Object.keys(values).map(label => page.getByLabel(label)), submit]
+    const places = () => Promise.all(controls.map(control => control.boundingBox()))
+    const before = await places()
+    await submit.click()
+    await expect(page.getByRole('alert'), `${path} shows its error`).toBeVisible()
+    await expect(submit).toBeEnabled()
+    await page.screenshot({ path: testInfo.outputPath(`error${path.replace('/', '-')}.png`), fullPage: true })
+    expect.soft(await places(), `${path} keeps every field and the button in place`).toEqual(before)
+    await page.unrouteAll()
+  }
+  await page.context().close()
+})
+
 test('registration maps field problems to the field that caused them', async ({ browser }, testInfo) => {
   const page = await newPage(browser, testInfo)
   await page.goto('/register')

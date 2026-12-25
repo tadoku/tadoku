@@ -43,7 +43,6 @@ export function Login({ search }: { readonly search: AccountSearch }) {
               Enter your password to continue.{next?.includes('delete-account') ? ' Deleting your account can’t be undone.' : ''}
             </Flash>
           ) : <SignedInNotice />}
-          <FormProblem problem={problem} />
           <ReturnTo value={next} />
           {reauth ? <input type="hidden" name="reauth" value="1" /> : null}
           <form.AppField name="email" validators={{ onChange: ({ value }) => emailProblem(value) }}>
@@ -53,6 +52,7 @@ export function Login({ search }: { readonly search: AccountSearch }) {
             {field => <field.Input id={fieldId('password')} label="Password" type="password" autoComplete="current-password" required />}
           </form.AppField>
           <Button type="submit" variant={reauth && next?.includes('delete-account') ? 'destructive' : undefined} fullWidth loading={pending} loadingLabel="Logging in">{reauth ? (next?.includes('delete-account') ? 'Continue to deletion' : 'Continue') : 'Log in'}</Button>
+          <FormProblem problem={problem} />
           <a className="justify-self-center text-sm" href={withReturnTo('/recovery', next)}>Forgot your password?</a>
         </form.Form>
       </form.AppForm>
@@ -79,7 +79,6 @@ export function Register({ search }: { readonly search: AccountSearch }) {
       <form.AppForm>
         <form.Form {...formProps} className="grid min-w-0 gap-5">
           <SignedInNotice />
-          <FormProblem problem={problem} />
           <ReturnTo value={next} />
           <form.AppField name="display_name" validators={{ onChange: ({ value }) => displayNameProblem(value) }}>
             {field => <field.Input id={fieldId('display_name')} label="Display name" autoComplete="nickname" required hint="Shown on leaderboards and your profile." />}
@@ -91,6 +90,7 @@ export function Register({ search }: { readonly search: AccountSearch }) {
             {field => <field.Input id={fieldId('password')} label="Password" type="password" autoComplete="new-password" required hint={passwordHint} />}
           </form.AppField>
           <Button type="submit" fullWidth loading={pending} loadingLabel="Creating your account">Create account</Button>
+          <FormProblem problem={problem} />
         </form.Form>
       </form.AppForm>
     </CardPage>

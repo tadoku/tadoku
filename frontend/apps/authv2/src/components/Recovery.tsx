@@ -37,12 +37,12 @@ export function Recovery({ search }: { readonly search: AccountSearch }) {
     >
       <form.AppForm>
         <form.Form {...formProps} className="grid min-w-0 gap-5">
-          <FormProblem problem={problem} />
           <ReturnTo value={next} />
           <form.AppField name="email" validators={{ onChange: ({ value }) => emailProblem(value) }}>
             {field => <field.Input id={fieldId('email')} label="Email" type="email" autoComplete="email" required maxLength={320} />}
           </form.AppField>
           <Button type="submit" fullWidth loading={pending} loadingLabel="Sending">Send recovery link</Button>
+          <FormProblem problem={problem} />
         </form.Form>
       </form.AppForm>
     </CardPage>

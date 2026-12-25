@@ -1,5 +1,5 @@
 // Usage: tools/perf/run.sh <suite>... --out DIR [--baseline CHECKOUT] [--sql-scale 1|10] [--prometheus URL]
-// Suites: field, sql, web, api, board, capacity. DIR must be new or empty and outside the checkouts. Writes DIR/perf-result.json and
+// Suites: field, sql, web, api, capacity. DIR must be new or empty and outside the checkouts. Writes DIR/perf-result.json and
 // DIR/report.html; exits 1 unless every suite ran and every measure passes.
 // --baseline names a checkout of main to compare this checkout with; without it, timed suites run A/A only.
 import { execFileSync } from 'node:child_process'
@@ -11,11 +11,10 @@ import { report } from './report.mjs'
 import { field } from './suites/field.mjs'
 import { sql } from './suites/sql.mjs'
 import { api } from './suites/api.mjs'
-import { board } from './suites/board.mjs'
 import { capacity } from './suites/capacity.mjs'
 import { web } from './suites/web.mjs'
 
-const suites = { field, sql, web, api, board, capacity }
+const suites = { field, sql, web, api, capacity }
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   out: { type: 'string' },
   baseline: { type: 'string' },

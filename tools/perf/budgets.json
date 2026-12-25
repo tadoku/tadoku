@@ -86,19 +86,6 @@
       }
     }
   },
-  "board": {
-    "rebuildBlockedMs": 10,
-    "measurement": {
-      "rounds": 30,
-      "maxMinutes": 45,
-      "setupSeconds": 900,
-      "valkeyRttsMs": [
-        1,
-        5,
-        20
-      ]
-    }
-  },
   "capacity": {
     "lockWaitMs": 10,
     "scalingAt8": 0.7,

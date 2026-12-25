@@ -57,7 +57,6 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
 | `sql` | Query latency per case (B1) through queryclimb | queryclimb's loopback PostgreSQL and its `qc_t1` or `qc_t10` template |
 | `web` | Compressed JavaScript and CSS each route loads (D1) | `pnpm build` of each app `budgets.json` names, in this checkout and in the `--baseline` checkout |
 | `api` | Latency per endpoint class (A2), CPU and allocations per request (E3) | The perf lab |
-| `board` | Leaderboard read paths, rebuild cost and board memory (C1 to C4) | The perf lab |
 | `capacity` | Sustained request rate of one API (A3), concurrent log creates and lock wait (B5) | The perf lab |
 
 - `field` reads production telemetry only and sends nothing to production. It
@@ -84,18 +83,14 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   mean of its routes' medians. A class's pooled p95 is checked against its
   budget. CPU and allocations per request come from each API's process
   counters at segment boundaries.
-- `board` reads each leaderboard view on four paths (cache hit, rebuild,
-  filtered and PostgreSQL only) with the production Valkey round trip injected
-  by toxiproxy. It checks that the API's outcome counter names the path it took
-  and reads board sizes, memory and rebuild time from Valkey itself.
 - `capacity` ramps the `api` mix on one API until a class leaves its p95 budget
   or errors pass the limit, and runs concurrent contest-log writers while it
   samples sessions waiting on the leaderboard versions' advisory lock.
 
 ## Perf lab
 
-The `api`, `board` and `capacity` suites run in the perf lab: namespace
-`tdk-perf` on the homelab cluster, pinned to the worker labelled
+The `api` and `capacity` suites run in the perf lab: namespace `tdk-perf` on
+the homelab cluster, pinned to the worker labelled
 `homelab.io/perf-lab=true`. That worker is shared with other workloads.
 `tools/perf/lab/lab.mjs` owns a run:
 

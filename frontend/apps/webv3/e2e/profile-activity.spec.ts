@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { accountId, activityEntries, api, branch, expect, linkTo, logDescription, logLinks, reader, test, webv3 } from './logging-fixtures'
+import { accountId, activityEntries, api, branch, expect, hydrated, linkTo, logDescription, logLinks, reader, test, webv3 } from './logging-fixtures'
 
 const pageSize = 25
 
@@ -132,6 +132,33 @@ test('an owner pages through their newest-first activity, opens a day from the c
   await linkTo(page, `/logs/${entry.id}`).click()
   await expect(page).toHaveURL(new RegExp(`/logs/${entry.id}$`))
   if (entry.description) await expect(logDescription(page)).toHaveText(entry.description)
+})
+
+test('a page number that loads slowly is the only one marked, and the old entries stay until it is ready', async ({ learner, page }) => {
+  for (let index = 0; index <= pageSize; index++) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: 'jpn', activity_id: 2, duration_seconds: 60, tags: [], description: `webv3-slow-page-${index}` },
+    })
+    expect(response.status()).toBe(200)
+  }
+  await page.goto(`/profile/${learner.id}/updates/1`)
+  await hydrated(page)
+  const first = await apiLogs(page.request, learner.id, 1)
+  await page.route('**/_serverFn/**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 2_000))
+    await route.continue()
+  })
+  const pages = page.getByRole('navigation', { name: 'Update pages', exact: true })
+  await pages.getByRole('link', { name: 'Page 2' }).click()
+  // Longer than a skeleton takes to appear.
+  await page.waitForTimeout(600)
+  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+  expect(await pages.locator('[aria-current="page"]').evaluateAll(marked => marked.map(item => item.getAttribute('aria-label')))).toEqual(['Page 2 of 2'])
+  await expectEntries(page, first)
+
+  await expect(page.getByRole('main')).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 })
+  await expectEntries(page, await apiLogs(page.request, learner.id, 2))
+  await expect(pages.locator('[aria-current="page"]')).toHaveAccessibleName('Page 2 of 2')
 })
 
 test('an owner’s activity lists every tag of a log, NSFW and long tags included, and fits at 390px', async ({ readerContext }, testInfo) => {

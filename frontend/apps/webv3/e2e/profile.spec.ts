@@ -302,10 +302,12 @@ test('quick filter ticks add up at once and the figures stay on screen until the
   await page.waitForTimeout(600)
   await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
   await expect(statValue(page, 'Logs'), 'the figures on screen stay').toHaveText('3')
+  await expect(page.getByRole('menu').getByRole('status'), 'the menu counts no logs until the filtered ones are read').toHaveText('2 selected · …')
   await expect(filters).toBeVisible()
 
   await expect(statValue(page, 'Logs')).toHaveText('3 of 3', { timeout: 15_000 })
   await expect(page).toHaveURL(/\/statistics(\/\d{4})?\?activity=reading&activity=listening$/)
+  await expect(page.getByRole('menu').getByRole('status')).toHaveText('2 selected · 3 logs')
   await expect(option('Listening'), 'focus stays in the open menu').toBeFocused()
 })
 

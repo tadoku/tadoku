@@ -95,6 +95,13 @@ test('leaderboard and contest list tabs and another year keep the page on screen
   await expect(page.getByRole('region', { name: `${year - 1} official standings` })).toBeVisible()
   await settled(page)
   expect(await loading(), 'the standings stay until the other year is ready').toEqual([])
+  // The stepper counts from the year asked for, so a second press before the first one loads goes one year further.
+  const previousYear = page.getByRole('link', { name: /^Previous year/ })
+  await previousYear.click()
+  await page.waitForTimeout(100)
+  await previousYear.click()
+  await expect(page.getByRole('region', { name: `${year - 3} official standings` })).toBeVisible({ timeout: 10_000 })
+  await expect(page).toHaveURL(new RegExp(`/leaderboard/yearly/${year - 3}/1$`))
 
   await page.goto('/contests/official/1')
   await hydrated(page)
@@ -115,6 +122,16 @@ test('contest and profile tabs and periods keep the page on screen until the nex
   loading = await slowReads(page)
   await switchTab(page, loading, 'Statistics period', 'All time', /\/statistics\/all$/)
   await switchTab(page, loading, 'Profile views', 'Activity', new RegExp(`/profile/${learner.id}/updates/1$`))
+
+  // On a phone the periods are a menu, whose button names the chosen one at once.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/profile/${learner.id}/statistics`)
+  await hydrated(page)
+  await slowReads(page)
+  await page.getByRole('main').getByRole('button', { name: String(new Date().getUTCFullYear()), exact: true }).click()
+  await page.getByRole('menuitem', { name: 'All time' }).click()
+  await expect(page.getByRole('main').getByRole('button', { name: 'All time', exact: true })).toBeVisible({ timeout: 1_000 })
+  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
 })
 
 test('the activity form stays on screen until the saved log is ready', async ({ learner }) => {

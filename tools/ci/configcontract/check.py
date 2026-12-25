@@ -3,7 +3,7 @@
 
 Production manifests outside this repository depend on names this repository defines: runtime environment
 variables, ingress hosts, probe paths, the auth cookie domain and feature flag keys. verify-repo-hygiene.yaml
-runs this check on every pull request; verify-ci-tools.yaml runs self_check.py when tools/ or .github/ changes.
+runs this check on every pull request; verify-ci-tools.yaml runs self_check.py when its path filter matches.
 
 Each entry in contract.json names an item, a repository file and the text that must appear in it.
 It must not be followed by a name character (a letter, digit, `_`, `$` or `-`). Text that starts with a name

@@ -23,7 +23,7 @@ const (
 var issuedCode = regexp.MustCompile(`code=([A-Za-z0-9_-]+)`)
 
 // TestOAuthTokenExchange redeems authorization codes at the token endpoint through Oathkeeper in a branch tenant:
-// plan rules 1, 3, 6 and 13, and the oauth-apps flag of the app's owner.
+// threat-model rules 1, 3, 6 and 13, and the oauth-apps flag of the app's owner.
 func TestOAuthTokenExchange(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user, flagOff := g.user(true), g.user(true), g.user(false)

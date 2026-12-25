@@ -66,8 +66,9 @@ func (g *oauthGateway) clientID(name string) (string, string) {
 	return id, clientID
 }
 
-// TestOAuthAuthorizeRequests checks authorize requests through Oathkeeper in a branch tenant: plan rules 1, 2, 4, 7,
-// 8 and 14. Errors about the app or its redirect URL are a 400 for an error page; the rest redirect to the app.
+// TestOAuthAuthorizeRequests checks authorize requests through Oathkeeper in a branch tenant: threat-model rules
+// 1, 2, 4, 7, 8 and 14. Errors about the app or its redirect URL are a 400 for an error page; the rest redirect to
+// the app.
 func TestOAuthAuthorizeRequests(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user, flagOff := g.user(true), g.user(true), g.user(false)

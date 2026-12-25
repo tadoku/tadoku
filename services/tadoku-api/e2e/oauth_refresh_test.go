@@ -14,8 +14,8 @@ var issuedTokens = regexp.MustCompile(
 	`"access_token":"(tdk_oat_[A-Za-z0-9_-]+)".*"refresh_token":"(tdk_ort_[A-Za-z0-9_-]+)"`,
 )
 
-// TestOAuthRefreshAndRevoke rotates refresh tokens and revokes grants through Oathkeeper in a branch tenant: plan
-// rules 5, 12 and 14 at the token and revocation endpoints, and the token endpoint's rate limit.
+// TestOAuthRefreshAndRevoke rotates refresh tokens and revokes grants through Oathkeeper in a branch tenant:
+// threat-model rules 5, 12 and 14 at the token and revocation endpoints, and the token endpoint's rate limit.
 func TestOAuthRefreshAndRevoke(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user := g.user(true), g.user(true)

@@ -16,8 +16,9 @@ import (
 
 const devicePath = "/api/internal/identity/oauth/device"
 
-// TestOAuthDeviceGrant runs device sign-ins through Oathkeeper in a branch tenant: plan rules 10, 11 and 13 for the
-// device endpoints, the code entry and consent the device page uses, and the oauth-apps flag of the app's owner.
+// TestOAuthDeviceGrant runs device sign-ins through Oathkeeper in a branch tenant: threat-model rules
+// 10, 11 and 13 for the device endpoints, the code entry and consent the device page uses, and the oauth-apps flag of
+// the app's owner.
 func TestOAuthDeviceGrant(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user, guesser, banned, flagOff := g.user(true), g.user(true), g.user(true), g.user(true), g.user(false)

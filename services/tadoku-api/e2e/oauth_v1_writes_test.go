@@ -11,7 +11,7 @@ import (
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
-// TestOAuthV1Writes is the Phase 1 gate: through Oathkeeper, a development token writes, changes and deletes its user's
+// TestOAuthV1Writes checks that, through Oathkeeper, a development token writes, changes and deletes its user's
 // logs and records its app on what it creates, while revocation, scopes, bans, the oauth-apps flag, account deletion
 // and the per-user budget of 60 log writes an hour across apps each refuse it.
 func TestOAuthV1Writes(t *testing.T) {

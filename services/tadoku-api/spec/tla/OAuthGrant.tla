@@ -2,7 +2,8 @@
 \* One OAuth grant at Tadoku's token endpoint: authorization codes redeemed
 \* once, refresh tokens rotated on use with a grace window for a retried
 \* request, and the user revoking the grant, under concurrent requests: rules
-\* 3, 5 and 12 of the OAuth plan, named after the code below.
+\* 3, 5 and 12 of docs/docs/architecture/oauth-threat-model.md, named after
+\* the code below.
 \*
 \* Sources:
 \*   services/tadoku-api/features/oauth/authorize_service.go (Decide)

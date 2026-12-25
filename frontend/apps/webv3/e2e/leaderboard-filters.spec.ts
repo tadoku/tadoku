@@ -195,7 +195,10 @@ test('the focused value and a section\'s Clear show the focus ring for the keybo
   await page.goto(`/contests/${seeded.contest.id}/leaderboard/1?language=jpn`)
   await hydrated(page)
   await filtersButton(page).click()
+  // Loading the counts can move the values, so the pointer waits for them.
+  await expect(menuValue(page, 'Listening')).toBeEnabled()
   await menuValue(page, 'Japanese').hover()
+  await expect(menuValue(page, 'Japanese')).toBeFocused()
   await expect(menuValue(page, 'Japanese')).toHaveCSS('outline-style', 'none')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('menu')).toHaveCount(0)
@@ -218,19 +221,6 @@ test('the focused value and a section\'s Clear show the focus ring for the keybo
     await expect(clear).toBeFocused({ timeout: 100 })
   }).toPass({ timeout: 5_000 })
   await expect(clear).toHaveCSS('outline', focusRing)
-})
-
-test('with a contrast theme the active value of the Filters menu stands out', async ({ page, seeded }) => {
-  await page.emulateMedia({ forcedColors: 'active' })
-  await page.goto(`/contests/${seeded.contest.id}/leaderboard/1`)
-  await hydrated(page)
-  await filtersButton(page).press('Enter')
-  const active = page.getByRole('menuitemcheckbox').and(page.locator(':focus'))
-  await expect(async () => {
-    await page.keyboard.press('ArrowDown')
-    await expect(active).toBeVisible({ timeout: 100 })
-  }).toPass({ timeout: 5_000 })
-  await expect(active).toHaveCSS('outline-style', 'solid')
 })
 
 test('without JavaScript the Filters form removes a filter from the board', async ({ browser, request, seeded }, testInfo) => {

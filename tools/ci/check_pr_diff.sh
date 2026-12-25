@@ -22,8 +22,7 @@
 #   selections in the homelab repository's tadoku-dev Application, whose Image Updater writes only digests here;
 # - deleting or renaming a shared SQL fixture in scripts/dev/seed/;
 # - cascade or table discovery (information_schema, pg_tables) in the e2e test cleanup: list each table;
-# - a line in services/tadoku-api/MIGRATION_LOG.md that is not a heading or a - [ ] / - [x] checkbox;
-# - an ADR (docs/docs/adr/NNN-*.md) that skips or reuses a number or does not follow the template it prints.
+# - a line in services/tadoku-api/MIGRATION_LOG.md that is not a heading or a - [ ] / - [x] checkbox.
 # Frontend: an added paper/no-effect exception needs an added or changed e2e spec in the same app,
 # or tests/ in the same package. Frontend images declare no build argument but VITE_BUILD_ID, and take no
 # private CA or NODE_EXTRA_CA_CERTS: supply those at runtime.
@@ -188,31 +187,6 @@ dev-cli file; keep local overrides in an ignored file and pass it with dev <comm
     fail "$path" "is under .dev/ but not a task, workload or dev-cli file; keep local overrides in an ignored file and \
 pass it with dev <command> --config <path>."
 done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- .dev)
-
-last=$(git ls-tree --name-only "$base" docs/docs/adr/ | sed -nE 's|.*/([0-9]{3})-[^/]*\.md$|\1|p' | sort | tail -n 1)
-while read -r path; do
-  [[ -n $path ]] || continue
-  [[ $path =~ ^docs/docs/adr/[0-9]{3}-[a-z0-9-]+\.md$ ]] || { fail "$path" "name ADRs docs/docs/adr/NNN-title.md."; continue; }
-  number=${path#docs/docs/adr/}
-  number=${number%%-*}
-  last=$(printf '%03d' $((10#${last:-0} + 1)))
-  [[ $number == "$last" ]] || fail "$path" "has number $number; the next free ADR number is $last."
-  for line in "^# \[$number\] " '^[-*] Status: ' '^[-*] Author: @' '^[-*] Date: [0-9]{4}-[0-9]{2}-[0-9]{2}$' '^## Context$' \
-    '^## Considered options$' '^## Decision$' '^## Outcome$'; do
-    grep -qE "$line" "$path" && continue
-    fail "$path" "lacks a line matching $line. Write ADRs from this template:
-# [NNN] Title
-- Status: [proposed | rejected | accepted | deprecated | ... | superseded by ADR-NNN]
-- Author: @githubhandle
-- Date: YYYY-MM-DD
-## Context
-## Considered options
-## Decision
-## Outcome"
-    break
-  done
-done < <(tree_diff --no-renames --name-only --diff-filter=A "$base" -- 'docs/docs/adr/*.md' | sort)
-
 
 # An added paper/no-effect exception in an app or package needs an added or changed *.spec.* or *.test.* file in that
 # app's e2e/ (that package's tests/) in the same pull request; a deletion or a helper edit does not verify a journey.

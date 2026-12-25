@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { AppShell } from '../components/AppShell'
 import { ErrorView, NotFoundView, PendingView } from '../components/StatusViews'
 import { getPageUrls } from '../lib/links'
+import { announcementsQuery } from '../lib/content'
 import { viewerQueryOptions } from '../lib/session'
 import { bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
@@ -13,8 +14,13 @@ import openSans600 from 'paper-ui/assets/fonts/open-sans-600-latin.woff2?url'
 import openSans700 from 'paper-ui/assets/fonts/open-sans-700-latin.woff2?url'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: async ({ context }) => {
-    const [urls] = await Promise.all([getPageUrls(), context.queryClient.ensureQueryData(viewerQueryOptions())])
+  loader: async ({ context, location }) => {
+    const [urls] = await Promise.all([
+      getPageUrls(),
+      context.queryClient.ensureQueryData(viewerQueryOptions()),
+      // The admin frame shows no announcements.
+      location.pathname.startsWith('/admin') ? undefined : context.queryClient.prefetchQuery(announcementsQuery()),
+    ])
     return urls
   },
   staleTime: Infinity,

@@ -65,9 +65,9 @@ branch tenant whose Webv3 host is served by the development base running the
 published image, and tags `prod` only when the suite passes there with no skip
 outside the gate's allowlist. A spec must therefore pass against the built
 image as well as the Vite overlay: wait for a hydrated control before measuring
-or using it, measure a layout until content that arrives after hydration, such
-as announcements, has settled, and after a client navigation wait for the new
-page's content before counting what it does or does not show.
+or using it, measure a layout until content that arrives after hydration has
+settled, and after a client navigation wait for the new page's content before
+counting what it does or does not show.
 
 Specs get accounts only from the fixtures in
 `frontend/apps/webv3/e2e/logging-fixtures.ts`, never by signing in or

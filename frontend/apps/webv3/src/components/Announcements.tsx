@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useHydrated, useRouterState } from '@tanstack/react-router'
+import { ScriptOnce, useHydrated, useRouterState } from '@tanstack/react-router'
 import { Button, Flash, useToast } from 'paper-ui'
 import { XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { announcementsQuery, learnMoreHref } from '../lib/content'
 
 // The legacy key, so dismissals already saved on the same host carry over.
@@ -20,20 +20,28 @@ function readDismissed(): string[] {
 
 const dismissalLost = 'Couldn’t save that you closed this. It may show up again.'
 
-// Announcements render only after hydration, so the Markdown renderer loads then instead of in every page's entry.
-const Markdown = lazy(() => import('./Markdown'))
+/**
+ * Hides the announcements this browser dismissed, and their list when none is left, before the first paint: the server
+ * cannot read localStorage, so its HTML holds every one. React leaves them out once the page hydrates.
+ */
+const hideDismissed = `try {
+  const list = document.currentScript.previousElementSibling
+  const dismissed = JSON.parse(localStorage.getItem('${storageKey}') ?? '[]')
+  for (const item of list.children) item.hidden = dismissed.includes(item.dataset.announcement)
+  list.hidden = [...list.children].every(item => item.hidden)
+} catch {}`
 
+/** The path of a page on this site or elsewhere, the same on the server and in the browser. */
 function pathOf(href: string) {
-  try { return new URL(href, location.origin).pathname } catch { return href }
+  try { return new URL(href, 'https://site.invalid').pathname } catch { return href }
 }
 
 /** The CMS's running announcements, each until this browser dismisses it. */
 export function Announcements() {
   const hydrated = useHydrated()
   const toast = useToast()
-  const { data: announcements = [] } = useQuery({ ...announcementsQuery(), enabled: hydrated })
+  const { data: announcements = [] } = useQuery(announcementsQuery())
   const currentPath = useRouterState({ select: state => state.location.pathname })
-  // The query waits for hydration, so this browser-only read never changes server-rendered output.
   const [dismissed, setDismissed] = useState(readDismissed)
 
   const dismiss = (id: string) => {
@@ -47,30 +55,32 @@ export function Announcements() {
     }
   }
 
-  const visible = announcements.filter(announcement => !dismissed.includes(announcement.id))
+  // Until the page hydrates, every announcement renders as it did on the server and `hideDismissed` hides some.
+  const visible = announcements.filter(announcement => !hydrated || !dismissed.includes(announcement.id))
   if (!visible.length) return null
-  return (
-    <div className="mb-8 grid gap-2">
+  return <>
+    <div className="mb-8 grid gap-2" suppressHydrationWarning>
       {visible.map(announcement => (
         <Flash
           key={announcement.id}
+          data-announcement={announcement.id}
+          suppressHydrationWarning
           variant={announcement.tone}
           action={
-            <Button variant="ghost" aria-label="Dismiss announcement" title="Dismiss" onClick={() => dismiss(announcement.id)}>
+            <Button variant="ghost" aria-label="Dismiss announcement" title="Dismiss" disabled={!hydrated} onClick={() => dismiss(announcement.id)}>
               <XMarkIcon className={iconClassName()} aria-hidden="true" />
             </Button>
           }
         >
           <div className="grid gap-1 wrap-anywhere [&_p]:m-0">
-            <Suspense fallback={null}>
-              <Markdown>{announcement.content}</Markdown>
-            </Suspense>
+            <div className="grid gap-1" dangerouslySetInnerHTML={{ __html: announcement.html }} />
             <LearnMore href={learnMoreHref(announcement.href)} currentPath={currentPath} />
           </div>
         </Flash>
       ))}
     </div>
-  )
+    <ScriptOnce>{hideDismissed}</ScriptOnce>
+  </>
 }
 
 function LearnMore({ href, currentPath }: { href: string | undefined; currentPath: string }) {

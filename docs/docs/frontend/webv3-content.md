@@ -12,3 +12,7 @@ Read this when you change Webv3's manual, a CMS page or the blog.
 
 Webv3 renders CMS HTML only after `content.server.ts` has passed it through
 DOMPurify's default sanitization on the server.
+
+Announcements are part of the server's HTML, and `content.server.ts` renders
+their Markdown to sanitized HTML. The page waits at most a second for them;
+a slower or failed list shows none, and leaves those already on screen.

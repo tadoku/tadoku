@@ -64,9 +64,13 @@ function rememberPublicRead(url: string, body: string) {
  * Options for a public read that a visitor with no session cookie may be answered from memory for a moment. Entries are
  * keyed by the absolute API URL: its host is what selects the tenant, so one tenant can never read another's entry.
  * Only a 200 that passed response validation is kept, which is why `fetch` waits for `responseTransformer` to store it.
+ * `withinMs` limits this read further than the request's deadline does.
  */
-export function publicReadRequest(operation: ApiOperation) {
-  const request = sessionRequest(operation)
+export function publicReadRequest(operation: ApiOperation, withinMs?: number) {
+  const options = sessionRequest(operation)
+  const request = withinMs === undefined
+    ? options
+    : { ...options, signal: AbortSignal.any([options.signal, upstreamTimeout(withinMs)]) }
   if (sessionCookie()) return request
 
   let remember = () => {}

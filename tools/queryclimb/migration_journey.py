@@ -16,7 +16,9 @@ migrations_dir = 'services/tadoku-api/migrations'
 # of comparing candidate and baseline; it accepts a baseline that is dirty or not
 # origin/main, a template built from other migrations or without a manifest, or a
 # candidate that edits, removes, misnumbers or adds anything but one standalone
-# concurrent index; or it applies a new index to the baseline clone.
+# concurrent index; or it applies a new index to the baseline clone. baseline times
+# a candidate checkout on the template's schema without its migrations, applies them
+# to the baseline clone, or accepts a stale template or an edited migration.
 def git(*args, cwd=root):
     p = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)
     assert p.returncode == 0, (args, p.stderr)
@@ -78,6 +80,21 @@ def attempt(name, baseline, candidate, templates=None, rejects=None):
         assert p.returncode != 0 and rejects in p.stderr, (name, rejects, p.stderr[-2000:])
     return p
 
+def compare(name, candidate, database=template, baseline=root):
+    p = subprocess.run([binary, '--root', str(baseline), 'baseline', '--name', database,
+                        '--candidate-root', str(candidate), '--cases', str(cases), '--batches', '15',
+                        '--output', str(out / f'compare-{name}.json')], capture_output=True, text=True)
+    (out / f'compare-{name}.log').write_text(p.stdout + p.stderr)
+    return p.stderr
+
+def use_renamed_column(path):
+    for file in ['sql/jobqueue/jobqueue.sql', 'generated/sqlc/jobqueue/jobqueue.sql.go']:
+        file = pathlib.Path(path) / 'services/tadoku-api' / file
+        head, name, tail = file.read_text().partition('-- name: Stats :one\n')
+        query, end, rest = tail.partition('from jobs')
+        assert name and end and 'then lease_expires_at' in query, file
+        file.write_text(head + name + query.replace('then lease_expires_at', 'then journey_probe') + end + rest)
+
 def used_indexes(path):
     return {index for sample in json.loads(path.read_text()) for index in sample['indexes']}
 
@@ -100,7 +117,7 @@ try:
     checks.append('new concurrent index applied to the candidate clone only')
 
     changed = checkout('candidate-changed')
-    first = migration_files(changed)[0]
+    first = next(name for name in migration_files(changed) if name.endswith('.up.sql'))
     path = pathlib.Path(changed) / migrations_dir / first
     path.write_text(path.read_text() + '\n-- changed\n')
     attempt('candidate-changed', root, changed, rejects='candidate changed existing migration')
@@ -149,6 +166,28 @@ try:
     attempt('template-bare', root, candidate, templates=[bare, bare],
             rejects='template has no migration manifest')
     checks.append('stale and manifest-less templates rejected')
+
+    # The collector prints a case's batch sizes once both sides ran it with equal
+    # results. What follows depends on how quiet the host is, so it isn't checked.
+    timed = 'case jobqueue.Stats/mixed-states: '
+    # Each side reads its own name for the column, so both run only when the rename
+    # reached the candidate clone and not the baseline clone.
+    renamed = checkout('compare-renamed')
+    add_migration(renamed, next_number,
+                  'begin;\nalter table jobs rename column lease_expires_at to journey_probe;\ncommit;\n')
+    use_renamed_column(renamed)
+    stderr = compare('renamed', renamed)
+    assert timed in stderr, stderr[-2000:]
+    checks.append('baseline applies the candidate migrations to the candidate clone only')
+
+    for name, checkout_path, database, rejects in [
+        ('stale', candidate, stale, 'template migrations differ from baseline'),
+        ('stale-aa', root, stale, 'template migrations differ from baseline'),
+        ('changed', changed, template, 'candidate changed existing migration'),
+    ]:
+        stderr = compare(name, checkout_path, database)
+        assert rejects in stderr and timed not in stderr, (name, stderr[-2000:])
+    checks.append('baseline rejects a stale template and an edited migration')
 finally:
     for path in worktrees:
         subprocess.run(['git', 'worktree', 'remove', '--force', str(path)], cwd=root, capture_output=True)

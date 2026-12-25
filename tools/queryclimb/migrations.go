@@ -48,12 +48,7 @@ func planAttemptMigrations(
 	if err != nil {
 		return migrationPlan{}, err
 	}
-	expected := map[string]string{}
-	for name, body := range baseline {
-		if strings.HasSuffix(name, ".up.sql") {
-			expected[name] = digest(string(body))
-		}
-	}
+	expected := templateManifest(baseline)
 	for _, template := range templates {
 		if err := requireTemplateManifest(ctx, template, expected); err != nil {
 			return migrationPlan{}, err
@@ -92,6 +87,46 @@ func planAttemptMigrations(
 		"candidate_only":           names,
 	})
 	return migrationPlan{candidateOnly: candidateOnly}, err
+}
+
+// planBranchMigrations plans every migration the candidate adds, not only the index builds an attempt accepts. A
+// candidate behind the baseline keeps the template's newer migrations, as it would after a merge.
+func planBranchMigrations(ctx context.Context, root, candidate, template string) (migrationPlan, error) {
+	baseline, err := readMigrations(root)
+	if err != nil {
+		return migrationPlan{}, err
+	}
+	if err := requireTemplateManifest(ctx, template, templateManifest(baseline)); err != nil {
+		return migrationPlan{}, err
+	}
+	files, err := readMigrations(candidate)
+	if err != nil {
+		return migrationPlan{}, err
+	}
+
+	plan := migrationPlan{}
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		if !strings.HasSuffix(name, ".up.sql") {
+			continue
+		}
+		body, ok := baseline[name]
+		if !ok {
+			plan.candidateOnly = append(plan.candidateOnly, migrationFile{name: name, body: files[name]})
+		} else if !bytes.Equal(body, files[name]) {
+			return migrationPlan{}, fmt.Errorf("candidate changed existing migration %s", name)
+		}
+	}
+	return plan, nil
+}
+
+func templateManifest(migrations map[string][]byte) map[string]string {
+	manifest := map[string]string{}
+	for name, body := range migrations {
+		if strings.HasSuffix(name, ".up.sql") {
+			manifest[name] = digest(string(body))
+		}
+	}
+	return manifest
 }
 
 func (plan migrationPlan) applyToCandidate(ctx context.Context, database string) error {
@@ -233,7 +268,7 @@ func compareTemplateManifest(template string, expected, actual map[string]string
 		got, inTemplate := actual[name]
 		if inBaseline != inTemplate || want != got {
 			return fmt.Errorf("template migrations differ from baseline at %s in %s; "+
-				"origin/main gained or changed a migration: rebuild it with init", name, template)
+				"rebuild it with init from the baseline checkout", name, template)
 		}
 	}
 	return nil

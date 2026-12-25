@@ -67,7 +67,10 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   `frontend/packages/api-client/`. Test tenants are excluded.
 - `sql` follows [SQL performance measurements](query-climb.md). Its cases are
   `tools/perf/sql/cases-<scale>x.json`, and `--sql-scale` picks the dataset.
-  Create the template once with `queryclimb init` and `queryclimb seed`. The
+  Create the template once with `queryclimb init` and `queryclimb seed`, and
+  again when main gains a migration: a run refuses a template that doesn't match
+  the baseline's migrations. With `--baseline`, this checkout's new migrations
+  are applied to its own copy of the template before anything is timed. The
   suite builds queryclimb from the baseline checkout, or this one without
   `--baseline`, and freezes the binary in
   the output directory; a case that stops before its last batch is

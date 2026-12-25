@@ -225,8 +225,11 @@ test('with a contrast theme the active value of the Filters menu stands out', as
   await page.goto(`/contests/${seeded.contest.id}/leaderboard/1`)
   await hydrated(page)
   await filtersButton(page).press('Enter')
-  const active = page.getByRole('menu').locator(':focus')
-  await page.keyboard.press('ArrowDown')
+  const active = page.getByRole('menuitemcheckbox').and(page.locator(':focus'))
+  await expect(async () => {
+    await page.keyboard.press('ArrowDown')
+    await expect(active).toBeVisible({ timeout: 100 })
+  }).toPass({ timeout: 5_000 })
   await expect(active).toHaveCSS('outline-style', 'solid')
 })
 

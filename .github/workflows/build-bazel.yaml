@@ -336,7 +336,7 @@ jobs:
         if: github.event_name != 'pull_request' && runner.environment == 'github-hosted'
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
-          version: v0.72.0
+          version: v0.77.0
 
       - name: Scan backend images
         if: github.event_name != 'pull_request'
@@ -350,8 +350,7 @@ jobs:
             ghcr.io/tadoku/tadoku/tadoku-email:latest
             ghcr.io/tadoku/tadoku/token-reflector:latest
         run: |
-          # Accepts both while the runner image moves from 0.72.0 to 0.77.0; drop 0.72.0 once that image is live.
-          trivy --version | grep -xE 'Version: 0\.(72|77)\.0'
+          trivy --version | grep -Fx 'Version: 0.77.0'
           scan_status=0
           while read -r image; do
             [[ -z "${image}" ]] && continue

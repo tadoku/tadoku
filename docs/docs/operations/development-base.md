@@ -6,8 +6,7 @@ description: How Argo CD runs the always-on Tadoku development base in the tdk-d
 # Development base
 
 Read this when you operate the Argo CD development base in `k8s/dev/base/`:
-first activation, credentials, migrations, image updates, worker ownership or
-recovery.
+first activation, credentials, migrations, image updates, email or recovery.
 
 `k8s/dev/base/` runs only in the Tadoku development namespaces (`tdk-dev-*`) of
 the shared homelab production cluster (`homelab-talos-prod`). It shares that
@@ -31,8 +30,8 @@ database, see [Migration branches](../develop/development-data.md#migration-bran
 
 ## Identity session callback
 
-[Identity gateway configuration](identity-gateway.md) covers private SSR and
-activation.
+[Identity gateway configuration](identity-gateway.md) covers keeping the
+callback contract the same as production's.
 
 ## Development email
 
@@ -43,10 +42,8 @@ restarted with `WORKER_EMAIL_ENABLED=false`.
 
 `tadoku-email` runs in `tdk-dev-tadoku-email` with a Service on port 80 and no
 route. Its NetworkPolicy admits only base and dev-cli branch worker Pods from
-`tdk-dev-tadoku-api`, on port 8080, to every Pod in the namespace. Image Updater
-does not track its `latest` image yet, so a new publication reaches the base
-only when its Pod restarts. Base and branch workers render through this Service
-with `WORKER_EMAIL_RENDERER_URL`.
+`tdk-dev-tadoku-api`, on port 8080, to every Pod in the namespace. Base and
+branch workers render through this Service with `WORKER_EMAIL_RENDERER_URL`.
 
 ## Automatic migrations
 
@@ -64,8 +61,8 @@ Full Argo CD syncs apply the resources in the order of their
 
 ## Credentials
 
-[Development credentials](development-credentials.md) covers generated database
-roles, Secret bootstrap, provider keys and rotation.
+[Development credentials](development-credentials.md) covers the Secret
+bootstrap, key backups and rotation.
 
 ## Activation and bootstrap
 

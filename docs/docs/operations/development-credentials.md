@@ -1,6 +1,6 @@
 ---
 title: Development credentials
-description: How the development base generates database and provider credentials, references them in workloads and handles rotation.
+description: How to bootstrap, back up and rotate the development base's credentials.
 ---
 
 # Development credentials
@@ -8,7 +8,7 @@ description: How the development base generates database and provider credential
 Read this when bootstrapping or rotating credentials for the development base.
 [Development base](development-base.md) covers activation and data safety.
 
-- `scripts/dev/bootstrap-gitops-secrets.sh --help` covers the Secret bootstrap
+- `bash scripts/dev/bootstrap-gitops-secrets.sh --help` covers the Secret bootstrap
   and the approval it records.
 - Keep copies of generated keys outside their Secrets only in an approved
   encrypted backup.

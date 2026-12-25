@@ -94,7 +94,12 @@ deploy() {
       fail "The development base never settled on $candidate: ${state:-unreadable}"
     fi
     echo "Waiting for the development base to run $candidate: $(jq -c '{digest, settled}' <<<"${state:-null}")"
-    sleep 20
+    # Match the route check below, but back off if the cluster could not report state.
+    if [[ -n $state ]]; then
+      sleep 5
+    else
+      sleep 20
+    fi
   done
   echo "The development base runs $candidate."
 

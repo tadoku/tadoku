@@ -60,13 +60,9 @@ jobs:
           if ! git diff --quiet HEAD^1 HEAD -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/spec/v1/openapi.yaml; then
             openapi_changed=true
           fi
-          jobs_changed=false
-          if ! git diff --quiet HEAD^1 HEAD -- 'services/tadoku-api/domain/jobs/*.go' ':!*_test.go'; then
-            jobs_changed=true
-          fi
           echo "migrations=$migrations_changed" >>"$GITHUB_OUTPUT"
           echo "openapi=$openapi_changed" >>"$GITHUB_OUTPUT"
-          if [[ "$migrations_changed" == true || "$openapi_changed" == true || "$jobs_changed" == true ]]; then
+          if [[ "$migrations_changed" == true || "$openapi_changed" == true ]]; then
             echo "setup_go=true" >>"$GITHUB_OUTPUT"
           else
             echo "setup_go=false" >>"$GITHUB_OUTPUT"

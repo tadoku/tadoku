@@ -165,7 +165,7 @@ STEPS = {
     "verify-repo-hygiene.yaml verify: Check migration shipping, edits and deployment order @1751308c": [
         "tools/ci/check_standalone_migrations.sh", "tools/ci/check_migration_edits.sh",
         "tools/ci/check_migrations_deployed.sh"],
-    "verify-repo-hygiene.yaml verify: Detect whether Go-backed PR diff checks are needed @faa0a354":
+    "verify-repo-hygiene.yaml verify: Detect whether Go-backed PR diff checks are needed @42839c66":
         "ci-only: gates Go setup on PR diff",
     "verify-repo-hygiene.yaml verify: Reject long added Go lines, stray files, stale TLA+ models and breaking OpenAPI changes @5798cc0b": [
         "tools/ci/check_pr_diff.sh", "tools/ci/check_api_compat.sh"],

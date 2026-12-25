@@ -40,9 +40,9 @@ func TestAccountDeletionRefusalsJourney(t *testing.T) {
 	})
 }
 
-// TestAccountDeletionEndedContestRanksJourney proves that deleting an
-// account that ranks mid-board in an ended contest leaves every score and rank on its unfiltered, language and
-// activity boards unchanged. The account leaves only the contest's tag-filtered boards, since deletion clears its tags.
+// TestAccountDeletionEndedContestRanksJourney proves that deleting an account that ranks mid-board in an ended contest
+// leaves every score and rank on its unfiltered, language and activity boards unchanged. The account leaves only the
+// contest's tag-filtered boards, since deletion clears its tags.
 func TestAccountDeletionEndedContestRanksJourney(t *testing.T) {
 	runScenarioJourney(t, api.handler, "AccountDeletionEndedContestRanks", nil, []step{
 		{request: "finished_board_before", as: guest, want: http.StatusOK},

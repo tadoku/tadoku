@@ -21,8 +21,8 @@ import (
 
 // copyWriter is a reviewed SQL statement that writes log_tags or contest_logs, or the owner, language, activity, tags
 // or deletion of logs: the fields that contest_logs copies for the filtered boards and contest views. copyWriters is
-// their write manifest; a new writer fails
-// TestContestLogCopyWritersMatchTheManifest until it is listed there.
+// the manifest of those statements; a new writer fails TestContestLogCopyWritersMatchTheManifest until it is listed
+// there.
 type copyWriter struct {
 	// writes is the statement's kind and table, such as "update contest_logs".
 	writes string

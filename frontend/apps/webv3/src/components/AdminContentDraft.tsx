@@ -17,7 +17,8 @@ export const contentFields = (item?: ContentItem) => ({
   publishedAt: toFieldTime(item?.publishedAt ?? null),
 })
 type ContentFields = ReturnType<typeof contentFields>
-const fieldNames = Object.keys(contentFields()) as (keyof ContentFields)[]
+const isFieldName = (name: string): name is keyof ContentFields => name in contentFields()
+const fieldNames = Object.keys(contentFields()).filter(isFieldName)
 
 /** What the saved document needs of the editor's form. */
 interface ContentForm {

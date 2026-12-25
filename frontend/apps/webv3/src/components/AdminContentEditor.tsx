@@ -284,7 +284,9 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
           <Tabs.Root
             ref={surface}
             value={shown}
-            onValueChange={value => setTab(value as typeof tab)}
+            onValueChange={value => {
+              if (value === 'write' || value === 'preview' || value === 'versions') setTab(value)
+            }}
             className="flex min-w-0 flex-1 flex-col bg-raised"
           >
             <Tabs.List aria-label={`${label} views`} className="bg-paper shadow-rule-bottom">

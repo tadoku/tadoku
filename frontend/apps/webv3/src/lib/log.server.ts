@@ -35,12 +35,13 @@ const slowRequestMs = 2_000
 
 // Nitro's startup plugins and TanStack Start each bundle this module. They share the request log and the async scope
 // initialized by Nitro before it accepts requests.
-const shared = globalThis as {
-  webv3RequestLog?: AsyncLocalStorage<RequestLog>
-  webv3UpstreamTimeoutScope?: AsyncResource
+declare global {
+  var webv3RequestLog: AsyncLocalStorage<RequestLog> | undefined
+  var webv3UpstreamTimeoutScope: AsyncResource | undefined
+  var webv3SlowUpstream: typeof recordSlowUpstream | undefined
 }
-const requestLog = (shared.webv3RequestLog ??= new AsyncLocalStorage<RequestLog>())
-const upstreamTimeoutScope = (shared.webv3UpstreamTimeoutScope ??= new AsyncResource('Webv3UpstreamTimeout'))
+const requestLog = (globalThis.webv3RequestLog ??= new AsyncLocalStorage<RequestLog>())
+const upstreamTimeoutScope = (globalThis.webv3UpstreamTimeoutScope ??= new AsyncResource('Webv3UpstreamTimeout'))
 
 /** Node's abort timers can retain the SSR request context after the response ends. Create them in the startup scope. */
 export function upstreamTimeout(milliseconds: number): AbortSignal {
@@ -232,6 +233,13 @@ export const upstreamCall = (operation: ApiOperation): { meta: UpstreamCall } =>
   meta: { operation, startedAt: performance.now() },
 })
 
+const isUpstreamCall = (meta: unknown): meta is UpstreamCall =>
+  typeof meta === 'object' && meta !== null && 'operation' in meta && 'startedAt' in meta
+
+/** The call `upstreamCall` put in a request's options, which the client's interceptors receive. */
+const callOf = (options: unknown) =>
+  typeof options === 'object' && options !== null && 'meta' in options && isUpstreamCall(options.meta) ? options.meta : undefined
+
 function upstreamFailure(error: unknown, response: Response | undefined): UpstreamFailure['failure'] | undefined {
   if (error instanceof Error && error.name === 'TimeoutError') return { kind: 'transport', error: 'timeout' }
   if (!response || error instanceof TypeError) return { kind: 'transport', error: 'network' }
@@ -243,7 +251,7 @@ function upstreamFailure(error: unknown, response: Response | undefined): Upstre
 // previous registration goes first or each failure would be recorded twice.
 ApiClient.client.interceptors.error.clear()
 ApiClient.client.interceptors.error.use((error, response, _request, options) => {
-  const call = (options as { meta?: UpstreamCall }).meta
+  const call = callOf(options)
   const failure = call && upstreamFailure(error, response)
   if (failure) recordUpstreamFailure({ operation: call.operation, durationMs: performance.now() - call.startedAt, failure })
   return error
@@ -254,7 +262,7 @@ ApiClient.client.interceptors.error.use((error, response, _request, options) => 
  * answer's headers arrive, so a slow success that then fails validation also writes `upstream_failure`.
  */
 const recordSlowUpstream = (response: Response, _request: Request, options: unknown) => {
-  const call = (options as { meta?: UpstreamCall }).meta
+  const call = callOf(options)
   const durationMs = call ? performance.now() - call.startedAt : 0
   if (call && durationMs > slowUpstreamMs && (response.ok || answeredStatuses.has(response.status))) {
     write('slow_upstream', 'upstream request slow', {
@@ -267,9 +275,8 @@ const recordSlowUpstream = (response: Response, _request: Request, options: unkn
 }
 
 // api-client registers its own response interceptor, so only the previous registration of this one is removed.
-const registered = globalThis as { webv3SlowUpstream?: typeof recordSlowUpstream }
-if (registered.webv3SlowUpstream) ApiClient.client.interceptors.response.eject(registered.webv3SlowUpstream)
-registered.webv3SlowUpstream = recordSlowUpstream
+if (globalThis.webv3SlowUpstream) ApiClient.client.interceptors.response.eject(globalThis.webv3SlowUpstream)
+globalThis.webv3SlowUpstream = recordSlowUpstream
 ApiClient.client.interceptors.response.use(recordSlowUpstream)
 
 /** Records at most one SSR error per request: a render error and the 500 it causes are one failure. */

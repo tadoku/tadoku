@@ -95,8 +95,11 @@ export function ProfileAppliedFilters({ filters, labels, resultLabel, onChange, 
     onChange({ [dimension]: filters[dimension].filter(item => item !== value) })
     if (filterCount(filters) === 1) onEmptied()
   }
-  const label = (dimension: Dimension, value: string) =>
-    dimension === 'language' ? labels.language(value) : dimension === 'activity' ? labels.activity(value as ActivitySlug) : value
+  const label = (dimension: Dimension, value: string) => {
+    if (dimension === 'language') return labels.language(value)
+    const activity = dimension === 'activity' ? filters.activity.find(slug => slug === value) : undefined
+    return activity ? labels.activity(activity) : value
+  }
 
   return (
     <AppliedFilters

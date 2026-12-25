@@ -24,6 +24,8 @@ export interface Changed {
 export const unanswered = (cause: unknown) =>
   cause instanceof Response && cause.status === 403 ? 'forbidden' as const : 'unavailable' as const
 
+const succeeded = <T extends Outcome>(result: T): result is Extract<T, { ok: true }> => result.ok
+
 /**
  * Awaits a change and applies its outcome to the cache. A call without an answer of its own is `forbidden` or
  * `unavailable`, as `unanswered` tells them apart. A success invalidates what `changed` names; a refusal because the session ended or
@@ -42,7 +44,7 @@ export async function settleMutation<T extends Outcome>(
 
   if (result.ok) {
     const { remove = [], stale = [], refetch = [], refetchNow = [] } =
-      typeof changed === 'function' ? changed(result as Extract<T, { ok: true }>) : changed
+      typeof changed !== 'function' ? changed : succeeded(result) ? changed(result) : {}
     remove.forEach(queryKey => queryClient.removeQueries({ queryKey }))
     await Promise.all([
       ...stale.map(queryKey => queryClient.invalidateQueries({ queryKey, refetchType: 'none' })),

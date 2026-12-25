@@ -49,5 +49,5 @@ export function listenForClientErrors() {
   window.addEventListener('beforeunload', () => { leavingAt = performance.now() })
   window.addEventListener('error', event => reportClientError('error', event.error ?? event.message))
   window.addEventListener('unhandledrejection', event => reportClientError('unhandledrejection', event.reason))
-  window.addEventListener('vite:preloadError', event => reportClientError('chunk', (event as Event & { payload: unknown }).payload))
+  window.addEventListener('vite:preloadError', event => reportClientError('chunk', 'payload' in event ? event.payload : undefined))
 }

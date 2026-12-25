@@ -37,6 +37,7 @@ function post({ slug, title, content, published_at: publishedAt }: ContentPost):
 export function readPage(slug: string): Promise<Content<CmsPage>> {
   return find(
     contentPageFindBySlug({ ...publicReadRequest('contentPageFindBySlug'), path: { namespace, slug } }),
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- Only DOMPurify's output may carry this brand.
     page => page.html === undefined ? undefined : { title: page.title, html: purify.sanitize(page.html) as SanitizedHtml },
   )
 }

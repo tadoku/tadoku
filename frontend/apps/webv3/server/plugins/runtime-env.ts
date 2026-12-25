@@ -11,7 +11,7 @@ function runtimeEnvErrors() {
   try {
     runtimeOrigins()
   } catch (error) {
-    errors.push((error as Error).message)
+    errors.push(error instanceof Error ? error.message : String(error))
   }
 
   const { PORT, HOST, SERVER_SHUTDOWN_TIMEOUT, NODE_EXTRA_CA_CERTS } = process.env

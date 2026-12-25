@@ -590,10 +590,14 @@
     },
     {
       "files": [
+        "apps/webv3/{src,server}/**/*.{ts,tsx}",
         "packages/paper-ui/src/**/*.{ts,tsx}"
       ],
       "excludeFiles": [
-        "**/*.{test,spec}.{ts,tsx}"
+        "**/*.{test,spec}.{ts,tsx}",
+        "**/routeTree.gen.ts",
+        "apps/webv3/src/components/AccountMenu.tsx",
+        "apps/webv3/src/lib/admin-users.server.ts"
       ],
       "rules": {
         "typescript/consistent-type-assertions": [

@@ -11,7 +11,7 @@ const podium = {
  * stays the mark of the overall result.
  */
 export function Rank({ rank, filtered = false, children }: { rank: number; filtered?: boolean; children?: ReactNode }) {
-  const medal = !filtered && rank >= 1 && rank <= 3 ? podium[rank as 1 | 2 | 3] : null
+  const medal = !filtered && (rank === 1 || rank === 2 || rank === 3) ? podium[rank] : null
   return (
     <span
       className={cn(

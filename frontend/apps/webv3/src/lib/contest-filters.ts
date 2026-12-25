@@ -23,7 +23,7 @@ export type LogFilters = z.infer<typeof logFiltersSchema>
 const values = (raw: unknown) =>
   (Array.isArray(raw) ? raw : [raw]).flatMap(value => (typeof value === 'string' ? [value.trim()] : []))
 
-const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0, limit)
+const distinct = <T>(items: T[], limit: number) => [...new Set(items)].slice(0, limit)
 
 /**
  * Reads the filters from an address's search, dropping what the API would refuse or can't match: malformed language
@@ -33,7 +33,7 @@ const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0
 export function parseFilters(search: Record<string, unknown>): ProfileFilters {
   return {
     language: distinct(values(search.language).filter(code => /^[\w-]{1,10}$/.test(code)), 10),
-    activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined), 10) as ActivitySlug[],
+    activity: distinct(values(search.activity).flatMap(name => activitySlug(activityId(name) ?? 0) ?? []), 10),
     tag: distinct(values(search.tag).map(tag => tag.toLowerCase()).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
   }
 }
@@ -88,5 +88,8 @@ type Breakdown = Pick<ImmersionContestProfileSummary, 'languages' | 'activities'
 const capitalized = (value: string) => value.charAt(0).toUpperCase() + value.slice(1)
 
 /** The filters the API reads, leaving out empty ones. */
-export const filterQuery = (filters?: LogFilters) =>
-  Object.fromEntries(Object.entries(filters ?? {}).filter(([, values]) => values.length)) as Partial<LogFilters>
+export const filterQuery = (filters?: LogFilters): Partial<LogFilters> => ({
+  ...(filters?.language.length ? { language: filters.language } : {}),
+  ...(filters?.activity.length ? { activity: filters.activity } : {}),
+  ...(filters?.tag.length ? { tag: filters.tag } : {}),
+})

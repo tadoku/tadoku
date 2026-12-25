@@ -6,7 +6,7 @@ import { parseSearch } from '../lib/search'
  * Renders Paper navigation links: same-host paths, with any query and fragment, through the router; other origins as
  * plain links.
  */
-export function renderLink({ href, ...props }: NavigationLinkProps) {
+export function renderLink({ href, ...props }: NavigationLinkProps & { activeOptions?: { exact: boolean } }) {
   if (!href.startsWith('/') || href.startsWith('//')) return <a href={href} {...props} />
 
   const url = new URL(href, 'http://same-host')
@@ -18,7 +18,7 @@ export function renderLink({ href, ...props }: NavigationLinkProps) {
  * match, as it would otherwise also mark a link on every page under it.
  */
 export const renderExactLink = (props: NavigationLinkProps) =>
-  renderLink({ ...props, activeOptions: { exact: true } } as NavigationLinkProps)
+  renderLink({ ...props, activeOptions: { exact: true } })
 
 /** A link written in JSX, rendered as `renderLink` renders it. */
 export const AppLink = renderLink

@@ -49,6 +49,9 @@ case_ "generated server" services/tadoku-api/generated/openapi/api.gen.go "gener
 case_ "generated queries" services/tadoku-api/generated/sqlc/logs/query.sql.go "generate-sqlc" "pnpm lint,pnpm typecheck"
 case_ "pgxcompat output" services/tadoku-api/infra/postgres/internal/pgxcompat/db.go "generate-sqlc" "pnpm lint,pnpm typecheck"
 case_ "api-client lockfile" frontend/pnpm-lock.yaml "check:generated" "generate-openapi"
+case_ "perf lab" tools/perf/lab/quiet.mjs "verdict.test.mjs,check_parity_test,check_http_error_mapping,tools/review/review.py" "bazel test,gazelle,generate-openapi,test-services.sh"
+case_ "perf build rule" tools/perf/BUILD.bazel "bazel test,generate-openapi" "pnpm lint"
+case_ "other tooling" tools/performance/quiet.mjs "bazel test,generate-openapi" "pnpm lint"
 case_ "bazelrc" .bazelrc "bazel test" "pnpm lint"
 case_ "non-markdown file" frontend/apps/webv3/public/logo.svg "docs-check" "bazel test"
 case_ "HTTP golden" services/tadoku-api/e2e/testdata/Logs/a/golden.http "api-client check:generated" "pnpm lint,pnpm typecheck"
@@ -99,6 +102,13 @@ if ! out=$(cd "$repo" && tools/check --dry-run 2>&1) || ! grep -q docs-check <<<
   echo "FAIL: default base without an origin remote: $out"
   failures=$((failures + 1))
 fi
+mkdir -p "$repo/tools/perf"
+echo change >"$repo/tools/perf/x.mjs"
+out=$(cd "$repo" && tools/check --dry-run --all HEAD)
+grep -q 'bazel test' <<<"$out" || { echo "FAIL: --all skips Bazel with a perf change"; failures=$((failures + 1)); }
+echo change >"$repo/tools/x.go"
+out=$(cd "$repo" && tools/check --dry-run HEAD)
+grep -q 'bazel test' <<<"$out" || { echo "FAIL: perf change hides Go change"; failures=$((failures + 1)); }
 rm -rf "$repo"
 
 repo=$(mktemp -d)

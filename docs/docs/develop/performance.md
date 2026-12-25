@@ -107,10 +107,10 @@ The `api`, `board` and `capacity` suites run in the perf lab: namespace
   in the homelab repository's GitHub runner runbook. It labels the worker
   `homelab.io/perf-quiet=true`, which keeps new CI runners, media and
   maintenance jobs and development pods off it, and waits for the busy ones to
-  leave. Only an idle runner of a warm pool and the development pods already
-  there may stay. `PERF_QUIET_WAIT_SECONDS` bounds the wait, 900 by default; a
-  run that is still waiting then, or finds less unrequested CPU on the worker
-  than its quota, measures nothing.
+  leave. Idle runners of a warm pool and other pods already there stay.
+  `PERF_QUIET_WAIT_SECONDS` bounds the wait, 900 by default; a run that is still
+  waiting then, or finds less unrequested CPU on the worker than its quota,
+  measures nothing.
   `tools/perf/lab/quiet.mjs` implements the window.
 - It creates one Job. The Job's single pod holds PostgreSQL, Valkey, a JWKS
   server and the API containers as native sidecars, at production limits for

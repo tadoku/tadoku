@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { Tabbar, typography } from 'paper-ui'
+import { typography } from 'paper-ui'
 import { ArrowDownTrayIcon, iconClassName } from 'paper-ui/icons'
 import type { ImmersionUserProfile } from 'api-client'
 import { Avatar } from './Avatar'
-import { renderLink } from './router-link'
+import { PageTabs } from './PageTabs'
 import { useLinks } from '../lib/links'
 import { recentLogsQuery } from '../lib/profile'
 
@@ -34,9 +34,8 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
           </p>
         ) : null}
       </header>
-      <Tabbar
+      <PageTabs
         label="Profile views"
-        renderLink={renderLink}
         links={[
           { id: 'overview', label: 'Overview', href: overviewHref, current: view === 'overview' },
           { id: 'activity', label: 'Activity', href: links.profileUpdates(profile.id), current: view === 'activity' },

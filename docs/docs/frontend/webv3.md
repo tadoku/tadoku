@@ -51,6 +51,11 @@ link's, or is the link's with a longer query. `renderLink` and `AppLink` turn
 that off; a typed `Link` to such an address, like Cancel on an edit page, takes
 `activeOptions={{ exact: true }}`.
 
+A tab, period, page number or filter of the page on screen keeps it there, marked
+busy, until the next one is ready; a different page that loads slowly shows a
+skeleton. `pages` in `frontend/apps/webv3/src/router.tsx` lists which paths are one
+page. Such tabs use `PageTabs`, which marks the pressed tab at once.
+
 ### Avatars
 
 `frontend/apps/webv3/src/components/Avatar.tsx` falls back to initials with or

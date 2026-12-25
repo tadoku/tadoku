@@ -114,9 +114,9 @@ export function ManualPage() {
           There are a couple different activities that can be tracked in Tadoku:
           reading, listening, writing, speaking, and generic study sessions. For
           official contests only reading and listening updates will be accepted.
-          The score of an update is calculated by the entered amount and chosen
-          unit. An estimated score is also visible at the bottom of the form when
-          submitting an update.
+          The score of an update is calculated by the entered amount, chosen
+          unit and tags. An estimated score is also visible at the bottom of the
+          form when submitting an update.
         </p>
         <p>
           Some languages with different writing systems also have different
@@ -125,7 +125,7 @@ export function ManualPage() {
         </p>
 
         <h4 id="units-reading">Reading</h4>
-        <ManualTable id="units-reading" headers={['Language', 'Page', '2 Column page ¹', 'Comic page', 'Sentence', 'Character ²']} rows={[
+        <ManualTable id="units-reading" headers={['Language', 'Page', 'Page + two_column tag ¹', 'Page + comic or manga tag', 'Sentence', 'Character\u00a0²']} rows={[
           ['Japanese', '1', '1.6', '0.2', '0.05', '0.0025'],
           ['Chinese', '1', 'N/A', '0.2', '0.05', '0.0025'],
           ['Korean', '1', 'N/A', '0.2', '0.05', '0.0025'],
@@ -157,7 +157,7 @@ export function ManualPage() {
           &quot;listening&quot; to while sleeping would not count.
         </p>
 
-        <ManualTable id="units-listening" headers={['Language', 'Minute', 'Minute (high density) ¹']} rows={[
+        <ManualTable id="units-listening" headers={['Language', 'Minute', 'Minute + dense tag ¹']} rows={[
           ['All languages', '0.4', '0.6'],
         ]} />
         <ol className="mb-6! mt-0! text-metadata leading-metadata text-muted">
@@ -165,7 +165,7 @@ export function ManualPage() {
         </ol>
 
         <h4 id="units-speaking">Speaking</h4>
-        <ManualTable id="units-speaking" headers={['Language', 'Minute', 'Minute (high density) ¹']} rows={[
+        <ManualTable id="units-speaking" headers={['Language', 'Minute', 'Minute + dense tag ¹']} rows={[
           ['All languages', '0.5', '0.7'],
         ]} />
         <ol className="mb-6! mt-0! text-metadata leading-metadata text-muted">

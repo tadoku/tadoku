@@ -186,6 +186,7 @@ func analyzeRules(rel string, file *ast.File) []finding {
 func apiRules(s *source) {
 	importRules(s)
 	declarationRules(s)
+	interfaceRules(s)
 	productionRoutes(s)
 	if s.permissionsFile() {
 		permissionHelpers(s)

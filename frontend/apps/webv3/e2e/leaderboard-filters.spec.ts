@@ -210,6 +210,24 @@ test('without JavaScript the Filters form removes a filter from the board', asyn
   await context.close()
 })
 
+test('the filter sheet\'s Clear all keeps its size and changes colour while it is pressed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/leaderboard/all-time?tag=nothing-${randomUUID().slice(0, 8)}`)
+  await hydrated(page)
+  await filtersButton(page).click()
+  const clearAll = sheet(page).getByRole('button', { name: 'Clear all' })
+  const look = () => clearAll.evaluate(async button => {
+    await Promise.all(button.getAnimations().map(animation => animation.finished))
+    return { width: button.getBoundingClientRect().width, color: getComputedStyle(button).color }
+  })
+  await clearAll.hover()
+  const resting = await look()
+  await page.mouse.down()
+  const pressed = await look()
+  expect(pressed.width).toBe(resting.width)
+  expect(pressed.color).not.toBe(resting.color)
+})
+
 test('a filter nothing matches offers Clear filters, which restores the unfiltered contest board', async ({ page, request, seeded }) => {
   const { contest } = seeded
   const whole = await filteredBoard(request, contestBoard(contest.id))

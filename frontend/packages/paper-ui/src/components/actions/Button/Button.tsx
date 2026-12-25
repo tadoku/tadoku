@@ -34,6 +34,8 @@ export const button = tv({
       "not-disabled:hover:bg-action-hover not-disabled:active:bg-action-active",
       "not-disabled:active:scale-press",
       "disabled:cursor-default disabled:bg-disabled disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-disabled aria-disabled:text-muted",
+      // A link has no `disabled` state for the styles above to exclude.
+      "aria-disabled:pointer-events-none",
     ],
     icon: "paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full",
     spinner: [
@@ -67,6 +69,7 @@ export const button = tv({
           "paper-button--link min-h-auto p-0 border-0 bg-transparent text-link underline underline-offset-link",
           "disabled:bg-transparent aria-disabled:bg-transparent",
           "not-disabled:hover:bg-transparent not-disabled:active:bg-transparent",
+          "not-disabled:active:scale-none not-disabled:active:text-link-hover",
         ],
       },
       destructive: {

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Usage: PR_TITLE=... PR_BODY=... tools/ci/check_pr_body.py <base> <merge> <head>
+       PR_TITLE=... PR_BODY=... tools/ci/check_pr_body.py --local <base>
 
 Checks a pull request's title and body against its diff (base..merge) and its head commit:
 - The title is a conventional commit, type(scope): subject, whose comma-separated scopes cover every changed
@@ -20,6 +21,9 @@ Checks a pull request's title and body against its diff (base..merge) and its he
   the full block of .agents/skills/verify-tadoku/references/pr-evidence.md instead: a Check | Result | Proof table,
   a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.lab or *.preview.tadoku.app, never
   localhost) and at least two GitHub attachments, its states before and after.
+
+--local checks the working tree, untracked files included, as if it were the head. It does not require the
+Review-Stamp, which tools/check prints for you to add.
 """
 
 import hashlib
@@ -29,6 +33,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 from urllib.parse import urlparse
 
 TYPES = "build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test"
@@ -280,12 +285,31 @@ def check_verification(body, base, merge, head, changed):
     return errors
 
 
+def working_tree():
+    """A commit of the working tree, untracked files included, on top of HEAD that no branch names."""
+    with tempfile.TemporaryDirectory() as work:
+        os.environ["GIT_INDEX_FILE"] = os.path.join(work, "index")
+        git("read-tree", "HEAD")
+        git("add", "-A")
+        tree = git("write-tree").stdout.strip()
+        del os.environ["GIT_INDEX_FILE"]
+    return git("-c", "user.name=local", "-c", "user.email=local@example.invalid", "commit-tree", tree, "-p", "HEAD",
+               "-m", "working tree").stdout.strip()
+
+
 def main():
-    base, merge, head = sys.argv[1:4]
+    local_run = sys.argv[1] == "--local"
+    if local_run:
+        os.environ.pop("PR_COMMITS", None)  # it would leave out the working tree's commit
+        base = git("merge-base", sys.argv[2] if len(sys.argv) > 2 else "origin/main", "HEAD").stdout.strip()
+        merge = head = working_tree()
+    else:
+        base, merge, head = sys.argv[1:4]
     title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "").replace("\r\n", "\n")
     body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)  # GitHub does not show HTML comments
     changed = names("diff", "--name-only", base, merge)
-    errors = (check_title(title, changed, head) + check_stamp(body, head) + check_goldens(body, base, merge)
+    errors = (check_title(title, changed, head) + ([] if local_run else check_stamp(body, head))
+              + check_goldens(body, base, merge)
               + check_retirements(body, base, merge)
               + check_boundaries(body, base, merge, changed) + check_verification(body, base, merge, head, changed))
     for error in errors:

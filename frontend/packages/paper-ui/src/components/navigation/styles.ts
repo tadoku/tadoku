@@ -7,7 +7,7 @@ const mobileTrigger =
   "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink max-lg:grid";
 
 const barLink = [
-  "inline-flex min-h-control cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x",
+  "inline-flex min-h-control cursor-pointer select-none items-center gap-inline border-0 bg-transparent px-field-x",
   "font-semibold text-ink no-underline aria-disabled:cursor-default aria-disabled:opacity-faded",
   "aria-[current=page]:shadow-current-bar",
 ];

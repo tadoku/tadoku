@@ -16,6 +16,9 @@ export const documentClassName = [
   '[:where(&_:focus-visible)]:outline-focus',
   '[:where(&_:focus-visible)]:outline-offset-ring',
   "[:where(&_:is(main,h1,h2)[tabindex='-1']:focus-visible)]:outline-none",
+  // Quick taps on a control don't zoom the page, and a long press on a button doesn't select its label.
+  '[:where(&_:is(a,button,summary,label,input,select,[role=option],[role^=menuitem]))]:touch-manipulation',
+  '[:where(&_:is(button,summary))]:select-none',
   // Thin scrollbars: a token thumb on a transparent track. `scrollbar-color` inherits as a resolved colour, so each
   // nested `data-theme` scope declares it again; `scrollbar-width` does not inherit.
   '[:where(&,&_[data-theme])]:[scrollbar-color:var(--color-scrollbar-thumb)_transparent]',

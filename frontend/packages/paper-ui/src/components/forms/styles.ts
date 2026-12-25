@@ -114,7 +114,7 @@ export const segment = tv({
     list: "inline-flex w-fit max-w-full flex-wrap items-stretch gap-0",
     root: [
       "paper-radio-select__segment group/segment relative inline-grid min-h-control min-w-radio-min grow basis-radio-min",
-      "grid-cols-label-check items-center -ms-px -mt-px first:ms-0 cursor-pointer",
+      "grid-cols-label-check items-center -ms-px -mt-px first:ms-0 cursor-pointer select-none",
       "border border-field-edge bg-field px-field-x py-field-y",
       "text-body leading-125 font-semibold text-ink",
       "not-has-disabled:not-has-checked:hover:border-field-edge-hover not-has-disabled:not-has-checked:hover:bg-neutral-hover",

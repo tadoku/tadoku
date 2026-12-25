@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// TestContestTagsFreezeAtTheEndJourney proves the leaderboard filters design's Phase 2 freeze: while a contest runs,
+// TestContestTagsFreezeAtTheEndJourney proves that a contest's boards freeze at its end: while a contest runs,
 // retagging a log moves its tag-filtered contest board; after the contest ends, retagging the log and changing its
 // duration leaves every contest board as it was, filtered and unfiltered, while the yearly board follows the edit.
 func TestContestTagsFreezeAtTheEndJourney(t *testing.T) {

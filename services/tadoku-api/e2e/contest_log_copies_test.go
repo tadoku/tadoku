@@ -21,7 +21,7 @@ import (
 
 // copyWriter is a reviewed SQL statement that writes log_tags or contest_logs, or the owner, language, activity, tags
 // or deletion of logs: the fields that contest_logs copies for the filtered boards and contest views. copyWriters is
-// the write manifest of the leaderboard filters design, Phase 2; a new writer fails
+// their write manifest; a new writer fails
 // TestContestLogCopyWritersMatchTheManifest until it is listed there.
 type copyWriter struct {
 	// writes is the statement's kind and table, such as "update contest_logs".
@@ -114,13 +114,13 @@ var (
 		"ClearUserContestLogTags": {
 			writes:    "update contest_logs",
 			copies:    []string{"tags"},
-			exception: "account deletion clears the tags on ended contests too, and sets nothing else (decision 13)",
+			exception: "account deletion clears the tags on ended contests too, and sets nothing else",
 			how:       "empties the copied tags, as FreezeUserContestHistory empties the log's",
 			provedBy:  "account_deletion",
 		},
 		"DetachContestLog": {
 			writes:   "delete contest_logs",
-			how:      "removes the row; a moderator may remove one from an ended contest (decision 15)",
+			how:      "removes the row; a moderator may remove one from an ended contest",
 			provedBy: "moderator_detach",
 		},
 		"DetachContestLogsForLanguages": {
@@ -213,7 +213,7 @@ func TestContestLogCopyWritersMatchTheManifest(t *testing.T) {
 		}
 	}
 	if set := setLists["ClearUserContestLogTags"]; !slices.Equal(set, []string{"tags"}) {
-		t.Errorf("account deletion's ClearUserContestLogTags sets %v; it may set only tags (decision 13)", set)
+		t.Errorf("account deletion's ClearUserContestLogTags sets %v; it may set only tags", set)
 	}
 }
 

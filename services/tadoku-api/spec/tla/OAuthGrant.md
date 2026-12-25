@@ -33,7 +33,10 @@ The endpoint must keep to these for the invariants to hold:
 
 ## Invariants
 
-| Invariant | Meaning | Plan rule |
+The last column names the rule in the
+[OAuth threat model](../../../../docs/docs/architecture/oauth-threat-model.md).
+
+| Invariant | Meaning | Rule |
 | --- | --- | --- |
 | `CodeSingleUse` | No code yields tokens twice, even to concurrent requests. | 3 |
 | `CodeUnexpired` | An expired code yields no tokens. | 3 |

@@ -40,7 +40,7 @@ func TestAccountDeletionRefusalsJourney(t *testing.T) {
 	})
 }
 
-// TestAccountDeletionEndedContestRanksJourney proves decision 13 of the leaderboard filters design: deleting an
+// TestAccountDeletionEndedContestRanksJourney proves that deleting an
 // account that ranks mid-board in an ended contest leaves every score and rank on its unfiltered, language and
 // activity boards unchanged. The account leaves only the contest's tag-filtered boards, since deletion clears its tags.
 func TestAccountDeletionEndedContestRanksJourney(t *testing.T) {

@@ -1,5 +1,5 @@
 -- Lists each contest_logs row whose copies drifted from its log, with what drifted; no rows means no drift. Boards and
--- contest views read these copies instead of the log (leaderboard filters design, Phase 2). It reads ids only.
+-- contest views read these copies instead of the log. It reads ids only.
 --
 -- Run it after every deploy that touches a log write path, and whenever in doubt, in a read-only session. Row
 -- security limits the application role to one tenant, so check every tenant as the table owner or another role that
@@ -11,8 +11,8 @@
 -- the caller binds the day as the application does, and tests bind their own.
 --
 -- Every row's owner, language, activity and deletion copies match its log, which must exist, and the log's tags
--- match its log_tags. A running contest's row carries its log's current tags. A deleted account's rows carry no tags
--- (decision 13). An ended contest keeps the tags it had at its end, so they are never compared.
+-- match its log_tags. A running contest's row carries its log's current tags. A deleted account's rows carry no tags.
+-- An ended contest keeps the tags it had at its end, so they are never compared.
 with window_bound as (
   select current_setting('tadoku.drift_as_of')::date as earliest_unfinished_contest_end
 ), compared as (

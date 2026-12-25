@@ -204,6 +204,7 @@ jobs:
     outputs:
       tested_digest: ${{ steps.verify.outputs.tested_digest }}
     env:
+      BAZELISK_HOME: /home/runner/bazelisk
       GATE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       CANDIDATE: ${{ needs.publish.outputs.digest }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
@@ -251,16 +252,12 @@ jobs:
         run: |
           go install "github.com/antonve/dev-cli/cmd/dev@$(tr -d '[:space:]' <.dev/dev-cli-version)"
           dev version
-      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
-        with:
-          bazelisk-cache: true
-          repository-cache: true
-          cache-save: false
-      # dev up and dev down both build the tenant image. Reuse main's
-      # compiled actions without sharing writable output trees across gates.
+      # The gate image includes Bazelisk. Only gate runners share this node's
+      # downloads. Each job keeps its own output tree and reads main's actions.
       - name: Read the private Bazel cache for branch images
         run: |
-          cat >> "$HOME/.bazelrc" <<'EOF'
+          cat >> "$HOME/.bazelrc" <<EOF
+          common --repository_cache=$BAZELISK_HOME/repositories
           common --remote_cache=https://bazel-cache.lab
           common --tls_certificate=/usr/local/share/ca-certificates/lab-root-ca.crt
           common --remote_timeout=5s

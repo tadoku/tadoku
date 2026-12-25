@@ -216,6 +216,17 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
           cache-save: false
+      # dev up and dev down both build the tenant image. Reuse main's
+      # compiled actions without sharing writable output trees across gates.
+      - name: Read the private Bazel cache for branch images
+        run: |
+          cat >> "$HOME/.bazelrc" <<'EOF'
+          common --remote_cache=https://bazel-cache.lab
+          common --tls_certificate=/usr/local/share/ca-certificates/lab-root-ca.crt
+          common --remote_timeout=5s
+          common --remote_retries=1
+          common --remote_upload_local_results=false
+          EOF
       # Avoid uploading the 136 MB pnpm store over homelab uplink after tests pass (adds 5+ min before promote).
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

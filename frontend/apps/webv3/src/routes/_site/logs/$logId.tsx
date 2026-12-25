@@ -91,7 +91,7 @@ function LogDetail() {
         </div>
         {log.description ? (
           <DescriptionList
-            className="border-t border-rule px-record-inset pb-record-inset pt-6"
+            className="border-t border-rule px-record-inset pb-record-inset pt-6 whitespace-pre-line"
             items={[{ label: 'Description', value: <LogDescription log={{ ...log, description: log.description }} /> }]}
           />
         ) : null}

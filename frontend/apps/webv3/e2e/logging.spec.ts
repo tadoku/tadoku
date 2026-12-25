@@ -8,6 +8,7 @@ import {
   contestStepUrl,
   createLog,
   expect,
+  hydrated,
   isSaveRequest,
   logDescription,
   logsDescribed,
@@ -139,6 +140,27 @@ test('text limits follow the API: description characters, tag bytes and normaliz
   const record = await (await readerContext.request.get(`${api}/immersion/logs/${id}`)).json()
   expect(record.description).toBe(description)
   expect([...record.tags].sort()).toEqual(['book', 'fiction', 'i'.repeat(17), 'οσ'].sort())
+})
+
+test('a description keeps its line breaks on the log\'s page, NSFW ones too once revealed', async ({ page, readerContext }) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const description = `first ${Date.now()}\nsecond\n\nthird`
+  const save = async (tags: string[]) => {
+    const created = await readerContext.request.post(`${api}/immersion/logs`, {
+      data: { language_code: 'jpn', activity_id: 1, unit_key: 'pages', amount: 1, description, tags },
+    })
+    expect(created.ok(), `save answered ${created.status()}`).toBe(true)
+    return (await created.json() as { id: string }).id
+  }
+
+  // innerText follows the rendered lines; toHaveText would collapse them.
+  await page.goto(`/logs/${await save([])}`)
+  await expect.poll(() => logDescription(page).innerText()).toBe(description)
+
+  await page.goto(`/logs/${await save(['nsfw'])}`)
+  await hydrated(page)
+  await page.getByRole('button', { name: 'Reveal NSFW description', exact: true }).click()
+  await expect.poll(() => logDescription(page).innerText()).toBe(description)
 })
 
 test('`?amount=` prefills a positive whole amount and ignores anything else', async ({ readerContext }) => {

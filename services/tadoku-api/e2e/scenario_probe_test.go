@@ -197,20 +197,12 @@ func tenantRows(t testing.TB, key tenant.Key, table string) string {
 	return rows
 }
 
-type jobCounts struct {
-	total     int
-	completed int
-}
-
-func scenarioJobs(t testing.TB, key tenant.TestKey) jobCounts {
+func scenarioJobs(t testing.TB, key tenant.TestKey) int {
 	t.Helper()
-	var counts jobCounts
-	err := api.db.Pool.QueryRow(t.Context(),
-		"select count(*), count(*) filter (where state = 'completed') from jobs where tenant = $1",
-		key.String(),
-	).Scan(&counts.total, &counts.completed)
+	var count int
+	err := api.db.Pool.QueryRow(t.Context(), "select count(*) from jobs where tenant = $1", key.String()).Scan(&count)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return counts
+	return count
 }

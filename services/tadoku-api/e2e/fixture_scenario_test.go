@@ -398,7 +398,7 @@ func (s *fixtureScenario) workerStep(t *testing.T, forTenant string) {
 
 	queued := 0
 	for _, role := range roles {
-		queued += scenarioJobs(t, s.tenant(t, role)).total
+		queued += scenarioJobs(t, s.tenant(t, role))
 	}
 	if queued == 0 {
 		t.Fatal("API write did not enqueue jobs")

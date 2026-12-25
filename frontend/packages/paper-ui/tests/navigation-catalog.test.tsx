@@ -38,9 +38,9 @@ describe("router-neutral navigation", () => {
   it("returns the Navbar example to Home when its brand is selected", async () => {
     const user = userEvent.setup();
     render(<>{navigationFixtures.find((fixture) => fixture.id === "navigation.navbar.primary")!.render()}</>);
-    await user.click(screen.getAllByRole("link", { name: "Contests" })[0]);
+    await user.click(screen.getAllByRole("link", { name: "Contests" })[0]!);
     expect(screen.getAllByRole("link", { name: "Contests" })[0]).toHaveAttribute("aria-current", "page");
-    await user.click(screen.getAllByRole("link", { name: "Tadoku" })[0]);
+    await user.click(screen.getAllByRole("link", { name: "Tadoku" })[0]!);
     expect(screen.getAllByRole("link", { name: "Home" })[0]).toHaveAttribute("aria-current", "page");
   });
 
@@ -75,7 +75,7 @@ describe("router-neutral navigation", () => {
     />);
     const trigger = screen.getByRole("button", { name: "Open menu" });
     await user.click(trigger);
-    await user.click(screen.getAllByRole("link", { name: "Unavailable" })[1]);
+    await user.click(screen.getAllByRole("link", { name: "Unavailable" })[1]!);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     await user.click(screen.getByRole("button", { name: "Search" }));
     expect(trigger).toHaveAttribute("aria-expanded", "true");

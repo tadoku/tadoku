@@ -74,7 +74,7 @@ describe("TagsInput creation and selection", () => {
     expect(saved).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Save entry" }));
     await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
-    expect(saved.mock.calls[0][0]).toEqual({ tags: ["book club"] });
+    expect(saved.mock.calls[0]![0]).toEqual({ tags: ["book club"] });
   });
 
   it("offers a visible Add suggestion, and keeps highlighted known options selectable by keyboard", async () => {

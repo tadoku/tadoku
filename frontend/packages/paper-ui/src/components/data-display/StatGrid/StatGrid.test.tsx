@@ -22,7 +22,7 @@ describe.each(["plain", "sheet"] as const)("StatGrid %s", (variant) => {
       const group = term.parentElement!;
       expect(group.tagName).toBe("DIV");
       expect(group.parentElement?.tagName).toBe("DL");
-      expect(group).toContainElement(definitions[index]);
+      expect(group).toContainElement(definitions[index]!);
       expect(group.children).toHaveLength(2);
     });
   });

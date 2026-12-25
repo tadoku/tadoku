@@ -172,13 +172,21 @@ async function expectLessToMoreLegend() {
   const swatches = within(legend).getAllByRole("img");
   expect(swatches.map((swatch) => swatch.getAttribute("aria-label"))).toEqual(legendNames);
 
-  fireEvent.pointerEnter(swatches[3]);
+  fireEvent.pointerEnter(swatches[3]!);
   expect(await screen.findByRole("tooltip")).toHaveTextContent("100–299 points a day");
-  fireEvent.pointerLeave(swatches[3]);
+  fireEvent.pointerLeave(swatches[3]!);
   await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 }
 
 describe("HeatmapChart", () => {
+  it("draws a leap year that starts on a Sunday, whose last day has a week of its own", () => {
+    const { container } = render(<HeatmapChart {...heatmapProps} year={2012} data={[{ date: "2012-12-31", value: 300 }]} />);
+
+    const cells = calendarCells(container.querySelector<SVGSVGElement>("svg.paper-heatmap")!);
+    expect(cells).toHaveLength(54 * 7);
+    expect(intensityLevel(cells[53 * 7]!)).toBe("4");
+  });
+
   it("renders the requested year as the original month-by-weekday calendar", () => {
     const { container } = render(<HeatmapChart {...heatmapProps} />);
 
@@ -209,11 +217,11 @@ describe("HeatmapChart", () => {
 
     // 2023 starts on Sunday. January 1 occupies the final row of the first
     // week, followed by January 2-5 in the first four rows of the next week.
-    expect(intensityLevel(cells[6])).toBe("0");
-    expect(intensityLevel(cells[7])).toBe("1");
-    expect(intensityLevel(cells[8])).toBe("2");
-    expect(intensityLevel(cells[9])).toBe("3");
-    expect(intensityLevel(cells[10])).toBe("4");
+    expect(intensityLevel(cells[6]!)).toBe("0");
+    expect(intensityLevel(cells[7]!)).toBe("1");
+    expect(intensityLevel(cells[8]!)).toBe("2");
+    expect(intensityLevel(cells[9]!)).toBe("3");
+    expect(intensityLevel(cells[10]!)).toBe("4");
   });
 
   it("shows the supplied activity copy in a tooltip while its dated cell is hovered or focused", async () => {

@@ -98,14 +98,14 @@ describe("StackedBarChart", () => {
     const { container } = render(<StackedBarChart {...props} />);
 
     const [reading, listening] = Array.from(
-      desktop(container).querySelectorAll(".paper-stacked-bar-chart__day")[1].querySelectorAll<SVGRectElement>("rect[data-series]"),
+      desktop(container).querySelectorAll(".paper-stacked-bar-chart__day")[1]!.querySelectorAll<SVGRectElement>("rect[data-series]"),
     );
     const top = (rect: SVGRectElement) => Number(rect.getAttribute("y"));
     const height = (rect: SVGRectElement) => Number(rect.getAttribute("height"));
-    expect(reading.dataset.series).toBe("reading");
-    expect(listening.dataset.series).toBe("listening");
-    expect(top(listening) + height(listening)).toBeCloseTo(top(reading));
-    expect(height(reading) / height(listening)).toBeCloseTo(3);
+    expect(reading!.dataset.series).toBe("reading");
+    expect(listening!.dataset.series).toBe("listening");
+    expect(top(listening!) + height(listening!)).toBeCloseTo(top(reading!));
+    expect(height(reading!) / height(listening!)).toBeCloseTo(3);
   });
 
   it("keeps a contest's first day a bar, not a block across the whole plot", () => {

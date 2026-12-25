@@ -83,7 +83,7 @@ describe("Paper visual foundations", () => {
     for (const line of manifest.trim().split("\n")) {
       const [expected, path] = line.split(/\s+/, 2);
       const actual = createHash("sha256")
-        .update(readFileSync(resolve(assetsRoot, path)))
+        .update(readFileSync(resolve(assetsRoot, path!)))
         .digest("hex");
 
       expect(actual, path).toBe(expected);

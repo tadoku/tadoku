@@ -101,7 +101,7 @@ function roundMaximum(value: number) {
 function dayLabel(slot: Slot, series: readonly StackedBarChartSeries[], runningTotal: boolean) {
   const parts = series
     .filter((item) => (slot.values[item.id] ?? 0) > 0)
-    .map((item) => `${item.label} ${number.format(slot.values[item.id])}`);
+    .map((item) => `${item.label} ${number.format(slot.values[item.id] ?? 0)}`);
   return [
     `${slot.label}: ${number.format(slot.total)} points`,
     runningTotal ? `, ${number.format(slot.running)} in total` : "",
@@ -127,7 +127,7 @@ function DayTooltip({ slot, series, runningTotal }: {
             <li key={item.id} className={slots.tipItem()}>
               <span className={slots.swatch()} style={{ background: item.color }} />
               {item.label}
-              <span className={slots.tipValue()}>{number.format(slot.values[item.id])}</span>
+              <span className={slots.tipValue()}>{number.format(slot.values[item.id] ?? 0)}</span>
             </li>
           ))}
         </ul>

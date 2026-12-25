@@ -20,7 +20,7 @@ describe("DescriptionList", () => {
       const group = term.parentElement!;
       expect(group.tagName).toBe("DIV");
       expect(group.parentElement?.tagName).toBe("DL");
-      expect(group).toContainElement(definitions[index]);
+      expect(group).toContainElement(definitions[index]!);
     });
   });
 

@@ -22,7 +22,7 @@ function isNonEmptyStringArray(value: unknown): value is readonly string[] {
 
 function isCalendarDate(value: unknown): value is string {
   if (typeof value !== "string" || !DATE_PATTERN.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
+  const [year = Number.NaN, month = Number.NaN, day = Number.NaN] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   return (
     date.getUTCFullYear() === year &&

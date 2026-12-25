@@ -16,6 +16,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "ignoreDeprecations": "6.0",
     "noEmit": true,
     "types": [

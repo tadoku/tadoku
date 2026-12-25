@@ -82,7 +82,7 @@ describe("FilterMenu on desktop", () => {
     render(
       <Controlled
         onChange={onChange}
-        sections={[{ ...baseSections[0], selected: ["reading", "listening"] }]}
+        sections={[{ ...baseSections[0]!, selected: ["reading", "listening"] }]}
       />,
     );
 
@@ -131,7 +131,7 @@ describe("FilterMenu on desktop", () => {
   it("keeps a chosen value listed, checked and untickable when it has no points", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Controlled onChange={onChange} sections={[{ ...baseSections[0], selected: ["speaking"] }]} />);
+    render(<Controlled onChange={onChange} sections={[{ ...baseSections[0]!, selected: ["speaking"] }]} />);
 
     await user.click(menuTrigger());
     const speaking = await screen.findByRole("menuitemcheckbox", { name: /Speaking/ });
@@ -143,7 +143,7 @@ describe("FilterMenu on desktop", () => {
 
   it("shows the first values, keeps chosen later values, and reveals the rest from Show all", async () => {
     const user = userEvent.setup();
-    render(<Controlled sections={[{ ...baseSections[1], selected: ["drama"] }]} />);
+    render(<Controlled sections={[{ ...baseSections[1]!, selected: ["drama"] }]} />);
 
     await user.click(menuTrigger());
     const menu = await screen.findByRole("menu");
@@ -165,8 +165,8 @@ describe("FilterMenu on desktop", () => {
       <Controlled
         onChange={onChange}
         sections={[
-          { ...baseSections[0], selected: ["reading"] },
-          { ...baseSections[1], selected: ["manga"] },
+          { ...baseSections[0]!, selected: ["reading"] },
+          { ...baseSections[1]!, selected: ["manga"] },
         ]}
       />,
     );
@@ -186,7 +186,7 @@ describe("FilterMenu on desktop", () => {
   it("clears everything from Clear all, closes and returns focus to the trigger", async () => {
     const user = userEvent.setup();
     const onClear = vi.fn();
-    render(<Controlled onClear={onClear} sections={[{ ...baseSections[0], selected: ["reading"] }]} />);
+    render(<Controlled onClear={onClear} sections={[{ ...baseSections[0]!, selected: ["reading"] }]} />);
 
     await user.click(menuTrigger());
     const menu = await screen.findByRole("menu");
@@ -243,7 +243,7 @@ describe("FilterMenu on a phone", () => {
 
   it("disables values without points in place", async () => {
     const user = userEvent.setup();
-    render(<Controlled sections={[baseSections[0]]} />);
+    render(<Controlled sections={[baseSections[0]!]} />);
 
     await user.click(sheetTrigger());
     const sheet = await screen.findByRole("dialog", { name: "Filters" });
@@ -254,7 +254,7 @@ describe("FilterMenu on a phone", () => {
 
   it("lists more values before Show all than the desktop menu", async () => {
     const user = userEvent.setup();
-    render(<Controlled sections={[baseSections[1]]} />);
+    render(<Controlled sections={[baseSections[1]!]} />);
 
     await user.click(sheetTrigger());
     const sheet = await screen.findByRole("dialog", { name: "Filters" });
@@ -272,8 +272,8 @@ describe("FilterMenu on a phone", () => {
         onChange={onChange}
         onClear={onClear}
         sections={[
-          { ...baseSections[0], selected: ["reading"] },
-          { ...baseSections[1], selected: ["manga"] },
+          { ...baseSections[0]!, selected: ["reading"] },
+          { ...baseSections[1]!, selected: ["manga"] },
         ]}
       />,
     );

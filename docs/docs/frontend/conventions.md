@@ -30,6 +30,9 @@ Webv3 sessions are described in
 
 ## Paper applications
 
+`paper-ui` compiles with `noUncheckedIndexedAccess`: an array element or a
+record value may be `undefined`, so handle that case.
+
 webv3, authv2, paper-styleguide and `paper-ui` follow
 [Paper composition](paper-composition.md). `pnpm check:paper-boundaries`
 (`frontend/scripts/check-paper-boundaries.mjs`, configured by

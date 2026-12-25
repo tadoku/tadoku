@@ -8,8 +8,8 @@ const tags = [
 ]
 // 127 deterministic logs, one activity and one tag each.
 const logs = Array.from({ length: 127 }, (_, index) => ({
-  activity: activities[index % 3 === 0 ? 1 : index % 7 === 0 ? 2 : 0],
-  tag: tags[(index * 5 + Math.floor(index / 12)) % tags.length],
+  activity: index % 3 === 0 ? 'Listening' : index % 7 === 0 ? 'Writing' : 'Reading',
+  tag: tags[(index * 5 + Math.floor(index / 12)) % tags.length] ?? '',
   points: 4 + ((index * 37) % 46),
 }))
 

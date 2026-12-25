@@ -17,7 +17,7 @@ function parseLinks(text: string): CatalogTextPart[] {
   let index = 0;
 
   for (const match of text.matchAll(LINK)) {
-    const [whole, label, target] = match;
+    const [whole, label = "", target = ""] = match;
     if (match.index > index) parts.push({ kind: "text", text: text.slice(index, match.index) });
     index = match.index + whole.length;
 
@@ -25,7 +25,7 @@ function parseLinks(text: string): CatalogTextPart[] {
       parts.push({ kind: "external-link", label, href: target });
       continue;
     }
-    const [documentId, section] = target.split("#", 2);
+    const [documentId = "", section] = target.split("#", 2);
     parts.push(
       section === undefined
         ? { kind: "document-link", label, documentId }

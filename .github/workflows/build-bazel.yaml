@@ -1,10 +1,12 @@
 name: build-bazel
 
 on:
-  schedule:
-    # monthly at 5th of every month
-    - cron: "0 0 5 * *"
-
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+  # Keep direct benchmark dispatches independent of main publication.
   workflow_dispatch:
     inputs:
       runner:
@@ -54,55 +56,14 @@ on:
       - ".dev/tenant.sh"
       - ".dev/*.yaml"
       - ".github/workflows/build-bazel.yaml"
-      - "!frontend/**"
-  push:
-    branches: [main]
-    paths:
-      - "services/**"
-      - "feature-flags.contract.json"
-      - "k8s/dev/base/flipt/**"
-      - "k8s/dev/base/services/**"
-      - "k8s/dev/base/e2e/worker_metadata_test.sh"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "tsconfig.base.json"
-      # Bazel packages, and the scripts this workflow and //:BUILD.bazel run.
-      - "tools/ci/*/**"
-      - "tools/ci/check_image_targets.sh"
-      - "tools/ci/check_race_tags.sh"
-      - "tools/ci/check_tadoku_api_provider_deps.sh"
-      - "tools/ci/dev_image_targets"
-      - "tools/ci/record_test_resources.sh"
-      - "tools/ci/run_bazel_images.sh"
-      - "tools/ci/summarize_test_failures.py"
-      - "tools/bazel"
-      - "tools/oapi-codegen/**"
-      - ".depolicy.yaml"
-      - "**/BUILD"
-      - "**/BUILD.bazel"
-      - "**/*.bzl"
-      - ".bazelversion"
-      - ".bazelrc"
-      - "REPO.bazel"
-      - "MODULE.bazel"
-      - "MODULE.bazel.lock"
-      - "go.mod"
-      - "go.sum"
-      - "scripts/check-tadoku-api-visibility.sh"
-      - "scripts/generate-openapi.sh"
-      - "scripts/dev/seed/**"
-      - ".dev/seed.sql"
-      - ".dev/tenant.sh"
-      - ".dev/*.yaml"
-      - ".github/workflows/build-bazel.yaml"
+      - ".github/workflows/release-bazel.yaml"
       - "!frontend/**"
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-bazel-${{ github.event.pull_request.number || github.ref }}-${{ inputs.runner || 'default' }}
+  group: build-bazel-${{ github.event.pull_request.number || github.run_id }}-${{ inputs.runner || 'default' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -381,10 +342,17 @@ jobs:
 
       # Publication across repositories is not atomic and never rolls back: another image may already be published.
       - name: Publish validated images
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.publish
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
+            tip=$(GH_TOKEN="$GHCR_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            if [[ $tip != "$GITHUB_SHA" ]]; then
+              echo "::error::This rerun is stale. Run release-bazel on main."
+              exit 1
+            fi
+          fi
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
           bazel run --lockfile_mode=error --config=release //:push_images
 

@@ -31,6 +31,7 @@ const YAML = createRequire(import.meta.url)('../../frontend/node_modules/yaml')
 
 const PACKAGE_WRITERS = new Set([
   'build-bazel.yaml build',
+  'release-bazel.yaml release',
   'build-frontend-authv2.yaml publish',
   'build-frontend-paper-styleguide.yaml publish',
   'build-frontend-webv3.yaml publish',

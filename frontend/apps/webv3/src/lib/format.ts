@@ -62,8 +62,8 @@ export const logName = (log: Pick<ImmersionLog, 'description' | 'tags' | 'langua
 export const scoreFormat = new Intl.NumberFormat(numberLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const scorePlural = new Intl.PluralRules(numberLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-/** Scoring multipliers, to three significant digits. */
-export const rateFormat = new Intl.NumberFormat(numberLocale, { maximumSignificantDigits: 3 })
+/** Scoring multipliers, to four significant digits, so a large amount times the rate still gives its score. */
+export const rateFormat = new Intl.NumberFormat(numberLocale, { maximumSignificantDigits: 4 })
 
 /** The unit word for a score as `scoreFormat` shows it: `1.0 points` takes the plural, as English does. */
 export const pointsUnit = (score: number) => (scorePlural.select(score) === 'one' ? 'point' : 'points')

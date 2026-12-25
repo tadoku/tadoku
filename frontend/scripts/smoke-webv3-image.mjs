@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { serverFunctionId } from '../apps/webv3/server-function-id.mjs'
-import { apiPort, checkLanguageShapes, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
+import { apiPort, checkLanguageShapes, checkLogRate, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
 
 const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
 
@@ -229,6 +229,7 @@ try {
   assert(html.includes(contest.title), 'Runtime API override or SSR failed')
   assert(html.includes('https://account.tadoku.app/login'), 'Production account links missing')
   await checkLanguageShapes(base)
+  await checkLogRate(base)
   const assets = [...html.matchAll(/(?:src|href)="([^" ]+\.(?:js|css)(?:\?[^" ]*)?)"/g)]
   assert(assets.length > 0, 'SSR has no built assets')
   for (const [, asset] of assets) assert((await fetch(new URL(asset, base), { signal: AbortSignal.timeout(5_000) })).ok, `Asset missing: ${asset}`)

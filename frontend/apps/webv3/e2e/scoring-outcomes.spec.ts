@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test'
-import { activityEntries, admin, api, expect, reader, test, webv3 } from './logging-fixtures'
+import { activityEntries, admin, api, expect, reader, statValue, test, webv3 } from './logging-fixtures'
 import { ruleSets } from './scoring-rule-sets'
 import { scoringRound } from './seeded'
 import { apiJson, score, standingRows } from './standings'
@@ -81,4 +81,24 @@ test('a contest’s own rules score real logs: the base rule, a stacked modifier
     await expect(entry, `log ${id}`).toContainText(score.format(points))
   }
   await page.screenshot({ path: testInfo.outputPath('contest-profile.png'), fullPage: true })
+})
+
+test('a log page multiplies the amount by the rate that scored it', async ({ page, readerContext }) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const { request } = readerContext
+
+  // Where the scoring engine is authoritative, the tag's rule scores a page below the unit's own modifier.
+  const manga = await saveLog(request, { activity_id: 1, amount: 20, unit_key: 'pages', tags: ['manga'] })
+  await page.goto(`/logs/${manga.id}`)
+  await expect(statValue(page, 'Score')).toContainText(`20 pages × ${manga.score / 20} modifier`)
+
+  const characters = await saveLog(request, { activity_id: 1, amount: 600_000, unit_key: 'characters', language_code: 'eng' })
+  await page.goto(`/logs/${characters.id}`)
+  await expect(statValue(page, 'Score')).toContainText(score.format(characters.score))
+  await expect(statValue(page, 'Score')).toContainText('600,000 characters × 0.0008333 modifier')
+
+  const timed = await saveLog(request, { activity_id: 2, duration_seconds: 1_200 })
+  await page.goto(`/logs/${timed.id}`)
+  await expect(statValue(page, 'Score')).toContainText('points')
+  await expect(statValue(page, 'Score')).not.toContainText('modifier')
 })

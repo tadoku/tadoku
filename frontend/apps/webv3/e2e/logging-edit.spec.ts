@@ -236,6 +236,7 @@ test('owner deletes a log after confirming, and its detail is gone', async ({ pa
   await chooseLogAction(page, 'Delete log')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Keep log' })).toBeFocused()
+  await expect(dialog).toHaveAccessibleDescription(/You can’t undo this\./)
   await page.screenshot({ path: testInfo.outputPath('delete-confirmation.png'), fullPage: true })
   await dialog.getByRole('button', { name: 'Keep log' }).click()
   await expect(dialog).toBeHidden()

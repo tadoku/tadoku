@@ -277,7 +277,7 @@ export const modalAndActionMenuDocuments = [
       statesAndAdaptation: section("States and adaptation", "Use open with `onOpenChange` when application state or another control owns visibility. The viewport scrolls long content and remains bounded at phone, tablet, and desktop widths."),
       behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. `initialFocus` targets an application-owned field. A confirm footer runs `onConfirm` once: while it is pending both buttons and the header close are disabled and Escape and outside presses are ignored. It closes when `onConfirm` resolves to null and otherwise shows the returned message as an alert in the dialog; a rejection is reported with `reportError` and unlocks the dialog."),
       contentGuidance: section("Content guidance", "Use a question for confirmation titles and put consequences in the description."),
-      accessibility: section("Accessibility", "Title and description label the dialog; two close paths ensure touch-screen-reader escape."),
+      accessibility: section("Accessibility", "Title and description label the dialog; a confirm footer without a description uses the content. Two close paths ensure touch-screen-reader escape."),
       implementation: section("Implementation", "Import Modal from `paper-ui`; Base UI remains a private interaction dependency."),
       relatedPatterns: section("Related patterns", "Pair with destructive [Button](component.button) intent only when the action is genuinely destructive."),
     }),

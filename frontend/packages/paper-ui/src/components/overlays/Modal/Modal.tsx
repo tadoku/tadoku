@@ -185,7 +185,8 @@ export function Modal({
               </Dialog.Close>
             </header>
             <div className={slots.content()}>
-              {children}
+              {/* Focus starts on Cancel, past the content, so a confirmation without a description is described by it. */}
+              {footer.kind === "confirm" && !description ? <Dialog.Description render={<div />}>{children}</Dialog.Description> : children}
               {failure ? <p className={slots.failure()} role="alert">{failure}</p> : null}
             </div>
             {footer.kind === "confirm" ? (

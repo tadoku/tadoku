@@ -182,6 +182,7 @@ for (const javaScriptEnabled of [true, false]) {
       // The modal hides the page from assistive technology but leaves it in place.
       await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Account settings')
       await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveAccessibleDescription(/^Log Spammer .*access/)
       await page.keyboard.press('Escape')
       await expect(dialog).toHaveCount(0)
       await expect(spammer).toBeFocused()

@@ -1,5 +1,5 @@
 import { Button, Modal, buttonClassName } from 'paper-ui'
-import { useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 import { useAccountForm } from '../lib/account-form'
 import type { Code, Operation } from '../lib/identity'
 import { useLoginAgain } from '../lib/oauth'
@@ -75,6 +75,7 @@ export function ConfirmWrite({ write, title, confirm, pendingLabel, destructive,
 }) {
   const hydrated = useHydrated()
   const cancel = useRef<HTMLButtonElement>(null)
+  const consequence = useId()
   const { form, formProps, pending, problem, values } = write
   const submit = (
     <Button type="submit" form={formProps.id} variant={destructive ? 'destructive' : 'default'} loading={pending} loadingLabel={pendingLabel}>
@@ -83,7 +84,7 @@ export function ConfirmWrite({ write, title, confirm, pendingLabel, destructive,
   )
   const body = (
     <>
-      <div className="grid gap-4 *:m-0 *:leading-170">{children}</div>
+      <div id={consequence} className="grid gap-4 *:m-0 *:leading-170">{children}</div>
       <form.AppForm>
         <form.Form {...formProps}>
           {problem ? <div className="mt-5"><FormProblem problem={problem} /></div> : null}
@@ -114,7 +115,7 @@ export function ConfirmWrite({ write, title, confirm, pendingLabel, destructive,
         kind: 'custom',
         content: (
           <>
-            <Button ref={cancel} variant="outline" onClick={onCancel} disabled={pending}>Cancel</Button>
+            <Button ref={cancel} variant="outline" aria-describedby={consequence} onClick={onCancel} disabled={pending}>Cancel</Button>
             {submit}
           </>
         ),

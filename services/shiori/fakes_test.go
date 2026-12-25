@@ -127,13 +127,13 @@ func (f *tadoku) want(t *testing.T, name, body string) {
 	}
 }
 
-// fakeTadoku serves the device grant, /me, the log options and log creation. It answers a log described "refuse"
-// with 400, "forbid" with 403 and "busy" with 429, and holds one described "hang" until release closes, telling hung.
-// Like Tadoku, it rotates the refresh token on every refresh and ends the connection when a spent one comes back; it
+// fakeTadoku serves the device grant, /me, the log options and log creation. It answers a log described "refuse" with
+// 400, "forbid" with 403 and "busy" with 429, and holds one described "hang" until release closes, telling hung. Like
+// Tadoku, it rotates the refresh token on every refresh and ends the connection when a spent one comes back; it
 // rotates before waiting tokenDelay to answer, as a slow Tadoku would. It holds each options request until gate is
-// closed and counts the requests it answers in options. Each of its troubles answers one token request instead. Its options, fakeOptions, have 29 languages without Norwegian
-// (nos), so a select of 25 must choose; three activities; and pages, which two activities share, and characters,
-// for Japanese only.
+// closed and counts the requests it answers in options. Each of its troubles answers one token request instead. Its
+// options, fakeOptions, have 29 languages without Norwegian (nos), so a select of 25 must choose; three activities;
+// and pages, which two activities share, and characters, for Japanese only.
 func fakeTadoku(t *testing.T) *tadoku {
 	f := &tadoku{hung: make(chan struct{}, 1), release: make(chan struct{}), expiresIn: 3600,
 		gate: make(chan struct{})}

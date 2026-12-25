@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -120,7 +122,7 @@ func (b *Bot) StartLink(ctx context.Context, discordID string) (*oauth2.DeviceAu
 // FinishLink polls until the user allows or denies the sign-in, then stores the connection and returns whom it
 // links. A user who links again replaces their connection.
 func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.DeviceAuthResponse) (User, error) {
-	token, err := b.oauth.DeviceAccessToken(b.context(ctx), started)
+	token, err := b.awaitToken(ctx, started)
 	if err != nil {
 		return User{}, err
 	}
@@ -131,6 +133,39 @@ func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.
 	unlock, _ := b.lock(context.WithoutCancel(ctx), discordID)
 	defer unlock()
 	return user, b.store.save(ctx, discordID, user, token)
+}
+
+// awaitToken polls until the user allows or denies the sign-in or its code expires. DeviceAccessToken gives up when
+// Tadoku is busy, failing or out of reach, which says nothing about the sign-in, so awaitToken polls on: after the
+// Retry-After if there is one, and 5 seconds slower, since RFC 8628 wants a client in trouble to slow down.
+// ponytail: DeviceAccessToken keeps what slow_down added to its interval to itself, so a failure after two of them
+// polls too early until the code expires; poll here instead if Tadoku starts answering slow_down that often.
+func (b *Bot) awaitToken(ctx context.Context, started *oauth2.DeviceAuthResponse) (*oauth2.Token, error) {
+	ctx, cancel := context.WithDeadline(ctx, started.Expiry)
+	defer cancel()
+	for {
+		token, err := b.oauth.DeviceAccessToken(b.context(ctx), started)
+		if err == nil {
+			return token, nil
+		}
+		var wait int
+		if refused, ok := errors.AsType[*oauth2.RetrieveError](err); ok {
+			status := refused.Response.StatusCode
+			if status != http.StatusTooManyRequests && status < http.StatusInternalServerError {
+				return nil, err
+			}
+			wait, _ = strconv.Atoi(refused.Response.Header.Get("Retry-After"))
+		}
+		if ctx.Err() == nil {
+			slog.Warn("link poll failed, trying again", "error", err)
+		}
+		started.Interval += 5
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(time.Duration(wait) * time.Second):
+		}
+	}
 }
 
 // Unlink revokes the user's connection at Tadoku and forgets it. It reports whether there was one.

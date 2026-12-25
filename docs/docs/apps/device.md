@@ -58,6 +58,11 @@ sends only the client ID, so an app with a secret adds it to the request:
 response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", config.ClientSecret))
 ```
 
+`DeviceAccessToken` returns an error at the first `429`, `5xx` or dropped
+connection. The user can still allow the app, so call it again until the code
+expires or you get another error. Wait for the `Retry-After` if the answer has
+one, and raise the response's `Interval` by 5 seconds.
+
 ## Example: Shiori
 
 Shiori, Tadoku's Discord bot, links a Discord user with the device grant. For

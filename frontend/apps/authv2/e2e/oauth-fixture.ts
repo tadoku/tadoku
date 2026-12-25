@@ -9,7 +9,7 @@ export const enabled = process.env.AUTHV2_SETTINGS_FIXTURE === 'true'
 export const host = 'account.tadoku.lab'
 const day = 86_400_000
 
-export type Scope = 'profile:read' | 'logs:read' | 'logs:write'
+type Scope = 'profile:read' | 'logs:read' | 'logs:write'
 export type App = {
   id: string
   name: string
@@ -131,7 +131,7 @@ function reset() {
   state.writes = []
 }
 
-export type Answer = { status: number; body?: unknown; headers?: Record<string, string> }
+type Answer = { status: number; body?: unknown; headers?: Record<string, string> }
 
 /** The identity OAuth operations as the API answers them, for the server's reads and writes and the browser's writes. */
 function answer(method: string, url: string, body: unknown, headers: { origin?: string; cookie?: string }): Answer {
@@ -199,7 +199,7 @@ const session = JSON.stringify({
 
 const header = (headers: IncomingHttpHeaders, name: string) => headers[name]?.toString()
 
-export const fixture = createServer((request, response) => {
+const fixture = createServer((request, response) => {
   const path = (request.url ?? '').replace(/^\/api\/internal/, '')
   if (path === '/identity/session') {
     if (state.sessionDown) return void response.writeHead(503).end()

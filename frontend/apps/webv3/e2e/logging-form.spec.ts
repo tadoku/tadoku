@@ -55,7 +55,11 @@ test('tags are chips with the viewer\'s own tags and usage counts suggested by t
   await openForm(page)
   await expect(page.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', '/')
   await amountInput(page).fill('2')
-  await addTags(page, [tag])
+  // Chips are not Tab stops, so the field says what is chosen and announces each change.
+  await addTags(page, [tag, 'dropped'])
+  await expect(tagsInput(page)).toHaveAccessibleDescription(new RegExp(`Chosen: ${tag}, dropped$`))
+  await tagsInput(page).press('Backspace')
+  await expect(page.getByRole('status').filter({ hasText: 'Chosen:' })).toHaveText(`Chosen: ${tag}`)
   await expect(chip(page, tag)).toBeVisible()
   const first = await createLog(page)
   expect((await record(readerContext, first)).tags).toEqual([tag])

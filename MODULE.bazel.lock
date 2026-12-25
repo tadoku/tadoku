@@ -743,8 +743,8 @@
         },
         {
           "importpath": "github.com/jackc/pgx/v5",
-          "sha256": "87910b34ffe509e2bab3e82b717e3c4b1d3853831f9735c397b8b2ee61ff35f5",
-          "version": "v5.13.0"
+          "sha256": "2d977124eaf135357d9a1126940d289f9c51246e83415a6e2b3949ab69062aea",
+          "version": "v5.14.0"
         },
         {
           "importpath": "github.com/kelseyhightower/envconfig",
@@ -859,7 +859,7 @@
         {
           "importpath": "github.com/jackc/puddle/v2",
           "sha256": "b2be8f437fdf5c550522c8bca62194c2c1afb221b29bbf984db0599d33c55224",
-          "version": "v2.2.3"
+          "version": "v2.2.4"
         },
         {
           "importpath": "github.com/kr/text",

@@ -98,7 +98,7 @@ fi
 # No path filter, like verify-repo-hygiene.yaml: static.cjs greps the whole repository.
 run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
 run node k8s/dev/base/e2e/static.cjs
-run 'set -o pipefail; kubectl --context homelab-talos-prod kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'  # bare kubectl: kustomize renders locally and calls no cluster
+run tools/ci/check_dev_base_schemas.sh
 run python3 tools/ci/configcontract/check.py
 run python3 tools/ci/configcontract/self_check.py
 if has '^tools/|^\.github/|^scripts/generate-feature-flags|^frontend/(package\.json|pnpm-lock\.yaml)$'; then
@@ -116,6 +116,7 @@ if has '^tools/|^\.github/|^scripts/generate-feature-flags|^frontend/(package\.j
   run tools/ci/summarize_test_failures_test.py
   run tools/ci/check_race_tags_test.sh
   run tools/ci/check_dev_cli_version_test.sh
+  run tools/ci/check_dev_base_schemas_test.sh
 fi
 if has '^tools/bazel(_test\.sh)?$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/ci/run_bazel_images\.sh$|^BUILD\.bazel$|^\.github/workflows/verify-bazel-wrapper\.yaml$'; then
   run tools/bazel_test.sh

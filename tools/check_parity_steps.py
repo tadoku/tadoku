@@ -118,8 +118,9 @@ STEPS = {
     "verify-bazel-wrapper.yaml verify: Verify image publication authentication @8dd0f429": ["tools/ci/check_bazel_publish.py"],
     "verify-ci-tools.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
         "pnpm install --frozen-lockfile --ignore-scripts"],
-    "verify-ci-tools.yaml verify: Run CI tool and policy self-tests @e3cee2d4": [
-        "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_repo_rules_test.py",
+    "verify-ci-tools.yaml verify: Run CI tool and policy self-tests @76f8713c": [
+        "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_dev_base_schemas_test.sh",
+        "tools/ci/check_repo_rules_test.py",
         "tools/ci/check_fixture_tokens_test.py", "node --test tools/ci/commands.test.mjs",
         "node --test tools/perf/verdict.test.mjs",
         "python3 tools/ci/configcontract/self_check.py", "scripts/generate-feature-flags_test.sh",
@@ -176,9 +177,9 @@ STEPS = {
         "pnpm install --frozen-lockfile --ignore-scripts"],
     "verify-repo-hygiene.yaml verify: Lint workflows and check security and release policy @8d45f6ea": [
         "tools/ci/actionlint.sh", "node tools/ci/workflowpolicy.mjs"],
-    "verify-repo-hygiene.yaml verify: Check rendered development base static policies and Kubernetes schemas @fef28367": [
+    "verify-repo-hygiene.yaml verify: Check rendered development base static policies and Kubernetes schemas @a7c4829a": [
         "node k8s/dev/base/e2e/static.cjs",
-        '"$kubeconform" -strict -summary -ignore-missing-schemas => kubeconform -strict -summary -ignore-missing-schemas'],
+        "tools/ci/check_dev_base_schemas.sh"],
     "verify-sqlc.yaml verify: Regenerate sqlc code @ca0de794": ["./scripts/generate-sqlc.sh"],
     "verify-sqlc.yaml verify: Verify generated code is current @455a2bcc": [
         "git status --porcelain => unchanged ./scripts/generate-sqlc.sh"],

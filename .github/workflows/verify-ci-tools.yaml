@@ -59,6 +59,7 @@ jobs:
           tools/check_parity_test.py
           tools/ci/check_pr_body_test.py
           tools/ci/check_dev_cli_version_test.sh
+          tools/ci/check_dev_base_schemas_test.sh
           tools/ci/check_repo_rules_test.py
           tools/ci/check_fixture_tokens_test.py
           node --test tools/ci/commands.test.mjs

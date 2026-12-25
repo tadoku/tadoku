@@ -81,7 +81,7 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
   // oxlint-disable-next-line paper/no-effect -- CodeMirror is an imperative widget that must mount into the DOM.
   useEffect(() => {
     const editor = new EditorView({
-      parent: container.current!,
+      parent: container.current ?? undefined,
       state: EditorState.create({
         doc: latest.current.value,
         extensions: [
@@ -116,8 +116,9 @@ export default function CodeEditor({ value, onChange, format, label, placeholder
   // oxlint-disable-next-line paper/no-effect -- Replace CodeMirror's document when the value changes from outside it.
   useEffect(() => {
     const editor = view.current
-    const current = editor?.state.doc.toString()
-    if (editor && current !== value) editor.dispatch({ changes: { from: 0, to: current!.length, insert: value } })
+    if (!editor) return
+    const current = editor.state.doc.toString()
+    if (current !== value) editor.dispatch({ changes: { from: 0, to: current.length, insert: value } })
   }, [value])
 
   return <div ref={container} />

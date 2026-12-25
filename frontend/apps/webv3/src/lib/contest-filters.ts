@@ -40,7 +40,7 @@ export function parseFilters(search: Record<string, unknown>): ProfileFilters {
 
 export const toLogFilters = (filters: ProfileFilters): LogFilters => ({
   language: filters.language,
-  activity: filters.activity.map(name => activityId(name)!),
+  activity: filters.activity.flatMap(name => activityId(name) ?? []),
   tag: filters.tag,
 })
 

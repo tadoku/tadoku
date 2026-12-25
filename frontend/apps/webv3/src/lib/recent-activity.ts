@@ -76,7 +76,7 @@ export function homeActivity(
 
   return {
     kind: 'active',
-    total: recent.reduce((sum, date) => sum + scores.get(date)!, 0),
+    total: recent.reduce((sum, date) => sum + (scores.get(date) ?? 0), 0),
     today: todayScore,
     streak,
     activeDays: recent.length,

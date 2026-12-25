@@ -581,6 +581,18 @@
     },
     {
       "files": [
+        "apps/{authv2,webv3}/{src,server}/**/*.{ts,tsx}",
+        "packages/paper-ui/src/**/*.{ts,tsx}"
+      ],
+      "excludeFiles": [
+        "**/*.{test,spec}.{ts,tsx}"
+      ],
+      "rules": {
+        "typescript/no-non-null-assertion": 2
+      }
+    },
+    {
+      "files": [
         "**/*.{test,spec}.{ts,tsx,js,jsx}"
       ],
       "rules": {

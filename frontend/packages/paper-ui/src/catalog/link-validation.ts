@@ -134,9 +134,10 @@ export function validateCatalogLinks(
     if (!document || typeof document !== "object") return;
     const sections = new Map<string, Set<string>>();
     for (const [path, text, section] of documentProse(document, `documents[${index}]`)) {
-      if (!sections.has(section)) sections.set(section, new Set());
+      const linked = sections.get(section) ?? new Set();
+      sections.set(section, linked);
       if (typeof text === "string") {
-        validateText(text, path, [document.id], documents, issues, sections.get(section)!);
+        validateText(text, path, [document.id], documents, issues, linked);
       }
     }
   });

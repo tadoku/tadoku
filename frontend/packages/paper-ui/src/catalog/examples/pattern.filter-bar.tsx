@@ -68,7 +68,7 @@ function sectionsFor(selection: Selection): FilterMenuSection[] {
       label,
       selected: selection[id],
       values: [...points]
-        .sort(([left], [right]) => whole.get(right)! - whole.get(left)!)
+        .sort(([left], [right]) => (whole.get(right) ?? 0) - (whole.get(left) ?? 0))
         .map(([value, total]) => ({ value, label: value, points: total })),
     }
   })

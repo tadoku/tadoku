@@ -88,7 +88,8 @@ export const AdminContentPublishing = withPaperForm({
       const errors = await form.validateField('publishedAt', 'submit')
       confirming.current = false
       if (errors.length) return timeInput.current?.focus()
-      await changePublication(fromFieldTime(form.getFieldValue('publishedAt'))!)
+      const time = fromFieldTime(form.getFieldValue('publishedAt'))
+      if (time) await changePublication(time)
     }
     const cancelTime = () => {
       form.setFieldValue('publishedAt', toFieldTime(saved?.publishedAt))
@@ -211,7 +212,7 @@ export const AdminContentPublishing = withPaperForm({
                 title="View on site"
                 className="min-w-0 font-mono text-sm wrap-anywhere text-link underline underline-offset-link hover:text-link-hover"
               >
-                {publicPath}/{saved!.slug}
+                {publicHref}
                 <ArrowTopRightOnSquareIcon className={iconClassName('compact', 'ms-1 inline align-middle')} aria-hidden="true" />
               </a>
             ) : (

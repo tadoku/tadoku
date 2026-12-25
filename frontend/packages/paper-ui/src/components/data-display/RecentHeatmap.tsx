@@ -36,7 +36,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
   const values = new Map(data.map((datum) => [datum.date, datum]));
   const start = DateTime.fromISO(today, { zone: "utc" }).startOf("week").minus({ weeks: weeks - 1 });
   const columns = Array.from({ length: weeks }, (_, week) =>
-    Array.from({ length: 7 }, (_, day) => start.plus({ weeks: week, days: day }).toISODate()!),
+    Array.from({ length: 7 }, (_, day) => start.plus({ weeks: week, days: day }).toFormat("yyyy-MM-dd")),
   );
   // A month is named over the week holding its first day, and the first week names its month unless a new one
   // starts within the next two weeks, where the labels would collide.

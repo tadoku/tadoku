@@ -47,6 +47,12 @@ real modules, end to end in an app's `e2e/` or through a package's exports.
 `vi.stubGlobal` stays allowed for fakes at the network boundary, such as
 `fetch`.
 
+## Non-null assertions
+
+`typescript/no-non-null-assertion` rejects `value!` in the shipped code of
+authv2, webv3 and `paper-ui`; tests may use it. Narrow the value, give it a
+fallback, or return early.
+
 ## Changing policy
 
 Before changing a rule, add a failing source and a valid control to the CLI

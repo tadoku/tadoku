@@ -56,7 +56,8 @@ const publicReadCapacity = 500
 const publicReads = new Map<string, { body: string; expiresAt: number }>()
 
 function rememberPublicRead(url: string, body: string) {
-  if (publicReads.size >= publicReadCapacity) publicReads.delete(publicReads.keys().next().value!)
+  const oldest = publicReads.keys().next()
+  if (publicReads.size >= publicReadCapacity && !oldest.done) publicReads.delete(oldest.value)
   publicReads.set(url, { body, expiresAt: Date.now() + publicReadTtlMs })
 }
 

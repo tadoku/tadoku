@@ -1,6 +1,6 @@
 import type { LogFailure } from '../lib/logs'
 
-const messages: Partial<Record<LogFailure, string>> = {
+const messages: Record<LogFailure, string> = {
   'account-unavailable': 'Account service unavailable. Try again when the service recovers.',
   switched: 'You are now signed in as a different account. Reload the page to manage scoring as that account.',
   invalid: 'The API refused the rules. Check each rule’s unit, language and tag, then try again.',
@@ -14,4 +14,4 @@ const messages: Partial<Record<LogFailure, string>> = {
 
 /** Why a scoring change failed, after what did not happen unless the change may have been made. */
 export const scoringFailures = (reason: LogFailure, outcome: string) =>
-  reason === 'unavailable' || !messages[reason] ? messages.unavailable! : `${outcome} ${messages[reason]}`
+  reason === 'unavailable' ? messages.unavailable : `${outcome} ${messages[reason]}`

@@ -128,7 +128,7 @@ function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionCon
     )
   }
 
-  if (restricted) return <RegistrationForm contest={contest} viewerId={viewerId} previous={previous} options={contest.allowed_languages!} />
+  if (contest.allowed_languages?.length) return <RegistrationForm contest={contest} viewerId={viewerId} previous={previous} options={contest.allowed_languages} />
   if (allLanguages.data?.ok) return <RegistrationForm contest={contest} viewerId={viewerId} previous={previous} options={allLanguages.data.data} />
   if (!allLanguages.data && allLanguages.isFetching) return <p role="status">Loading languages…</p>
   return (

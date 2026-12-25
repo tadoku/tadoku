@@ -35,7 +35,7 @@ export function AdminUserAudit({ id, category, page }: { id: string; category: A
   const data = events.data?.ok ? events.data.data : undefined
   // The page before stays while another loads; another category's rows would sit under the wrong pill.
   const shown = data?.category === category ? data : undefined
-  const current = categories.find(item => item.id === category)!
+  const current = categories.find(item => item.id === category)
 
   return (
     <>
@@ -80,7 +80,7 @@ export function AdminUserAudit({ id, category, page }: { id: string; category: A
             actions={<AppLink href={pageHref(1)} className="text-link hover:text-link-hover">Back to first page</AppLink>}
           />
         ) : (
-          <EmptyState headingLevel={3} title={current.empty} />
+          <EmptyState headingLevel={3} title={current?.empty} />
         )}
       </Surface>
     </>

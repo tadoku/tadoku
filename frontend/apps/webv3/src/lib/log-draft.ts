@@ -224,7 +224,10 @@ export function contestChoices(log: ImmersionLog, registrations: Registration[],
  */
 export function normalizeTag(tag: string) {
   return [...tag.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')]
-    .map(character => String.fromCodePoint(character.toLowerCase().codePointAt(0)!))
+    .map(character => {
+      const [first = ''] = character.toLowerCase()
+      return first
+    })
     .join('')
 }
 

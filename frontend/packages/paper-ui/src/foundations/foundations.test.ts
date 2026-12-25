@@ -44,15 +44,20 @@ describe("Paper visual foundations", () => {
     const bundled = css.match(/@font-face \{[^}]*format\("woff2"\)[^}]*\}/g) ?? [];
 
     expect(css).not.toMatch(/https?:\/\//);
-    expect(bundled).toHaveLength(4);
+    expect(bundled).toHaveLength(8);
+    expect(bundled.join().match(/unicode-range/g)).toHaveLength(8);
     expect(bundled.join()).toContain("font-weight: 400");
     expect(bundled.join()).toContain("font-weight: 600");
-    expect(bundled.join().match(/font-weight: 700/g)).toHaveLength(2);
+    expect(bundled.join().match(/font-weight: 700/g)).toHaveLength(4);
 
     for (const filename of [
+      "merriweather-700-latin.woff2",
       "merriweather-700.woff2",
+      "open-sans-400-latin.woff2",
       "open-sans-400.woff2",
+      "open-sans-600-latin.woff2",
       "open-sans-600.woff2",
+      "open-sans-700-latin.woff2",
       "open-sans-700.woff2",
     ]) {
       expect(css).toContain(`./assets/fonts/${filename}`);

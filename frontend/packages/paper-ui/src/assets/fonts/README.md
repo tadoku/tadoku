@@ -27,7 +27,15 @@ fonttools ttLib.woff2 compress merriweather-700.ttf -o merriweather-700.woff2
 fonttools ttLib.woff2 compress open-sans-400.ttf -o open-sans-400.woff2
 fonttools ttLib.woff2 compress open-sans-600.ttf -o open-sans-600.woff2
 fonttools ttLib.woff2 compress open-sans-700.ttf -o open-sans-700.woff2
+latin='U+0000-00FF,U+0100-0101,U+0112-0113,U+012A-012B,U+0131,U+014C-014D,U+0152-0153,U+016A-016B,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD'
+for face in merriweather-700 open-sans-400 open-sans-600 open-sans-700; do
+  pyftsubset "$face.woff2" --unicodes="$latin" --layout-features+=tnum --flavor=woff2 --no-recalc-timestamp --output-file="$face-latin.woff2"
+done
 ```
+
+A `-latin` file keeps kerning, ligatures, fractions and tabular figures; the other OpenType features, such as small
+caps, are only in the full file. `src/tokens/fonts.ts` holds the same `latin` list and, for each family, the characters
+that load its full file.
 
 Both families use the SIL Open Font License 1.1; the upstream license texts are
 included unmodified.

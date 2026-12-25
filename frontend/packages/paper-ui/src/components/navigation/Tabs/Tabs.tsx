@@ -2,7 +2,6 @@ import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import {
   forwardRef,
   type ButtonHTMLAttributes,
-  type ForwardedRef,
   type HTMLAttributes,
   type KeyboardEvent,
 } from "react";
@@ -161,8 +160,7 @@ export const TabsTab = forwardRef<HTMLButtonElement, TabsTabProps>(function Tabs
 ) {
   return (
     <BaseTabs.Tab
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- Base UI types every tab's element as HTMLElement; this one is a button.
-      ref={ref as ForwardedRef<HTMLElement>}
+      ref={ref}
       type={type}
       className={slots.tab({ className })}
       {...props}

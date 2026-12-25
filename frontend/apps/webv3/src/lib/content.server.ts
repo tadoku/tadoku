@@ -65,11 +65,12 @@ export async function readPosts(page: number): Promise<Read<BlogPage>> {
 /** Every page waits for the announcements, so a list slower than this counts as unavailable. */
 const announcementsWithinMs = 1_000
 
-/** The announcements running now; an unavailable list shows none. */
-export async function readAnnouncements(): Promise<Announcement[]> {
+/** The announcements running now, or null when the list is unavailable. */
+export async function readAnnouncements(): Promise<Announcement[] | null> {
   const { data } = await contentAnnouncementListActive({ ...publicReadRequest('contentAnnouncementListActive', announcementsWithinMs), path: { namespace } })
     .catch(() => ({ data: undefined }))
-  return (data?.announcements ?? []).flatMap(({ id, content, style, href }) =>
+  if (!data) return null
+  return (data.announcements ?? []).flatMap(({ id, content, style, href }) =>
     id ? [{ id, html: announcementHtml(content), tone: tones[style], href: href || undefined }] : [])
 }
 

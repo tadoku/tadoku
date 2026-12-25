@@ -74,10 +74,14 @@ const getAnnouncements = createServerFn({ method: 'GET' }).handler(async () => {
   return readAnnouncements()
 })
 
-/** Read while the server renders, which waits for it only briefly, so a slow content API barely delays a page. */
+/**
+ * Read while the server renders, which waits for it only briefly, so a slow content API barely delays a page. An
+ * unavailable list keeps the one already read, so an announcement on screen stays; a first read then shows none.
+ */
 export const announcementsQuery = () => queryOptions({
   queryKey: ['content-announcements'],
-  queryFn: (): Promise<Announcement[]> => getAnnouncements(),
+  queryFn: async ({ client, queryKey }): Promise<Announcement[]> =>
+    await getAnnouncements() ?? client.getQueryData<Announcement[]>(queryKey) ?? [],
   staleTime: 60_000,
   retry: false,
 })

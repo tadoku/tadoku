@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Cookie, Page } from '@playwright/test'
 import { faultyWebv3, type Fault } from './fault-server'
 import { api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson, score as scoreFormat } from './standings'
@@ -73,8 +73,14 @@ test.describe('partial outages', () => {
     await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
   })
 
-  test('a slow or failing announcement list neither delays nor breaks a page', async ({ page }) => {
-    const path = /^\/content\/announcements\/tadoku\/active/
+  const activeAnnouncements = /^\/content\/announcements\/tadoku\/active/
+  /** Signs in on the local server, which answers a signed-out visitor's announcements from memory for 10 seconds. */
+  const signIn = (page: Page, cookies: Cookie[]) =>
+    page.context().addCookies(cookies.map(({ name, value }) => ({ name, value, domain: '127.0.0.1', path: '/' })))
+
+  test('a slow or failing announcement list neither delays nor breaks a page', async ({ page, readerCookies }) => {
+    await signIn(page, readerCookies)
+    const path = activeAnnouncements
     const slow: Fault = { path, kind: 'slow', delayMs: 15_000 }
     inject(slow)
     // The first visit also compiles the page, so the second one is timed.
@@ -101,6 +107,49 @@ test.describe('partial outages', () => {
       await expect(page.getByRole('heading', { level: 1 }), failure.kind).toBeVisible()
       await expect(page.getByRole('button', { name: 'Dismiss announcement' }), failure.kind).toHaveCount(0)
     }
+  })
+
+  test('an announcement on screen stays while its list cannot be read again', async ({ page, readerCookies }) => {
+    await signIn(page, readerCookies)
+    const announcement = (index: number) => ({
+      id: `00000000-0000-4000-8000-00000000000${index}`,
+      namespace: 'tadoku',
+      title: `Notice ${index}`,
+      content: `Outage notice ${index}`,
+      style: 'info',
+      starts_at: '2020-01-01T00:00:00Z',
+      ends_at: '2099-12-31T00:00:00Z',
+    })
+    const answers = (...announcements: unknown[]): Fault => ({ path: activeAnnouncements, kind: 'json', body: { announcements } })
+    inject(answers(announcement(1)))
+    await page.clock.install()
+    await page.goto(`${server.url}/blog/1`)
+    await hydrated(page)
+    const first = page.getByText('Outage notice 1')
+    await expect(first).toBeVisible()
+    // Set if the announcement ever leaves the page, however briefly.
+    await first.evaluate(element => new MutationObserver(() => {
+      if (!element.isConnected) document.documentElement.dataset.announcementLeft = 'true'
+    }).observe(document.body, { childList: true, subtree: true }))
+
+    /** Returns to the tab after the list has gone stale, which reads it again, and waits for the server's answer. */
+    const refetch = async (fault: Fault) => {
+      inject(fault)
+      const answered = page.waitForResponse(response =>
+        Buffer.from(response.url().split('/_serverFn/')[1] ?? '', 'base64url').toString().includes('getAnnouncements'))
+      await page.clock.fastForward(61_000)
+      await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+      await (await answered).finished()
+      expect(fault.hits, `${fault.kind}: the list was read again`).toBe(1)
+    }
+    await refetch({ path: activeAnnouncements, kind: 'status', status: 503 })
+    await refetch({ path: activeAnnouncements, kind: 'slow', delayMs: 15_000 })
+    // The next good answer shows the earlier ones have been handled, and an emptied list still clears the page.
+    await refetch(answers(announcement(1), announcement(2)))
+    await expect(page.getByText('Outage notice 2')).toBeVisible()
+    await expect(page.locator('html[data-announcement-left]')).toHaveCount(0)
+    await refetch(answers())
+    await expect(first).toHaveCount(0)
   })
 
   test('home keeps the board when the schedule cannot be read', async ({ page }, testInfo) => {

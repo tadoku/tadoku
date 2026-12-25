@@ -14,11 +14,12 @@ import openSans600 from 'paper-ui/assets/fonts/open-sans-600.woff2?url'
 import openSans700 from 'paper-ui/assets/fonts/open-sans-700.woff2?url'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: async ({ context }) => {
+  loader: async ({ context, location }) => {
     const [urls] = await Promise.all([
       getPageUrls(),
       context.queryClient.ensureQueryData(viewerQueryOptions()),
-      context.queryClient.prefetchQuery(announcementsQuery()),
+      // The admin frame shows no announcements.
+      location.pathname.startsWith('/admin') ? undefined : context.queryClient.prefetchQuery(announcementsQuery()),
     ])
     return urls
   },

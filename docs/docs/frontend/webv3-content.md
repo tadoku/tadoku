@@ -15,4 +15,4 @@ DOMPurify's default sanitization on the server.
 
 Announcements are part of the server's HTML, and `content.server.ts` renders
 their Markdown to sanitized HTML. The page waits at most a second for them;
-a slower or failed list shows none.
+a slower or failed list shows none, and leaves those already on screen.

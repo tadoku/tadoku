@@ -343,9 +343,9 @@ func TestIdentityWorkerRemovesOnlyExpiredCredentials(t *testing.T) {
 		t.Error("cleanup revoked an active session")
 	}
 	response = identityRequest(t, api.handler, identityBranchA, "GET", "/identity/recovery/"+expiredToken, "", "", nil)
-	requireIdentityStatus(t, response, http.StatusBadRequest)
-	if !strings.Contains(response.Body.String(), `"code":"invalid_recovery_token"`) {
-		t.Errorf("removed expired recovery token answered %s", response.Body)
+	requireIdentityStatus(t, response, http.StatusSeeOther)
+	if !strings.HasSuffix(response.Header().Get("Location"), "/recovery?error=invalid_recovery_token") {
+		t.Errorf("removed expired recovery token redirected to %s", response.Header().Get("Location"))
 	}
 	response = identityRequest(t, api.handler, identityBranchA, "GET", "/identity/recovery/"+validToken, "", "", nil)
 	requireIdentityStatus(t, response, http.StatusSeeOther)

@@ -2,6 +2,8 @@ package api
 
 import "github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 
+var ErrInvalidIdentityRecoveryToken = identity.ErrInvalidRecoveryToken
+
 type IdentityRecovery = identity.Recovery
 type IdentityRecoveryToken = identity.RecoveryToken
 type IdentityProfileSettings = identity.ProfileSettings

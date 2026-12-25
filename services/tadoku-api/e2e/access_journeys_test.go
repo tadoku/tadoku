@@ -285,7 +285,7 @@ func TestAccountDeletionEndsAccessJourney(t *testing.T) {
 		{
 			request: "recovery_refused",
 			as:      guest,
-			want:    http.StatusBadRequest,
+			want:    http.StatusSeeOther,
 		},
 		{
 			request: "log_refused",

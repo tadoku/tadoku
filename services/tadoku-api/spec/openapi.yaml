@@ -3936,20 +3936,21 @@ paths:
       x-legacy-operation-id: IdentityRecoveryConsume
       responses:
         '303':
-          description: Success
+          description: Signed in, or the token is expired, used or unknown
           headers:
             Set-Cookie:
               description: Tenant-specific HttpOnly, Secure, SameSite=Lax session cookie; logout clears
-                it.
+                it. Absent when the token is invalid.
               schema:
                 type: string
                 maxLength: 4096
             Location:
               description: Tenant authv2 Settings URL that opens the Password editor (edit=password), with an
-                optional validated return_to continuation after Settings completion.
+                optional validated return_to continuation after Settings completion. For an invalid token, the tenant
+                authv2 recovery page with error=invalid_recovery_token and the same continuation.
               schema:
                 type: string
-                maxLength: 2048
+                maxLength: 2071
                 format: uri
         '400':
           description: Request rejected

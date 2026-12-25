@@ -35,21 +35,17 @@ func (a *Application) IdentityRequestRecovery(ctx context.Context, recovery iden
 }
 
 // IdentityConsumeRecovery signs the account in from a recovery link and, in the same transaction, ends every OAuth
-// grant of the account with an audit record for each.
+// grant of the account with an audit record for each. With ErrInvalidIdentityRecoveryToken, only RedirectTo is set.
 func (a *Application) IdentityConsumeRecovery(
 	ctx context.Context,
 	token identity.RecoveryToken,
 	device identity.Device,
 	returnTo *string,
 ) (identity.RecoveryLogin, error) {
-	redirect, err := a.identity.RecoverySettingsURL(ctx, returnTo)
-	if err != nil {
-		return identity.RecoveryLogin{}, err
-	}
 	var result identity.RecoveryLogin
-	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
-		result, err = a.identity.ConsumeRecovery(ctx, token, device)
+		result, err = a.identity.ConsumeRecovery(ctx, token, device, returnTo)
 		if err != nil {
 			return err
 		}
@@ -64,7 +60,6 @@ func (a *Application) IdentityConsumeRecovery(
 		}
 		return nil
 	})
-	result.RedirectTo = redirect
 	return result, err
 }
 

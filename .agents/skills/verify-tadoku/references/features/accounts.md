@@ -51,7 +51,8 @@ API. Request recovery for the branch Dev Reader, read the held
 `account.recovery` message as Dev Admin through the public cookie gateway,
 follow `params.recovery_url`, set a new password and log in. Confirm overlay
 headers, tenant identity, a fresh secure cookie and rejection of the old password
-and sessions.
+and sessions. Open the used link and an invented one: both show the same recovery
+page, which says the link is invalid and sends a new one.
 
 Administrator-cookie checks need deployed identity callback wiring and a real
 administrator session; opening a login page does not provide one. Report a

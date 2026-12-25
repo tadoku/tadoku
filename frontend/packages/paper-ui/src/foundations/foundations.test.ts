@@ -41,12 +41,13 @@ describe("Paper visual foundations", () => {
 
   it("ships local declarations for every approved real font weight", () => {
     const css = themeCss();
+    const bundled = css.match(/@font-face \{[^}]*format\("woff2"\)[^}]*\}/g) ?? [];
 
     expect(css).not.toMatch(/https?:\/\//);
-    expect(css.match(/@font-face/g)).toHaveLength(4);
-    expect(css).toContain("font-weight: 400");
-    expect(css).toContain("font-weight: 600");
-    expect(css.match(/font-weight: 700/g)).toHaveLength(2);
+    expect(bundled).toHaveLength(4);
+    expect(bundled.join()).toContain("font-weight: 400");
+    expect(bundled.join()).toContain("font-weight: 600");
+    expect(bundled.join().match(/font-weight: 700/g)).toHaveLength(2);
 
     for (const filename of [
       "merriweather-700.woff2",

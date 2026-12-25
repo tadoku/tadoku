@@ -31,3 +31,29 @@ fonttools ttLib.woff2 compress open-sans-700.ttf -o open-sans-700.woff2
 
 Both families use the SIL Open Font License 1.1; the upstream license texts are
 included unmodified.
+
+## Fallback faces
+
+Until these files arrive, text uses the local fonts that `fallbackFaces` in
+`src/tokens/fonts.ts` resizes to match them. When a font file changes,
+recalculate its rows:
+
+- `size-adjust` = the bundled font's average width / the local font's average width
+- `ascent-override` = ascent / units per em / `size-adjust`; `descent-override` likewise
+- `line-gap-override` = 0%, the bundled fonts' own line gap
+
+The average width is the advance width in em over English letter frequency, the
+space included. Local widths were read from fonts with the same advance widths:
+Liberation Sans for Arial, Gelasio for Georgia and Liberation Serif for Times New
+Roman.
+
+| Font | Units per em | Ascent | Descent | Average width |
+| --- | --- | --- | --- | --- |
+| Open Sans 400 | 2048 | 2189 | 600 | 0.4667 |
+| Open Sans 600 | 2048 | 2189 | 600 | 0.4844 |
+| Open Sans 700 | 2048 | 2189 | 600 | 0.5019 |
+| Merriweather 700 | 2000 | 1968 | 546 | 0.4935 |
+| Arial | | | | 0.4413 |
+| Arial Bold | | | | 0.4772 |
+| Georgia Bold | | | | 0.5114 |
+| Times New Roman Bold | | | | 0.4255 |

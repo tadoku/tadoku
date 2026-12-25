@@ -57,7 +57,7 @@ function useWiderThan(element: RefObject<HTMLElement | null>, width: number) {
   // oxlint-disable-next-line paper/no-effect -- The editor's own width, not the viewport's, decides its layout.
   useEffect(() => {
     if (!element.current) return
-    const observer = new ResizeObserver(([entry]) => setWider(entry.contentRect.width >= width))
+    const observer = new ResizeObserver(entries => setWider(entries.some(entry => entry.contentRect.width >= width)))
     observer.observe(element.current)
     return () => observer.disconnect()
   }, [element, width])

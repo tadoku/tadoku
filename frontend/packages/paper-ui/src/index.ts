@@ -27,6 +27,7 @@ export {
 } from './foundations/theme'
 export { bodyClassName, documentClassName } from './foundations/document'
 export { prose } from './foundations/prose'
+export { initials } from './foundations/initials'
 export { formFooter } from './components/forms/styles'
 export {
   BUTTON_VARIANTS,

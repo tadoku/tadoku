@@ -6,16 +6,18 @@ import { avatarImage, expectContained, settingRow, waitForHydration } from './su
 // out), or overflowing a phone; the Avatar row missing, pointing at another account's image or missing its Gravatar
 // instructions; Fetch latest not refreshing through the API, without JavaScript or once hydrated, or not keeping
 // return_to; the page still showing the old image after a fetch, or not saying other pages may still show it when the reload fails; an API failure or ended session not shown in the
-// Avatar row. Runs on the Settings fixture's server (see e2e/README.md). The browser's calls to the web host's API are
-// answered in the test; the native route's call reaches the fixture below.
+// Avatar row; half an emoji as the initials of a name that starts with one. Runs on the
+// Settings fixture's server (see e2e/README.md). The browser's calls to the web host's API are answered in the test; the
+// native route's call reaches the fixture below.
 const enabled = process.env.AUTHV2_SETTINGS_FIXTURE === 'true'
 const host = 'account.tadoku.lab'
 const id = '00000000-0000-4000-8000-000000000001'
 const avatar = `https://tadoku.lab/api/internal/immersion/users/${id}/avatar`
 const refresh = '/api/internal/immersion/profile/avatar/refresh'
 const destination = 'https://tadoku.lab/pages/dev-welcome?w2=avatar'
-const session = JSON.stringify({
-  account: { id, email: 'reader@example.test', display_name: 'Reader One', created_at: '2026-01-01T00:00:00Z', authenticated_at: '2026-01-01T00:00:00Z' },
+let displayName = 'Reader One'
+const session = () => JSON.stringify({
+  account: { id, email: 'reader@example.test', display_name: displayName, created_at: '2026-01-01T00:00:00Z', authenticated_at: '2026-01-01T00:00:00Z' },
   recent_login: true,
 })
 
@@ -23,7 +25,7 @@ let refreshStatus = 204
 const forwarded: { method?: string; origin?: string; cookie?: string }[] = []
 const fixture = createServer((request, response) => {
   if (request.url === '/api/internal/identity/session') {
-    response.writeHead(200, { 'Content-Type': 'application/json' }).end(session)
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(session())
     return
   }
   if (request.url === refresh) {
@@ -101,6 +103,18 @@ test('the Avatar row shows the account\'s Gravatar with instructions', async ({ 
   await page.setViewportSize({ width: 390, height: 844 })
   await expectContained(page)
   await page.screenshot({ path: test.info().outputPath('settings-390.png'), fullPage: true })
+})
+
+test('the initials of a name that starts with an emoji are its letters', async ({ page }) => {
+  await answerBrowser(page)
+  displayName = '🦊 Fox'
+  try {
+    await page.goto('/settings')
+    await expect(settingRow(page, 'Avatar').getByText('FO', { exact: true })).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('emoji-name.png') })
+  } finally {
+    displayName = 'Reader One'
+  }
 })
 
 test('a hydrated Fetch latest refreshes through the API and reloads the image', async ({ page }) => {

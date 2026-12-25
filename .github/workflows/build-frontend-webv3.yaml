@@ -221,13 +221,11 @@ jobs:
       - name: Read the private Bazel cache for branch images
         run: |
           cat >> "$HOME/.bazelrc" <<'EOF'
-          startup --experimental_remote_repo_contents_cache
           common --remote_cache=https://bazel-cache.lab
           common --tls_certificate=/usr/local/share/ca-certificates/lab-root-ca.crt
           common --remote_timeout=5s
           common --remote_retries=1
           common --remote_upload_local_results=false
-          common --incompatible_remote_local_fallback_for_remote_cache
           EOF
       # Avoid uploading the 136 MB pnpm store over homelab uplink after tests pass (adds 5+ min before promote).
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

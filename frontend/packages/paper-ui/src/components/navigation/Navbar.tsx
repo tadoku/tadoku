@@ -165,9 +165,11 @@ export function Navbar({
     setMobileOpen(false);
     mobileTriggerRef.current?.focus();
   };
-  // The open panel covers the page, so it would hide the control focus moves to. Switching windows moves focus nowhere.
-  const onMobileBlur = (event: FocusEvent<HTMLElement>) => {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMobile();
+  // The open panel can cover the control that Tab moves to. Clicking blank page or switching windows doesn't close it:
+  // neither moves focus to a Tab stop.
+  const onMobileBlur = (event: FocusEvent<HTMLElement, HTMLElement>) => {
+    const next = event.relatedTarget;
+    if (next && next.tabIndex >= 0 && !event.currentTarget.contains(next)) closeMobile();
   };
 
   return (

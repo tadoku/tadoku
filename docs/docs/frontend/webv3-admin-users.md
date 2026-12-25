@@ -99,8 +99,8 @@ deletion kept some there, or while one is open, as Contests is at first.
 ## Checks
 
 `frontend/apps/webv3/e2e/admin-users.spec.ts` covers listing, search and
-paging, the rail the users pages keep without changing the stored choice,
-opening a user with the list's search and page kept, an unknown user, the
+paging, the admin sections starting on the icon rail and keeping an expanded
+or collapsed choice, opening a user with the list's search and page kept, an unknown user, the
 administrator's own account, and the list and a user as separate pages on a
 phone.
 

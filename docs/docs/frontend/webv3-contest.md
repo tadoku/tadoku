@@ -1,6 +1,6 @@
 ---
 title: Webv3 contest page and registration
-description: Webv3's contest page with its standings, activity and viewer actions, participant contest profiles, log moderation, the registration form, their deadlines, permissions, failure states and checks.
+description: Webv3's contest page, participant contest profiles and registration form, where their reads live, the countdown and the filter parameters.
 sidebar_position: 3
 ---
 

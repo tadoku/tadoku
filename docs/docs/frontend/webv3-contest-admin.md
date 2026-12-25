@@ -1,6 +1,6 @@
 ---
 title: Webv3 contest creation and scoring
-description: Webv3's contest creation form and administrator scoring page, their viewer gates, validation, writes, failure states and browser journeys.
+description: Webv3's contest creation form and administrator scoring page, what an ambiguous creation failure asks for, and who may change scoring.
 sidebar_position: 3
 ---
 

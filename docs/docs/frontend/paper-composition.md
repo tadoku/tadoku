@@ -46,7 +46,7 @@ Put a component in its own file when its API, examples, tests, or consumers warr
 | The current state of a contest, record or service | `StatusTag`, which requires visible text and maps its tone to the status colours |
 | An empty, filtered, failed or not-found state | `EmptyState` with an explicit `headingLevel`; `surface` stands alone and `plain` sits inside a container |
 | Headline figures | `StatGrid`; `variant="sheet"` boxes them in one ruled row, such as a summary above a chart |
-| Points per day across a date range, stacked by series, with an optional running total | `StackedBarChart`, which renders on the server and carries an accessible name and description |
+| Points per day, month or year across a date range, stacked by series, with an optional running total | `StackedBarChart`, which renders on the server and carries an accessible name and description |
 | Facts about one subject | `DescriptionList`, `stacked` or `inline` |
 | Filters for one list | `FilterMenu` beside the section heading, and `AppliedFilters` with `variant="removable"` below it. See [Filters](#filters) |
 | Page links for a long list | `Pagination`, once, below the list it pages. It isn't designed to sit above a list. In a narrow column, such as a list beside its detail, pass `compact` for one line of Previous, Page X of Y and Next |
@@ -59,7 +59,7 @@ A destructive action opens its confirmation from a `destructive-ghost` button wh
 
 A dialog's actions go in `Modal`'s required `footer`. A confirmation uses `kind: 'confirm'`: `Modal` renders Cancel and the action, runs `onConfirm` once, and while it is pending disables both buttons and ignores every dismissal. `onConfirm` resolves to `null` on success, which closes the dialog, or to the failure message the dialog shows; the screen keeps its copy and any navigation after success inside `onConfirm`. Use `kind: 'custom'` for actions the screen owns, such as a form's submit button, which names the form with the `form` attribute so Enter and the button submit the same validated form, and `kind: 'none'` when the content holds its own actions. The implementation is in `frontend/packages/paper-ui/src/components/overlays/Modal/Modal.tsx`.
 
-`PageHeader` and `SectionHeading` wrap according to their content at every width. Status tags stay beside the title while they fit. Actions share the row while the text, status and actions fit together; otherwise actions move below the text without squeezing the title into a narrow column. Long titles still wrap within the available width.
+`PageHeader` and `SectionHeading` wrap according to their content. Status tags stay beside the title while they fit. Actions share the row while the text, status and actions fit together; otherwise actions move below the text without squeezing the title into a narrow column. From `lg` up, `PageHeader` always keeps its actions on the title's row. Long titles still wrap within the available width.
 
 ### Page actions
 
@@ -72,7 +72,7 @@ the `actions-full` container token every action is a button, from
 `actions-split` the primary ones stay beside an ellipsis menu of the rest, and
 below that the menu holds them all. The actions stay on the title's row, centred
 on its first line, instead of moving below the text as other `PageHeader`
-actions do.
+actions do below `lg`.
 
 ## Menu triggers
 

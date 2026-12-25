@@ -105,7 +105,12 @@ trap 'rm -f "$bundle" "$oapi_runner"' EXIT
 
 (
   cd "$API_ROOT/tools/oapi-codegen"
-  bazel run --lockfile_mode=error --script_path="$oapi_runner" \
+  # This workspace runs one command per CI job. Release its JVM before the main workspace runs the tests.
+  startup=()
+  if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == self-hosted ]]; then
+    startup+=(--batch)
+  fi
+  bazel "${startup[@]}" run --lockfile_mode=error --script_path="$oapi_runner" \
     @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen
   "$oapi_runner" \
     -config "$SPEC/server-codegen.yaml" \

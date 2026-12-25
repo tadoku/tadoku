@@ -1,6 +1,6 @@
 // The perf lab pod every lab suite starts from: PostgreSQL with queryclimb's 10x dataset, Valkey, a JWKS server for
 // the run's signing key and Tadoku API containers at production limits, all native sidecars of one Job pod that
-// start in that order. A suite adds its own sidecars and the main container that measures.
+// start in that order. A suite adds the main container that measures.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -11,7 +11,6 @@ export const IMAGES = {
   postgres: 'postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328',
   valkey: 'valkey/valkey:9@sha256:1b0f8bddc9e92cfb06880738844dcfab84133c7b6a4825f5379cfcd7b8d53c70',
   k6: 'grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e',
-  toxiproxy: 'ghcr.io/shopify/toxiproxy@sha256:9378ed52a28bc50edc1350f936f518f31fa95f0d15917d6eb40b8e376d1a214e',
 }
 const LAB = import.meta.dirname
 
@@ -100,11 +99,10 @@ function apiContainer({ name, image, port, metricsPort, database, valkeyUrl }) {
   }
 }
 
-// Returns { pod, files } for runInLab. sidecars start after Valkey and before the APIs; main is the measuring
-// container, named main, which must write /results/done and then keep running until the driver deletes the Job, so
-// the results stay readable. extraContainers run
-// beside main and must exit by themselves.
-export function labStack({ root, baselineRoot = root, apis, sidecars = [], main, extraContainers = [], files = {},
+// Returns { pod, files } for runInLab. main is the measuring container, named main, which must write /results/done and
+// then keep running until the driver deletes the Job, so the results stay readable. extraContainers run beside main
+// and must exit by themselves.
+export function labStack({ root, baselineRoot = root, apis, main, extraContainers = [], files = {},
   volumes = [] }) {
   const { jwks, tokens } = labCredentials()
   const seed = execFileSync('bazel', ['run', '--ui_event_filters=-info,-stdout,-stderr', '--noshow_progress',
@@ -146,7 +144,6 @@ export function labStack({ root, baselineRoot = root, apis, sidecars = [], main,
         volumeMounts: [mount('lab', '/lab')],
         startupProbe: { tcpSocket: { port: 8080 }, periodSeconds: 2, failureThreshold: 30 },
       },
-      ...sidecars.map(sidecar => ({ restartPolicy: 'Always', ...sidecar })),
       {
         name: 'dataset',
         image: IMAGES.postgres,

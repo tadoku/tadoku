@@ -59,7 +59,7 @@ A destructive action opens its confirmation from a `destructive-ghost` button wh
 
 A dialog's actions go in `Modal`'s required `footer`. A confirmation uses `kind: 'confirm'`: `Modal` renders Cancel and the action, runs `onConfirm` once, and while it is pending disables both buttons and ignores every dismissal. `onConfirm` resolves to `null` on success, which closes the dialog, or to the failure message the dialog shows; the screen keeps its copy and any navigation after success inside `onConfirm`. Use `kind: 'custom'` for actions the screen owns, such as a form's submit button, which names the form with the `form` attribute so Enter and the button submit the same validated form, and `kind: 'none'` when the content holds its own actions. The implementation is in `frontend/packages/paper-ui/src/components/overlays/Modal/Modal.tsx`.
 
-`PageHeader` and `SectionHeading` wrap according to their content, except that from `lg` up `PageHeader` keeps its actions on the title's row and only its text wraps. Status tags stay beside the title while they fit. Actions share the row while the text, status and actions fit together; otherwise actions move below the text without squeezing the title into a narrow column. Long titles still wrap within the available width.
+`PageHeader` and `SectionHeading` wrap according to their content. Status tags stay beside the title while they fit. Actions share the row while the text, status and actions fit together; otherwise actions move below the text without squeezing the title into a narrow column. From `lg` up, `PageHeader` always keeps its actions on the title's row. Long titles still wrap within the available width.
 
 ### Page actions
 
@@ -93,7 +93,7 @@ The Filter bar catalogue pattern, in `frontend/packages/paper-ui/src/catalog/exa
 - Removing a value can still leave nothing to show, as can an address with stale filters. Show a plain `EmptyState` that explains the filters, with a Clear filters action.
 - There is one Clear all action, which resets every filter and returns focus to the Filters trigger. After clearing from the chips, focus it through the `FilterMenu` ref.
 - Filters are URL search parameters, so a filtered view can be shared and reloaded. Pagination resets when a filter changes.
-- Phones get a sheet below the tablet breakpoint: `FilterMenu` opens `Drawer` with `size="full"`, or from the bottom at the default size when `selection` lists the chosen labels, with larger rows and a footer that names the result.
+- Phones get a full-screen sheet below the tablet breakpoint: `FilterMenu` opens `Drawer` with `size="full"`, with larger rows and a footer that names the result.
 
 ## Reviewing a Paper page
 

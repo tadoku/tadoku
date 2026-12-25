@@ -27,8 +27,9 @@ Only administrators reach the admin pages, and the check happens twice.
   admin page. Every other account gets status 404 and the site's not-found page,
   or the suspended screen for a suspended account, as on every page, so the
   admin pages are not advertised. An unavailable account service fails the page
-  with 503. An open admin page closes the same way when a refresh of the viewer,
-  such as on returning to the tab, ends admin access.
+  with 503. An open admin page closes when a refresh of the viewer, such as on a
+  move between admin pages or on returning to the tab, ends admin access or fails:
+  it shows the not-found page, or the suspended screen for a suspended account.
 - Every admin server function takes `adminOnly` from
   `frontend/apps/webv3/src/lib/admin-access.ts` as its first middleware, which
   answers 403 unless the session belongs to an administrator, or 503 when the

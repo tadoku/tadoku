@@ -15,9 +15,9 @@ response type, or response schema for a Tadoku API operation by hand.
 
 - The contract is the only source of validation rules. When the API's real
   answers differ from it, fix the contract in `services/tadoku-api/spec/openapi/`;
-  never patch it in the generator configuration. The string formats that
+  never patch it in the generator configuration. The four string formats that
   follow Go rather than Zod's defaults live in `openapi-ts.config.mjs`, with Go's
-  verdicts on emails and times in `frontend/packages/api-client/test/formats.json`.
+  verdicts in `frontend/packages/api-client/test/formats.json`.
 - Validation does not transform data: a call returns the JSON as sent. Use only
   the properties the types declare.
 - Operations do not validate error bodies. Code that reads one parses it with the

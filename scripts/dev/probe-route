@@ -41,10 +41,18 @@ echo "X-Dev-Backend: $backend"
 echo "X-Dev-Proxy-Backend: $(header x-dev-proxy-backend)"
 
 # A name is the whole identifier: a hyphen continues it, so other-<route> does not name <route>.
-# dev-cli names the overlay <service>-dev-<route> (internal/naming.Resource).
 names() { [[ $1 =~ (^|[^a-z0-9-])$2([^a-z0-9-]|$) ]]; }
 [[ -n $selected ]] || die "no X-Dev-Selected header: $url is not a dev-cli branch host"
 names "$selected" "$route" || die "X-Dev-Selected '$selected' does not name $route; you are not on your route"
-if $overlay && ! names "$backend" "tadoku-api-dev-$route"; then
-  die "X-Dev-Backend '$backend' is not the API overlay of $route; wait for the overlay (dev status), then probe again"
+$overlay || exit 0
+
+# dev-cli names the overlay <service>-dev-<route>, and shortens a name over 55 characters to its first 42 without a
+# trailing hyphen, then the first 12 hex digits of SHA-256(<service> NUL <route>) (internal/naming.Resource).
+name=tadoku-api-dev-$route
+if ((${#name} > 55)); then
+  hash=$(printf 'tadoku-api\0%s' "$route" | sha256sum)
+  name=${name:0:42}
+  name=${name%-}-${hash:0:12}
 fi
+names "$backend" "$name" ||
+  die "X-Dev-Backend '$backend' is not the API overlay of $route ($name); wait for the overlay (dev status), then probe again"

@@ -44,6 +44,22 @@ headers "x-dev-selected: other-$route" "x-dev-backend: tadoku-api" >"$STUB/heade
 check "a selection that only ends with the route refuses" says "does not name $route" probe
 headers "x-dev-selected: $route" "x-dev-backend: tadoku-api-dev-other-$route.tdk-dev-tadoku-api.svc.cluster.local" >"$STUB/headers"
 check "another route's API overlay refuses --api-overlay" says 'not the API overlay' probe --api-overlay
+# The names that dev-cli (internal/naming.Resource) gives these routes.
+long=antonve-feature-a-long-branch-name-1a2b3c4d
+for case in "$long antonve-feature-a-long-bran-6473f3659d82" \
+  "antonve-abcdefghijklmnopqr-tuvwxyz-1a2b3c4d antonve-abcdefghijklmnopqr-4b14378a391e" \
+  "$(printf 'a%.0s' {1..41}) $(printf 'a%.0s' {1..27})-1d51af9c2ed4" \
+  "$(printf 'a%.0s' {1..40}) $(printf 'a%.0s' {1..40})"; do
+  read -r route name <<<"$case"
+  headers "x-dev-selected: $route" "x-dev-backend: tadoku-api-dev-$name.tdk-dev-tadoku-api.svc.cluster.local" >"$STUB/headers"
+  check "the API overlay of ${#route}-character $route passes --api-overlay" probe --api-overlay
+done
+route=$long
+for name in antonve-feature-a-long-bran-000000000000 antonve-feature-a-long-bran "$long"; do
+  headers "x-dev-selected: $route" "x-dev-backend: tadoku-api-dev-$name.tdk-dev-tadoku-api.svc.cluster.local" >"$STUB/headers"
+  check "$name, which is not the shortened name of a long route, refuses --api-overlay" says 'not the API overlay' probe --api-overlay
+done
+route=alice-1a2b3c4d
 rm "$STUB/headers"
 check "a failed request refuses" says 'request failed' probe
 headers "x-dev-selected: $route" >"$STUB/headers"

@@ -325,6 +325,8 @@ def main():
         assert "-Xmx1024m" in server_args
         assert "--max_idle_secs=60" in server_args
         run(["shutdown"], defaults=True)
+        ci = {"TADOKU_CI_BAZEL": "true"}
+        assert "805MB" in run(["info", "max-heap-size"], defaults=True, extra_env=ci).stdout
         result = run(["--max_idle_secs=2", "info", "server_pid"])
         idle_pid = int(result.stdout.strip())
         def stopped():

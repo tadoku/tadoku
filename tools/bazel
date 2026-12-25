@@ -30,7 +30,7 @@ STARTUP_VALUES = {
 INTERRUPTS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
-def build(real, directory, args):
+def build(real, directory, heap, args):
     (Path(directory) / "started").touch()
     interrupted = 0
     cancellation = Path(directory) / "cancelled"
@@ -61,7 +61,7 @@ def build(real, directory, args):
     while index < len(args) and args[index].startswith("-"):
         index += 2 if args[index] in STARTUP_VALUES else 1
     startup, command, options = args[:index], args[index:index + 1], args[index + 1:]
-    invocation = [real, "--host_jvm_args=-Xmx1024m", "--max_idle_secs=60", *startup, *command]
+    invocation = [real, f"--host_jvm_args=-Xmx{heap}", "--max_idle_secs=60", *startup, *command]
     if command and command[0] in {"build", "test", "run", "coverage", "aquery", "cquery"}:
         invocation.append("--local_resources=memory=HOST_RAM*0.25")
     if command != ["run"]:
@@ -136,6 +136,7 @@ def main():
     except OSError:
         pass
     runtime_env["PATH"] = os.pathsep.join(path)
+    heap = "768m" if runtime_env.get("TADOKU_CI_BAZEL") == "true" else "1024m"
     build_env = {name: value for name, value in runtime_env.items() if name in BUILD_ENV}
     flock = shutil.which("flock", path=build_env["PATH"])
     if not flock and sys.platform != "darwin":
@@ -144,8 +145,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="tadoku-bazel-") as directory:
         # A separate process owns the lock; -o prevents its descriptor reaching the JVM.
         worker = [sys.executable, "-c",
-                  'import runpy,sys; sys.exit(runpy.run_path(sys.argv[1])["build"](sys.argv[2],sys.argv[3],sys.argv[4:]))',
-                  str(Path(__file__).absolute()), real, directory, *sys.argv[1:]]
+                  'import runpy,sys; sys.exit(runpy.run_path(sys.argv[1])["build"](*sys.argv[2:5],sys.argv[5:]))',
+                  str(Path(__file__).absolute()), real, directory, heap, *sys.argv[1:]]
         if flock:
             worker = [flock, "-o", "-w", "1", "-E", "200", f"/tmp/tadoku-bazel-{os.getuid()}.lock", *worker]
         def keep_lock_until_client_exits():

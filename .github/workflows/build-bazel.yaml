@@ -146,12 +146,16 @@ jobs:
         if: runner.environment == 'self-hosted'
         env:
           UPLOAD_RESULTS: ${{ github.event_name != 'pull_request' }}
+        # Size the JVM for a runner instead of every CPU on its node. The build and tests still use eight jobs.
         # Test results stay cached until the service containers or their PostgreSQL settings change.
         run: |
           services="$(sed -n -e '/^    services:/,/^    steps:/p' -e '/^      - name: Disable PostgreSQL durability$/,/pg_reload_conf/p' \
             .github/workflows/build-bazel.yaml | sha256sum | cut -d' ' -f1)"
+          # tools/bazel sets the heap on the command line, which takes precedence over .bazelrc.
+          echo "TADOKU_CI_BAZEL=true" >> "$GITHUB_ENV"
           cat > "$HOME/.bazelrc" <<EOF
           startup --output_user_root=$RUNNER_TEMP/bazel
+          startup --host_jvm_args=-XX:ActiveProcessorCount=4
           startup --experimental_remote_repo_contents_cache
           common --repository_cache=$HOME/bazelisk/repositories
           common --remote_cache=https://bazel-cache.lab
@@ -160,6 +164,7 @@ jobs:
           common --remote_retries=1
           common --remote_upload_local_results=$UPLOAD_RESULTS
           build --jobs=8
+          build --local_resources=cpu=8
           test --local_test_jobs=8
           test --remote_download_outputs=minimal
           test --remote_download_regex=.*test[.](xml|log)$

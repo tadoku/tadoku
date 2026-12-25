@@ -15,7 +15,7 @@ import {
   unitsFor,
   type LogDraft,
 } from '../lib/log-draft'
-import { logName, numberFormat } from '../lib/format'
+import { logName, scoreFormat } from '../lib/format'
 import { adoptStoredChoices, readLastLogged } from '../lib/log-preferences'
 import { useDebouncedValue } from '../lib/debounced-value'
 import { useLinks } from '../lib/links'
@@ -278,7 +278,7 @@ const ScoreEstimate = withPaperForm({
     const score = input !== undefined && data?.ok ? data.data.platform.score : undefined
     return (
       <p className="m-0 tabular-nums max-sm:basis-full" aria-live="polite">
-        Estimated score: <strong className="data-pending:font-regular data-pending:text-muted" data-pending={score === undefined ? '' : undefined}>{score === undefined ? '—' : score ? numberFormat.format(score) : 'N/A'}</strong>
+        Estimated score: <strong className="inline-block min-w-measure-label-sm data-pending:text-muted" data-pending={score === undefined ? '' : undefined}>{score === undefined ? '—' : score ? scoreFormat.format(score) : 'N/A'}</strong>
       </p>
     )
   },

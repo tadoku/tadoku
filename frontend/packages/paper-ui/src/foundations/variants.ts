@@ -1,7 +1,15 @@
 import { createTV, extendTailwindMerge } from 'tailwind-variants/config'
 import { theme, type ThemeNamespace } from '../tokens/theme'
 
-const keys = (namespace: ThemeNamespace) => Object.keys(theme[namespace]).map((key) => key.replace('_', '.'))
+/**
+ * A namespace's token names, as one check rather than a list: the merge engine copies every listed name into every class
+ * group that uses it, which doubled the time this module takes to load. Namespaces that share a utility prefix, such as
+ * `color` and `border-width`, must not share a name, because the first class group that accepts it wins.
+ */
+const keys = (namespace: ThemeNamespace) => {
+  const names = new Set(Object.keys(theme[namespace]).map((key) => key.replace('_', '.')))
+  return [(value: string) => names.has(value)]
+}
 
 /** Teaches tailwind-merge Paper's token names, so `text-muted` and `text-label` don't override each other. */
 export const twMergeConfig = {

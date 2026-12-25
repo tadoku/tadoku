@@ -41,6 +41,9 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
   // the next one adds to them.
   const { pathname, search } = useRouterState({ select: state => state.location })
   const [chosenPath, chosen] = pathname.startsWith(links.profile(profile.id)) ? [pathname, parseFilters(search)] : [path, filters]
+  const segment = chosenPath.split('/').at(-1)
+  const chosenYear = segment === 'all' ? 'all' : Number(segment) || year
+  const loading = chosenYear !== year || stringifySearch(chosen) !== stringifySearch(filters)
   const change = (next: Partial<ProfileFilters>) => void navigate({
     to: chosenPath,
     search: { ...chosen, ...next },
@@ -61,12 +64,12 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
       <section className="mt-7 border border-rule bg-paper max-tablet:mt-4" aria-labelledby="profile-year-heading">
         <h2 id="profile-year-heading" className="sr-only">{profile.display_name}’s activity {year === 'all' ? 'over all time' : `in ${year}`}</h2>
         <div className="flex items-center justify-between gap-3 border-b border-rule px-5 max-tablet:px-2">
-          <Periods statistics={statistics} year={year} filters={chosen} />
+          <Periods statistics={statistics} year={chosenYear} filters={chosen} />
           <ProfileFilterMenu
             sections={sections}
             selection={labels}
             action={path}
-            resultLabel={data ? countLabel(data.log_count, 'log') : 'Unavailable'}
+            resultLabel={loading ? '…' : data ? countLabel(data.log_count, 'log') : 'Unavailable'}
             onChange={change}
           />
         </div>

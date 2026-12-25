@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router'
 import { PageHeader } from 'paper-ui'
 import type { ReactNode } from 'react'
 import { filterCount, type ProfileFilters } from '../lib/contest-filters'
@@ -43,8 +44,12 @@ export function GlobalLeaderboard({ scope, page, filters, currentYear }: {
 }) {
   const links = useLinks()
   const yearly = scope.kind === 'year'
+  // The year on screen stays while another loads: steps, filters and page numbers build on the year asked for.
+  const path = useRouterState({ select: state => state.location.pathname })
+  const requested = /^\/leaderboard\/yearly\/(\d{4})(\/|$)/.exec(path)?.[1]
+  const year = yearly ? Number(requested ?? scope.year) : currentYear
   const href = (next: number, applied: ProfileFilters) =>
-    `${yearly ? leaderboardHref.yearly(scope.year, next) : leaderboardHref.allTime(next)}${stringifySearch(applied)}`
+    `${yearly ? leaderboardHref.yearly(year, next) : leaderboardHref.allTime(next)}${stringifySearch(applied)}`
 
   return (
     <LeaderboardFrame period={yearly ? 'yearly' : 'all-time'} currentYear={currentYear}>
@@ -57,7 +62,7 @@ export function GlobalLeaderboard({ scope, page, filters, currentYear }: {
           heading={yearly ? (
             <div className="flex items-center gap-4">
               <span className="text-metadata text-muted">Year</span>
-              <YearStepper year={scope.year} first={firstYear} current={currentYear} href={year => `${leaderboardHref.yearly(year)}${stringifySearch(filters)}`} label="Standings year" />
+              <YearStepper year={year} first={firstYear} current={currentYear} href={target => `${leaderboardHref.yearly(target)}${stringifySearch(filters)}`} label="Standings year" />
             </div>
           ) : null}
           caption={`Official contest standings ${yearly ? `in ${scope.year}` : 'of all time'}`}

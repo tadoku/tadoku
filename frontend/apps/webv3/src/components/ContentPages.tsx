@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { Button, EmptyState, PageHeader, Pagination, prose } from 'paper-ui'
+import { Button, EmptyState, PageHeader, prose } from 'paper-ui'
 import { blogHref, blogPageSize, type BlogPage, type BlogPost, type CmsPage, type SanitizedHtml } from '../lib/content'
 import { countLabel, formatDate } from '../lib/format'
 import Markdown from './Markdown'
+import { PageNumbers } from './PageTabs'
 import { renderLink } from './router-link'
 /** The publish date as a UTC day, so server and browser render the same text. */
 const published = (post: BlogPost) => formatDate(new Date(post.publishedAt).toISOString())
@@ -96,7 +97,7 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
       ) : null}
 
       {totalPages > 1 && page <= totalPages ? (
-        <Pagination totalPages={totalPages} currentPage={page} getHref={blogHref.list} renderLink={renderLink} label="Blog pages" />
+        <PageNumbers totalPages={totalPages} currentPage={page} getHref={blogHref.list} label="Blog pages" />
       ) : null}
     </div>
   )

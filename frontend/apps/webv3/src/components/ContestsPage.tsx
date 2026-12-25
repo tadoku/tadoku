@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { PlusIcon } from 'paper-ui/icons'
 import { Link } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
-import { Button, buttonClassName, EmptyState, listFooter, PageHeader, Pagination, StatusTag, typography } from 'paper-ui'
+import { Button, buttonClassName, EmptyState, listFooter, PageHeader, StatusTag, typography } from 'paper-ui'
 import {
   canCreateContestQuery,
   contestScope,
@@ -18,8 +18,8 @@ import {
 import { countLabel, formatDate, formatPeriod, numberFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { useLoginUrl, viewerQueryOptions } from '../lib/session'
-import { PageTabs } from './PageTabs'
-import { AppLink, renderLink } from './router-link'
+import { PageNumbers, PageTabs } from './PageTabs'
+import { AppLink } from './router-link'
 import { PageActions } from './PageActions'
 const tabs: { id: ContestCollection; label: string }[] = [
   { id: 'official', label: 'Official' },
@@ -143,7 +143,7 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
       {totalPages > 1 ? (
         <div className={listFooter().root({ className: 'contests-pagination border-t border-rule pt-3' })}>
           <p className={listFooter().summary()}>{numberFormat.format(first)}–{numberFormat.format(first + contests.length - 1)} of {countLabel(total, 'contest')}</p>
-          <Pagination totalPages={totalPages} currentPage={page} getHref={pageHref} renderLink={renderLink} label="Contest pages" classNames={{ list: 'max-md:flex-wrap' }} />
+          <PageNumbers totalPages={totalPages} currentPage={page} getHref={pageHref} label="Contest pages" classNames={{ list: 'max-md:flex-wrap' }} />
         </div>
       ) : null}
     </>

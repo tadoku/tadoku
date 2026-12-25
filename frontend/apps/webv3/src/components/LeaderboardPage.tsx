@@ -1,10 +1,10 @@
-import { PageHeader, Tabbar } from 'paper-ui'
+import { PageHeader } from 'paper-ui'
 import type { ReactNode } from 'react'
 import { filterCount, type ProfileFilters } from '../lib/contest-filters'
 import { firstYear, leaderboardHref, type StandingsScope } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
-import { renderLink } from './router-link'
+import { PageTabs } from './PageTabs'
 import { StandingsBoard } from './StandingsBoard'
 import { YearStepper } from './YearStepper'
 /** The page title and period tabs every leaderboard shares, around the board for one period. */
@@ -17,9 +17,8 @@ export function LeaderboardFrame({ period, currentYear, actions, children }: {
   return (
     <div>
       <PageHeader className="mb-5" classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }} title="Official leaderboard" actions={actions} />
-      <Tabbar
+      <PageTabs
         label="Leaderboard period"
-        renderLink={renderLink}
         links={[
           { id: 'latest', label: 'Latest', href: leaderboardHref.latest(), current: period === 'latest' },
           { id: 'yearly', label: 'Yearly', href: leaderboardHref.yearly(currentYear), current: period === 'yearly' },

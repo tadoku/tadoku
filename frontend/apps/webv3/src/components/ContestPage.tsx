@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Button, EmptyState, PageHeader, StatusTag, Tabbar, buttonClassName } from 'paper-ui'
+import { Button, EmptyState, PageHeader, StatusTag, buttonClassName } from 'paper-ui'
 import { contestsHref } from '../lib/contests'
 import { formatDate, formatPeriod } from '../lib/format'
 import { contestBoardQuery, contestPhase, readDay, type ContestBoard } from '../lib/leaderboard'
@@ -12,6 +12,7 @@ import { ContestBoardBody, RoundStatus } from './ContestLeaderboard'
 import { ContestUpdates } from './ContestUpdates'
 import { PageActions } from './PageActions'
 import { PendingView } from './StatusViews'
+import { PageTabs } from './PageTabs'
 import { renderLink } from './router-link'
 export type ContestView = 'standings' | 'updates'
 
@@ -86,9 +87,8 @@ function ContestBoardPage({ board, readAt, view, page, filters }: { board: Conte
         classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim', lead: 'tablet:hidden' }}
         actions={actions}
       />
-      <Tabbar
+      <PageTabs
         label="Contest views"
-        renderLink={renderLink}
         links={[
           { id: 'standings', label: 'Leaderboard', href: links.contest(contest.id), current: view === 'standings' },
           { id: 'updates', label: 'Activity', href: links.contestUpdates(contest.id), current: view === 'updates' },

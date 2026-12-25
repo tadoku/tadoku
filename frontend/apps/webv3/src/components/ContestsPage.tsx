@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { PlusIcon } from 'paper-ui/icons'
 import { Link } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
-import { Button, buttonClassName, EmptyState, listFooter, PageHeader, Pagination, StatusTag, Tabbar, typography } from 'paper-ui'
+import { Button, buttonClassName, EmptyState, listFooter, PageHeader, Pagination, StatusTag, typography } from 'paper-ui'
 import {
   canCreateContestQuery,
   contestScope,
@@ -18,6 +18,7 @@ import {
 import { countLabel, formatDate, formatPeriod, numberFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { useLoginUrl, viewerQueryOptions } from '../lib/session'
+import { PageTabs } from './PageTabs'
 import { AppLink, renderLink } from './router-link'
 import { PageActions } from './PageActions'
 const tabs: { id: ContestCollection; label: string }[] = [
@@ -50,10 +51,9 @@ export function ContestsPage({ view, page }: { view: ContestView; page: number }
           ? <PageActions label="Contest actions" primary={[{ id: 'create', label: 'Create contest', icon: <PlusIcon />, href: links.newContest }]} />
           : null}
       />
-      <Tabbar
+      <PageTabs
         className="mt-2"
         label="Contest collections"
-        renderLink={renderLink}
         links={tabs.filter(tab => viewer?.status !== 'anonymous' || tab.id === 'official' || tab.id === 'community').map(tab => ({
           ...tab,
           href: contestsHref[tab.id](),

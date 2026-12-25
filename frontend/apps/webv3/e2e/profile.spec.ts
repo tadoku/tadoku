@@ -276,6 +276,39 @@ test('personal logs count across periods and filters survive switching years and
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
 })
 
+test('quick filter ticks add up at once and the figures stay on screen until the filtered ones are ready', async ({ learner, page }) => {
+  for (const activity_id of [1, 2, 2]) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: 'jpn', activity_id, duration_seconds: 600, registration_ids: [] },
+    })
+    expect(response.status(), await response.text()).toBe(200)
+  }
+  await page.goto(`/profile/${learner.id}/statistics`)
+  await hydrated(page)
+  const filters = page.getByRole('button', { name: /^Filters/ })
+  const option = (name: string) => page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name}`) })
+  await filters.click()
+  // Slower than the skeleton's 400 ms, so every tick below is made before the first one's figures arrive.
+  await page.route('**/_serverFn/**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 2_000))
+    await route.continue()
+  })
+  await option('Reading').click()
+  await expect(option('Reading'), 'a tick shows before its figures load').toBeChecked({ timeout: 1_000 })
+  await option('Listening').click()
+  await expect(option('Listening')).toBeChecked({ timeout: 1_000 })
+  await expect(option('Reading'), 'the second tick keeps the first').toBeChecked()
+  // Longer than the skeleton takes to appear.
+  await page.waitForTimeout(600)
+  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+  await expect(statValue(page, 'Logs'), 'the figures on screen stay').toHaveText('3')
+  await expect(filters).toBeVisible()
+
+  await expect(statValue(page, 'Logs')).toHaveText('3 of 3', { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/statistics(\/\d{4})?\?activity=reading&activity=listening$/)
+  await expect(option('Listening'), 'focus stays in the open menu').toBeFocused()
+})
+
 test('Score by tag shows six of ten tags, then all ten in place, and a language with two tags lists both', async ({ learner, page }) => {
   const logs = [
     ...['dense', 'audiobook', 'book', 'fiction', 'comic', 'ebook', 'manga', 'anime'].map((tag, index) => ({ language: 'jpn', minutes: 40 - index * 4, tags: [tag] })),

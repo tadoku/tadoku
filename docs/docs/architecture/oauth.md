@@ -255,7 +255,7 @@ sequenceDiagram
 - Before each v1 route decodes its parameters or body, `admitV1` in
   `transport/http/v1_middleware.go` and `AdmitAccessToken` in
   `app/api/oauth.go` check, in order: `oauth-apps` is on
-  for the token's user (404 otherwise), its app is not suspended (403
+  for the token's user (404 otherwise), the token's app is not suspended (403
   `app_suspended`), the token's 60 requests a minute and then its app's 600
   a minute (429 with `Retry-After`), and the scope. A
   request over the token's budget never counts against the app's, so one

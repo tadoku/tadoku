@@ -21,7 +21,7 @@ the [API reference](../api/index.md).
 | --- | --- | --- |
 | Immersion | Logs, contests, registrations, contest event feeds, leaderboards, scoring, languages, user profiles and feature-flag decisions | `logs`, `contests`, `contestevents`, `leaderboard`, `scoring`, `languages`, `profile` |
 | Content | Blog posts, CMS pages and announcements | `posts`, `pages`, `announcements` |
-| Profile | Administrator reads of users, display-name changes and account-deletion requests, and OAuth app moderation | `profile`, `identity`, `audit`, `contests`, `oauth` |
+| Profile | Administrator reads of users, display-name changes and account-deletion requests, and OAuth app moderation | `profile`, `identity`, `audit`, `contests`, `leaderboard`, `logs`, `authz`, `oauth` |
 | Authorization | The current user's role, role management and the administrator callback | `authz` |
 | Identity | Registration, sessions, recovery, profile/password settings, self-service account deletion, OAuth apps, connections and consent, and the gateway session callback | `identity`, `oauth` |
 | Email | Audited reads of retained email | `email` |
@@ -52,7 +52,9 @@ same infrastructure contract.
 ## Contract and persistence
 
 - The canonical OpenAPI contract is `services/tadoku-api/spec/openapi.yaml`,
-  generated from the fragments in `services/tadoku-api/spec/openapi/`.
+  generated from the fragments in `services/tadoku-api/spec/openapi/`. The public
+  API v1 and the OAuth protocol endpoints have their own contracts, in
+  `services/tadoku-api/spec/v1/` and `services/tadoku-api/spec/oauth/`.
 - PostgreSQL holds all application data. Migrations live in
   `services/tadoku-api/migrations/`. Queries live in
   `services/tadoku-api/sql/<feature>/`, and sqlc generates Go code into
@@ -102,10 +104,10 @@ Public pages such as Contact and About store their HTML in the CMS (`pages` and
   scenario that owns its tenants or making an E2E test parallel.
 - [User journeys](./user-journeys.md): read before changing a chained user
   journey or its fixtures.
-- [Import boundaries](./import-boundaries.md): read before adding an import, a
-  package or a feature, or changing Bazel visibility.
-- [Runtime configuration](./configuration.md): read before changing startup,
-  environment variables, authentication wiring or provider clients.
+- [Import boundaries](./import-boundaries.md): read before changing what a
+  feature's repository, cache or store files import.
+- [Runtime configuration](./configuration.md): read before changing
+  environment variables, metrics or production credentials.
 - [Job worker configuration](./worker-configuration.md): read before changing
   the job worker's settings, listeners or metrics.
 - [Tenant lifecycle command](./tenant-lifecycle.md): read before changing test

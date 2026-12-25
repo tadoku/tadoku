@@ -78,6 +78,7 @@ run tools/ci/check_pr_diff.sh "$base"
 run tools/ci/check_repo_rules.py
 run tools/ci/check_dev_cli_version.sh
 run tools/ci/check_fixture_tokens.py
+run ./tools/ci/check_http_error_mapping.sh
 run tools/ci/check_api_compat.sh "$base"
 run node --test tools/ci/commands.test.mjs
 run node --test tools/perf/verdict.test.mjs
@@ -130,13 +131,13 @@ if has '^\.github/|^tools/ci/(actionlint\.sh|workflowpolicy)|^scripts/webv3-rele
 fi
 run node --test docs/scripts/docs-check.test.mjs
 # Selects the Bazel build, as build-bazel.yaml's paths filter does; the OpenAPI drift check runs there too.
-# The perf harness runs outside Bazel. Keep the tools/** policy checks above
-# and count any BUILD files, Go code or other changes in the same diff.
-bazel_paths=$(sed -E '/^tools\/perf\/.*\.(m?js|sh|sql|json)$/d' <<<"$changed")
 bazel='\.go$|(^|/)BUILD(\.bazel)?$|\.bzl$|^MODULE\.bazel|^go\.(mod|sum)$|^services/|^tools/|^\.depolicy\.yaml$|^\.bazel(rc|version)$'
 bazel+='|^REPO\.bazel$|^scripts/(check-tadoku-api-visibility|generate-openapi)\.sh$|^scripts/dev/seed/|^\.dev/(seed\.sql|tenant\.sh|[^/]+\.yaml)$'
 bazel+='|^k8s/dev/base/(flipt|services)/|^k8s/dev/base/e2e/worker_metadata_test\.sh$|^feature-flags\.contract\.json$'
 bazel+='|^(package\.json|pnpm-(lock|workspace)\.yaml|tsconfig\.base\.json)$|^\.github/workflows/(build|release)-bazel\.yaml$'
+# The perf harness runs outside Bazel. Keep the tools/** policy checks above
+# and count any BUILD files, Go code or other changes in the same diff.
+bazel_paths=$(sed -E '/^tools\/perf\/.*\.(m?js|sh|sql|json)$/d' <<<"$changed")
 if has '^services/tadoku-api/(sql|migrations|generated/sqlc|infra/postgres/(testdata/sqlc|internal/pgxcompat))/|(^|/)sqlc\.yaml$|^scripts/generate-sqlc\.sh$|^\.github/workflows/verify-sqlc\.yaml$'; then
   run unchanged ./scripts/generate-sqlc.sh services/tadoku-api/generated \
     services/tadoku-api/infra/postgres/internal/pgxcompat
@@ -174,7 +175,6 @@ if has "$bazel" "$bazel_paths"; then
   run ./scripts/check-tadoku-api-visibility.sh
   run ./tools/ci/check_tadoku_api_provider_deps.sh
   run tools/ci/check_race_tags.sh
-  run ./tools/ci/check_http_error_mapping.sh
   run ./tools/ci/check_image_targets.sh
   run bazel run //tools/ci/sqlstyle -- -base "$base"
   run "{ git diff -z --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \

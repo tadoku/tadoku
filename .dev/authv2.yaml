@@ -20,10 +20,11 @@ spec:
           value: "0.0.0.0"
         - name: PORT
           value: "3000"
+      # A running preview holds 0.6 to 0.8 GiB (December 2026).
       resources:
         requests:
           cpu: 100m
-          memory: 256Mi
+          memory: 768Mi
         limits:
           cpu: "2"
           memory: 2560Mi

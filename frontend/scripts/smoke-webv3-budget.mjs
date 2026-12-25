@@ -15,37 +15,46 @@ const budgets = {
   contest: { path: `/contests/${contest.id}/leaderboard/1`, requests: 46, kib: 970 },
   profile: { path: `/profile/${learner.id}/statistics/2026`, requests: 40, kib: 965 },
 }
-const text = /\.(js|css|svg)$/
-const binary = /\.(woff2|png|jpe?g|webp|avif|gif|ico)$/
+const weighed = new Set(['script', 'stylesheet', 'font', 'image'])
+const compressible = /javascript|css|svg|json|text\//i
 
 const { chromium } = createRequire(new URL('../apps/webv3/package.json', import.meta.url))('@playwright/test')
 
 async function measure(browser, base, path) {
   const page = await browser.newPage()
-  const urls = new Set()
-  page.on('request', request => urls.add(request.url()))
+  const requests = []
+  page.on('request', request => requests.push(request))
+  const failed = []
+  page.on('requestfailed', request => new URL(request.url()).origin === base && failed.push(request.url()))
   // Avatars come from TADOKU_WEB_URL's host, which is production: they count as requests but are never sent.
   await page.route(url => url.origin !== base, route => route.abort())
   const answer = await page.goto(base + path)
   assert.equal(answer.status(), 200, `${path} answered ${answer.status()}`)
+  assert.equal(answer.request().redirectedFrom(), null, `${path} redirected to ${answer.url()}`)
   // The fixture's announcement, in bold here, arrives last: after hydration, it brings the Markdown chunk.
   await page.getByText('container fixture', { exact: true }).waitFor()
   await page.waitForLoadState('networkidle')
-  await page.close()
+  assert.deepEqual(failed, [], `${path} failed to load files from the container`)
 
+  // Every request counts, also one for a file the page loaded before; bytes are what Chromium received.
   let bytes = 0
-  const downloads = {}
-  for (const url of urls) {
-    const { origin, pathname } = new URL(url)
-    downloads[url] = null
-    if (origin !== base || !(text.test(pathname) || binary.test(pathname))) continue
-    const response = await fetch(url, { signal: AbortSignal.timeout(5_000) })
-    assert(response.ok, `${pathname} answered ${response.status}`)
-    const body = Buffer.from(await response.arrayBuffer())
-    downloads[url] = text.test(pathname) ? gzipSync(body).length : body.length
-    bytes += downloads[url]
+  const downloads = []
+  for (const request of requests) {
+    const url = new URL(request.url())
+    const own = url.origin === base
+    const download = { url: own ? url.pathname + url.search : url.href, type: request.resourceType(), bytes: null }
+    downloads.push(download)
+    if (!own) continue
+    const response = await request.response()
+    assert(response && response.status() < 400, `${download.url} answered ${response?.status()}`)
+    if (!weighed.has(download.type) || response.status() !== 200) continue
+    const body = await response.body()
+    download.bytes = compressible.test(response.headers()['content-type'] ?? '') ? gzipSync(body).length : body.length
+    bytes += download.bytes
   }
-  return { requests: urls.size, kib: Math.ceil(bytes / 1024), downloads }
+  await page.close()
+  downloads.sort((left, right) => (right.bytes ?? -1) - (left.bytes ?? -1))
+  return { requests: requests.length, kib: Math.ceil(bytes / 1024), downloads }
 }
 
 /** Measures every page before failing, so one run reports each page over its budget, and keeps page-budget.json. */
@@ -62,8 +71,10 @@ export async function checkPageBudgets(base, artifacts) {
       if (page.kib > budget.kib) over.push(`${name} downloads ${page.kib} KiB, over its ${budget.kib}`)
     }
   } finally {
-    await browser.close()
     await writeFile(`${artifacts}/page-budget.json`, JSON.stringify(pages, null, 2))
+    await browser.close()
   }
-  assert(!over.length, `Pages are over budget; page-budget.json lists every request with its bytes:\n${over.join('\n')}`)
+  if (over.length) {
+    assert.fail(`Pages are over budget; page-budget.json in the webv3-container-journeys artifact lists every request, largest first:\n${over.join('\n')}`)
+  }
 }

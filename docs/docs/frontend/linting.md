@@ -51,5 +51,6 @@ real modules, end to end in an app's `e2e/` or through a package's exports.
 
 Before changing a rule, add a failing source and a valid control to the CLI
 acceptance checks, and run the actual pinned CLI; testing only a config object
-does not establish enforcement. After changing config paths or dependencies,
-check the editor integration.
+does not establish enforcement. The stock type-aware rules in
+`frontend/.oxlintrc.types.json` need no such cases: `pnpm lint:types` runs them.
+After changing config paths or dependencies, check the editor integration.

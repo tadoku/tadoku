@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { admin, api, expect, hydrated, test, webv3 } from './logging-fixtures'
+import { openBlogWithAnnouncement } from './public-announcements'
 
 interface Post { slug: string; title: string; content: string; published_at: string }
 interface Posts { posts: Post[]; total_size: number }
@@ -295,10 +296,7 @@ test('active announcements show above pages until this browser dismisses them', 
     await page.addInitScript(stale => {
       if (!localStorage.getItem('dismissed_announcements')) localStorage.setItem('dismissed_announcements', JSON.stringify([stale]))
     }, ended)
-    // A visitor's announcement list may be the server's copy from up to 10 seconds ago (publicReadTtlMs in
-    // src/lib/session.server.ts), so let that copy expire before the first visit.
-    await page.waitForTimeout(10_500)
-    await page.goto('/blog/1')
+    await openBlogWithAnnouncement(page, content)
     const banner = page.getByRole('main').getByRole('status').filter({ hasText: content })
     await expect(banner).toBeVisible()
     await expect(banner.getByRole('link', { name: 'Learn more' })).toHaveAttribute('href', '/pages/manual')

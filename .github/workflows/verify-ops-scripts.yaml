@@ -9,6 +9,10 @@ on:
       - tools/test-services.sh
       - .github/workflows/verify-ops-scripts.yaml
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

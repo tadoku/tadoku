@@ -137,6 +137,7 @@ The following rules decide where each check belongs.
 
 - Provider-backed feature services may consume an application-owned provider
   client. Provider types stay in the infrastructure package.
+- The API-local feature-flag evaluator accepts a verified subject.
 
 ## Errors
 

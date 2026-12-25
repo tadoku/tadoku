@@ -19,7 +19,7 @@ outside an effect, such as in an event handler, says in a comment where it is
 stopped; `paper/effect-cleanup` checks only effects.
 
 Hook rules fail lint: `react/rules-of-hooks`, `react/exhaustive-deps` and every
-`hooks-compat` rule. `react/only-export-components` only warns, because it
+enabled `hooks-compat` rule. `react/only-export-components` only warns, because it
 protects hot reload during development and nothing in production.
 
 ## Swallowed errors

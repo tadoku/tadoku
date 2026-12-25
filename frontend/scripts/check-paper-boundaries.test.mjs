@@ -100,11 +100,15 @@ test('still rejects real multiline, re-export, dynamic, and private imports', as
   const result = await check({
     'src/styles.css': entry,
     'bad.ts': 'import {\n Input\n} from /* migration mistake */ "ui";\nexport { Link } from "next/link";\nconst menu = import("@headlessui/react");\nconst button = require("paper-ui/src/private");',
+    'primitive.tsx': 'import { Dialog } from "@base-ui/react/dialog";',
+    'relative.ts': 'import { Button } from "../../../packages/paper-ui/src";',
   })
   assert.equal(result.status, 1)
   assert.match(result.stderr, /legacy ui import/)
   assert.match(result.stderr, /Next or Headless UI import/)
-  assert.match(result.stderr, /private paper-ui source import/)
+  assert.match(result.stderr, /bad\.ts: private paper-ui source import/)
+  assert.match(result.stderr, /relative\.ts: private paper-ui source import/)
+  assert.match(result.stderr, /primitive\.tsx: @base-ui import in a Paper application/)
 })
 
 test('rejects an application that is not Paper', async () => {

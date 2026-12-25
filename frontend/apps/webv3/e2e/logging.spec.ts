@@ -98,9 +98,9 @@ for (const activity of ['Reading', 'Listening']) {
     else expect(record.amount).toBe(17)
     expect(record.registrations.length).toBeGreaterThan(0)
     await expect(logDescription(page)).toHaveText(text)
-    // An amount's score reads as the amount times its modifier; a timed log has no amount to multiply.
+    // An amount's score reads as the amount times the rate that scored it; a timed log has no amount to multiply.
     if (timed) await expect(statValue(page, 'Score')).not.toContainText('modifier')
-    else await expect(statValue(page, 'Score')).toContainText(`17 ${record.unit_name.toLowerCase()}s × ${record.modifier} modifier`)
+    else await expect(statValue(page, 'Score')).toContainText(`17 ${record.unit_name.toLowerCase()}s × ${record.score / record.amount} modifier`)
     for (const registration of record.registrations) {
       await expect(page.getByRole('link', { name: registration.title, exact: true })).toBeVisible()
     }

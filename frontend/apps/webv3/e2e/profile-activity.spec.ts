@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { accountId, activityEntries, api, branch, expect, linkTo, logDescription, logLinks, reader, test, webv3 } from './logging-fixtures'
+import { accountId, activityEntries, api, branch, expect, linkTo, logDescription, logLinks, reader, statValue, test, webv3 } from './logging-fixtures'
 
 const pageSize = 25
 
-type Log = { id: string; created_at: string; description?: string; tags: string[]; language: { name: string }; activity: { name: string } }
+type Log = {
+  id: string; created_at: string; description?: string; tags: string[]; language: { name: string }; activity: { name: string }
+  amount: number; unit_name: string | null; score: number
+}
 
 /** One page of a profile's logs, counted from 1, as the API lists them. */
 async function apiLogs(request: APIRequestContext, userId: string, page: number, date?: string) {
@@ -71,6 +74,10 @@ test('a visitor follows a standings profile to its activity, pages through it an
   await expect(page).toHaveURL(new RegExp(`${href}$`))
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByText('Logged', { exact: true })).toBeVisible()
+  // The container's synthetic log scores less than its unit's modifier gives, as a scoring rule for its tag makes it.
+  const log = (await (await page.request.get(`${api}${href.replace('/logs/', '/immersion/logs/')}`)).json()) as Log
+  const rate = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3 }).format(log.score / log.amount)
+  if (log.unit_name) await expect(statValue(page, 'Score')).toContainText(` × ${rate} modifier`)
 })
 
 test('an owner pages through their newest-first activity, opens a day from the calendar and an entry', async ({ readerContext }, testInfo) => {

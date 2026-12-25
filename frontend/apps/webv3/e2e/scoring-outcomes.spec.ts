@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test'
-import { activityEntries, admin, api, expect, reader, test, webv3 } from './logging-fixtures'
+import { activityEntries, admin, api, expect, reader, statValue, test, webv3 } from './logging-fixtures'
 import { ruleSets } from './scoring-rule-sets'
 import { scoringRound } from './seeded'
 import { apiJson, score, standingRows } from './standings'
@@ -81,4 +81,27 @@ test('a contest’s own rules score real logs: the base rule, a stacked modifier
     await expect(entry, `log ${id}`).toContainText(score.format(points))
   }
   await page.screenshot({ path: testInfo.outputPath('contest-profile.png'), fullPage: true })
+})
+
+test('a log page multiplies the amount by the rate that scored it', async ({ page, readerContext }, testInfo) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const { request } = readerContext
+  const { scoring_engine_enabled: authoritative } = await apiJson<{ scoring_engine_enabled: boolean }>(request, '/immersion/logs/configuration-options')
+  testInfo.annotations.push({ type: 'scoring engine', description: authoritative ? 'authoritative' : 'shadow' })
+
+  // The platform's rules score a manga page at 0.2; without the engine every page scores 1.
+  const manga = await saveLog(request, { activity_id: 1, amount: 20, unit_key: 'pages', tags: ['manga'] })
+  expect(manga.score).toBe(authoritative ? 4 : 20)
+  await page.goto(`/logs/${manga.id}`)
+  await expect(statValue(page, 'Score')).toContainText(`20 pages × ${authoritative ? 0.2 : 1} modifier`)
+  await page.screenshot({ path: testInfo.outputPath('manga-log.png'), fullPage: true })
+
+  const characters = await saveLog(request, { activity_id: 1, amount: 1_234, unit_key: 'characters', language_code: 'eng' })
+  await page.goto(`/logs/${characters.id}`)
+  await expect(statValue(page, 'Score')).toContainText('1,234 characters × 0.000833 modifier')
+
+  const timed = await saveLog(request, { activity_id: 2, duration_seconds: 1_200 })
+  await page.goto(`/logs/${timed.id}`)
+  await expect(statValue(page, 'Score')).toContainText('points')
+  await expect(statValue(page, 'Score')).not.toContainText('modifier')
 })

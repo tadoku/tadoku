@@ -8,6 +8,7 @@ import {
   immersionLogGetConfigurations,
   immersionLogTagSuggestions,
   immersionLogUpdate,
+  immersionProfileListLogs,
   immersionProfileYearlyContestRegistrationsByUserId,
   immersionScorePreview,
   type ImmersionContestRegistration,
@@ -17,7 +18,7 @@ import {
 } from 'api-client'
 import type { LogContestsUpdate, LogUpdate, NewLog, ScorePreviewInput } from './log-draft'
 import { formatLastLogged, lastLoggedCookie, lastLoggedMaxAge, parseLastLogged } from './log-preferences'
-import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, Registration, SaveLogFailure, TagSuggestionsRequest } from './logs'
+import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, RecentDescription, Registration, SaveLogFailure, TagSuggestionsRequest } from './logs'
 import type { Result } from './result'
 import { readAccount, readAsVisitor, readViewer, sessionCookie, sessionRequest } from './session.server'
 
@@ -229,4 +230,27 @@ export async function readTagSuggestions({ accountId, query }: TagSuggestionsReq
   if (!session.ok) return session
 
   return answer(immersionLogTagSuggestions({ ...sessionRequest('immersionLogTagSuggestions', session.data), query: { query } }))
+}
+
+/**
+ * The different descriptions among `accountId`'s latest 100 logs, the most the API lists at once, newest first. Refused
+ * when the session belongs to another account, so they are never cached under the wrong account.
+ */
+export async function readRecentDescriptions(accountId: string): Promise<Result<RecentDescription[], LogFailure>> {
+  const session = await draftOwnerCookie(accountId)
+  if (!session.ok) return session
+
+  const result = await answer(immersionProfileListLogs({
+    ...sessionRequest('immersionProfileListLogs', session.data),
+    path: { user_id: accountId },
+    query: { page_size: 100 },
+  }))
+  if (!result.ok) return result
+
+  const recent = new Map<string, RecentDescription>()
+  for (const { language, activity, description } of result.data.logs) {
+    const key = JSON.stringify([language.code, activity.id, description])
+    if (description && !recent.has(key)) recent.set(key, { languageCode: language.code, activityId: String(activity.id), description })
+  }
+  return { ok: true, data: [...recent.values()] }
 }

@@ -74,6 +74,78 @@ test('tags are chips with the viewer\'s own tags and usage counts suggested by t
   expect((await record(readerContext, second)).tags).toEqual([tag])
 })
 
+test('the description suggests recent ones in the same language and activity, and stays free text', async ({ learner }, testInfo) => {
+  const log = async (languageCode: string, activityId: number, description?: string) => {
+    const measure = activityId === 1 ? { amount: 3, unit_key: 'pages' } : { duration_seconds: 600 }
+    const created = await learner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: languageCode, activity_id: activityId, ...measure, tags: [], description },
+    })
+    expect(created.status(), 'log creation').toBe(200)
+  }
+  await log('jpn', 1, 'One Piece volume 44')
+  await log('jpn', 1, 'Yotsuba volume 3')
+  await log('jpn', 1, 'One Piece volume 44')
+  await log('jpn', 1)
+  await log('jpn', 2, 'Nihongo con Teppei')
+  await log('kor', 1, 'Solo Leveling')
+
+  const page = await learner.context.newPage()
+  const description = page.getByRole('combobox', { name: 'Description (optional)', exact: true })
+  const options = page.getByRole('option').and(page.locator('[role="listbox"] *'))
+  await openForm(page)
+  await language(page).selectOption('jpn')
+  await activity(page).selectOption({ label: 'Reading' })
+  await expect(options).toHaveCount(0)
+  await description.click()
+  // The newest first, each once.
+  await expect(options).toHaveText(['One Piece volume 44', 'Yotsuba volume 3'])
+  await page.screenshot({ path: testInfo.outputPath('suggestions-1280.png') })
+  await description.press('Escape')
+  await expect(options).toHaveCount(0)
+
+  await description.pressSequentially('yotsu')
+  await expect(options).toHaveText(['Yotsuba volume 3'])
+  await description.press('Escape')
+  await expect(description).toHaveValue('yotsu')
+  await description.fill('')
+  await description.press('ArrowDown')
+  await expect(options).toHaveCount(2)
+  await options.first().click()
+  await expect(description).toHaveValue('One Piece volume 44')
+  await expect(options).toHaveCount(0)
+
+  // The picked text can change before saving, and Enter without a highlighted suggestion saves as in any text field.
+  await description.press('End')
+  await description.press('Backspace')
+  await description.pressSequentially('5')
+  await amountInput(page).fill('7')
+  await description.press('Enter')
+  await expect(page).toHaveURL(savedLogUrl)
+  expect(await record(learner.context, savedLogId(page))).toMatchObject({ amount: 7, description: 'One Piece volume 45' })
+
+  // Without a reload, the next draft suggests what was just saved, and another activity or language only its own.
+  await page.getByRole('banner').getByRole('link', { name: 'Log activity', exact: true }).click()
+  await expect(page).toHaveURL(/\/logs\/new$/)
+  await description.click()
+  await expect(options).toHaveText(['One Piece volume 45', 'One Piece volume 44', 'Yotsuba volume 3'])
+  await activity(page).selectOption({ label: 'Listening' })
+  await description.click()
+  await expect(options).toHaveText(['Nihongo con Teppei'])
+  await description.press('Escape')
+  await activity(page).selectOption({ label: 'Reading' })
+  await language(page).selectOption('kor')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await description.click()
+  await expect(options).toHaveText(['Solo Leveling'])
+  expect(await fitsViewport(page)).toBe(true)
+  await page.screenshot({ path: testInfo.outputPath('suggestions-390.png') })
+  await description.press('Escape')
+  await language(page).selectOption('deu')
+  await description.click()
+  await expect(options).toHaveCount(0)
+  await expect(description).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('the tag sidebar toggles tags, stops at ten and follows the activity, beside or below the form', async ({ readerContext }, testInfo) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const page = await readerContext.newPage()

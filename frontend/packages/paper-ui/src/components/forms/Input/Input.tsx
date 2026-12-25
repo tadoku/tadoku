@@ -2,6 +2,7 @@ import { enterTrimmedNumber, useField } from "../field"
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react"
 import { cn } from "../../../foundations/variants"
 import { control, field as fieldStyles, inputAction } from "../styles"
+import { InputSuggestions } from "./InputSuggestions"
 
 export interface InputAction {
   /** The button's accessible name, also shown as its tooltip. */
@@ -24,6 +25,8 @@ export interface InputProps
   readonly icon?: ReactNode;
   /** Hides the label visually while it still names the field. Only when the placeholder or context says the same. */
   readonly labelVisibility?: "visible" | "screen-reader";
+  /** Values to pick from a list that opens on a click or while typing. Any other text stays valid. */
+  readonly suggestions?: readonly string[];
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
@@ -38,6 +41,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     action,
     icon,
     labelVisibility = "visible",
+    suggestions,
     ...props
   },
   forwardedRef,
@@ -52,7 +56,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 
   const slots = fieldStyles({ invalid: Boolean(error), disabled: Boolean(disabled), labelVisibility });
   const end = inputAction();
-  const input = (
+  const nativeInput = (
     <input
       {...props}
       name={field.name}
@@ -77,6 +81,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       ref={forwardedRef}
     />
   );
+  const input = suggestions ? (
+    <InputSuggestions suggestions={suggestions} value={String(field.state.value ?? "")} onChange={field.handleChange} disabled={disabled || readOnly}>
+      {nativeInput}
+    </InputSuggestions>
+  ) : nativeInput;
   return (
     <div className={slots.root({ className })}>
       <label className={slots.label()} htmlFor={id}>

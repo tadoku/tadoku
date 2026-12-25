@@ -20,6 +20,7 @@ import { adoptStoredChoices, readLastLogged } from '../lib/log-preferences'
 import { useDebouncedValue } from '../lib/debounced-value'
 import { useLinks } from '../lib/links'
 import {
+  recentDescriptionsQuery,
   scorePreviewQuery,
   tagSuggestionsQuery,
   useSaveLog,
@@ -95,9 +96,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
                 {/* An edit can't change the activity, nor the language once submitted to a contest; the header states them. */}
                 <ChoiceFields form={form} options={options} showLanguage={!editing || languageEditable(editing)} showActivity={!editing} />
                 <MeasureField form={form} timed={isTimed(options, activityId)} units={units} />
-                <form.AppField name="description">
-                  {field => <field.Input label="Description (optional)" placeholder="e.g. One Piece volume 45" />}
-                </form.AppField>
+                <DescriptionField form={form} viewerId={viewerId} suggest={!editing} />
                 <TagsField form={form} viewerId={viewerId} />
                 <div className="empty:hidden lg:hidden">
                   <TagsSidebar form={form} activityId={activityId} disabled={disabled} compact />
@@ -138,6 +137,27 @@ function useAdoptedChoices(form: { reset: (values: LogDraft, options: { keepDefa
     if (last) form.reset(firstDraft(options, target.amount, last), { keepDefaultValues: true })
   }, [form, options, target])
 }
+
+/** A free text that, for a new log, suggests the viewer's latest descriptions in the same language and activity. */
+const DescriptionField = withPaperForm({
+  defaultValues: {} as LogDraft,
+  props: { viewerId: '', suggest: true },
+  render: function DescriptionField({ form, viewerId, suggest }) {
+    const hydrated = useHydrated()
+    const languageCode = useStore(form.store, state => state.values.languageCode)
+    const activityId = useStore(form.store, state => state.values.activityId)
+    const { data: recent = [] } = useQuery({ ...recentDescriptionsQuery(viewerId), enabled: hydrated && suggest })
+    const suggestions = recent
+      .filter(log => log.languageCode === languageCode && log.activityId === activityId)
+      .map(log => log.description)
+
+    return (
+      <form.AppField name="description">
+        {field => <field.Input label="Description (optional)" placeholder="e.g. One Piece volume 45" suggestions={suggest ? suggestions : undefined} />}
+      </form.AppField>
+    )
+  },
+})
 
 /** Tag chips with the viewer's tags containing the typed text, fetched once typing settles for 300 ms. */
 const TagsField = withPaperForm({

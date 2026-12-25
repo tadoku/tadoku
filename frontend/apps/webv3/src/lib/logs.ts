@@ -17,6 +17,7 @@ import {
   scorePreviewSchema,
   type LastLogged,
   type LogContestsUpdate,
+  type LogDraft,
   type LogUpdate,
   type NewLog,
   type ScorePreviewInput,
@@ -129,12 +130,23 @@ const getAccountTagSuggestions = createServerFn({ method: 'GET' })
     return readTagSuggestions(data)
   })
 
+/** A description the account used before, with the language and activity of that log. */
+export type RecentDescription = Pick<LogDraft, 'languageCode' | 'activityId' | 'description'>
+
+const getRecentDescriptions = createServerFn({ method: 'GET' })
+  .inputValidator(z.guid())
+  .handler(async ({ data }) => {
+    const { readRecentDescriptions } = await import('./logs.server')
+    return readRecentDescriptions(data)
+  })
+
 /** Key prefixes of log reads, for the changes that alter logs or what the activity form offers. */
 export const logKeys = {
   /** Every cached log. */
   logs: ['log'],
   log: (id: string) => [...logKeys.logs, id],
   tagSuggestions: (accountId: string) => ['tag-suggestions', accountId],
+  recentDescriptions: (accountId: string) => ['recent-descriptions', accountId],
   options: (accountId: string) => ['log-options', accountId],
   ownerRegistrations: (accountId: string, ownerId: string) => ['owner-registrations', accountId, ownerId],
 }
@@ -150,6 +162,17 @@ export const tagSuggestionsQuery = (accountId: string, query: string) => queryOp
     return result.ok ? result.data.suggestions : []
   },
   placeholderData: keepPreviousData,
+  retry: false,
+  staleTime: 60_000,
+})
+
+/** The draft's account's latest descriptions, newest first. Another session and a failed read suggest nothing. */
+export const recentDescriptionsQuery = (accountId: string) => queryOptions({
+  queryKey: logKeys.recentDescriptions(accountId),
+  queryFn: async (): Promise<RecentDescription[]> => {
+    const result = await getRecentDescriptions({ data: accountId })
+    return result.ok ? result.data : []
+  },
   retry: false,
   staleTime: 60_000,
 })
@@ -196,6 +219,7 @@ const ownerReads = (ownerId: string): QueryKey[] => [
   profileKeys.activity(ownerId),
   profileKeys.recentLogs(ownerId),
   logKeys.tagSuggestions(ownerId),
+  logKeys.recentDescriptions(ownerId),
   logKeys.options(ownerId),
 ]
 

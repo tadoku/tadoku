@@ -171,7 +171,8 @@ export const inputDocument = defineCatalogDocument({
     ],
     "keyboard": [
       "The native input follows platform text-editing behavior.",
-      "A number pasted with surrounding whitespace into a `type=\"number\"` Input is entered trimmed."
+      "A number pasted with surrounding whitespace into a `type=\"number\"` Input is entered trimmed.",
+      "With `suggestions`, Arrow keys highlight, Enter picks the highlighted one and otherwise submits, and Escape closes the list and keeps the text."
     ],
     "knownConstraints": [
       "Input requires a @tanstack/react-form form.AppForm."
@@ -237,6 +238,11 @@ export const inputDocument = defineCatalogDocument({
         "name": "icon",
         "type": "ReactNode",
         "description": "A decorative icon inside the field's start, such as a magnifier on a search field. It is hidden from assistive technology."
+      },
+      {
+        "name": "suggestions",
+        "type": "readonly string[]",
+        "description": "Values to pick instead of typing, such as recent ones, best first. Up to five that contain the text show in a list that opens on a click, on Arrow Down or while typing. Any other text stays valid."
       },
       {
         "name": "labelVisibility",

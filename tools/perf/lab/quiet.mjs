@@ -11,7 +11,7 @@ const LISTED = /^(media-worker|media-e2e-nightly|forgejo-mirror-sync|tadoku-pr-b
 // Development Pods; the ones already on the worker stay, and the label keeps new ones off it.
 const DEV_NAMESPACE = /^tdk-dev/
 // Runner pools that keep an idle runner waiting; only theirs may stay on the worker.
-const WARM_POOLS = new Set(['homelab-light', 'homelab-node', 'tadoku-ci'])
+const WARM_POOLS = new Set(['homelab-light', 'homelab-node'])
 const ACTIVE = new Set(['Pending', 'Running'])
 const POLL_MS = 10000
 // Consecutive failed connections of the Pod watch tolerated, with a growing pause, before the run is discarded.

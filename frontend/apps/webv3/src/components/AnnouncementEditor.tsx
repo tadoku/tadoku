@@ -34,7 +34,7 @@ const tones = { info: 'information', success: 'success', warning: 'warning', err
 
 const announcementFields = (announcement?: AdminAnnouncement) => ({
   title: announcement?.title ?? '',
-  style: announcement?.style ?? ('info' as AnnouncementStyle),
+  style: announcement?.style ?? 'info',
   href: announcement?.href ?? '',
   startsAt: toFieldTime(announcement?.startsAt),
   endsAt: toFieldTime(announcement?.endsAt),
@@ -147,7 +147,8 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
   const unsaved = () => {
     const values = form.state.values
     const baseline = announcementFields(announcement)
-    return (Object.keys(baseline) as (keyof typeof baseline)[])
+    const isField = (name: string): name is keyof typeof baseline => name in baseline
+    return Object.keys(baseline).filter(isField)
       .filter(name => editingWindow || (name !== 'startsAt' && name !== 'endsAt'))
       .some(name => (name === 'title' || name === 'href' ? values[name].trim() : values[name]) !== baseline[name])
   }

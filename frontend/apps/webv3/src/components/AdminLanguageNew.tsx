@@ -10,6 +10,7 @@ import { AdminDetail } from './AdminListDetail'
 import { renderLink } from './router-link'
 
 type IsoLanguage = (typeof iso639_3)[number]
+const emptyFields: { iso: IsoLanguage | null; code: string; name: string } = { iso: null, code: '', name: '' }
 
 const route = getRouteApi('/admin/languages')
 
@@ -36,7 +37,7 @@ export function AdminLanguageNew() {
     }
   }, [])
   const form = usePaperForm({
-    defaultValues: { iso: null as IsoLanguage | null, code: '', name: '' },
+    defaultValues: emptyFields,
     onSubmit: async ({ value }) => {
       setFailure(null)
       const code = value.code.trim()

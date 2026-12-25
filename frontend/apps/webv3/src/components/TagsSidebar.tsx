@@ -1,4 +1,5 @@
 import { useStore, withPaperForm } from 'paper-ui'
+import { typed } from '../lib/typed'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
 type SuggestedTag = { tag: string; modifier?: true }
@@ -65,7 +66,7 @@ export const maxTags = 10
 
 /** The activity's score modifier and common tags, each toggling in the draft's tags until it holds `maxTags`. */
 export const TagsSidebar = withPaperForm({
-  defaultValues: {} as LogDraft,
+  defaultValues: typed<LogDraft>(),
   /** `compact` folds the common tags behind a disclosure, for the narrow layout where they sit inside the form. */
   props: { activityId: '', disabled: false, compact: false },
   render: function TagsSidebar({ form, activityId, disabled, compact }) {

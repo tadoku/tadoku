@@ -28,13 +28,16 @@ test('a signed-in learner’s home shows their past 30 days, their board row and
   })
   expect(logged.ok(), `log answered ${logged.status()}`).toBeTruthy()
 
-  const [entry, activity, recent] = await Promise.all([
+  const activity = (of: number) => apiJson<{ scores: { date: string; score: number }[] }>(request, `/immersion/users/${userId}/activity/${of}`)
+  const [entry, lastYear, thisYear, recent] = await Promise.all([
     apiJson<{ rank: number; score: number }>(request, `/immersion/contests/${latest.id}/leaderboard/${userId}`),
-    apiJson<{ scores: { date: string; score: number }[] }>(request, `/immersion/users/${userId}/activity/${year}`),
+    // In January the 30 days reach back into last year.
+    activity(year - 1),
+    activity(year),
     apiJson<{ logs: { id: string }[] }>(request, `/immersion/users/${userId}/logs?page_size=5&page=0&include_deleted=false`),
   ])
   // The 30 UTC days ending today. A streak counts back from today, or from yesterday while today is still empty.
-  const byDate = new Map(activity.scores.map(day => [day.date, day.score]))
+  const byDate = new Map([...lastYear.scores, ...thisYear.scores].map(day => [day.date, day.score]))
   const daysAgo = (count: number) => new Date(Date.parse(`${today}T00:00:00Z`) - count * 86_400_000).toISOString().slice(0, 10)
   const window = Array.from({ length: 30 }, (_, index) => byDate.get(daysAgo(29 - index)) ?? 0)
   const total = window.reduce((sum, each) => sum + each, 0)

@@ -49,7 +49,28 @@ permissions:
   contents: read
 
 jobs:
+  # Check before validation so a broken obsolete revision cannot swallow its fix.
+  # The publish job checks again because it can be retried on its own.
+  current:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      publish: ${{ steps.current.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Hand changed inputs to a fresh release on main
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/current-frontend.sh build-frontend-authv2.yaml
+
   check:
+    needs: current
+    if: ${{ !cancelled() && (github.ref != 'refs/heads/main' || (needs.current.result == 'success' && needs.current.outputs.publish == 'true')) }}
     name: authv2 / build
     runs-on: ubuntu-latest
     timeout-minutes: 25

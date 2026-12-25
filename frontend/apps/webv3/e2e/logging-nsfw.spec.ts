@@ -42,6 +42,30 @@ test('an NSFW log\'s detail hides its description until the reader reveals it', 
   await expectRevealed(main, description)
 })
 
+test('an NSFW description stays hidden while the mouse passes over it and shows once the mouse rests on it', async ({ page, readerContext }) => {
+  void readerContext
+  const { description } = await createNsfwLog(page)
+  await hydrated(page)
+  const text = page.getByRole('main').getByText(description, { exact: true })
+  const spoiler = page.getByRole('main').getByRole('button', { name: 'Reveal NSFW description', exact: true })
+  const { x, y, width, height } = (await spoiler.boundingBox())!
+  const reveals = await text.evaluateHandle(element => {
+    const values: (string | null)[] = []
+    new MutationObserver(() => values.push(element.getAttribute('aria-hidden'))).observe(element, { attributes: true, attributeFilter: ['aria-hidden'] })
+    return values
+  })
+
+  await page.mouse.move(x - 10, y + height / 2)
+  await page.mouse.move(x + width + 10, y + height / 2, { steps: 10 })
+  expect(await reveals.jsonValue(), 'passing over reveals nothing').toEqual([])
+
+  await page.mouse.move(x + width / 2, y + height / 2)
+  await expect(text).toHaveAttribute('aria-hidden', 'false')
+  await expect(text).toHaveCSS('filter', 'none')
+  await page.mouse.move(x - 10, y + height / 2)
+  await expectMasked(page.getByRole('main'), description)
+})
+
 test('the edit and contest pages link back to an NSFW log without naming its description', async ({ page, readerContext }) => {
   void readerContext
   const { id, description } = await createNsfwLog(page)

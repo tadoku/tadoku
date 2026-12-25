@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { focusRing } from "../../foundations/recipes";
 import { cn } from "../../foundations/variants";
 
@@ -18,6 +18,7 @@ export function Spoiler({ children, label, badge, className }: SpoilerProps) {
   const [revealed, setRevealed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const visible = revealed || hovered;
+  const rest = useRef<number>();
 
   return (
     <button
@@ -30,23 +31,31 @@ export function Spoiler({ children, label, badge, className }: SpoilerProps) {
       aria-label={`${revealed ? "Hide" : "Reveal"} ${label}`}
       aria-expanded={visible}
       aria-describedby={visible ? id : undefined}
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") setHovered(true);
+      onPointerMove={(event) => {
+        if (event.pointerType !== "mouse") return;
+        window.clearTimeout(rest.current);
+        // oxlint-disable-next-line paper/no-effect -- Wait until the mouse stops, so passing over reveals nothing; leaving cancels it.
+        rest.current = window.setTimeout(() => setHovered(true), 400);
       }}
-      onPointerLeave={() => setHovered(false)}
+      onPointerLeave={() => {
+        window.clearTimeout(rest.current);
+        setHovered(false);
+      }}
       onClick={() => setRevealed(!revealed)}
     >
-      <span id={id} aria-hidden={!visible} className={cn("pointer-events-none", !visible && "select-none blur-spoiler")}>
+      <span id={id} aria-hidden={!visible} className={cn("pointer-events-none transition-swap duration-standard ease-out", !visible && "select-none blur-spoiler")}>
         {children}
       </span>
-      {visible ? null : (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center text-fine font-bold"
-        >
-          {badge}
-        </span>
-      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 flex select-none items-center justify-center text-fine font-bold",
+          "transition-swap duration-standard ease-out",
+          visible && "opacity-0",
+        )}
+      >
+        {badge}
+      </span>
     </button>
   );
 }

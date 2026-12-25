@@ -391,6 +391,7 @@ const translate = {
 const transitionProperty = {
   enter: 'opacity, transform, translate, scale',
   feedback: 'color, background-color, border-color, text-decoration-color, transform, translate, scale',
+  swap: 'opacity, filter',
 } as const
 const ease = {
   out: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',

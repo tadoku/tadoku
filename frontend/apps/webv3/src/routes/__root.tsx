@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { AppShell } from '../components/AppShell'
 import { ErrorView, NotFoundView, PendingView } from '../components/StatusViews'
 import { getPageUrls } from '../lib/links'
+import { announcementsQuery } from '../lib/content'
 import { viewerQueryOptions } from '../lib/session'
 import { bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
@@ -14,7 +15,11 @@ import openSans700 from 'paper-ui/assets/fonts/open-sans-700.woff2?url'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async ({ context }) => {
-    const [urls] = await Promise.all([getPageUrls(), context.queryClient.ensureQueryData(viewerQueryOptions())])
+    const [urls] = await Promise.all([
+      getPageUrls(),
+      context.queryClient.ensureQueryData(viewerQueryOptions()),
+      context.queryClient.prefetchQuery(announcementsQuery()),
+    ])
     return urls
   },
   staleTime: Infinity,

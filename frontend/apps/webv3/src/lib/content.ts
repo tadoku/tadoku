@@ -5,7 +5,7 @@ import type { FlashVariant } from 'paper-ui'
 import type { Content, Read } from './result'
 
 declare const sanitized: unique symbol
-/** CMS HTML after DOMPurify's default sanitization on the server; the only HTML Webv3 renders from the API. */
+/** HTML after DOMPurify's default sanitization on the server; the only HTML Webv3 renders from the API. */
 export type SanitizedHtml = string & { readonly [sanitized]: true }
 
 export interface CmsPage { title: string; html: SanitizedHtml }
@@ -14,8 +14,8 @@ export interface BlogPost { slug: string; title: string; content: string; publis
 
 export interface BlogPage { posts: BlogPost[]; total: number }
 
-/** A site-wide notice from the CMS. `content` is Markdown; `href` is where to learn more, if anywhere. */
-export interface Announcement { id: string; content: string; tone: FlashVariant; href?: string }
+/** A site-wide notice from the CMS. `html` is its rendered Markdown; `href` is where to learn more, if anywhere. */
+export interface Announcement { id: string; html: SanitizedHtml; tone: FlashVariant; href?: string }
 
 export const blogPageSize = 10
 
@@ -74,7 +74,7 @@ const getAnnouncements = createServerFn({ method: 'GET' }).handler(async () => {
   return readAnnouncements()
 })
 
-/** Read in the browser after hydration, so a slow content API never delays a page. */
+/** Read while the server renders, which waits for it only briefly, so a slow content API barely delays a page. */
 export const announcementsQuery = () => queryOptions({
   queryKey: ['content-announcements'],
   queryFn: (): Promise<Announcement[]> => getAnnouncements(),

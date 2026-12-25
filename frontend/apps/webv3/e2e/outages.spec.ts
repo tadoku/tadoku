@@ -73,6 +73,36 @@ test.describe('partial outages', () => {
     await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
   })
 
+  test('a slow or failing announcement list neither delays nor breaks a page', async ({ page }) => {
+    const path = /^\/content\/announcements\/tadoku\/active/
+    const slow: Fault = { path, kind: 'slow', delayMs: 15_000 }
+    inject(slow)
+    // The first visit also compiles the page, so the second one is timed.
+    await page.goto(`${server.url}/blog/1`)
+    const started = Date.now()
+    const response = await page.goto(`${server.url}/blog/1`, { waitUntil: 'commit' })
+    expect(response?.status()).toBe(200)
+    await response!.finished()
+    // The server waits 1 second for this list; its limit for a page's other reads is 8.
+    expect(Date.now() - started).toBeLessThan(5_000)
+    expect(slow.hits, 'both server-rendered pages read the list').toBe(2)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    const failures: Fault[] = [
+      { path, kind: 'status', status: 503 },
+      { path, kind: 'reset' },
+      { path, kind: 'malformed', body: '{"announcements":"none"}' },
+    ]
+    for (const failure of failures) {
+      inject(failure)
+      const answer = await page.goto(`${server.url}/blog/1`)
+      expect(answer?.status(), failure.kind).toBe(200)
+      expect(failure.hits, failure.kind).toBeGreaterThan(0)
+      await expect(page.getByRole('heading', { level: 1 }), failure.kind).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Dismiss announcement' }), failure.kind).toHaveCount(0)
+    }
+  })
+
   test('home keeps the board when the schedule cannot be read', async ({ page }, testInfo) => {
     const { contest, name, score } = await participant(page)
     const schedule: Fault = { path: /^\/immersion\/contests\?.*upcoming=true/, kind: 'reset' }

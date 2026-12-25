@@ -1,4 +1,95 @@
-import { admin, api, expect, test } from './logging-fixtures'
+import type { BrowserContext } from '@playwright/test'
+import { admin, api, expect, hydrated, test, webv3 } from './logging-fixtures'
+
+/** Creates a running announcement and returns its ID; the test deletes it. */
+async function announce(context: BrowserContext, content: string, href: string | null = null) {
+  const created = await context.request.post(`${api}/content/announcements/tadoku`, {
+    data: {
+      title: 'Announcement check',
+      content,
+      style: 'info',
+      href,
+      starts_at: new Date(Date.now() - 60_000).toISOString(),
+      ends_at: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+  })
+  expect(created.ok(), `announcement creation answered ${created.status()}`).toBe(true)
+  return (await created.json() as { id: string }).id
+}
+
+/**
+ * Records, before each frame is painted, whether text containing `content` shows in the page's main region and how far
+ * the page's title is below that region's top.
+ */
+async function recordFrames(context: BrowserContext, content: string) {
+  // A late web font rewraps text, which is not what these tests measure.
+  await context.route('**/*', route => route.request().resourceType() === 'font' ? route.abort() : route.fallback())
+  await context.addInitScript(text => {
+    const frames = { shown: [] as boolean[], titleTop: [] as number[] }
+    Object.assign(window, { recordedFrames: frames })
+    const add = <T>(values: T[], value: T) => { if (!values.includes(value)) values.push(value) }
+    const record = () => {
+      const main = document.querySelector('main')
+      const title = main?.querySelector('h1')
+      if (main && title) {
+        add(frames.shown, main.innerText.includes(text))
+        add(frames.titleTop, Math.round(title.getBoundingClientRect().top - main.getBoundingClientRect().top))
+      }
+      requestAnimationFrame(record)
+    }
+    requestAnimationFrame(record)
+  }, content)
+  return (page: Awaited<ReturnType<BrowserContext['newPage']>>) =>
+    page.evaluate(() => (window as unknown as { recordedFrames: { shown: boolean[]; titleTop: number[] } }).recordedFrames)
+}
+
+// These tests visit as Dev Admin: the server keeps a signed-out visitor's announcement list for a moment, but reads a
+// signed-in one's on every page load.
+test('an announcement is in the server\'s HTML with its full, sanitized text', async ({ adminContext, adminCookies, browser }, testInfo) => {
+  test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
+  const run = `First paint ${Date.now().toString(36)}`
+  const id = await announce(adminContext, `${run} **in bold** [unsafe link](javascript:alert(1)) <img src=x onerror=alert(1)>`, '/pages/manual')
+  const context = await browser.newContext({ baseURL: webv3, javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+  try {
+    await context.addCookies(adminCookies)
+    const page = await context.newPage()
+    await page.goto('/blog/1')
+    const banner = page.getByRole('main').getByRole('status').filter({ hasText: run })
+    await expect(banner.getByRole('strong')).toHaveText('in bold')
+    await expect(banner.getByRole('link', { name: 'Learn more' })).toHaveAttribute('href', '/pages/manual')
+    await expect(banner.getByText('unsafe link')).toBeVisible()
+    await expect(banner.locator('[href^="javascript:"], [onerror], img')).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath('announcement-without-javascript.png') })
+  } finally {
+    await context.close()
+    await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
+  }
+})
+
+test('an announcement shows from the first frame without moving the page, and a dismissed one never shows', async ({ adminContext, adminCookies, browser }) => {
+  test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
+  const content = `Steady page ${Date.now().toString(36)}`
+  const id = await announce(adminContext, content)
+  try {
+    for (const dismissed of [false, true]) {
+      const context = await browser.newContext({ baseURL: webv3, viewport: { width: 390, height: 844 } })
+      await context.addCookies(adminCookies)
+      if (dismissed) await context.addInitScript(value => localStorage.setItem('dismissed_announcements', value), JSON.stringify([id]))
+      const frames = await recordFrames(context, content)
+      const page = await context.newPage()
+      await page.goto('/blog/1')
+      await hydrated(page)
+      await page.waitForLoadState('networkidle')
+
+      const { shown, titleTop } = await frames(page)
+      expect(shown, `dismissed: ${dismissed}; whether it showed, over all frames`).toEqual([!dismissed])
+      expect(titleTop, `dismissed: ${dismissed}; the title's positions, over all frames`).toHaveLength(1)
+      await context.close()
+    }
+  } finally {
+    await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
+  }
+})
 
 test('an announcement links only to an HTTPS or same-site page, and its images load lazily', async ({ adminContext, page }, testInfo) => {
   test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
@@ -12,18 +103,7 @@ test('an announcement links only to an HTTPS or same-site page, and its images l
   const ids: string[] = []
   try {
     for (const { content, href } of cases) {
-      const created = await adminContext.request.post(`${api}/content/announcements/tadoku`, {
-        data: {
-          title: content,
-          content,
-          style: 'info',
-          href,
-          starts_at: new Date(Date.now() - 60_000).toISOString(),
-          ends_at: new Date(Date.now() + 3_600_000).toISOString(),
-        },
-      })
-      expect(created.ok(), `announcement creation answered ${created.status()}`).toBe(true)
-      ids.push((await created.json() as { id: string }).id)
+      ids.push(await announce(adminContext, content, href))
     }
 
     // A visitor's announcement list may be the server's copy from up to 10 seconds ago (publicReadTtlMs in

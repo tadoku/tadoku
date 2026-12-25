@@ -7,6 +7,9 @@ import {
 } from 'api-client'
 import createDOMPurify from 'dompurify'
 import { JSDOM } from 'jsdom'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import Markdown from '../components/Markdown'
 import type { Announcement, BlogPage, BlogPost, CmsPage, SanitizedHtml } from './content'
 import { blogPageSize } from './content'
 import type { Content, Read } from './result'
@@ -59,12 +62,19 @@ export async function readPosts(page: number): Promise<Read<BlogPage>> {
     : { ok: false }
 }
 
+/** Every page waits for the announcements, so a list slower than this counts as unavailable. */
+const announcementsWithinMs = 1_000
+
 /** The announcements running now; an unavailable list shows none. */
 export async function readAnnouncements(): Promise<Announcement[]> {
-  const { data } = await contentAnnouncementListActive({ ...publicReadRequest('contentAnnouncementListActive'), path: { namespace } })
+  const { data } = await contentAnnouncementListActive({ ...publicReadRequest('contentAnnouncementListActive', announcementsWithinMs), path: { namespace } })
     .catch(() => ({ data: undefined }))
   return (data?.announcements ?? []).flatMap(({ id, content, style, href }) =>
-    id ? [{ id, content, tone: tones[style], href: href || undefined }] : [])
+    id ? [{ id, html: announcementHtml(content), tone: tones[style], href: href || undefined }] : [])
 }
+
+/** An announcement's Markdown, sanitized by its renderer as post Markdown is. */
+const announcementHtml = (content: string) =>
+  purify.sanitize(renderToStaticMarkup(createElement(Markdown, { children: content }))) as SanitizedHtml
 
 const tones = { info: 'information', success: 'success', warning: 'warning', error: 'danger' } as const

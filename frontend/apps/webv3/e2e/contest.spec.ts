@@ -217,7 +217,7 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await expect(contestOptions(page)).toBeEnabled()
   const heading = page.getByRole('heading', { level: 1 })
   const line = await heading.evaluate(element => parseFloat(getComputedStyle(element).lineHeight))
-  // Content above the row, such as announcements, arrives after hydration, so measure until the layout settles.
+  // Web fonts can move the row when they load, so measure until the layout settles.
   await expect(async () => {
     const options = await contestOptions(page).boundingBox()
     const back = await page.getByRole('link', { name: 'Community contests' }).boundingBox()

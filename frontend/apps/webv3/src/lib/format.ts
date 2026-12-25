@@ -40,14 +40,20 @@ export const formatPeriod = ({ contest_start: start, contest_end: end }: Pick<Im
 export const formatAmount = (amount: number, unitName: string) =>
   `${numberFormat.format(amount)} ${unitName.toLowerCase()}${amountPlural.select(amount) === 'one' ? '' : 's'}`
 
-/** A duration in minutes to at most one decimal, for example `1.7 min`. */
-export const formatMinutes = (seconds: number) => `${numberFormat.format(seconds / 60)} min`
+/** A duration: minutes to at most one decimal under an hour, then hours and whole minutes, for example `1.7 min`, `1 hr` or `1 hr 30 min`. */
+export function formatDuration(seconds: number) {
+  // Rounded before the comparison, so 59.97 minutes are an hour rather than `60 min`.
+  if (Math.round(seconds / 6) < 600) return `${numberFormat.format(seconds / 60)} min`
+  const minutes = Math.round(seconds / 60)
+  const rest = minutes % 60
+  return `${numberFormat.format(Math.floor(minutes / 60))} hr${rest ? ` ${rest} min` : ''}`
+}
 
 /** A log's amount in its unit and its duration, for example `12 pages · 30 min`. */
 export function formatTracking(log: Pick<ImmersionLog, 'amount' | 'unit_name' | 'duration_seconds'>) {
   const values = []
   if (log.unit_name) values.push(formatAmount(log.amount, log.unit_name))
-  if (log.duration_seconds !== undefined) values.push(formatMinutes(log.duration_seconds))
+  if (log.duration_seconds !== undefined) values.push(formatDuration(log.duration_seconds))
   return values.join(' · ')
 }
 

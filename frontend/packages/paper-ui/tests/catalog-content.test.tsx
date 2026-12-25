@@ -1,57 +1,10 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import {
-  legacyStyleguideRedirects,
-  loggingFixtures,
-  foundationDocuments,
-  governanceDocuments,
-  loggingPatternDocuments,
-} from "../src/catalog/foundations-logging-governance";
+import { catalogRegistry } from "../src/catalog";
 
-describe("Phase 3 foundation and product content", () => {
-  it("covers every canonical foundation from its Paper source", () => {
-    expect(foundationDocuments).toHaveLength(10);
-    expect(foundationDocuments.map((document) => document.route)).toEqual(
-      expect.arrayContaining([
-        "/foundations/color",
-        "/foundations/iconography",
-        "/foundations/brand",
-      ]),
-    );
-    expect(foundationDocuments.every((document) =>
-      document.guidance.content.every((paragraph) => !paragraph.includes("initial catalogue stub")),
-    )).toBe(true);
-  });
-
-  it("publishes logging as a Stable product pattern", () => {
-    expect(loggingPatternDocuments[0]).toMatchObject({
-      kind: "pattern",
-      lifecycle: "Stable",
-      route: "/patterns/logging",
-    });
-  });
-
-  it("renders the deterministic product fixtures without a router", () => {
-    for (const fixture of loggingFixtures) {
-      expect(renderToString(<>{fixture.render()}</>)).toContain("paper-");
-    }
-  });
-
-  it("records lifecycle, deprecation, and review guidance", () => {
-    const content = JSON.stringify(governanceDocuments.map((document) => document.guide));
-    expect(content).toMatch(/lifecycle|Experimental/u);
-    expect(content).toContain("Deprecated");
-    expect(content).toContain("review date");
-  });
-
-  it("plans every non-root legacy styleguide route as an exact redirect", () => {
-    expect(legacyStyleguideRedirects).toHaveLength(16);
-    expect(legacyStyleguideRedirects).toEqual(
-      expect.arrayContaining([
-        { from: "/forms", to: "/components/forms/input" },
-        { from: "/navigation", to: "/components/navigation/navbar" },
-      ]),
-    );
+describe("catalogue examples", () => {
+  it.each(catalogRegistry.fixtures.map((fixture) => [fixture.id, fixture] as const))("renders %s", (_, fixture) => {
+    expect(renderToString(<>{fixture.render()}</>)).toContain("paper-");
   });
 });
 

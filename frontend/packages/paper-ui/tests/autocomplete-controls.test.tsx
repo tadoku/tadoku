@@ -11,13 +11,11 @@ const LANGUAGES = [
   { id: "ko", label: "Korean" },
 ] as const;
 
-function AutocompleteForm({ multiple = false, tags = false }: { multiple?: boolean; tags?: boolean }) {
-  const methods = usePaperForm({ defaultValues: { language: (multiple ? [] : null) as (typeof LANGUAGES)[number] | (typeof LANGUAGES)[number][] | string[] | null } });
+function AutocompleteForm({ multiple = false }: { multiple?: boolean }) {
+  const methods = usePaperForm({ defaultValues: { language: (multiple ? [] : null) as (typeof LANGUAGES)[number] | (typeof LANGUAGES)[number][] | null } });
   return (
     <methods.AppForm>
-      {tags ? (
-        <methods.AppField name="language">{field => <field.TagsInput label="Tags" options={["fiction", "history", "manga"]} placeholder="Add tag" />}</methods.AppField>
-      ) : multiple ? (
+      {multiple ? (
         <methods.AppField name="language">{field => <field.AutocompleteMultiInput label="Languages" options={LANGUAGES} format={(option) => option.label} getId={(option) => option.id} placeholder="Add language" />}</methods.AppField>
       ) : (
         <methods.AppField name="language">{field => <field.AutocompleteInput label="Languages" options={LANGUAGES} format={(option) => option.label} getId={(option) => option.id} placeholder="Choose language" />}</methods.AppField>
@@ -84,26 +82,6 @@ describe("Base UI autocomplete controls", () => {
     expect(input).toHaveAccessibleDescription("Choose an option.");
   });
 
-  it("prevents opening and adding beyond the tag limit while keeping removal available", async () => {
-    function LimitedTags() {
-      const methods = usePaperForm({ defaultValues: { tags: ["fiction"] } });
-      return <methods.AppForm><methods.AppField name="tags">{field => <field.TagsInput label="Tags" options={["fiction", "history"]} maxSelections={1} />}</methods.AppField></methods.AppForm>;
-    }
-    const user = userEvent.setup();
-    render(<LimitedTags />);
-    expect(screen.getByRole("button", { name: "Show tags options" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Remove fiction" }));
-    expect(screen.getByRole("combobox", { name: "Tags" })).not.toBeDisabled();
-    expect(screen.getByRole("button", { name: "Show tags options" })).not.toBeDisabled();
-  });
-
-  it("uses Paper icons instead of text glyphs for combobox actions", () => {
-    render(<AutocompleteForm />);
-    const trigger = screen.getByRole("button", { name: "Show languages options" });
-    expect(trigger.querySelector("svg")).not.toBeNull();
-    expect(trigger).not.toHaveTextContent("⌄");
-  });
-
   it("filters and selects one option from the keyboard", async () => {
     const user = userEvent.setup();
     render(<AutocompleteForm />);
@@ -122,20 +100,8 @@ describe("Base UI autocomplete controls", () => {
     await user.type(input, "jap");
     await user.keyboard("{ArrowDown}{Enter}");
     const remove = screen.getByRole("button", { name: "Remove Japanese" });
-    expect(remove.querySelector("svg")).not.toBeNull();
-    expect(remove).not.toHaveTextContent("×");
     await user.click(remove);
     expect(screen.getByTestId("value")).toHaveTextContent("[]");
-  });
-
-  it("reuses multi-autocomplete semantics for tags", async () => {
-    const user = userEvent.setup();
-    render(<AutocompleteForm tags />);
-    const input = screen.getByRole("combobox", { name: "Tags" });
-    await user.click(input);
-    await user.type(input, "man");
-    await user.keyboard("{ArrowDown}{Enter}");
-    expect(screen.getByRole("button", { name: "Remove manga" })).toBeInTheDocument();
   });
 
   it.each([

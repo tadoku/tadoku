@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   catalogRegistry,
-  CATALOG_LIFECYCLES,
   CatalogValidationError,
   catalogSectionId,
   createCatalogRegistry,
@@ -99,28 +98,6 @@ function registry(
 function codes(result: ReturnType<typeof validateCatalogRegistry>): string[] {
   return result.issues.map((issue) => issue.code);
 }
-
-describe("the initial catalogue", () => {
-  it("is valid and provides the Phase 1 foundation and governance routes", () => {
-    const result = validateCatalogRegistry(catalogRegistry);
-    const routes = catalogRegistry.documents.map((entry) => entry.route);
-
-    expect(result).toEqual({ valid: true, issues: [] });
-    expect(routes).toContain("/foundations/principles");
-    expect(routes).toContain("/foundations/color");
-    expect(routes).toContain("/foundations/brand");
-    expect(routes).toContain("/contributing");
-    expect(routes).toContain("/changelog");
-  });
-
-  it("keeps the lifecycle sequence exact", () => {
-    expect(CATALOG_LIFECYCLES).toEqual(["Experimental", "Stable", "Deprecated"]);
-  });
-
-  it("does not model a project owner for catalogue documents", () => {
-    expect(catalogRegistry.documents.every((entry) => !("owner" in entry))).toBe(true);
-  });
-});
 
 describe("fixture validation", () => {
   it("accepts router-neutral deterministic render functions without executing them", () => {

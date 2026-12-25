@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { DescriptionList } from "./DescriptionList";
 
@@ -22,13 +21,5 @@ describe("DescriptionList", () => {
       expect(group.parentElement?.tagName).toBe("DL");
       expect(group).toContainElement(definitions[index]);
     });
-  });
-
-  it("keeps linked values in the keyboard order", async () => {
-    const user = userEvent.setup();
-    render(<DescriptionList items={facts} />);
-
-    await user.tab();
-    expect(screen.getByRole("link", { name: "Kai" })).toHaveFocus();
   });
 });

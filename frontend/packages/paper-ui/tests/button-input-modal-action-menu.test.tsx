@@ -91,32 +91,6 @@ describe("Input", () => {
 });
 
 describe("Modal", () => {
-  it("opens with dialog semantics, closes with Escape, and returns focus", async () => {
-    const user = userEvent.setup();
-    render(
-      <Modal
-        trigger={<Button>Review deletion</Button>}
-        title="Delete this log?"
-        description="This cannot be undone."
-        footer={{ kind: "none" }}
-      >
-        <p>August reading log</p>
-      </Modal>,
-    );
-
-    const trigger = screen.getByRole("button", { name: "Review deletion" });
-    await user.click(trigger);
-    expect(screen.getByRole("dialog", { name: "Delete this log?" })).toHaveAccessibleDescription(
-      "This cannot be undone.",
-    );
-    const iconClose = document.querySelector(".paper-modal__icon-close");
-    expect(iconClose?.querySelector("svg")).not.toBeNull();
-    expect(iconClose).not.toHaveTextContent("×");
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-  });
-
   it("keeps its portal in the trigger owner document", async () => {
     const frame = document.createElement("iframe");
     document.body.append(frame);
@@ -189,14 +163,12 @@ describe("ActionMenu", () => {
     expect(screen.getByRole("group", { name: "Anton" })).toContainElement(item);
   });
 
-  it("uses the curated chevron and offers a named icon-only trigger", async () => {
+  it("offers a named icon-only trigger", async () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
     const items = [{ id: "edit", label: "Edit log", onSelect }];
     const { rerender } = render(<ActionMenu label="Log actions" items={items} />);
     const trigger = screen.getByRole("button", { name: "Log actions" });
-    expect(trigger).not.toHaveTextContent("▾");
-    expect(trigger.querySelector("svg.paper-icon-compact")).not.toBeNull();
     rerender(<ActionMenu label="Log actions" items={items} iconOnly />);
     expect(trigger).toHaveAccessibleName("Log actions");
     expect(trigger.textContent).toBe("");

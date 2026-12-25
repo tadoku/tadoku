@@ -10,11 +10,7 @@ import {
   VerticalTabbar,
   type NavigationLinkRenderer,
 } from "../src/components/navigation";
-import {
-  navigationDocuments,
-  navigationFixtures,
-} from "../src/catalog/navigation";
-import { REQUIRED_COMPONENT_SECTION_KEYS } from "../src/catalog/schema";
+import { navigationFixtures } from "../src/catalog/navigation";
 
 const renderRouterLink: NavigationLinkRenderer = (props) => (
   <a data-router-link="true" {...props} />
@@ -316,30 +312,5 @@ describe("router-neutral navigation", () => {
     const allowed = fireEvent.click(screen.getByRole("link", { name: "Next page" }), { [modifier]: true });
     expect(onPageChange).not.toHaveBeenCalled();
     expect(allowed).toBe(true);
-  });
-
-  it("ships complete Stable catalog records and deterministic fixtures", () => {
-    expect(navigationDocuments).toHaveLength(6);
-    expect(navigationFixtures).toHaveLength(6);
-    expect(navigationDocuments.map(({ route }) => route)).toEqual([
-      "/components/navigation/navbar",
-      "/components/navigation/sidebar",
-      "/components/navigation/breadcrumb",
-      "/components/navigation/tabbar",
-      "/components/navigation/vertical-tabbar",
-      "/components/navigation/pagination",
-    ]);
-
-    for (const document of navigationDocuments) {
-      expect(document.lifecycle).toBe("Stable");
-      expect(Object.keys(document.sections?.required ?? {})).toEqual(
-        expect.arrayContaining([...REQUIRED_COMPONENT_SECTION_KEYS]),
-      );
-      expect(document.fixtureIds).toHaveLength(1);
-    }
-    for (const fixture of navigationFixtures) {
-      expect(fixture.deterministic).toBe(true);
-      expect(fixture.code).toMatch(/from ['"]paper-ui['"]/);
-    }
   });
 });

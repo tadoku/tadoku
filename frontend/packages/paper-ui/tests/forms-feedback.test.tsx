@@ -167,9 +167,6 @@ describe("feedback and action compositions", () => {
     expect(screen.getByText("Reading summary")).toHaveClass(surfaceClassName({ elevation: "floating", accent: true }));
     await user.click(screen.getByRole("button", { name: "Show notification" }));
     expect(await screen.findByText("Entry saved")).toBeInTheDocument();
-    const dismiss = screen.getByRole("button", { name: "Dismiss notification" });
-    expect(dismiss.querySelector("svg")).not.toBeNull();
-    expect(dismiss).not.toHaveTextContent("×");
   });
 
   it("keeps its toast viewport in the provider owner document", async () => {

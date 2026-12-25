@@ -16,7 +16,7 @@ migration branches.
 
 ## Prerequisites
 
-- Git access to Tadoku and to the private `antonve/dev-cli` repository.
+- Git access to Tadoku and to the `antonve/dev-cli` repository.
 - Go, Bazelisk, Node and pnpm, and kubectl with access to the
   `homelab-talos-prod` context; obtain kube access from the operator. That access
   covers only the Tadoku development namespaces (`tdk-dev-*`) of the shared cluster.

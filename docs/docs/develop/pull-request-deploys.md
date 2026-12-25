@@ -1,6 +1,6 @@
 ---
 title: Pull-request deploys
-description: How the deploy label deploys a pull request beside production and tears it down from GitHub Actions, who may use it, the deploy and teardown jobs, the reconciler and the environment secrets.
+description: How the deploy label deploys a pull request beside production and tears it down from GitHub Actions, who may use it, the deploy and teardown jobs and the reconciler.
 ---
 
 # Pull-request deploys

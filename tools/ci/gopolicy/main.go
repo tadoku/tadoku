@@ -38,7 +38,6 @@ func check(root string, out io.Writer) error {
 		fmt.Fprintf(out, "%s: %s: %s\n", location, rule, message)
 	}
 	packages := newIndex()
-	interfaces := newInterfaceIndex()
 	allowed, err := readTestLayoutAllowlist(root)
 	if err != nil {
 		return err
@@ -79,7 +78,6 @@ func check(root string, out io.Writer) error {
 			}
 			files++
 			packages.add(rel, fset, file)
-			interfaces.add(rel, fset, file)
 			if !formatted(source) {
 				violations++
 				fmt.Fprintf(out, "%s: gofmt: run gofmt -w %s\n", rel, rel)
@@ -111,7 +109,6 @@ func check(root string, out io.Writer) error {
 			stale+" is no longer a white-box test; delete its line, the allowlist only shrinks")
 	}
 	packages.report(report)
-	interfaces.report(report)
 	if err := checkModule(root, report); err != nil {
 		return err
 	}

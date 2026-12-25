@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { buttonClassName, cn, Tabs, usePaperForm, useStore, useToast } from 'paper-ui'
-import { ArrowPathIcon, Bars3BottomLeftIcon, ChevronLeftIcon, iconClassName } from 'paper-ui/icons'
+import { Button, cn, Tabs, usePaperForm, useStore, useToast } from 'paper-ui'
+import { Bars3BottomLeftIcon, ChevronLeftIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -298,19 +298,18 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
                   <h2 className={cn('m-0 font-body text-label leading-label text-muted uppercase', !split && 'sr-only')}>{formatName}</h2>
                   <form.Subscribe selector={state => !state.values.body.trim()}>
                     {empty => (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
                         aria-label={`Format ${formatName}`}
                         title={`Format ${formatName}`}
-                        aria-busy={formatting || undefined}
-                        disabled={writing || formatting || empty}
+                        loading={formatting}
+                        loadingLabel="Formatting"
+                        disabled={writing || empty}
                         onClick={() => void formatContent()}
-                        className={buttonClassName({ variant: 'ghost', className: '-me-2 ms-auto w-target min-h-target min-w-target p-0' })}
+                        className="-me-2 ms-auto w-target min-h-target min-w-target p-0"
                       >
-                        {formatting
-                          ? <ArrowPathIcon className={iconClassName('default', 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
-                          : <Bars3BottomLeftIcon className={iconClassName()} aria-hidden="true" />}
-                      </button>
+                        <Bars3BottomLeftIcon className={iconClassName()} aria-hidden="true" />
+                      </Button>
                     )}
                   </form.Subscribe>
                 </div>

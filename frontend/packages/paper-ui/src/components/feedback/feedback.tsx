@@ -40,7 +40,7 @@ const loading = tv({
     root: "paper-loading inline-grid place-items-center",
     spinner: [
       "paper-loading__spinner size-icon rounded-full border-edge border-rule border-t-action",
-      "animate-spin motion-reduce:animate-none",
+      "animate-spin",
     ],
   },
   variants: {

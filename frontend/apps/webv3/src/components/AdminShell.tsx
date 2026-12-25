@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useRouterState } from '@tanstack/react-router'
-import { Loading, Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
+import { Loading, Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, cn, type SidebarRail, type SidebarSection } from 'paper-ui'
 import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, ShieldCheckIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { appsQuery } from '../lib/admin-apps'
@@ -38,7 +38,11 @@ function adminSections(currentPath: string, loading: boolean, apps: boolean): Si
       id,
       label,
       href,
-      icon: current && loading ? <Loading size="small" /> : <Icon className={iconClassName()} />,
+      // The icon stays until the spinner over it shows, so a quick move changes nothing.
+      icon: <>
+        <Icon className={iconClassName('default', cn('col-start-1 row-start-1 transition-swap duration-quick ease-out', current && loading && 'opacity-0 delay-grace'))} />
+        {current && loading ? <Loading size="small" className="col-start-1 row-start-1" /> : null}
+      </>,
       current,
     }
   }

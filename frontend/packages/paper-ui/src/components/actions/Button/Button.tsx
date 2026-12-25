@@ -35,12 +35,12 @@ export const button = tv({
       "not-disabled:active:scale-press",
       "disabled:cursor-default disabled:bg-disabled disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-disabled aria-disabled:text-muted",
     ],
-    icon: "paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full",
+    icon: "paper-button__icon inline-grid size-icon flex-none place-items-center transition-swap duration-quick ease-out *:size-full",
     spinner: [
       "paper-button__spinner absolute inset-0 m-auto size-icon",
-      "rounded-full border-edge border-current border-e-transparent animate-spin motion-reduce:animate-none",
+      "rounded-full border-edge border-current border-e-transparent animate-spin",
     ],
-    label: "paper-button__label",
+    label: "paper-button__label transition-swap duration-quick ease-out",
     status: "paper-visually-hidden sr-only",
   },
   variants: {
@@ -84,8 +84,17 @@ export const button = tv({
       },
     },
     fullWidth: { true: { base: "paper-button--full-width w-full" } },
-    /** The spinner covers the content, which keeps its space so the button does not change size. */
-    loading: { true: { base: "paper-button--loading", icon: "opacity-0", label: "opacity-0" } },
+    /**
+     * The spinner covers the content, which keeps its space so the button does not change size. The content stays until
+     * the spinner shows, `starting:` also in a button that renders loading, so the button is never blank.
+     */
+    loading: {
+      true: {
+        base: "paper-button--loading",
+        icon: "opacity-0 blur-swap delay-grace starting:opacity-full starting:blur-none",
+        label: "opacity-0 blur-swap delay-grace starting:opacity-full starting:blur-none",
+      },
+    },
   },
   defaultVariants: { variant: "default" },
 });

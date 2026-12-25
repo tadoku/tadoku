@@ -302,6 +302,64 @@ test('moving between admin sections keeps the page on screen, marked busy, until
   await expect(languages.getByRole('status', { includeHidden: true })).toHaveCount(0)
 })
 
+test('a loading indicator shows only once a move takes a moment, and the section keeps its icon until then', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.goto('/admin/users')
+  await adminHydrated(page)
+  const { release } = await holdServerFunctions(page)
+  const languages = adminSections(page).getByRole('link', { name: 'Languages', exact: true })
+
+  // Reads the bar, the spinner and the icon it covers in every frame, from the one in which the bar is added.
+  const frames = await languages.evaluateHandle(link => {
+    const seen: { at: number; bar: number; spinner: number; icon: number }[] = []
+    const opacity = (element: Element | null | undefined) => element ? Number(getComputedStyle(element).opacity) : -1
+    let start = 0
+    const record = () => {
+      const bar = [...document.querySelectorAll('header [role=status]')].find(each => each.textContent === 'Loading navigation')
+      if (bar) {
+        start ||= performance.now()
+        seen.push({
+          at: performance.now() - start,
+          bar: opacity(bar),
+          spinner: opacity(link.querySelector('[role=status] > [aria-hidden]')),
+          icon: opacity(link.querySelector('svg')),
+        })
+      }
+      if (!start || performance.now() - start < 1000) requestAnimationFrame(record)
+    }
+    requestAnimationFrame(record)
+    return seen
+  })
+  await languages.click()
+  await expect.poll(async () => (await frames.jsonValue()).at(-1)?.at ?? 0).toBeGreaterThan(900)
+  const seen = await frames.jsonValue()
+  const early = seen.filter(({ at }) => at < 100)
+  expect(early.length, 'frames read in the first moment').toBeGreaterThan(1)
+  for (const frame of early) expect(frame, 'nothing changes in the first moment').toMatchObject({ bar: 0, spinner: 0, icon: 1 })
+  expect(seen.at(-1), 'then the bar and the spinner show in the icon’s place').toMatchObject({ bar: 1, spinner: 1, icon: 0 })
+  release()
+})
+
+test('with reduced motion the loading indicators pulse instead of freezing', async ({ adminContext }) => {
+  test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/admin/users')
+  await adminHydrated(page)
+  const { release } = await holdServerFunctions(page)
+  const languages = adminSections(page).getByRole('link', { name: 'Languages', exact: true })
+  await languages.click()
+  for (const indicator of [progressBar(page), languages.getByRole('status', { includeHidden: true })]) {
+    await expect(indicator).toBeAttached()
+    // A pulse runs on past the short fade it starts with.
+    const pulses = () => indicator.evaluate(element => element.getAnimations({ subtree: true })
+      .some(({ playState, effect }) => playState === 'running' && effect!.getComputedTiming().iterations === Infinity))
+    expect(await pulses(), 'the indicator keeps moving').toBe(true)
+  }
+  release()
+})
+
 test('opening a user on a phone dims the list until their page is ready', async ({ adminContext }) => {
   test.skip(!webv3 || !admin.email, 'Set development fixture credentials')
   const page = await adminContext.newPage()

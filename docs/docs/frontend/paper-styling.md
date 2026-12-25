@@ -19,6 +19,7 @@ Motion explains a change; it never decorates or delays one. The rules follow Emi
 
 - Give a Base UI popup, dialog, toast or backdrop `motion({ enter })` from `frontend/packages/paper-ui/src/foundations/recipes.ts` instead of assembling transition utilities: `pop` for anchored popups, `rise` for dialogs, `slide` for toasts, `fade` for backdrops.
 - Do not animate what people do many times a day or start from the keyboard: list highlights, tab switches, command menus. Hover colour changes may take `duration-quick`; nothing else on hover moves.
+- A loading indicator appears only after a short grace period, so quick work shows none, and pulses under reduced motion. `animate-spin` and `animate-appear` carry the wait; content that the indicator covers fades out with `delay-grace`, so the space is never empty.
 - A new movement token uses the `{ full, reduced }` shape, so it collapses to a fade under reduced motion without per-component overrides.
 - A drag gesture writes `transform` on the dragged element, never a custom property on a parent; captures the pointer and ignores extra touches; and dismisses on distance or a flick.
 - Check new motion at 2–5× slow motion in the browser's animation tools, and with reduced motion turned on.

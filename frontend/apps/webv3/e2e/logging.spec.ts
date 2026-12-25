@@ -166,6 +166,46 @@ test('changing the activity clears the quantity entered for the previous one', a
   }
 })
 
+test('the save button keeps its label for the first moment and is never blank while its spinner arrives', async ({ readerContext }) => {
+  test.skip(!webv3 || !reader.email, 'Set development URLs and fixture credentials')
+  const page = await readerContext.newPage()
+  await openForm(page)
+  await amountInput(page).fill('5')
+  let abandon!: () => void
+  const held = new Promise<void>(resolve => { abandon = resolve })
+  await page.route(/_serverFn/, async route => {
+    if (!isSaveRequest(route.request())) return route.continue()
+    await held
+    await route.abort()
+  })
+  // Reads the label and the spinner in every frame of the first second of saving.
+  const frames = await saveButton(page).evaluateHandle(button => {
+    const seen: { at: number; label: number; spinner: number }[] = []
+    let start = 0
+    const record = () => {
+      const spinner = button.querySelector('[aria-hidden]')
+      if (spinner) {
+        start ||= performance.now()
+        const label = [...button.children].find(child => child.textContent === 'Log activity')!
+        seen.push({ at: performance.now() - start, label: Number(getComputedStyle(label).opacity), spinner: Number(getComputedStyle(spinner).opacity) })
+      }
+      if (!start || performance.now() - start < 1000) requestAnimationFrame(record)
+    }
+    requestAnimationFrame(record)
+    return seen
+  })
+  await saveButton(page).click()
+  await expect.poll(async () => (await frames.jsonValue()).at(-1)?.at ?? 0).toBeGreaterThan(900)
+  const seen = await frames.jsonValue()
+  const early = seen.filter(({ at }) => at < 100)
+  expect(early.length, 'frames read in the first moment').toBeGreaterThan(1)
+  for (const frame of early) expect(frame, 'nothing changes in the first moment').toMatchObject({ label: 1, spinner: 0 })
+  expect(Math.min(...seen.map(({ label, spinner }) => Math.max(label, spinner))), 'the button is never blank').toBeGreaterThan(0.3)
+  expect(seen.at(-1), 'then the spinner takes the label’s place').toMatchObject({ label: 0, spinner: 1 })
+  abandon()
+  await expect(page.getByRole('alert')).toBeVisible()
+})
+
 test('transport failure keeps values and never navigates or claims success', async ({ readerContext }) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const page = await readerContext.newPage()

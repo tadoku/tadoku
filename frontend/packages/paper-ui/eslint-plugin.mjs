@@ -109,7 +109,7 @@ export function isClassContext(node) {
 export function motionProblem(candidate) {
   const utility = utilityOf(candidate)
   if (/^(duration|delay)-\d/.test(utility)) {
-    return `${candidate} bypasses the motion tokens; Paper motion uses duration-quick, duration-standard or duration-deliberate and no delays`
+    return `${candidate} bypasses the motion tokens; Paper motion uses duration-quick, duration-standard or duration-deliberate, and no delay but delay-grace before a loading state`
   }
   if (utility === 'transition-all') {
     return `${candidate} animates layout properties; animate transform and opacity, or use motion() from paper-ui`

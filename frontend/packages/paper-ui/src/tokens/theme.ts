@@ -16,7 +16,7 @@ export interface Dense {
 /** A size that changes below breakpoints, desktop first: `{ base: '1.75rem', tablet: '1.25rem' }`. */
 export type Responsive = { readonly base: string } & Partial<Record<keyof typeof breakpoint, string>>
 
-/** Movement that collapses when the reader prefers reduced motion, so only the fade remains. */
+/** Movement that collapses when the reader prefers reduced motion, so only a fade, or a loading pulse, remains. */
 export interface Travel {
   readonly full: string
   readonly reduced: string
@@ -391,6 +391,7 @@ const translate = {
 const transitionProperty = {
   enter: 'opacity, transform, translate, scale',
   feedback: 'color, background-color, border-color, text-decoration-color, transform, translate, scale',
+  swap: 'opacity, filter',
 } as const
 const ease = {
   out: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
@@ -398,7 +399,7 @@ const ease = {
   sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
 } as const
 const gridTemplateRows = { docs: 'auto 1fr' } as const
-const blur = { scrim: '0.375rem', spoiler: '0.75rem' } as const
+const blur = { scrim: '0.375rem', spoiler: '0.75rem', swap: '0.125rem' } as const
 
 const zIndex = {
   behind: '-1',
@@ -420,14 +421,23 @@ const transitionDuration = {
   deliberate: '240ms',
 } as const
 
+/** How long work may run before a loading indicator shows, so quick work never flashes one. */
+const transitionDelay = { grace: '150ms' } as const
+
+/** Fades in once the grace period is over. Listed last, because the last animation of a property wins. */
+const appear = `paper-appear ${transitionDuration.quick} ease-out ${transitionDelay.grace} backwards`
+const pulse = 'paper-pulse 1.4s ease-in-out infinite'
 const animate = {
-  spin: 'paper-spin 700ms linear infinite',
-  progress: 'paper-progress 1.2s linear infinite',
+  spin: travel(`paper-spin 700ms linear infinite, ${appear}`, `${pulse}, ${appear}`),
+  progress: travel('paper-progress 1.2s linear infinite', pulse),
+  appear,
 } as const
 
 const keyframes = {
   'paper-spin': { to: 'transform: rotate(1turn);' },
   'paper-progress': { from: 'transform: translateX(-100%);', to: 'transform: translateX(350%);' },
+  'paper-appear': { from: 'opacity: 0;' },
+  'paper-pulse': { '50%': 'opacity: 0.35;' },
 } as const
 
 const breakpoint = {
@@ -486,6 +496,7 @@ export const theme = {
   blur,
   'z-index': zIndex,
   'transition-duration': transitionDuration,
+  'transition-delay': transitionDelay,
   'transition-property': transitionProperty,
   ease,
   'grid-template-rows': gridTemplateRows,

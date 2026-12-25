@@ -67,6 +67,14 @@ export const focusRing = tv({
 })
 
 /**
+ * Press feedback for a compact control: a quick colour change and a slight shrink. Full-width rows and adjoining
+ * options change only their colour, which `hover:` covers.
+ */
+export const pressable = tv({
+  base: 'transition-feedback duration-quick ease-out not-disabled:active:scale-press',
+})
+
+/**
  * An application's frame: a full-height column with a header band, a content column within the frame width and
  * the side gutter, and a container for full-bleed bands such as the footer. Pair the header with `Navbar contained`.
  */

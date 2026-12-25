@@ -1,3 +1,4 @@
+import { pressable } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 /** A labelled field: label, control, hint and error. */
@@ -154,6 +155,7 @@ export const radioCard = tv({
     list: "paper-radio-cards grid grid-cols-radio-cards gap-2.5",
     root: [
       "paper-radio-card grid cursor-pointer grid-cols-mark-label gap-3 border border-field-edge bg-field p-3.5",
+      "not-has-disabled:not-has-checked:hover:bg-neutral-hover",
       "has-checked:border-b-edge has-checked:border-link",
       "has-focus-visible:relative has-focus-visible:z-lift has-focus-visible:outline-halo has-focus-visible:outline-offset-0",
       "has-disabled:cursor-default has-disabled:border-rule has-disabled:bg-paper has-disabled:text-muted",
@@ -249,6 +251,7 @@ export const inputAction = tv({
     action: [
       "paper-input__action absolute end-px top-1/2 z-lift-2 inline-grid size-compound-input -translate-y-1/2 place-items-center",
       "cursor-pointer border-0 bg-transparent p-0 text-muted",
+      pressable(),
       "not-disabled:hover:bg-neutral-hover not-disabled:hover:text-ink disabled:cursor-default disabled:opacity-disabled",
     ],
   },
@@ -262,13 +265,14 @@ export const combobox = tv({
     trigger: [
       "paper-combobox__trigger absolute end-0 top-1/2 z-lift inline-grid size-target -translate-y-1/2",
       "cursor-pointer place-items-center border-0 bg-transparent p-0 text-muted",
-      "disabled:cursor-default disabled:opacity-disabled",
+      "not-disabled:hover:bg-neutral-hover not-disabled:hover:text-ink disabled:cursor-default disabled:opacity-disabled",
     ],
     positioner: "paper-combobox__positioner z-popover outline-none",
     popup: "paper-combobox__popup max-h-popup w-(--anchor-width) overflow-y-auto py-1.5",
     item: [
       "paper-combobox__item group/item grid min-h-control cursor-default grid-cols-item-indicator items-center",
       "px-field-x py-field-y outline-none data-highlighted:bg-action data-highlighted:text-on-action",
+      "not-data-disabled:active:bg-action not-data-disabled:active:text-on-action",
     ],
     indicator: "paper-combobox__indicator invisible group-data-selected/item:visible",
     // Base UI unmounts the indicator on unselected items, so the label must name its column.
@@ -296,6 +300,7 @@ export const combobox = tv({
     chipRemove: [
       "inline-grid min-h-chip-target min-w-chip-target pointer-coarse:min-h-8 pointer-coarse:min-w-8 shrink-0 cursor-pointer place-items-center rounded-chip",
       "border-0 bg-transparent p-0 text-ink hover:bg-chip-remove-hover",
+      pressable(),
       "focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring",
     ],
     chipInput: [

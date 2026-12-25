@@ -61,6 +61,7 @@ const changelogGuide: CatalogGuide = {
       caption: "Changes and consumer impact",
       columns: ["When", "Change", "Consumer impact"],
       rows: [
+        ["2026-12-25", "`hover:` also applies while an element is pressed and needs a fine pointer to apply on hover, the browser's tap highlight is off, and `pressable()` gives compact controls [Button](component.button)'s press feedback.", "Give a custom control a `hover:` style, or a touch screen shows no press. Remove `active:` styles that repeat it."],
         ["2026-12-16", "[Drawer](component.drawer) `placement=\"bottom\"` is public, and a Drawer opened by another control needs no `trigger`.", "Existing composition remains valid."],
         ["2026-12-15", "[FilterMenu](component.filter-menu) keeps its result and Clear all in view while a long menu scrolls, and the phone sheet's Clear all is as tall as its other targets.", "Visual change only."],
         ["2026-12-06", "[Navbar](component.navbar) applies `classNames.loading` to its loading bar.", "None; an application frame can now size the bar."],

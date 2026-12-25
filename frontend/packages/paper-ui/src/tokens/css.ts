@@ -162,6 +162,8 @@ export function themeCss(): string {
     '@source "./chunks";',
     '@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));',
     '@custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));',
+    // Pointer feedback: a mouse resting on the element, or any press, which is all a touch screen has.
+    '@custom-variant hover { @media (hover: hover) and (pointer: fine) { &:hover { @slot; } } &:active { @slot; } }',
     block('@theme reference', ['--*: initial;', ...defaults, ...registered]),
     '@layer theme {',
     block(':root', ['color-scheme: light;', ...defaults, ...all.map(({ name, value }) => `${name}: ${pick(value)};`)]),

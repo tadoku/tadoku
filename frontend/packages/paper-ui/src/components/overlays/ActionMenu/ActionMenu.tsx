@@ -16,11 +16,11 @@ const actionMenu = tv({
     item: [
       "paper-action-menu__item flex min-h-control cursor-default select-none items-center gap-inline",
       "px-field-x py-field-y outline-none data-highlighted:bg-action data-highlighted:text-on-action",
-      "data-disabled:opacity-faded",
+      "not-data-disabled:active:bg-action not-data-disabled:active:text-on-action data-disabled:opacity-faded",
     ],
     destructive: [
       "paper-action-menu__item--destructive text-danger data-highlighted:bg-destructive",
-      "data-highlighted:text-inverse",
+      "data-highlighted:text-inverse not-data-disabled:active:bg-destructive not-data-disabled:active:text-inverse",
     ],
     icon: "paper-action-menu__icon grid size-icon place-items-center *:size-full",
     heading: [

@@ -104,7 +104,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
       {empty ? null : (
         <div className="mt-5 grid grid-cols-workspace items-start gap-8 *:min-w-0 max-lg:grid-cols-workspace-narrow max-lg:gap-6 max-tablet:grid-cols-single mt-8">
           <details className="tablet:hidden">
-            <summary className="cursor-pointer font-semibold text-link">
+            <summary className="cursor-pointer font-semibold text-link hover:text-link-hover">
               {languages.length > 1 ? 'Score by language, activity and tag' : 'Score by activity and tag'}
               {filtered ? ` · ${filterCount(filters)} applied` : ''}
             </summary>

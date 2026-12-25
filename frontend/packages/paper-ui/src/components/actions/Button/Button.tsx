@@ -4,6 +4,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
+import { pressable } from "../../../foundations/recipes";
 import { tv } from "../../../foundations/variants";
 
 export const BUTTON_VARIANTS = [
@@ -30,9 +31,9 @@ export const button = tv({
       "paper-button relative inline-flex min-h-control select-none items-center justify-center gap-2",
       "px-button-x pt-button-top pb-button-bottom text-button font-semibold leading-none text-center no-underline",
       "rounded-none border border-b-edge border-button-shade bg-action text-on-action",
-      "cursor-pointer transition-feedback duration-quick ease-out",
+      "cursor-pointer",
+      pressable(),
       "not-disabled:hover:bg-action-hover not-disabled:active:bg-action-active",
-      "not-disabled:active:scale-press",
       "disabled:cursor-default disabled:bg-disabled disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-disabled aria-disabled:text-muted",
     ],
     icon: "paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full",

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { XMarkIcon, iconClassName } from "../../../icons";
 import { buttonClassName, type ButtonVariant } from "../../actions/Button";
-import { motion, surface } from "../../../foundations/recipes";
+import { motion, pressable, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 
 const modal = tv({
@@ -31,6 +31,7 @@ const modal = tv({
       "paper-modal__icon-close grid size-control flex-none cursor-pointer place-items-center",
       "border border-transparent bg-transparent p-0 text-2xl text-muted",
       "hover:border-rule hover:bg-raised hover:text-ink",
+      pressable(),
     ],
     content: "paper-modal__content p-5",
     failure: "paper-modal__failure",

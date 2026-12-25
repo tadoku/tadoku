@@ -1,17 +1,23 @@
 /**
  * Classes for a Paper application's `<html>` and `<body>`. Paper ships no reset stylesheet: these zero-specificity
- * utilities set the document's surface, type, focus ring and scrollbars, so any component utility overrides them.
+ * utilities set the document's surface, type, press feedback, focus ring and scrollbars, so any component utility
+ * overrides them.
  */
 export const documentClassName = [
   'bg-canvas text-ink font-body leading-body [text-size-adjust:100%]',
+  // Every control shows its own press, so the browser's tap highlight would only cover it.
+  '[-webkit-tap-highlight-color:transparent]',
   '[:where(&,&_*,&_::before,&_::after)]:box-border',
   '[:where(&_:is(button,input,select,textarea))]:text-inherit',
   '[:where(&_:is(button,input,select,textarea))]:[font:inherit]',
   '[:where(&_:is(img,svg))]:max-w-full',
   '[:where(&_[hidden])]:hidden!',
   '[:where(&_a)]:underline-offset-link',
-  '[:where(&_a:any-link:hover)]:text-link-hover',
-  '[:where(&_a:any-link:hover)]:decoration-hover',
+  // `hover:` would add specificity outside `:where()`, so these repeat what it does.
+  'pointer-fine:[:where(&_a:any-link:hover)]:text-link-hover',
+  'pointer-fine:[:where(&_a:any-link:hover)]:decoration-hover',
+  '[:where(&_:is(a:any-link,summary):active)]:text-link-hover',
+  '[:where(&_a:any-link:active)]:decoration-hover',
   '[:where(&_:focus-visible)]:outline-ring',
   '[:where(&_:focus-visible)]:outline-focus',
   '[:where(&_:focus-visible)]:outline-offset-ring',

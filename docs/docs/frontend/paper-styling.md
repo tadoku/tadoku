@@ -12,6 +12,7 @@ Paper's build turns the typed tokens in `frontend/packages/paper-ui/src/tokens` 
 ## Write styles
 
 - Add a token when a value is needed and none fits. Name it for its role and put it in the right tier.
+- `hover:` also applies while an element is pressed, which is the only feedback a touch screen gives, so give every control a `hover:` style and no `active:` twin. A menu or list item that follows `data-highlighted` takes `active:` instead. Compact controls such as an icon button or chip add `pressable()`.
 
 ## Motion
 

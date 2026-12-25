@@ -1,4 +1,4 @@
-import { useStore, withPaperForm } from 'paper-ui'
+import { pressable, useStore, withPaperForm } from 'paper-ui'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
 type SuggestedTag = { tag: string; modifier?: true }
@@ -92,7 +92,7 @@ export const TagsSidebar = withPaperForm({
             <button
               key={tag}
               type="button"
-              className="min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring disabled:cursor-default disabled:opacity-faded aria-pressed:text-muted aria-pressed:line-through"
+              className={pressable({ className: 'min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring disabled:cursor-default disabled:opacity-faded aria-pressed:text-muted aria-pressed:line-through' })}
               aria-pressed={selected.has(tag)}
               disabled={disabled || (!selected.has(tag) && atLimit)}
               onClick={() => toggle(tag)}
@@ -111,7 +111,7 @@ export const TagsSidebar = withPaperForm({
         {compact && common.length ? (
           <details className="group/more">
             <summary
-              className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted group-open/more:mb-2 [&::-webkit-details-marker]:hidden"
+              className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted hover:text-ink group-open/more:mb-2 [&::-webkit-details-marker]:hidden"
             >
               <ChevronRightIcon
                 className="size-2.5 transition-transform duration-quick group-open/more:rotate-quarter"

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { XMarkIcon } from "../../../icons";
+import { pressable } from "../../../foundations/recipes";
 import { tv } from "../../../foundations/variants";
 import { Button } from "../../actions/Button";
 
@@ -13,6 +14,7 @@ const appliedFilters = tv({
       "bg-action-soft px-2 py-0.5 text-fine font-semibold text-ink wrap-anywhere hover:bg-current-row-hover",
       "focus-visible:outline-ring focus-visible:outline-offset-ring focus-visible:outline-focus",
       "pointer-coarse:min-h-8",
+      pressable(),
     ],
     remove: "paper-applied-filters__remove size-icon-sm flex-none text-muted",
     clear: "flex-none text-em",

@@ -1,10 +1,12 @@
-import { motion } from "../../foundations/recipes";
+import { motion, pressable } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 export const navigationIcon = "paper-navigation__icon grid size-icon flex-none place-items-center *:size-full";
 
-const mobileTrigger =
-  "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink max-lg:grid";
+const mobileTrigger = [
+  "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink max-lg:grid",
+  pressable(), "not-disabled:hover:bg-neutral-hover",
+];
 
 const barLink = [
   "inline-flex min-h-control cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x",
@@ -22,9 +24,9 @@ export const navbar = tv({
     link: ["paper-navbar__link", ...barLink, "not-aria-disabled:hover:bg-neutral-hover"],
     trigger: ["paper-navbar__dropdown-trigger", ...barLink, "hover:bg-neutral-hover"],
     actions: "paper-navbar__actions flex items-center gap-inline",
-    mobileTrigger: ["paper-navbar__mobile-trigger disabled:cursor-progress", mobileTrigger],
+    mobileTrigger: ["paper-navbar__mobile-trigger disabled:cursor-progress", ...mobileTrigger],
     /** Before hydration: a link to the panel, which `:target` opens without JavaScript. */
-    mobileFallback: ["paper-navbar__mobile-fallback", mobileTrigger],
+    mobileFallback: ["paper-navbar__mobile-fallback", ...mobileTrigger],
     positioner: "paper-navbar__positioner z-popover outline-none",
     dropdown: [
       "paper-navbar__dropdown min-w-menu py-1.5",
@@ -33,6 +35,7 @@ export const navbar = tv({
     item: [
       "paper-navbar__dropdown-item flex min-h-control cursor-default items-center gap-inline px-field-x py-field-y",
       "text-ink no-underline outline-none data-highlighted:bg-action data-highlighted:text-on-action",
+      "not-data-disabled:active:bg-action not-data-disabled:active:text-on-action",
       "data-disabled:cursor-default data-disabled:opacity-faded",
     ],
     panel: "paper-navbar__mobile-panel hidden border-t border-rule-subtle p-2",

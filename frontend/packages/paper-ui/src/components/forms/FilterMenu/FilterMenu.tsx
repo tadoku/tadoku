@@ -30,6 +30,7 @@ const filterMenu = tv({
     item: [
       "paper-filter-menu__item flex min-h-control cursor-default select-none items-center gap-inline",
       "px-field-x py-1.5 text-ui outline-none data-highlighted:bg-action-soft data-disabled:opacity-faded",
+      "not-data-disabled:active:bg-action-soft",
     ],
     box: [
       "paper-filter-menu__box grid size-check flex-none place-items-center border border-field-edge bg-field",

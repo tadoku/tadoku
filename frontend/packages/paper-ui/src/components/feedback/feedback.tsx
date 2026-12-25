@@ -8,7 +8,7 @@ import {
 } from "react";
 import { XMarkIcon, iconClassName } from "../../icons";
 import { buttonClassName, type ButtonVariant } from "../actions/Button";
-import { accentRail, motion, surface } from "../../foundations/recipes";
+import { accentRail, motion, pressable, surface } from "../../foundations/recipes";
 import { cn, tv } from "../../foundations/variants";
 
 const flash = tv({
@@ -65,7 +65,10 @@ const toast = tv({
     description: "m-0",
     /** The action and the close button share the last column, so an action never pushes the close onto a new row. */
     end: "paper-toast__end flex items-center gap-2 self-start",
-    close: "paper-toast__close size-8 cursor-pointer border-0 bg-transparent text-muted",
+    close: [
+      "paper-toast__close size-8 cursor-pointer border-0 bg-transparent text-muted hover:bg-neutral-hover hover:text-ink",
+      pressable(),
+    ],
   },
   variants: {
     variant: {

@@ -66,7 +66,7 @@ export function ConnectionList({ connections, readAt, open }: {
       getRowKey={connection => connection.app_id}
       empty="No connected apps"
       row={(connection, content) => (
-        <a href={`${appsHref}&app=${connection.app_id}`} onClick={open(connection.app_id)} className="flex min-h-control items-center gap-3 text-ink no-underline">
+        <a href={`${appsHref}&app=${connection.app_id}`} onClick={open(connection.app_id)} className="flex min-h-control items-center gap-3 text-ink no-underline hover:bg-neutral-hover">
           {content(connection.app_name, flagged(connection.status) ?? lastUsed(connection, readAt))}
         </a>
       )}
@@ -82,7 +82,7 @@ export function AppList({ apps }: { readonly apps: readonly IdentityOAuthApp[] }
       getRowKey={app => app.id}
       empty="No apps yet"
       row={(app, content) => (
-        <Link to="/apps/$id" params={{ id: app.id }} className="flex min-h-control items-center gap-3 text-ink no-underline">{content(app.name, flagged(app.status) ?? connectedUsers(app))}</Link>
+        <Link to="/apps/$id" params={{ id: app.id }} className="flex min-h-control items-center gap-3 text-ink no-underline hover:bg-neutral-hover">{content(app.name, flagged(app.status) ?? connectedUsers(app))}</Link>
       )}
     />
   )

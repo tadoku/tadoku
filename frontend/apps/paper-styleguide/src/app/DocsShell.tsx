@@ -111,7 +111,7 @@ export function DocsShell({ documents, children }: DocsShellProps) {
   const sections = navigationSections(documents)
 
   return (
-    <div className="grid min-h-screen grid-cols-docs-shell grid-rows-docs max-lg:block [&_code]:wrap-anywhere [&_:not(pre,a)>code]:bg-paper [&_:not(pre,a)>code]:px-1 [&_:not(pre,a)>code]:text-syntax-attribute">
+    <div className="grid min-h-svh grid-cols-docs-shell grid-rows-docs max-lg:block [&_code]:wrap-anywhere [&_:not(pre,a)>code]:bg-paper [&_:not(pre,a)>code]:px-1 [&_:not(pre,a)>code]:text-syntax-attribute">
       <a
         className={cn(
           focusRing(),

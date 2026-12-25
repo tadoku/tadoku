@@ -61,7 +61,7 @@ export const navbar = tv({
         actions: "max-lg:ms-auto max-lg:[&_.paper-button]:min-h-target",
         panel: [
           "border-t-0 px-gutter pb-3 pt-1 max-lg:absolute max-lg:inset-x-0 max-lg:top-full max-lg:z-header",
-          "max-lg:max-h-modal max-lg:overflow-y-auto max-lg:border-b max-lg:border-rule max-lg:bg-paper",
+          "max-lg:max-h-mobile-menu max-lg:overflow-y-auto max-lg:border-b max-lg:border-rule max-lg:bg-paper",
         ],
         mobileLink: "max-lg:min-h-target",
       },

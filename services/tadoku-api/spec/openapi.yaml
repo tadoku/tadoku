@@ -2044,7 +2044,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImmersionLog"
         "400":
-          description: invalid registration selection
+          description: invalid registration selection, such as a contest that started after the log's UTC day
         "401":
           description: unauthorized
         "403":

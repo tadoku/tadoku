@@ -84,6 +84,7 @@ func (s *Service) SelectRegistrationsForScoring(
 		targets = append(targets, logscore.Target{
 			RegistrationID: registration.ID,
 			ContestID:      registration.ContestID,
+			ContestStart:   registration.Contest.ContestStart,
 			Official:       registration.Contest.Official,
 		})
 	}

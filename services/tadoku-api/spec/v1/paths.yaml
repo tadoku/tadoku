@@ -263,6 +263,9 @@ paths:
     put:
       operationId: LogContestRegistrationsUpdate
       summary: Chooses which of the user's contest registrations a log counts toward
+      description: >-
+        A registration can be added only when its contest started on or before the log's UTC day. Registrations the
+        log already counts toward stay.
       tags: [logs]
       security:
         - tadokuOAuth: [logs:write]

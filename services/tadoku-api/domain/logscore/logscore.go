@@ -2,6 +2,7 @@ package logscore
 
 import (
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -18,6 +19,7 @@ type Input struct {
 type Target struct {
 	RegistrationID uuid.UUID
 	ContestID      uuid.UUID
+	ContestStart   time.Time
 	Official       bool
 }
 

@@ -40,18 +40,18 @@ Otherwise rethrow, or let the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.
 `eslint/no-empty` covers other empty blocks.
 
+## Non-null assertions
+
+`typescript/no-non-null-assertion` rejects `value!` in the shipped code of
+authv2, webv3 and `paper-ui`; tests may use it. Narrow the value, give it a
+fallback, or return early.
+
 ## Module mocks
 
 `eslint/no-restricted-properties` rejects `vi.mock` and `vi.doMock`: test the
 real modules, end to end in an app's `e2e/` or through a package's exports.
 `vi.stubGlobal` stays allowed for fakes at the network boundary, such as
 `fetch`.
-
-## Non-null assertions
-
-`typescript/no-non-null-assertion` rejects `value!` in the shipped code of
-authv2, webv3 and `paper-ui`; tests may use it. Narrow the value, give it a
-fallback, or return early.
 
 ## Changing policy
 

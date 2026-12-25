@@ -5,7 +5,8 @@ description: The binding rules for frontend code in Tadoku, covering forms, cros
 
 # Frontend conventions
 
-Read this before you change code in `frontend/`.
+Read this before you change code in `frontend/`. [Frontend linting](linting.md)
+describes the lint rules, such as `typescript/no-non-null-assertion`.
 
 Apply [Module design](../architecture/module-design.md) to components and hooks.
 Hide interaction mechanics in controls; screens own product state and effects.

@@ -118,7 +118,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
         // A closed window keeps the saved one, which a refresh may have changed since the form opened.
         ...announcement && !editingWindow
           ? { startsAt: announcement.startsAt, endsAt: announcement.endsAt }
-          // The fields' validators refuse a missing time; if one got through, the API would refuse the empty value.
+          // The fields' validators refuse a missing time; if one got through, saving would fail on the empty value.
           : { startsAt: fromFieldTime(value.startsAt) ?? '', endsAt: fromFieldTime(value.endsAt) ?? '' },
       }
       const result = await saveAnnouncement({ namespace, mode: announcement ? 'update' : 'create', id, ...fields })

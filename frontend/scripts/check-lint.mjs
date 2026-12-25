@@ -1,3 +1,4 @@
+import { assertionCases } from './lint-cases-assertions.mjs'
 import { tadokuCases } from './lint-cases-tadoku.mjs'
 import { tadokuClockCases } from './lint-cases-tadoku-clock.mjs'
 import { tadokuDataCases } from './lint-cases-tadoku-data.mjs'
@@ -137,12 +138,8 @@ if (!process.argv.includes('--effects')) cases.push(
   ['apps/webv3/src/lib', 'env-in-reader', 'export const api = process.env.TADOKU_API_URL', null, 'urls.server.ts'],
   ['apps/webv3/e2e', 'e2e-env-outside-reader', 'export const base = process.env.WEBV3_BASE_URL', 'no-process-env', 'spec-helper.ts'],
   ['apps/webv3/e2e', 'e2e-env-in-reader', 'export const base = process.env.WEBV3_BASE_URL', null, 'env.ts'],
-  ['apps/webv3/src', 'non-null', 'export const size = (value?: string) => value!.length', 'no-non-null-assertion'],
-  ['apps/webv3/server', 'non-null-server', 'export const size = (value?: string) => value!.length', 'no-non-null-assertion', 'lint-acceptance.ts'],
-  ['apps/authv2/src', 'non-null-authv2', 'export const size = (value?: string) => value!.length', 'no-non-null-assertion'],
-  ['packages/paper-ui/src', 'non-null-paper', 'export const size = (value?: string) => value!.length', 'no-non-null-assertion'],
-  ['packages/paper-ui/src', 'non-null-test', 'export const size = (value?: string) => value!.length', null, 'lint-acceptance.test.ts'],
   ['apps/webv3/src', 'empty-block', 'export const run = (ready: boolean) => { if (ready) {} }', 'no-empty'],
+  ...assertionCases,
   ...tadokuCases,
   ...tadokuClockCases,
   ...tadokuDataCases,

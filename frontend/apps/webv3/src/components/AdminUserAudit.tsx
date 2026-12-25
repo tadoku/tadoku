@@ -3,7 +3,7 @@ import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import { Button, EmptyState, Flash, Pagination, SectionHeading, Surface, cn, listFooter } from 'paper-ui'
 import { CheckCircleIcon, DocumentTextIcon, PencilSquareIcon, TrashIcon, TrophyIcon, XCircleIcon, iconClassName } from 'paper-ui/icons'
 import type { ComponentType, ReactNode, SVGProps } from 'react'
-import { auditEventsPageSize, userAuditEventsQuery, type AuditCategory, type AuditEvent, type AuditUser } from '../lib/admin-users'
+import { auditCategories, auditEventsPageSize, userAuditEventsQuery, type AuditCategory, type AuditEvent, type AuditUser } from '../lib/admin-users'
 import { countLabel, numberFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
 import { UserTabFilters } from './AdminUserFilters'
@@ -11,11 +11,11 @@ import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
 
-const categories: { id: AuditCategory; label: string; empty: string }[] = [
-  { id: 'all', label: 'All', empty: 'No events.' },
-  { id: 'bans', label: 'Bans', empty: 'No bans or unbans.' },
-  { id: 'deletion', label: 'Deletion', empty: 'No deletion requests.' },
-]
+const categories: Record<AuditCategory, { label: string; empty: string }> = {
+  all: { label: 'All', empty: 'No events.' },
+  bans: { label: 'Bans', empty: 'No bans or unbans.' },
+  deletion: { label: 'Deletion', empty: 'No deletion requests.' },
+}
 
 /**
  * The Audit log tab: one timeline of the moderation actions on a user and by them, newest first, each with what
@@ -35,14 +35,13 @@ export function AdminUserAudit({ id, category, page }: { id: string; category: A
   const data = events.data?.ok ? events.data.data : undefined
   // The page before stays while another loads; another category's rows would sit under the wrong pill.
   const shown = data?.category === category ? data : undefined
-  const current = categories.find(item => item.id === category)
 
   return (
     <>
       <UserTabFilters
         label="Audit log filters"
         current={category}
-        filters={categories.map(item => ({ id: item.id, label: item.label, count: data?.counts[item.id] }))}
+        filters={auditCategories.map(id => ({ id, label: categories[id].label, count: data?.counts[id] }))}
       />
       <Surface as="section" aria-labelledby="admin-user-audit" className="grid gap-4 p-record-inset">
         <SectionHeading level={2} id="admin-user-audit" title="Audit log" />
@@ -80,7 +79,7 @@ export function AdminUserAudit({ id, category, page }: { id: string; category: A
             actions={<AppLink href={pageHref(1)} className="text-link hover:text-link-hover">Back to first page</AppLink>}
           />
         ) : (
-          <EmptyState headingLevel={3} title={current?.empty} />
+          <EmptyState headingLevel={3} title={categories[category].empty} />
         )}
       </Surface>
     </>

@@ -43,6 +43,10 @@ func connect(ctx context.Context, raw, database, role string) (*pgx.Conn, error)
 	return pgx.ConnectConfig(ctx, cfg)
 }
 
+const grantRuntimeRole = `grant usage on schema public to tadoku;
+  grant select, insert, update, delete on all tables in schema public to tadoku;
+  grant usage, select on all sequences in schema public to tadoku`
+
 func initialize(ctx context.Context, root string, args []string) error {
 	flags := flag.NewFlagSet("init", flag.ContinueOnError)
 	database := flags.String("name", "qc_schema", "new database; existing databases are never replaced")
@@ -103,9 +107,7 @@ func initialize(ctx context.Context, root string, args []string) error {
 	if err := recordTemplateMigrations(ctx, owner, applied); err != nil {
 		return err
 	}
-	_, err = owner.Exec(ctx, `grant usage on schema public to tadoku;
-  grant select, insert, update, delete on all tables in schema public to tadoku;
-  grant usage, select on all sequences in schema public to tadoku`)
+	_, err = owner.Exec(ctx, grantRuntimeRole)
 	if err != nil {
 		return err
 	}

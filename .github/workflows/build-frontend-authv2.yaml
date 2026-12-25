@@ -126,6 +126,23 @@ jobs:
           node --test scripts/check-client-bundle.test.mjs
           docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node authv2:ci /check/check-client-bundle.mjs /app/public
         working-directory: frontend
+      - name: Test account forms in Chromium on the built image
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        working-directory: frontend
+        env:
+          AUTHV2_REGISTRATION_FIXTURE: "true"
+          AUTHV2_SETTINGS_FIXTURE: "true"
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/authv2.json
+        run: |
+          pnpm --filter authv2 exec playwright install --with-deps chromium
+          container=$(docker run -d --network host -e HOST=127.0.0.1 -e PORT=5184 \
+            -e TADOKU_WEB_URL=https://tadoku.lab -e TADOKU_API_URL=http://127.0.0.1:5195/api/internal authv2:ci)
+          trap 'docker rm -f "$container"' EXIT
+          curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:5184/healthz
+          specs=(e2e/registration.spec.ts e2e/settings-{email,rows,avatar,appearance}.spec.ts)
+          pnpm --filter authv2 exec playwright test --forbid-only --reporter=list,json "${specs[@]}"
+          jq -e --argjson count "${#specs[@]}" \
+            '(.suites | length) == $count and .stats.expected > 0 and .stats.skipped == 0' "$PLAYWRIGHT_JSON_OUTPUT_FILE"
   publish:
     name: authv2 / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

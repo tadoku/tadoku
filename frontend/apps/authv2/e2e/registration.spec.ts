@@ -1,13 +1,15 @@
 import { createServer, type ServerResponse } from 'node:http'
 import { test, expect, type Route } from '@playwright/test'
-import { waitForHydration } from './support'
+import { settingRow, stubAvatars, waitForHydration } from './support'
 
-// Registration against controlled identity API answers, through both submission paths. The native form route only
+// Registration, recovery and deletion against controlled identity API answers. `build-frontend-authv2` runs this file
+// against the image it is about to release. Registration covers both submission paths. The native form route only
 // accepts an https account origin, so the server runs with TADOKU_WEB_URL=https://tadoku.lab and TADOKU_API_URL
 // pointing at the fixture below. Browser calls to that web host's API are answered in the test and never leave it.
 const enabled = process.env.AUTHV2_REGISTRATION_FIXTURE === 'true'
 const host = 'account.tadoku.lab'
-const api = 'https://tadoku.lab/api/internal/identity/registration'
+const identity = 'https://tadoku.lab/api/internal/identity'
+const api = `${identity}/registration`
 
 type Answer = { readonly status: number; readonly body?: string; readonly type?: string; readonly cookie?: string }
 const json = (value: unknown) => JSON.stringify(value)
@@ -60,8 +62,10 @@ const failures: readonly {
   { name: 'connection reset', answer: 'reset', message: unavailable },
 ]
 
+const guest = json({ account: null, recent_login: false })
+let session = guest
 let answer: Answer | 'reset' = { status: 201, body: created, cookie }
-const sent: { origin?: string; cookie?: string; branch?: string; type?: string; body: unknown }[] = []
+const sent: { method?: string; origin?: string; cookie?: string; branch?: string; type?: string; body: unknown }[] = []
 
 function reply(response: ServerResponse) {
   if (answer === 'reset') return response.socket?.destroy()
@@ -72,7 +76,7 @@ function reply(response: ServerResponse) {
 
 const fixture = createServer((request, response) => {
   if (request.url === '/api/internal/identity/session') {
-    response.writeHead(200, { 'Content-Type': 'application/json' }).end(json({ account: null, recent_login: false }))
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(session)
     return
   }
   if (request.url !== '/api/internal/identity/registration' || request.method !== 'POST') {
@@ -92,9 +96,9 @@ async function answerBrowser(route: Route) {
   const request = route.request()
   const cors = { 'Access-Control-Allow-Origin': await request.headerValue('origin') ?? '*', 'Access-Control-Allow-Credentials': 'true' }
   if (request.method() === 'OPTIONS') {
-    return route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type' } })
+    return route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'POST, PUT', 'Access-Control-Allow-Headers': 'content-type' } })
   }
-  sent.push({ type: await request.headerValue('content-type') ?? undefined, body: request.postDataJSON() })
+  sent.push({ method: request.method(), type: await request.headerValue('content-type') ?? undefined, body: request.postDataJSON() })
   if (answer === 'reset') return route.abort('connectionreset')
   const headers: Record<string, string> = { ...cors }
   if (answer.cookie) headers['Set-Cookie'] = answer.cookie
@@ -113,6 +117,8 @@ test.afterAll(async () => {
 
 test.beforeEach(() => {
   test.skip(!enabled, 'needs the local registration fixture')
+  session = guest
+  sent.length = 0
 })
 
 test('hydrated registration shows each answer and only leaves the form on success', async ({ page }, testInfo) => {
@@ -139,7 +145,7 @@ test('hydrated registration shows each answer and only leaves the form on succes
       await expect.soft(form.getByRole('button', { name: 'Create account' })).toBeEnabled()
       expect.soft(new URL(page.url()).pathname, 'stays on the form').toBe('/register')
       await expect.soft(form.getByLabel('Email')).toHaveValue(values.email)
-      expect.soft(sent, 'one request, no automatic retry').toEqual([{ type: 'application/json', body: values }])
+      expect.soft(sent, 'one request, no automatic retry').toEqual([{ method: 'POST', type: 'application/json', body: values }])
       if (failure.name.startsWith('registration budget')) {
         await page.screenshot({ path: testInfo.outputPath('hydrated-429.png'), fullPage: true })
         await page.setViewportSize({ width: 390, height: 844 })
@@ -153,7 +159,7 @@ test('hydrated registration shows each answer and only leaves the form on succes
   await test.step('201 with a session continues to the account', async () => {
     await submit({ status: 201, body: created, cookie })
     await page.waitForURL(url => url.pathname !== '/register')
-    expect.soft(sent).toEqual([{ type: 'application/json', body: values }])
+    expect.soft(sent).toEqual([{ method: 'POST', type: 'application/json', body: values }])
   })
 })
 
@@ -197,4 +203,50 @@ test('native registration forwards the request and only passes on a successful s
     expect.soft(response.headers()['cache-control']).toBe('private, no-store')
     expect.soft(sent).toEqual([forwarded])
   })
+})
+
+test('recovery asks for a link, then saves a new password and continues', async ({ page }) => {
+  const destination = 'https://tadoku.lab/leaderboard'
+  await stubAvatars(page)
+  await page.route(`${identity}/recovery`, answerBrowser)
+  await page.route(destination, route => route.fulfill({ contentType: 'text/html', body: '<title>Leaderboard</title>' }))
+
+  await page.goto(`/recovery?return_to=${encodeURIComponent(destination)}`)
+  await waitForHydration(page)
+  answer = { status: 202 }
+  await page.getByLabel('Email').fill(values.email)
+  await page.getByRole('button', { name: 'Send recovery link' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible()
+  expect(sent).toEqual([{ method: 'POST', type: 'application/json', body: { email: values.email, return_to: destination } }])
+
+  // The API answers the emailed link with a session and a redirect to this address.
+  session = created
+  sent.length = 0
+  await page.unroute(`${identity}/recovery`)
+  await page.route(`${identity}/settings/password`, answerBrowser)
+  await page.goto(`/?edit=password&return_to=${encodeURIComponent(destination)}`)
+  await waitForHydration(page)
+  answer = { status: 204 }
+  await settingRow(page, 'Password').getByLabel('New password').fill(values.password)
+  await settingRow(page, 'Password').getByRole('button', { name: 'Save password and continue' }).click()
+  await page.waitForURL(destination)
+  expect(sent).toEqual([{ method: 'PUT', type: 'application/json', body: { password: values.password } }])
+})
+
+test('deletion requires the account email and shows confirmation when accepted', async ({ page }) => {
+  session = created
+  answer = { status: 202 }
+  await stubAvatars(page)
+  await page.route(`${identity}/settings/account-deletion`, answerBrowser)
+  await page.goto('/settings?tab=security')
+  await waitForHydration(page)
+  await page.getByRole('link', { name: 'Delete account', exact: true }).click()
+  const email = page.getByLabel('Type your email address to confirm')
+  const submit = page.getByRole('button', { name: 'Delete my account' })
+  await email.fill('other@example.test')
+  await expect(submit).toBeDisabled()
+  await email.fill(values.email)
+  await submit.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your account is deleted' })).toBeVisible()
+  expect(sent).toEqual([{ method: 'POST', type: 'application/json', body: { email: values.email } }])
 })

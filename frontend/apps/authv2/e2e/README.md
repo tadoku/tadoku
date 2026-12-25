@@ -1,9 +1,14 @@
-# Authv2 manual smoke
+# Authv2 browser specs
 
-Run from `frontend/` against a running authv2 server. This Playwright suite is
-deliberately not wired into CI. Tracing stays off because network payloads can
-contain credentials; inspect and sanitize reports and videos before attaching
-them to a pull request, and stop only the server you started.
+Before publication, `build-frontend-authv2` runs `registration.spec.ts`
+(sign-up, recovery and account deletion) and the Settings email, rows, avatar
+and appearance specs against the built image with local API fixtures.
+The real-API specs run by hand.
+
+Run the commands below from `frontend/` against a running authv2 server.
+Tracing stays off because network payloads can contain credentials. Inspect
+and sanitize reports and videos before attaching them to a pull request,
+and stop only the server you started.
 
 ## Branch tenant
 

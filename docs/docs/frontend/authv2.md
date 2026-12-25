@@ -113,10 +113,12 @@ obtain its authv2 link. Changes to a Paper component's public types need a full
 
 ## Checks and manual browser smoke
 
-The Playwright suite in `frontend/apps/authv2/e2e/` is run by hand, never in
-CI; its `README.md` says which specs need which setup. Keep TLS verification
-on, keep reports outside source control, and leave tracing disabled because
-payloads contain credentials.
+Before publication, `build-frontend-authv2` runs sign-up, recovery, Settings
+and account deletion in Chromium on the built image. These tests use local
+identity API fixtures. A skipped test fails the check. See
+`frontend/apps/authv2/e2e/README.md` for the full list and manual runs.
+Keep TLS verification on, keep reports outside source control and leave
+tracing disabled because payloads contain credentials.
 
 ## Images and deployment
 

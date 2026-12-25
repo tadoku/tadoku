@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { accountId, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
+import { accountId, api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
 
 /** React's hydration warnings and errors, which a server and browser rendering different markup produce. */
 function hydrationErrors(page: Page) {
@@ -53,4 +53,33 @@ test('a log\'s detail rounds its measure as the lists do and dates it from one U
   await expect(stats).toContainText('1.7 min')
   await expect(stats).toContainText(`${instant.slice(11, 16)} UTC`)
   await expect(page.locator('time, dd').filter({ hasText: /\d{4}/ }).first()).toBeVisible()
+})
+
+test('a log\'s time spent shows whole hours and every minute, in the lists and on its page', async ({ page, returningLearner }) => {
+  const stamp = Date.now()
+  const cases = [
+    { seconds: 2_700, shown: '45 min' },
+    // Rounded to a tenth of a minute this is 60 minutes, so it is an hour.
+    { seconds: 3_598, shown: '1 hr' },
+    { seconds: 3_600, shown: '1 hr' },
+    { seconds: 5_400, shown: '1 hr 30 min' },
+    { seconds: 4_622_400, shown: '1,284 hr' },
+  ]
+  const logs: string[] = []
+  for (const { seconds } of cases) {
+    const created = await returningLearner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: 'jpn', activity_id: 2, duration_seconds: seconds, description: `time-${stamp}-${seconds}.`, tags: [] },
+    })
+    expect(created.ok(), `a log of ${seconds} seconds answered ${created.status()}`).toBe(true)
+    logs.push((await created.json() as { id: string }).id)
+  }
+
+  await page.goto(`/profile/${returningLearner.id}/updates/1`)
+  for (const { seconds, shown } of cases) {
+    await expect(page.getByRole('listitem').filter({ hasText: `time-${stamp}-${seconds}.` }).getByText(shown, { exact: true })).toBeVisible()
+  }
+  for (const [index, { shown }] of cases.entries()) {
+    await page.goto(`/logs/${logs[index]}`)
+    await expect(statValue(page, 'Duration')).toHaveText(shown)
+  }
 })

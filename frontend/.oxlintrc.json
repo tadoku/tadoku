@@ -595,7 +595,6 @@
       ],
       "excludeFiles": [
         "**/*.{test,spec}.{ts,tsx}",
-        "**/routeTree.gen.ts",
         "apps/webv3/src/components/AccountMenu.tsx",
         "apps/webv3/src/lib/admin-users.server.ts"
       ],

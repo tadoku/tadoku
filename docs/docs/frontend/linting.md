@@ -13,8 +13,9 @@ Read this when changing frontend lint policy or investigating a lint failure.
 
 `typescript/consistent-type-assertions` rejects `value as Type` in the shipped
 code of webv3 and `paper-ui`; `as const` and tests are exempt. Annotate the
-variable, or check the value with a type guard. When a library's types are wrong,
-disable the rule on that line and say why. Two webv3 files about roles and
+variable, or check the value with a type guard. When a cast can't be avoided, such
+as for a branded type or a library's wrong types, disable the rule on that line
+and say why. Two webv3 files about roles and
 logging out, `admin-users.server.ts` and `AccountMenu.tsx`, are not covered.
 
 ## Effects and timers

@@ -151,7 +151,11 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   gate:
-    name: webv3 / release gate
+    name: webv3 / release gate ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     needs: publish
     # A dedicated scale-to-zero runner set that admits only this workflow from main, reaches only the development
     # ingress and API server and mounts the gate's credentials; see scripts/webv3-release-gate.sh --help. A gate job
@@ -163,6 +167,7 @@ jobs:
     outputs:
       tested_digest: ${{ steps.verify.outputs.tested_digest }}
     env:
+      GATE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       CANDIDATE: ${{ needs.publish.outputs.digest }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       GATE_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
@@ -196,7 +201,7 @@ jobs:
       # dev-cli derives the route from the owner and the local branch name and refuses a detached HEAD.
       - name: Name the gate's branch
         run: |
-          git switch -C "webv3-gate-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git switch -C "webv3-gate-${GATE_SHARD%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -268,7 +273,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.deploy.outcome != 'skipped'
         with:
-          name: webv3-release-gate-${{ github.run_attempt }}
+          name: webv3-release-gate-${{ github.run_attempt }}-${{ matrix.shard }}
           path: ${{ runner.temp }}/webv3-release-gate
           retention-days: 14
 

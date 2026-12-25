@@ -14,6 +14,7 @@
 # and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
 # dev@tadoku.app, or TADOKU_DEV_READER_EMAIL and TADOKU_DEV_ADMIN_EMAIL as scripts/dev/seed-db.sh takes them).
 # NODE_EXTRA_CA_CERTS defaults to k8s/dev/base/lab-root-ca.crt. GATE_OWNER selects the dev-cli owner, and
+# GATE_SHARD=i/n selects one Playwright shard on its own branch tenant. Omit it to run the entire suite.
 # GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
 #
 # preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA (k8s/dev/base/lab-root-ca.crt)
@@ -124,6 +125,12 @@ deploy() {
 
 test_suite() {
   local evidence=$1 forced=frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts code=0 summary
+  local -a args=()
+  if [[ -v GATE_SHARD ]]; then
+    [[ $GATE_SHARD =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && ((BASH_REMATCH[1] <= BASH_REMATCH[2])) ||
+      fail "Invalid GATE_SHARD: expected i/n with 1 <= i <= n."
+    args=("--shard=$GATE_SHARD")
+  fi
   for name in E2E_READER_EMAIL E2E_READER_PASSWORD E2E_SECOND_EMAIL E2E_SECOND_PASSWORD; do
     [[ -n ${!name:-} ]] || fail "Set $name; without it the credentialed specs skip."
   done
@@ -143,7 +150,7 @@ test_suite() {
     trap 'rm -f "$forced"' EXIT
   fi
   (cd frontend && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" timeout --kill-after=60 "${GATE_SUITE_TIMEOUT:-1800}" \
-    pnpm --filter webv3 test:e2e) || code=$?
+    pnpm --filter webv3 test:e2e "${args[@]}") || code=$?
 
   [[ -s $evidence/playwright/results.json ]] || fail "The suite exited $code and wrote no results."
   summary="$(jq --argjson code "$code" --arg allowed "$allowed_skip_tag" \

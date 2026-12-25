@@ -39,6 +39,7 @@ mkdir -p "$STUB/bin"
 cat >"$STUB/bin/pnpm" <<'EOF'
 #!/usr/bin/env bash
 echo "${NODE_EXTRA_CA_CERTS:-unset}" >"$STUB/ca"
+echo "$*" >"$STUB/args"
 mkdir -p "$PLAYWRIGHT_OUTPUT_DIR"
 cp "$STUB/report.json" "$PLAYWRIGHT_OUTPUT_DIR/results.json"
 EOF
@@ -63,6 +64,13 @@ check "an unknown command prints usage and fails" says 'Usage:' "$tool" promote
 
 report passed
 check "the suite passes with the development fixtures" gate "$tool" test "$evidence"
+check "manual runs keep the complete suite" test "$(cat "$STUB/args")" = "--filter webv3 test:e2e"
+check "a valid shard passes" gate GATE_SHARD=2/3 "$tool" test "$evidence"
+check "Playwright receives the shard" test "$(cat "$STUB/args")" = "--filter webv3 test:e2e --shard=2/3"
+for shard in 0/3 4/3 2/0 bad; do
+  check "reject invalid shard $shard" not_run says "Invalid GATE_SHARD" gate GATE_SHARD="$shard" "$tool" test "$evidence"
+done
+check "restore the complete suite" gate "$tool" test "$evidence"
 check "Node trusts the repository's Lab CA by default" test "$(cat "$STUB/ca")" = "$root/k8s/dev/base/lab-root-ca.crt"
 check "a caller's NODE_EXTRA_CA_CERTS is kept" gate NODE_EXTRA_CA_CERTS=/etc/ca.crt "$tool" test "$evidence"
 check "and reaches the suite" test "$(cat "$STUB/ca")" = /etc/ca.crt

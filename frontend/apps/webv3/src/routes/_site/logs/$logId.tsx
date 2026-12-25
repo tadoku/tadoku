@@ -4,7 +4,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { DescriptionList, EmptyState, entryLink, Modal, PageHeader, SectionHeading, StatGrid, Surface } from 'paper-ui'
 import { useState } from 'react'
 import { z } from '../../../lib/zod'
-import { formatAmount, formatDate, formatMinutes, numberFormat, pointsUnit, scoreFormat } from '../../../lib/format'
+import { formatAmount, formatDate, formatDuration, numberFormat, pointsUnit, scoreFormat } from '../../../lib/format'
 import { useLinks } from '../../../lib/links'
 import { logQuery, useDeleteLog, type ImmersionLog, type LogFailure } from '../../../lib/logs'
 import { viewerQueryOptions } from '../../../lib/session'
@@ -200,7 +200,7 @@ function measure(log: ImmersionLog) {
   }
   if (!log.duration_seconds) return [amount]
 
-  const duration = { label: 'Duration', value: formatMinutes(log.duration_seconds) }
+  const duration = { label: 'Duration', value: formatDuration(log.duration_seconds) }
   return log.activity.input_type === 'time_primary' ? [duration] : [amount, duration]
 }
 

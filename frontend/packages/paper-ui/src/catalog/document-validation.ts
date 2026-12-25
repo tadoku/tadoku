@@ -8,7 +8,7 @@ import {
   type CatalogKind,
   type CatalogValidationIssue,
 } from "./schema";
-import { addIssue, isNonEmptyString, validateStringList } from "./validation-primitives";
+import { addIssue, isNonEmptyString, isOneOf, validateStringList } from "./validation-primitives";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -39,7 +39,7 @@ export function categoryForKindIsValid(
     case "foundation":
       return category === "foundations";
     case "component":
-      return (COMPONENT_CATEGORIES as readonly string[]).includes(category);
+      return isOneOf(COMPONENT_CATEGORIES, category);
     case "pattern":
       return category === "patterns";
     case "governance":
@@ -224,7 +224,7 @@ export function validateStableDocument(
   } else {
     const seenPageSections = new Set<string>();
     pageSections.forEach((key, index) => {
-      if (!(COMPONENT_PAGE_SECTION_KEYS as readonly string[]).includes(key)) {
+      if (!isOneOf(COMPONENT_PAGE_SECTION_KEYS, key)) {
         addIssue(
           issues,
           "invalid-section",
@@ -246,7 +246,7 @@ export function validateStableDocument(
   Object.keys(document.sections.required).forEach((key) => {
     if (
       key !== "relatedPatterns" &&
-      !(REQUIRED_COMPONENT_SECTION_KEYS as readonly string[]).includes(key)
+      !isOneOf(REQUIRED_COMPONENT_SECTION_KEYS, key)
     ) {
       addIssue(
         issues,
@@ -268,7 +268,7 @@ export function validatePatternDocument(
     const value =
       key === "guide"
         ? document.guide?.blocks
-        : key.split(".").reduce<unknown>((field, name) => (field as Record<string, unknown> | undefined)?.[name], document);
+        : key.split(".").reduce<unknown>((field, name) => (typeof field === "object" && field ? Reflect.get(field, name) : undefined), document);
     if (!Array.isArray(value) || value.length === 0) {
       addIssue(issues, "missing-pattern-section", `${path}.${key}`, `Pattern pages must record "${key}"`);
     }

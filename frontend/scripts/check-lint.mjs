@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runLintCases } from './lint-batch-runner.mjs'
+import { castCases } from './lint-cases-casts.mjs'
 import { classCases } from './lint-cases-classes.mjs'
 import { cleanupCases } from './lint-cases-cleanup.mjs'
 import { moreCleanupCases } from './lint-cases-cleanup-more.mjs'
@@ -53,6 +54,7 @@ const cases = process.argv.includes('--effects')
   ['apps/webv3/src', 'raw-button', 'export const Example = () => <button type="button" className="border-0 p-2">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'unstyled-button', 'export const Example = () => <button type="button">Save</button>', 'paper/button-recipe'],
   ['apps/webv3/src', 'recipe-button', 'import {buttonClassName, cn} from "paper-ui"; export const Example = () => <><button type="button" className={buttonClassName({variant: "ghost"})}>Save</button><button type="button" className={cn(buttonClassName({variant: "outline"}), "w-full")}>Save</button></>', null],
+  ...castCases,
   ...classCases,
   ...cleanupCases,
   ...moreCleanupCases,

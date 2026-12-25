@@ -91,7 +91,7 @@ function moveTabFocus(
       '[role="tab"]:not([aria-disabled="true"])',
     ),
   );
-  const currentIndex = tabs.indexOf(event.target as HTMLElement);
+  const currentIndex = tabs.findIndex((tab) => tab === event.target);
   if (currentIndex < 0 || tabs.length === 0) return;
 
   let nextIndex: number | undefined;
@@ -161,6 +161,7 @@ export const TabsTab = forwardRef<HTMLButtonElement, TabsTabProps>(function Tabs
 ) {
   return (
     <BaseTabs.Tab
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- Base UI types every tab's element as HTMLElement; this one is a button.
       ref={ref as ForwardedRef<HTMLElement>}
       type={type}
       className={slots.tab({ className })}

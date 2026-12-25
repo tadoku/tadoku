@@ -53,8 +53,8 @@ const levelFills = {
   "4": "fill-heat-4",
 } as const;
 
-function cellClassName(level: string | undefined, future: boolean) {
-  const fill = level && level in levelFills ? levelFills[level as keyof typeof levelFills] : "fill-transparent";
+function cellClassName(level: ReturnType<typeof getCellDepth>, future: boolean) {
+  const fill = level === "empty" ? "fill-transparent" : levelFills[level];
   return slots.cell({ className: future ? "fill-heat-future" : fill });
 }
 

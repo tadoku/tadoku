@@ -69,7 +69,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
             if (date > today) return <span key={date} aria-hidden="true" />;
             const datum = values.get(date);
             const level = getCellDepth(datum?.value ?? 0);
-            const className = slots.cell({ className: levelBackgrounds[level as keyof typeof levelBackgrounds] });
+            const className = slots.cell({ className: level === "empty" ? undefined : levelBackgrounds[level] });
             const label = datum?.tooltip ?? `No activity on ${DateTime.fromISO(date).toFormat("LLL d, yyyy", { locale: "en-US" })}`;
             const href = datum ? getHref?.(date) : undefined;
             const props = { className, "aria-label": label, "data-date": date, ...tooltip.targetProps(label) };

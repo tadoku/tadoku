@@ -9,6 +9,7 @@ import {
   hasDuplicate,
   ID_PATTERN,
   isNonEmptyString,
+  isOneOf,
   validateStringList,
 } from "./validation-primitives";
 
@@ -60,7 +61,7 @@ export function validateFixtureInto(
     !Array.isArray(fixture.themes) ||
     fixture.themes.length === 0 ||
     fixture.themes.some(
-      (theme) => !(FIXTURE_THEMES as readonly unknown[]).includes(theme),
+      (theme) => !isOneOf(FIXTURE_THEMES, theme),
     )
   ) {
     addIssue(issues, "invalid-fixture", `${path}.themes`, "contains an unsupported theme");
@@ -71,7 +72,7 @@ export function validateFixtureInto(
     !Array.isArray(fixture.densities) ||
     fixture.densities.length === 0 ||
     fixture.densities.some(
-      (density) => !(FIXTURE_DENSITIES as readonly unknown[]).includes(density),
+      (density) => !isOneOf(FIXTURE_DENSITIES, density),
     )
   ) {
     addIssue(

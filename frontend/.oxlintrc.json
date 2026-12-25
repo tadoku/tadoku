@@ -590,6 +590,22 @@
     },
     {
       "files": [
+        "packages/paper-ui/src/**/*.{ts,tsx}"
+      ],
+      "excludeFiles": [
+        "**/*.{test,spec}.{ts,tsx}"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": [
+          2,
+          {
+            "assertionStyle": "never"
+          }
+        ]
+      }
+    },
+    {
+      "files": [
         "packages/paper-ui/scripts/**/*.mjs",
         "packages/paper-ui/*.mjs"
       ],

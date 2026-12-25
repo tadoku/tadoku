@@ -9,6 +9,13 @@ Read this when changing frontend lint policy or investigating a lint failure.
 
 `frontend/.oxlintrc.json` and the configs it extends own fast linting. `frontend/packages/lint/plugin.mjs` holds Tadoku's own rules under the `tadoku` prefix.
 
+## Type assertions
+
+`typescript/consistent-type-assertions` rejects `value as Type` in the shipped
+code of `paper-ui`; `as const` and tests are exempt. Annotate the variable, or
+check the value with a type guard. When a library's types are wrong, disable the
+rule on that line and say why.
+
 ## Effects and timers
 
 A necessary synchronization with the DOM, browser storage or a clock needs

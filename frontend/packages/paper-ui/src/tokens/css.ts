@@ -22,8 +22,9 @@ interface Declaration {
 
 function declarations(): Declaration[] {
   const all: Declaration[] = []
-  for (const [namespace, tokens] of Object.entries(theme)) {
-    for (const [key, value] of Object.entries(tokens as Record<string, TokenValue>)) {
+  const namespaces: Readonly<Record<string, Readonly<Record<string, TokenValue>>>> = theme
+  for (const [namespace, tokens] of Object.entries(namespaces)) {
+    for (const [key, value] of Object.entries(tokens)) {
       all.push({ name: `--${namespace}-${key}`, value })
     }
   }
@@ -90,7 +91,7 @@ function pick(value: TokenValue, mode?: Mode): string {
     const narrowing = breakpoints.map(([key]) => key)
     const index = mode ? narrowing.indexOf(mode) : -1
     for (let step = index; step >= 0; step -= 1) {
-      const override = value[narrowing[step] as keyof Responsive]
+      const override = Object.entries(value).find(([key]) => key === narrowing[step])?.[1]
       if (override) return override
     }
     return value.base

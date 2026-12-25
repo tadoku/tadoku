@@ -89,7 +89,7 @@ export function AutocompleteInput<Value>({
   const { field, error } = useField<Value | null>();
   const [query, setQuery] = useState("");
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
-  const selected = (field.state.value as Value | null | undefined) ?? null;
+  const selected = field.state.value ?? null;
   // A selection fills the input with its label, which is not a search: reopening lists every option again.
   const search = selected !== null && query === format(selected) ? "" : query;
   const filtered = useFilteredOptions(options, search, format, match, maxResults);
@@ -154,7 +154,7 @@ export function AutocompleteMultiInput<Value>({
 }: AutocompleteMultiInputProps<Value>) {
   const id = `paper-multiautocomplete-${useId().replace(/:/gu, "")}`;
   const { field, error } = useField<Value[]>();
-  const values = (field.state.value ?? []) as Value[];
+  const values: Value[] = field.state.value ?? [];
   const [query, setQuery] = useState("");
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const filtered = useFilteredOptions(options, query, format, match, maxResults);
@@ -233,7 +233,7 @@ export function TagsInput({
 }: TagsInputProps) {
   const id = `paper-tags-${useId().replace(/:/gu, "")}`;
   const { field, error } = useField<string[]>();
-  const values = (field.state.value ?? []) as string[];
+  const values: string[] = field.state.value ?? [];
   const [query, setQueryState] = useState("");
   const setQuery = (next: string) => {
     setQueryState(next);

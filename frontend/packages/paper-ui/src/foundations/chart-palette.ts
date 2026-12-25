@@ -13,20 +13,23 @@ export const chartPalette = [
   "var(--color-chart-8)",
 ] as const;
 
-export const chartCategoryStyles = chartPalette.map((color, index) => ({
-  color,
-  dash: [[], [6, 3], [2, 2], [8, 3, 2, 3]][index % 4] as readonly number[],
-  pattern: ["solid", "diagonal", "dots", "crosshatch"][index % 4] as
-    | "solid"
-    | "diagonal"
-    | "dots"
-    | "crosshatch",
-  pointStyle: ["circle", "rect", "triangle", "rectRot"][index % 4] as
-    | "circle"
-    | "rect"
-    | "triangle"
-    | "rectRot",
-}));
+interface ChartMark {
+  dash: readonly number[];
+  pattern: "solid" | "diagonal" | "dots" | "crosshatch";
+  pointStyle: "circle" | "rect" | "triangle" | "rectRot";
+}
+
+/** The four marks repeat, so the fifth color has the first one's mark. */
+function markOf(index: number): ChartMark {
+  switch (index % 4) {
+    case 1: return { dash: [6, 3], pattern: "diagonal", pointStyle: "rect" };
+    case 2: return { dash: [2, 2], pattern: "dots", pointStyle: "triangle" };
+    case 3: return { dash: [8, 3, 2, 3], pattern: "crosshatch", pointStyle: "rectRot" };
+    default: return { dash: [], pattern: "solid", pointStyle: "circle" };
+  }
+}
+
+export const chartCategoryStyles = chartPalette.map((color, index) => ({ color, ...markOf(index) }));
 
 export type ChartCategoryStyle = (typeof chartCategoryStyles)[number];
 

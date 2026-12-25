@@ -83,7 +83,8 @@ export function enterTrimmedNumber(event: ClipboardEvent<HTMLInputElement>, ente
   const trimmed = pasted.trim();
   if (trimmed === pasted) return;
 
-  const parsed = input.cloneNode() as HTMLInputElement;
+  const parsed = input.ownerDocument.createElement("input");
+  parsed.type = input.type;
   parsed.value = trimmed;
   if (!Number.isFinite(parsed.valueAsNumber)) return;
 

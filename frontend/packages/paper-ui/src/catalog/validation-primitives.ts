@@ -48,3 +48,6 @@ export function validateStringList(
     );
   }
 }
+
+/** Whether a value read from a document is one of the values a list allows. */
+export const isOneOf = (allowed: readonly unknown[], value: unknown) => allowed.includes(value);

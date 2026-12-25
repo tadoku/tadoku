@@ -1,9 +1,11 @@
 import { Button, stack, usePaperForm } from 'paper-ui'
 import { useState } from 'react'
 
+const defaultValues: { modifiers: string[] } = { modifiers: [] }
+
 export default function Example() {
   const methods = usePaperForm({
-    defaultValues: { modifiers: [] as string[] },
+    defaultValues,
     onSubmit: ({ value: { modifiers } }) => {
       setSaved(
         modifiers.length

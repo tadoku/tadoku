@@ -21,6 +21,9 @@ import { cn } from "../../foundations/variants";
 import { navbar, navigationIcon, type NavbarSlot } from "./styles";
 
 
+/** Not `instanceof Element`, which is false for a page rendered into an iframe. */
+const isElement = (target: EventTarget): target is Element => "closest" in target;
+
 function noSubscription() {
   return () => {};
 }
@@ -156,7 +159,7 @@ export function Navbar({
 
   const closeMobile = () => setMobileOpen(false);
   const onMobileClick = (event: MouseEvent<HTMLElement>) => {
-    const link = (event.target as Element).closest("a[href]");
+    const link = isElement(event.target) ? event.target.closest("a[href]") : null;
     if (link && event.currentTarget.contains(link) && link.getAttribute("aria-disabled") !== "true") closeMobile();
   };
   const onMobileKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

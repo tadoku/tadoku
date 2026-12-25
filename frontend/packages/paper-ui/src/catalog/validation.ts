@@ -16,7 +16,7 @@ import {
 } from "./document-validation";
 import { validateFixtureInto } from "./fixture-validation";
 import { validateCatalogLinks } from "./link-validation";
-import { addIssue, ID_PATTERN, isNonEmptyString, ROUTE_PATTERN } from "./validation-primitives";
+import { addIssue, ID_PATTERN, isNonEmptyString, isOneOf, ROUTE_PATTERN } from "./validation-primitives";
 
 export function validateCatalogFixture(
   fixture: CatalogFixture,
@@ -93,10 +93,10 @@ export function validateCatalogRegistry(
       }
     }
 
-    if (!(CATALOG_DOCUMENT_KINDS as readonly unknown[]).includes(document.kind)) {
+    if (!isOneOf(CATALOG_DOCUMENT_KINDS, document.kind)) {
       addIssue(issues, "invalid-kind", `${path}.kind`, "contains an unsupported kind");
     }
-    if (!(CATALOG_LIFECYCLES as readonly unknown[]).includes(document.lifecycle)) {
+    if (!isOneOf(CATALOG_LIFECYCLES, document.lifecycle)) {
       addIssue(
         issues,
         "invalid-lifecycle",
@@ -104,10 +104,10 @@ export function validateCatalogRegistry(
         "must be Experimental, Stable, or Deprecated",
       );
     }
-    if (!(CATALOG_CATEGORIES as readonly unknown[]).includes(document.category)) {
+    if (!isOneOf(CATALOG_CATEGORIES, document.category)) {
       addIssue(issues, "invalid-category", `${path}.category`, "is not a catalogue category");
     } else if (
-      (CATALOG_DOCUMENT_KINDS as readonly unknown[]).includes(document.kind) &&
+      isOneOf(CATALOG_DOCUMENT_KINDS, document.kind) &&
       !categoryForKindIsValid(document.kind, document.category)
     ) {
       addIssue(
@@ -121,7 +121,7 @@ export function validateCatalogRegistry(
     if (
       !isNonEmptyString(document.route) ||
       !ROUTE_PATTERN.test(document.route) ||
-      ((CATALOG_DOCUMENT_KINDS as readonly unknown[]).includes(document.kind) &&
+      (isOneOf(CATALOG_DOCUMENT_KINDS, document.kind) &&
         !expectedRoutePattern(document).test(document.route))
     ) {
       addIssue(

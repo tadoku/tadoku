@@ -241,8 +241,14 @@ test('owner deletes a log after confirming, and its detail is gone', async ({ pa
   await expect(dialog).toBeHidden()
   expect((await readRecord(readerContext, id)).status()).toBe(200)
 
+  // A deletion that fails leaves the keyboard on its button, so the same key tries again.
   await chooseLogAction(page, 'Delete log')
-  await dialog.getByRole('button', { name: 'Delete log', exact: true }).click()
+  await page.route('**/*', route => isSaveRequest(route.request()) ? route.abort() : route.fallback())
+  await dialog.getByRole('button', { name: 'Delete log', exact: true }).press('Enter')
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Delete log', exact: true })).toBeFocused()
+  await page.unroute('**/*')
+  await page.keyboard.press('Enter')
   await page.waitForURL(new RegExp(`/profile/${userId}/statistics`), { waitUntil: 'commit' })
 
   expect((await readRecord(readerContext, id)).status()).toBe(404)

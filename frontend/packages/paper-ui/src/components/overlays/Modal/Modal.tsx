@@ -6,8 +6,10 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import { XMarkIcon, iconClassName } from "../../../icons";
 import { buttonClassName, type ButtonVariant } from "../../actions/Button";
+import { rememberFocus } from "../../../foundations/focus";
 import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 
@@ -131,6 +133,7 @@ export function Modal({
 
   const confirm = async (onConfirm: () => Promise<string | null>) => {
     if (pendingRef.current) return;
+    const restoreFocus = rememberFocus(cancelRef.current?.ownerDocument ?? document);
     pendingRef.current = true;
     setPending(true);
     setFailure(null);
@@ -141,13 +144,21 @@ export function Modal({
 
     try {
       const result = await onConfirm();
-      release();
-      if (result === null) changeOpen(false);
-      else setFailure(result);
+      if (result === null) {
+        release();
+        changeOpen(false);
+        return;
+      }
+      // The buttons must be enabled again before one can take focus.
+      flushSync(() => {
+        release();
+        setFailure(result);
+      });
     } catch (error) {
-      release();
+      flushSync(release);
       reportError(error);
     }
+    restoreFocus();
   };
 
   return (

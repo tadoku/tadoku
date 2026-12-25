@@ -179,6 +179,13 @@ test('transport failure keeps values and never navigates or claims success', asy
   await expect(amountInput(page)).toHaveValue('12')
   await expect(page.getByLabel(/^Description/)).toHaveValue('preserve my draft')
   await expect(page).toHaveURL(/\/logs\/new$/)
+  // The keyboard stays where the save was sent from, so the same key tries again.
+  await expect(saveButton(page)).toBeFocused()
+  const retry = page.waitForRequest(isSaveRequest)
+  await page.getByLabel(/^Description/).press('Enter')
+  await retry
+  await expect(saveButton(page)).toBeEnabled()
+  await expect(page.getByLabel(/^Description/)).toBeFocused()
 })
 
 for (const width of [390, 1280]) {

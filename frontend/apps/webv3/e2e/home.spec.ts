@@ -1,5 +1,6 @@
 import { env } from './env'
-import { expect, hydrated, test } from './logging-fixtures'
+import { admin, api, expect, hydrated, statValue, test, webv3 } from './logging-fixtures'
+import { apiJson } from './standings'
 
 test('renders the configured read-only contest and standings before JavaScript runs', async ({ browser, request }, testInfo) => {
   const api = env.api || 'https://tadoku.lab/api/internal'
@@ -18,8 +19,36 @@ test('renders the configured read-only contest and standings before JavaScript r
   for (const entry of standings.entries) {
     await expect(page.getByRole('row').filter({ hasText: entry.user_display_name })).toContainText(new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }).format(entry.score))
   }
+  // Everyone registered, as on the contest's own page, not only those who have logged.
+  await expect(statValue(page, 'Participants')).toHaveText(new Intl.NumberFormat('en-GB').format(standings.total_size))
   await page.screenshot({ path: testInfo.outputPath('homepage-ssr.png'), fullPage: true })
   await context.close()
+})
+
+test('a learner who joined the round without logging counts as a participant on home and the admin dashboard', async ({ learner, adminContext }, testInfo) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development URLs and the Dev Admin fixture account')
+  const { request } = learner.context
+  const latest = await apiJson<{ id: string; registration_end: string }>(request, '/immersion/contests/latest-official')
+  test.skip(latest.registration_end < new Date().toISOString().slice(0, 10), 'The latest official round no longer takes registrations')
+  const joined = await request.post(`${api}/immersion/contests/${latest.id}/registration`, { data: { language_codes: ['jpn'] } })
+  expect(joined.status(), 'registration').toBe(200)
+  const [{ total_size: registered }, { participant_count: logged }] = await Promise.all([
+    apiJson<{ total_size: number }>(request, `/immersion/contests/${latest.id}/leaderboard?page_size=5&page=0`),
+    apiJson<{ participant_count: number }>(request, `/immersion/contests/${latest.id}/summary`),
+  ])
+  // The new learner hasn't logged, so the round has more learners registered than learners who logged.
+  expect(registered).toBeGreaterThan(logged)
+  const count = new Intl.NumberFormat('en-GB').format(registered)
+
+  const page = await learner.context.newPage()
+  await page.goto('/')
+  await expect(statValue(page, 'Participants')).toHaveText(count)
+  await page.screenshot({ path: testInfo.outputPath('home-participants.png'), fullPage: true })
+
+  const dashboard = await adminContext.newPage()
+  await dashboard.goto('/admin')
+  await expect(statValue(dashboard, 'Round participants')).toHaveText(count)
+  await dashboard.screenshot({ path: testInfo.outputPath('admin-round-participants.png'), fullPage: true })
 })
 
 test('hydrates without errors or CSP violations and keeps the homepage within mobile and desktop viewports', async ({ page }, testInfo) => {

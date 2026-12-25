@@ -208,7 +208,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
       <AppLink href={links.contest(contest.id)} className="text-link hover:text-link-hover">{ended ? 'See final board' : 'Full leaderboard'}</AppLink>,
     )}
     <StatGrid className="px-ledger-inset py-4.5" stats={[
-      { label: 'Participants', value: numberFormat.format(summary.participant_count) },
+      { label: 'Participants', value: numberFormat.format(standings.total_size) },
       { label: 'Languages', value: numberFormat.format(summary.language_count) },
       { label: 'Points logged', value: scoreFormat.format(summary.total_score) },
     ]} />

@@ -18,7 +18,7 @@ export function AdminDashboard() {
   const contest = latest?.kind === 'board' ? latest.board.contest : null
   const board = useQuery({ ...homeBoardQuery(contest?.id ?? ''), enabled: contest !== null })
   const yearly = useQuery(standingsQuery({ kind: 'year', year }, 1)).data
-  const summary = board.data?.summary
+  const { summary, standings } = board.data ?? {}
 
   return (
     <div className="grid gap-6">
@@ -27,7 +27,7 @@ export function AdminDashboard() {
         variant="sheet"
         stats={[
           { label: 'Accounts', value: users?.ok ? numberFormat.format(users.data) : 'Unavailable' },
-          { label: 'Round participants', value: summary ? numberFormat.format(summary.participant_count) : '–' },
+          { label: 'Round participants', value: standings ? numberFormat.format(standings.total_size) : '–' },
           { label: 'Round languages', value: summary ? numberFormat.format(summary.language_count) : '–' },
           { label: 'Round score', value: summary ? numberFormat.format(summary.total_score) : '–' },
         ]}
@@ -42,7 +42,7 @@ export function AdminDashboard() {
           />
           {latest?.kind === 'none' ? <p className="m-0 text-muted">No official round yet.</p>
             : latest?.kind === 'unavailable' || board.isError ? <p className="m-0 text-muted">The round couldn’t be loaded.</p>
-            : <TopFive standings={board.data?.standings ?? null} />}
+            : <TopFive standings={standings ?? null} />}
         </Surface>
         <Surface as="section" className="grid content-start gap-4 p-record-inset" aria-labelledby="admin-yearly">
           <SectionHeading level={2} id="admin-yearly" title={`${year} leaderboard`} />

@@ -28,7 +28,7 @@ export function Rank({ rank, filtered = false, children }: { rank: number; filte
 /** A participant's name, with a filled You pill on the viewer's own row. */
 export function Person({ children, you }: { children: ReactNode; you?: boolean }) {
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+    <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 wrap-anywhere">
       {children}
       {you ? (
         <span className="relative -top-px inline-block rounded-chip bg-action px-2 py-px text-xs leading-150 font-bold tracking-wide text-on-action">

@@ -186,11 +186,11 @@ function ContestRow({ contest, names, today }: {
             {round}{contest.private ? <StatusTag>Unlisted</StatusTag> : null}
           </span>
         </div>
-        <div className="lg:text-end">
+        <div className="lg:max-w-measure-sm lg:text-end">
           <p className="mb-0 mt-1.5 text-sm leading-160 text-muted lg:mt-0">{formatPeriod(contest)}</p>
           {meta.length ? (
             <p className="mb-0 mt-1.5 text-sm leading-160 text-muted mt-0 flex flex-wrap gap-x-3 lg:justify-end">
-              {meta.map((part, index) => <span key={index} className="whitespace-nowrap">{part}</span>)}
+              {meta.map((part, index) => <span key={index}>{part}</span>)}
             </p>
           ) : null}
         </div>

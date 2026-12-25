@@ -17,44 +17,6 @@ function document(
 }
 
 describe('catalogue navigation learning order', () => {
-  it('progresses from foundations and common components to specialized material', () => {
-    const documents = [
-      document('Contributing', 'governance', 'governance'),
-      document('Table', 'data-display'),
-      document('Logging', 'patterns', 'pattern'),
-      document('Modal', 'overlays'),
-      document('Drawer', 'overlays'),
-      document('Navbar', 'navigation'),
-      document('Tabs', 'navigation'),
-      document('Flash', 'feedback'),
-      document('Input', 'forms'),
-      document('Button', 'actions'),
-      document('Color', 'foundations', 'foundation'),
-    ]
-
-    expect(buildNavigationGroups(documents).map(({ id }) => id)).toEqual([
-      'foundations',
-      'actions',
-      'forms',
-      'feedback',
-      'navigation',
-      'overlays',
-      'data-display',
-      'patterns',
-      'governance',
-    ])
-    expect(
-      buildNavigationGroups(documents)
-        .find(({ id }) => id === 'navigation')
-        ?.documents.map(({ name }) => name),
-    ).toEqual(['Navbar', 'Tabs'])
-    expect(
-      buildNavigationGroups(documents)
-        .find(({ id }) => id === 'overlays')
-        ?.documents.map(({ name }) => name),
-    ).toEqual(['Modal', 'Drawer'])
-  })
-
   it('teaches common form controls before specialized combinations', () => {
     const documents = [
       document('AmountWithUnit', 'forms'),

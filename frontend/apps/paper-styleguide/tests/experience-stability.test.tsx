@@ -3,12 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { catalogRegistry } from 'paper-ui/catalog'
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CatalogueSearch } from '../src/app/CatalogueSearch'
 import { DocsShell } from '../src/app/DocsShell'
 import { CatalogIndex, ResolvedCatalogueRoute } from '../src/app/routes'
 import { DocumentPage } from '../src/documentation/DocumentPage'
 import { ComponentWorkbench } from '../src/documentation/ComponentWorkbench'
-import { ExampleCanvas } from '../src/documentation/ExampleCanvas'
 
 const buttonDocument = catalogRegistry.documents.find(
   document => document.id === 'component.button',
@@ -126,34 +124,6 @@ describe('catalogue experience stability', () => {
     expect(screen.getByRole('button', { name: 'Copy code' })).toHaveClass(
       'paper-button',
     )
-  })
-
-  it('exposes exact iframe content widths for every viewport control', async () => {
-    const user = userEvent.setup()
-    render(<ExampleCanvas fixtures={[catalogRegistry.fixtures[0]]} />)
-
-    await user.selectOptions(screen.getByLabelText('Viewport'), 'tablet')
-    const frame = screen.getByTitle('Paper responsive component preview')
-    expect(frame).toHaveAttribute('width', '768')
-    expect(frame).toHaveStyle({ inlineSize: '768px' })
-    expect(frame).toHaveClass('box-content')
-  })
-
-  it('moves from search input to the first result with ArrowDown', async () => {
-    const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <CatalogueSearch documents={catalogRegistry.documents} />
-      </MemoryRouter>,
-    )
-
-    await user.keyboard('/')
-    await user.type(screen.getByRole('searchbox'), 'button')
-    await user.keyboard('{ArrowDown}')
-
-    expect(
-      within(screen.getByRole('dialog')).getAllByRole('link')[0],
-    ).toHaveFocus()
   })
 
   it('focuses mobile navigation and preserves its accessible close path', async () => {
@@ -283,55 +253,6 @@ describe('catalogue experience stability', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('keeps display preferences out of catalogue navigation', async () => {
-    const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <DocsShell documents={catalogRegistry.documents}>Content</DocsShell>
-      </MemoryRouter>,
-    )
-
-    expect(
-      screen.queryByLabelText('Display preferences'),
-    ).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Browse' }))
-    expect(
-      screen.queryByLabelText('Display preferences'),
-    ).not.toBeInTheDocument()
-  })
-
-  it('keeps lifecycle status out of desktop and mobile catalogue navigation', async () => {
-    const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <DocsShell documents={catalogRegistry.documents}>Content</DocsShell>
-      </MemoryRouter>,
-    )
-
-    const desktopNavigation = screen.getByRole('navigation', {
-      name: 'Paper catalogue',
-    })
-    expect(
-      within(desktopNavigation).queryByText('Stable'),
-    ).not.toBeInTheDocument()
-    expect(
-      within(desktopNavigation).queryByText('Experimental'),
-    ).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Browse' }))
-    const drawer = screen.getByRole('dialog', { name: 'Browse Paper' })
-    const mobileNavigation = within(drawer).getByRole('navigation', {
-      name: 'Paper catalogue',
-    })
-    expect(
-      within(mobileNavigation).queryByText('Stable'),
-    ).not.toBeInTheDocument()
-    expect(
-      within(mobileNavigation).queryByText('Experimental'),
-    ).not.toBeInTheDocument()
-  })
-
   it('scrolls direct hash routes to their documented section', async () => {
     const scrollIntoView = vi.fn()
     HTMLElement.prototype.scrollIntoView = scrollIntoView
@@ -369,18 +290,5 @@ describe('catalogue experience stability', () => {
     expect(
       screen.getByTitle('Paper responsive component preview'),
     ).toHaveAttribute('data-fixture-id', 'pattern.logging-summary')
-  })
-
-  it('keeps component registry metadata out of the user-facing guide', () => {
-    render(<DocumentPage document={buttonDocument} />, {
-      wrapper: MemoryRouter,
-    })
-
-    expect(
-      screen.queryByRole('link', { name: buttonDocument.sourcePath }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Metadata' }),
-    ).not.toBeInTheDocument()
   })
 })

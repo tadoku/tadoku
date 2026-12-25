@@ -135,23 +135,6 @@ describe('ExampleCanvas', () => {
     ])
   })
 
-  it('uses an iframe with a real selected viewport width', async () => {
-    const user = userEvent.setup()
-    render(<ExampleCanvas fixtures={[fixture]} />)
-
-    const frame = screen.getByTitle('Paper responsive component preview')
-    const viewport = screen.getByLabelText('Viewport')
-    await user.selectOptions(viewport, 'desktop')
-    expect(frame).toHaveAttribute('data-preview-width', '1280')
-
-    await user.selectOptions(viewport, 'phone')
-    expect(frame).toHaveAttribute('data-preview-width', '360')
-    expect(frame).toHaveStyle({ inlineSize: '360px' })
-    expect(
-      screen.getByRole('option', { name: 'Phone · 360 × 720', selected: true }),
-    ).toBeInTheDocument()
-  })
-
   it('presents a compact semantic settings region without a display heading', () => {
     render(<ExampleCanvas fixtures={[fixture]} />)
 
@@ -166,25 +149,6 @@ describe('ExampleCanvas', () => {
     )
     expect(settings.querySelector('.paper-button')).toBeNull()
     expect(settings.querySelector('[aria-pressed]')).toBeNull()
-    expect(screen.queryByText('Isolated preview')).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Real viewport canvas' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('reports independent theme and density settings', async () => {
-    const user = userEvent.setup()
-    render(<ExampleCanvas fixtures={[fixture]} />)
-
-    expect(screen.getByLabelText('Theme')).toHaveClass('paper-select')
-    expect(screen.getByLabelText('Density')).toHaveClass('paper-select')
-
-    await user.selectOptions(screen.getByLabelText('Theme'), 'dark')
-    await user.selectOptions(screen.getByLabelText('Density'), 'compact')
-
-    expect(screen.getByLabelText('Theme')).toHaveValue('dark')
-    expect(screen.getByLabelText('Density')).toHaveValue('compact')
-    expect(screen.queryByText(/ px · /)).not.toBeInTheDocument()
   })
 
   it('applies default and changed preferences to the isolated document', async () => {

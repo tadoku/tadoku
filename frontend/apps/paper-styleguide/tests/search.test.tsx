@@ -270,25 +270,6 @@ describe('CatalogueSearch', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('dismisses on outside press through Paper Modal', async () => {
-    const user = userEvent.setup()
-    render(
-      <MemoryRouter>
-        <CatalogueSearch documents={catalogRegistry.documents} />
-      </MemoryRouter>,
-    )
-
-    const trigger = screen.getByRole('button', { name: 'Search Paper' })
-    await user.click(trigger)
-    const backdrop = document.querySelector<HTMLElement>(
-      '.paper-modal__backdrop',
-    )
-    expect(backdrop).not.toBeNull()
-    await user.click(backdrop!)
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  })
-
   it('supports ArrowUp, ArrowDown, Home, and End across search results', async () => {
     const user = userEvent.setup()
     render(

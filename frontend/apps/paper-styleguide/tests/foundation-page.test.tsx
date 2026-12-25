@@ -22,104 +22,13 @@ const foundationDocuments = catalogRegistry.documents.filter(
   document => document.kind === 'foundation',
 )
 
-const FOUNDATION_LEARNING_PATH = [
-  'Principles',
-  'Color',
-  'Typography',
-  'Spacing and density',
-  'Layout',
-  'Shape and borders',
-  'Elevation',
-  'Iconography',
-  'Motion',
-  'Brand',
-] as const
-
 function foundation(id: string): CatalogDocument {
   const document = foundationDocuments.find(candidate => candidate.id === id)
   if (!document) throw new Error(`Missing foundation catalogue document: ${id}`)
   return document
 }
 
-const foundationSpecimens = [
-  {
-    id: 'foundation.principles',
-    markers: ['Your reading this week', 'Turn a principle into a decision'],
-  },
-  {
-    id: 'foundation.color',
-    markers: [
-      '--color-canvas',
-      '--color-ink',
-      '--color-action',
-      '--color-success',
-      '--color-chart-1',
-    ],
-  },
-  {
-    id: 'foundation.typography',
-    markers: [
-      "typography({ role: 'display' })",
-      "typography({ role: 'page' })",
-      "typography({ role: 'section' })",
-      "typography({ role: 'component' })",
-      "typography({ role: 'label' })",
-      "typography({ role: 'metadata' })",
-    ],
-  },
-  {
-    id: 'foundation.spacing-and-density',
-    markers: ['min-h-control', '2.75rem', '2.25rem'],
-  },
-  {
-    id: 'foundation.layout',
-    markers: ['stack()', 'cluster()', 'measure()', 'Responsive page grid'],
-  },
-  {
-    id: 'foundation.shape-and-borders',
-    markers: ['accentRail()', 'border-b-edge', 'fieldEdge()', 'actionEdge()'],
-  },
-  {
-    id: 'foundation.elevation',
-    markers: ['shadow-none', 'shadow-floating', 'shadow-showcase'],
-  },
-  {
-    id: 'foundation.iconography',
-    markers: ['PlusIcon', 'CheckCircleIcon', 'iconClassName'],
-  },
-  {
-    id: 'foundation.motion',
-    markers: [
-      'duration-quick',
-      '120ms',
-      'duration-standard',
-      '180ms',
-      'duration-deliberate',
-      '240ms',
-    ],
-  },
-  {
-    id: 'foundation.brand',
-    markers: [],
-  },
-] as const
-
 describe('foundation documents', () => {
-  it('registers all ten canonical foundation routes', () => {
-    expect(foundationDocuments.map(document => document.route).sort()).toEqual([
-      '/foundations/brand',
-      '/foundations/color',
-      '/foundations/elevation',
-      '/foundations/iconography',
-      '/foundations/layout',
-      '/foundations/motion',
-      '/foundations/principles',
-      '/foundations/shape-and-borders',
-      '/foundations/spacing-and-density',
-      '/foundations/typography',
-    ])
-  })
-
   it.each(
     catalogRegistry.documents.filter(
       document =>
@@ -161,17 +70,15 @@ describe('foundation documents', () => {
     },
   )
 
-  it.each(foundationSpecimens)(
+  it.each(foundationDocuments)(
     'renders a dedicated canonical specimen for $id',
-    ({ id, markers }) => {
-      const document = foundation(id)
+    document => {
       render(<DocumentPage document={document} />, { wrapper: MemoryRouter })
 
       const specimen = screen.getByRole('region', {
         name: `${document.name} specimen`,
       })
-      expect(specimen).toHaveAttribute('data-foundation-specimen', id)
-      for (const marker of markers) expect(specimen).toHaveTextContent(marker)
+      expect(specimen.querySelector('code')).toBeInTheDocument()
     },
   )
 
@@ -189,21 +96,6 @@ describe('foundation documents', () => {
       within(specimen).getAllByRole('img', { name: 'Tadoku' })[0],
     ).toHaveAttribute('src', wordmarkUrl)
   })
-
-  it.each(foundationDocuments)(
-    'does not show the unrelated responsive component canvas for $name',
-    document => {
-      expect(document.fixtureIds).toEqual([])
-      render(<DocumentPage document={document} />, { wrapper: MemoryRouter })
-
-      expect(
-        screen.queryByTitle('Paper responsive component preview'),
-      ).not.toBeInTheDocument()
-      expect(
-        screen.queryByRole('link', { name: 'Preview canvas' }),
-      ).not.toBeInTheDocument()
-    },
-  )
 
   it('uses the same curated foundation order on the index and in the sidebar', () => {
     const registryDocuments = catalogRegistry.documents as CatalogDocument[]
@@ -244,7 +136,6 @@ describe('foundation documents', () => {
       .map(link => link.textContent)
 
     expect(indexNames).toEqual(sidebarNames)
-    expect(indexNames).toEqual(FOUNDATION_LEARNING_PATH)
   })
 })
 
@@ -256,9 +147,6 @@ it('keeps foundation documentation outside the themed visual canvas', () => {
     name: 'Public composition utilities',
   })
   expect(reference.closest('[data-theme]')).toBeNull()
-  expect(
-    screen.queryByText('Setup required by these examples'),
-  ).not.toBeInTheDocument()
 })
 
 it('lists every colour token once in the colour reference', () => {

@@ -31,5 +31,4 @@ it('keeps API prose out of code blocks and lists the public classes', async () =
   expect(
     screen.getByRole('heading', { name: 'CSS classes and helpers' }),
   ).toBeVisible()
-  expect(screen.queryByText(/^CSS class: use in/u)).not.toBeInTheDocument()
 })

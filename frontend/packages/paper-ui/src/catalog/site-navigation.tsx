@@ -4,11 +4,11 @@ import NavigationNavbarPrimary from "./examples/navigation.navbar.primary";
 import NavigationNavbarPrimarySource from "./examples/navigation.navbar.primary.tsx?raw";
 import NavigationSidebarAdmin from "./examples/navigation.sidebar.admin";
 import NavigationSidebarAdminSource from "./examples/navigation.sidebar.admin.tsx?raw";
-import { defineCatalogFixture } from "./schema";
+import { fixture } from "./page-composition-document";
 import type { NavigationDocSpec } from "./navigation";
 
 export const siteNavigationFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "navigation.navbar.primary",
   "name": "Primary Tadoku navigation",
   "description": "Choose a destination, open Guides, or switch to Phone and open Menu. Your profile appears at the bottom of the mobile menu. A second bar demonstrates loading.",
@@ -17,37 +17,8 @@ export const siteNavigationFixtures = [
     "navbar",
     "primary"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: NavigationNavbarPrimarySource, render: () => <NavigationNavbarPrimary /> }),
-  defineCatalogFixture({
+  fixture({
   "id": "navigation.sidebar.admin",
   "name": "Admin sidebar",
   "description": "Switch current destination within grouped links; Background jobs demonstrates an explained unavailable destination.",
@@ -56,37 +27,8 @@ export const siteNavigationFixtures = [
     "sidebar",
     "admin"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: NavigationSidebarAdminSource, render: () => <NavigationSidebarAdmin /> }),
-  defineCatalogFixture({
+  fixture({
   "id": "navigation.breadcrumb.contest",
   "name": "Contest breadcrumb",
   "description": "A four-level trail collapses to parent and current location below 48rem. The current page is plain text.",
@@ -95,35 +37,6 @@ export const siteNavigationFixtures = [
     "breadcrumb",
     "contest"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: NavigationBreadcrumbContestSource, render: () => <NavigationBreadcrumbContest /> }),
 ] as const;
 

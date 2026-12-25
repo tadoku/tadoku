@@ -6,7 +6,7 @@ import SelectLanguage from "./examples/select.language";
 import SelectLanguageSource from "./examples/select.language.tsx?raw";
 import TextareaReadingNotes from "./examples/textarea.reading-notes";
 import TextareaReadingNotesSource from "./examples/textarea.reading-notes.tsx?raw";
-import { defineCatalogFixture } from "./schema";
+import { fixture } from "./page-composition-document";
 import {
   disabledProp,
   fieldProps,
@@ -60,7 +60,7 @@ export const formFieldCommonMistakes: Record<string, string> = {
 };
 
 export const textAreaFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "textarea.reading-notes",
   "name": "Reading notes",
   "description": "Notes on an entry, with a reminder to keep spoilers out.",
@@ -69,42 +69,13 @@ export const textAreaFixtures = [
     "reading",
     "notes"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: TextareaReadingNotesSource, render: () => <TextareaReadingNotes /> }),
 ] as const;
 
 export const textAreaSpec: DocSpec = { id: "component.textarea", route: "/components/forms/textarea", name: "TextArea", category: "forms", summary: "Collects multiline text with the same deterministic field anatomy as Input.", fixtureId: "textarea.reading-notes", sourcePath: "src/components/forms/controls.tsx", react: ["TextArea"], types: ["TextAreaProps"], css: ["paper-textarea"], when: "Use for prose, notes, and other values that genuinely need multiple lines.", avoid: "Use [Input](component.input) for short single-line values and do not resize away the user's editing space.", choose: "Choose TextArea over Input by content length, not by visual preference.", behavior: "Native text editing, Tab focus, and TanStack Form validation remain intact.", accessibility: "Associate the persistent label, hint, and recoverable error with the native textarea." };
 
 export const selectFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "select.language",
   "name": "Language select",
   "description": "A required language choice with Japanese selected.",
@@ -112,42 +83,13 @@ export const selectFixtures = [
     "select",
     "language"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: SelectLanguageSource, render: () => <SelectLanguage /> }),
 ] as const;
 
 export const selectSpec: DocSpec = { id: "component.select", route: "/components/forms/select", name: "Select", category: "forms", summary: "Uses the native platform picker for a known set of concise choices.", fixtureId: "select.language", sourcePath: "src/components/forms/controls.tsx", react: ["Select"], types: ["SelectProps", "Option", "OptionGroup"], when: "Use when one value must be chosen from a stable, reasonably short option set.", avoid: "Use [Autocomplete](component.autocomplete) for long searchable collections and [RadioSelect](component.radio-select) when every choice should remain visible.", choose: "Prefer native Select unless a documented requirement needs composite listbox behavior.", behavior: "Platform keyboard, touch, and form submission behavior is preserved.", accessibility: "Provide a visible label and meaningful option labels; disabled options remain programmatically unavailable." };
 
 export const checkboxFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "checkbox.public-entry",
   "name": "Public entry",
   "description": "Shows the entry on the reader's profile; checked to start.",
@@ -156,42 +98,13 @@ export const checkboxFixtures = [
     "public",
     "entry"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: CheckboxPublicEntrySource, render: () => <CheckboxPublicEntry /> }),
 ] as const;
 
 export const checkboxSpec: DocSpec = { id: "component.checkbox", route: "/components/forms/checkbox", name: "Checkbox", category: "forms", summary: "Captures an independent boolean choice with native semantics.", fixtureId: "checkbox.public-entry", sourcePath: "src/components/forms/controls.tsx", react: ["Checkbox"], types: ["CheckboxProps"], when: "Use for an independent yes/no setting or acknowledgement.", avoid: "Use radio choices when exactly one option in a set must be selected.", choose: "A checkbox toggles one proposition; a radio group chooses among mutually exclusive propositions.", behavior: "Space toggles the focused native checkbox and TanStack Form owns its boolean value.", accessibility: "Put the consequence in the visible label or hint and retain the native checkbox input." };
 
 export const amountWithUnitFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "amount.progress",
   "name": "Progress with unit",
   "description": "Progress for one entry in pages or minutes.",
@@ -199,35 +112,6 @@ export const amountWithUnitFixtures = [
     "amount",
     "progress"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: AmountProgressSource, render: () => <AmountProgress /> }),
 ] as const;
 

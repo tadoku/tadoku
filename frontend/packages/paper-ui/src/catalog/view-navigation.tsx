@@ -4,11 +4,11 @@ import NavigationTabbarContests from "./examples/navigation.tabbar.contests";
 import NavigationTabbarContestsSource from "./examples/navigation.tabbar.contests.tsx?raw";
 import NavigationVerticalTabbarProfile from "./examples/navigation.vertical-tabbar.profile";
 import NavigationVerticalTabbarProfileSource from "./examples/navigation.vertical-tabbar.profile.tsx?raw";
-import { defineCatalogFixture } from "./schema";
+import { fixture } from "./page-composition-document";
 import type { NavigationDocSpec } from "./navigation";
 
 export const viewNavigationFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "navigation.tabbar.contests",
   "name": "Contest views",
   "description": "Choose a linked view and observe its current rail. On Phone, scroll the list without hiding destinations.",
@@ -17,37 +17,8 @@ export const viewNavigationFixtures = [
     "tabbar",
     "contests"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: NavigationTabbarContestsSource, render: () => <NavigationTabbarContests /> }),
-  defineCatalogFixture({
+  fixture({
   "id": "navigation.vertical-tabbar.profile",
   "name": "Profile views",
   "description": "Choose peer destinations within a bounded navigation column. Parent layout supplies its width.",
@@ -57,37 +28,8 @@ export const viewNavigationFixtures = [
     "tabbar",
     "profile"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: NavigationVerticalTabbarProfileSource, render: () => <NavigationVerticalTabbarProfile /> }),
-  defineCatalogFixture({
+  fixture({
   "id": "navigation.pagination.entries",
   "name": "Reading-entry pages",
   "description": "Move the controlled result page; compare the middle-page window with the single-page boundary.",
@@ -96,35 +38,6 @@ export const viewNavigationFixtures = [
     "pagination",
     "entries"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: NavigationPaginationEntriesSource, render: () => <NavigationPaginationEntries /> })
 ] as const;
 

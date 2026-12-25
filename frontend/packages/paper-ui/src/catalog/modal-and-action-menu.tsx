@@ -7,12 +7,12 @@ import ModalRecommendedSource from "./examples/modal.recommended.tsx?raw";
 import {
 COMPONENT_PAGE_SECTION_KEYS,
 defineCatalogDocument,
-defineCatalogFixture,
 type CatalogDocument,
 type ComponentCategory,
 type ComponentDocumentationSections,
 type RequiredComponentSections,
 } from "./schema";
+import { fixture } from "./page-composition-document";
 import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
 
@@ -59,7 +59,7 @@ function componentDocument(options: ComponentDocumentOptions): CatalogDocument {
 }
 
 export const modalAndActionMenuFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "modal.recommended",
   "name": "Confirm log deletion",
   "description": "Confirm a local demo deletion, or keep the log with either dismissal path.",
@@ -68,39 +68,10 @@ export const modalAndActionMenuFixtures = [
     "focus",
     "destructive"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   "minHeight": 480,
     code: ModalRecommendedSource, render: () => <ModalRecommended />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "modal.composable-search",
   "name": "Composable catalogue search",
   "description": "A controlled footerless dialog focuses a real form field and filters local examples.",
@@ -111,39 +82,10 @@ export const modalAndActionMenuFixtures = [
     "initial focus",
     "footerless"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   "minHeight": 480,
     code: ModalComposableSearchSource, render: () => <ModalComposableSearch />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "action-menu.recommended",
   "name": "Reading-log actions",
   "description": "Common, unavailable, and destructive actions in one menu.",
@@ -153,35 +95,6 @@ export const modalAndActionMenuFixtures = [
     "disabled",
     "destructive"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   "minHeight": 480,
     code: ActionMenuRecommendedSource, render: () => <ActionMenuRecommended />
   })

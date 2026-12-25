@@ -4,7 +4,7 @@ import MultiAutocompleteLanguages from "./examples/multi-autocomplete.languages"
 import MultiAutocompleteLanguagesSource from "./examples/multi-autocomplete.languages.tsx?raw";
 import TagsEntry from "./examples/tags.entry";
 import TagsEntrySource from "./examples/tags.entry.tsx?raw";
-import { defineCatalogFixture } from "./schema";
+import { fixture } from "./page-composition-document";
 import {
   disabledProp,
   fieldProps,
@@ -61,7 +61,7 @@ export const autocompleteCommonMistakes: Record<string, string> = {
 };
 
 export const autocompleteFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "autocomplete.language",
   "name": "Language search",
   "description": "Search the language list; Japanese is chosen to start.",
@@ -69,35 +69,6 @@ export const autocompleteFixtures = [
     "autocomplete",
     "language"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   "minHeight": 400,
   code: AutocompleteLanguageSource, render: () => <AutocompleteLanguage /> }),
 ] as const;
@@ -105,7 +76,7 @@ export const autocompleteFixtures = [
 export const autocompleteSpec: DocSpec = { id: "component.autocomplete", route: "/components/forms/autocomplete", name: "Autocomplete", category: "forms", summary: "Filters a long option collection while Base UI manages active-descendant selection.", fixtureId: "autocomplete.language", sourcePath: "src/components/forms/autocomplete-controls.tsx", react: ["AutocompleteInput"], types: ["AutocompleteInputProps"], when: "Use for a long known collection where searching is materially faster than scanning.", avoid: "Use native [Select](component.select) for short sets and [Input](component.input) when free-form values are valid.", choose: "Autocomplete selects one known object; Input accepts text and Select exposes a short known list.", behavior: "Typing filters, Arrow keys highlight, Enter selects, and Escape dismisses the popup and preserves the selected value, including when the popup is already closed.", accessibility: "Keep the combobox label, expanded state, active option, empty result, and error relationships programmatic." };
 
 export const multiAutocompleteFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "multi-autocomplete.languages",
   "name": "Multiple languages",
   "description": "A bilingual entry that needs exactly two languages; Japanese is chosen to start.",
@@ -114,35 +85,6 @@ export const multiAutocompleteFixtures = [
     "autocomplete",
     "languages"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   "minHeight": 400,
   code: MultiAutocompleteLanguagesSource, render: () => <MultiAutocompleteLanguages /> }),
 ] as const;
@@ -150,7 +92,7 @@ export const multiAutocompleteFixtures = [
 export const multiAutocompleteSpec: DocSpec = { id: "component.multi-autocomplete", route: "/components/forms/multi-autocomplete", name: "MultiAutocomplete", category: "forms", summary: "Selects several known objects from a searchable collection and represents them as removable chips.", fixtureId: "multi-autocomplete.languages", sourcePath: "src/components/forms/autocomplete-controls.tsx", react: ["AutocompleteMultiInput"], types: ["AutocompleteMultiInputProps"], when: "Use when several values may be selected from one long known collection.", avoid: "Use [Checkbox](component.checkbox) lists for a short stable set and [TagsInput](component.tags-input) for simple string labels.", choose: "MultiAutocomplete preserves object identity; TagsInput is optimized for string tags.", behavior: "Base UI manages filtering and selection; named remove buttons update the TanStack Form array.", accessibility: "Each chip has a named removal action and the input exposes combobox state and results." };
 
 export const tagsInputFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "tags.entry",
   "name": "Suggested and custom entry tags",
   "description": "Choose suggested tags or type your own, up to four.",
@@ -158,35 +100,6 @@ export const tagsInputFixtures = [
     "tags",
     "entry"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   "minHeight": 400,
   code: TagsEntrySource, render: () => <TagsEntry /> }),
 ] as const;

@@ -9,15 +9,15 @@ import TableReadingLogSource from "./examples/table.reading-log.tsx?raw";
 import {
 COMPONENT_PAGE_SECTION_KEYS,
 defineCatalogDocument,
-defineCatalogFixture,
 type CatalogDocument,
 type ComponentDocumentationSections,
 type RequiredComponentSections,
 } from "./schema";
+import { fixture } from "./page-composition-document";
 import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
 export const tableAndHeatmapChartFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "table.reading-log",
   "name": "Reading log table",
   "description": "A responsive reading log with native column and row headers.",
@@ -27,37 +27,8 @@ export const tableAndHeatmapChartFixtures = [
     "row headers",
     "reading log"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: TableReadingLogSource, render: () => <TableReadingLog /> }),
-  defineCatalogFixture({
+  fixture({
   "id": "table.empty",
   "name": "Empty reading log",
   "description": "An empty table keeps its caption, headers, and explicit state message.",
@@ -66,37 +37,8 @@ export const tableAndHeatmapChartFixtures = [
     "empty",
     "status"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: TableEmptySource, render: () => <TableEmpty /> }),
-  defineCatalogFixture({
+  fixture({
   "id": "heatmap-chart.reading-activity",
   "name": "2023 annual reading activity",
   "description": "A full-year calendar of daily activity using the original compact week-by-week geometry.",
@@ -106,37 +48,8 @@ export const tableAndHeatmapChartFixtures = [
     "calendar",
     "annual activity"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: HeatmapChartReadingActivitySource, render: () => <HeatmapChartReadingActivity /> }),
-  defineCatalogFixture({
+  fixture({
   "id": "heatmap-chart.empty",
   "name": "Year without activity",
   "description": "Missing dates use the zero-activity baseline; provide an explicit explanation alongside the chart.",
@@ -144,35 +57,6 @@ export const tableAndHeatmapChartFixtures = [
     "heatmap",
     "empty"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: HeatmapChartEmptySource, render: () => <HeatmapChartEmpty /> })
 ] as const;
 

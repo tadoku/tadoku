@@ -173,8 +173,10 @@ segments: []
 			t.Fatalf("teardown fixture leaves %s empty", table)
 		}
 	}
+	removedCacheKeys := 2
 	cacheKeys := []string{
 		"tenant:" + key.String() + ":leaderboard:global",
+		"tenant:" + key.String() + ":identity:login:lifecycle",
 		"tenant:" + other.String() + ":leaderboard:global",
 		"tenant:" + tenant.Production().String() + ":leaderboard:lifecycle-" + uuid.NewString(),
 	}
@@ -218,10 +220,10 @@ segments: []
 	}
 	for index, name := range cacheKeys {
 		value, err := client.Do(t.Context(), client.B().Get().Key(name).Build()).ToString()
-		if index == 0 && err != valkeygo.Nil {
+		if index < removedCacheKeys && err != valkeygo.Nil {
 			t.Errorf("removed cache key survives: value=%q error=%v", value, err)
 		}
-		if index > 0 && (err != nil || value != "preserve") {
+		if index >= removedCacheKeys && (err != nil || value != "preserve") {
 			t.Errorf("preserved cache key changed: value=%q error=%v", value, err)
 		}
 	}

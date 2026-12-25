@@ -70,7 +70,9 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   Create the template once with `queryclimb init` and `queryclimb seed`, and
   again when main gains a migration: a run refuses a template that doesn't match
   the baseline's migrations. With `--baseline`, this checkout's new migrations
-  are applied to its own copy of the template before anything is timed. The
+  are applied to its own copy of the template, which is then vacuumed and
+  analyzed, before anything is timed. A branch with a new migration needs
+  `--baseline`; don't rebuild the shared template from the branch. The
   suite builds queryclimb from the baseline checkout, or this one without
   `--baseline`, and freezes the binary in
   the output directory; a case that stops before its last batch is

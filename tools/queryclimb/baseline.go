@@ -188,7 +188,7 @@ func collectBaseline(
 			}
 			cleanup = append(cleanup, name)
 		}
-		if err := plan.applyToCandidate(ctx, candidateDB); err != nil {
+		if err := plan.applyToBranchClone(ctx, candidateDB); err != nil {
 			return nil, err
 		}
 		for key, oracle := range qualification.pages {

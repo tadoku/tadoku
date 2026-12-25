@@ -18,7 +18,8 @@ migrations_dir = 'services/tadoku-api/migrations'
 # candidate that edits, removes, misnumbers or adds anything but one standalone
 # concurrent index; or it applies a new index to the baseline clone. baseline times
 # a candidate checkout on the template's schema without its migrations, applies them
-# to the baseline clone, or accepts a stale template or an edited migration.
+# to the baseline clone, leaves a new table unreadable or a backfilled one unvacuumed,
+# or accepts a stale template or an edited migration.
 def git(*args, cwd=root):
     p = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)
     assert p.returncode == 0, (args, p.stderr)
@@ -87,13 +88,13 @@ def compare(name, candidate, database=template, baseline=root):
     (out / f'compare-{name}.log').write_text(p.stdout + p.stderr)
     return p.stderr
 
-def use_renamed_column(path):
+def edit_stats(path, old, new):
     for file in ['sql/jobqueue/jobqueue.sql', 'generated/sqlc/jobqueue/jobqueue.sql.go']:
         file = pathlib.Path(path) / 'services/tadoku-api' / file
         head, name, tail = file.read_text().partition('-- name: Stats :one\n')
         query, end, rest = tail.partition('from jobs')
-        assert name and end and 'then lease_expires_at' in query, file
-        file.write_text(head + name + query.replace('then lease_expires_at', 'then journey_probe') + end + rest)
+        assert name and end and old in query, file
+        file.write_text(head + name + query.replace(old, new, 1) + end + rest)
 
 def used_indexes(path):
     return {index for sample in json.loads(path.read_text()) for index in sample['indexes']}
@@ -175,10 +176,27 @@ try:
     renamed = checkout('compare-renamed')
     add_migration(renamed, next_number,
                   'begin;\nalter table jobs rename column lease_expires_at to journey_probe;\ncommit;\n')
-    use_renamed_column(renamed)
+    edit_stats(renamed, 'then lease_expires_at', 'then journey_probe')
     stderr = compare('renamed', renamed)
     assert timed in stderr, stderr[-2000:]
     checks.append('baseline applies the candidate migrations to the candidate clone only')
+
+    # A table the branch adds is readable by the timed role. One it backfills is vacuumed, as autovacuum does in
+    # production: pages are only marked all visible by a vacuum, and without one the query divides by zero.
+    backfill = ('begin;\ncreate table journey_names (id integer, name text);\n'
+                'insert into journey_names select n, \'a\' from generate_series(1, 5000) as n;\n'
+                'update journey_names set name = \'b\';\ncommit;\n')
+    for name, factor in [
+        ('new-table', '(select 1 from journey_names limit 1)'),
+        ('backfill', "(1 / (select (relallvisible > 0)::int from pg_class where relname = 'journey_names'))"),
+    ]:
+        path = checkout('compare-' + name)
+        add_migration(path, next_number, backfill)
+        edit_stats(path, "count(*) filter (where state = 'pending')",
+                   f"count(*) filter (where state = 'pending') * {factor}")
+        stderr = compare(name, path)
+        assert timed in stderr, (name, stderr[-2000:])
+        checks.append(f'baseline times a query on the candidate clone after a migration: {name}')
 
     for name, checkout_path, database, rejects in [
         ('stale', candidate, stale, 'template migrations differ from baseline'),

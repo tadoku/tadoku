@@ -147,6 +147,29 @@ func (plan migrationPlan) applyToCandidate(ctx context.Context, database string)
 	return nil
 }
 
+// applyToBranchClone also makes new tables readable for the timed role and does the work of autovacuum, which clones
+// have off: without it, the dead rows and missing statistics of a backfill slow down queries that didn't change.
+func (plan migrationPlan) applyToBranchClone(ctx context.Context, database string) error {
+	if len(plan.candidateOnly) == 0 {
+		return nil
+	}
+	if err := plan.applyToCandidate(ctx, database); err != nil {
+		return err
+	}
+	owner, err := connect(ctx, localDSN, database, "tadoku_owner")
+	if err != nil {
+		return err
+	}
+	defer owner.Close(ctx)
+
+	for _, statement := range []string{grantRuntimeRole, "vacuum (analyze)"} {
+		if _, err := owner.Exec(ctx, statement); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // requireMainBaselineFor checks root against origin/main only when candidate is a different checkout.
 func requireMainBaselineFor(ctx context.Context, root, candidate string) error {
 	a, err := filepath.Abs(root)

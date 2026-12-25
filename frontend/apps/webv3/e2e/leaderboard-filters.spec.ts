@@ -9,6 +9,9 @@ test.beforeEach(() => {
   test.skip(!webv3 || !api || !reader.email || !admin.email, 'Set development URLs and both fixture identities')
 })
 
+/** Paper's focus ring: solid, two pixels, in the theme's focus colour. */
+const focusRing = /^rgb\(.+\) solid 2px$/
+
 test('a filtered contest board shows its filters, the API\'s filtered ranks and filtered profile links', async ({ page, request, seeded }, testInfo) => {
   const { contest } = seeded
   const filters = { activity: [2] }
@@ -186,6 +189,45 @@ test('at 320px the Filters sheet removes one tag and clears the rest', async ({ 
   await expect(filtersButton(page)).toBeFocused()
   await expectUnfiltered(page, 'Standings', contest.title)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('the focused value and a section\'s Clear show the focus ring for the keyboard, and hovering shows none', async ({ page, seeded }) => {
+  await page.goto(`/contests/${seeded.contest.id}/leaderboard/1?language=jpn`)
+  await hydrated(page)
+  await filtersButton(page).click()
+  await menuValue(page, 'Japanese').hover()
+  await expect(menuValue(page, 'Japanese')).toHaveCSS('outline-style', 'none')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+
+  await page.keyboard.press('Enter')
+  await expect(menuValue(page, 'Japanese')).toBeVisible()
+  await expect(async () => {
+    await page.keyboard.press('ArrowDown')
+    await expect(menuValue(page, 'Japanese')).toBeFocused({ timeout: 100 })
+  }).toPass({ timeout: 5_000 })
+  await expect(menuValue(page, 'Japanese')).toHaveCSS('outline', focusRing)
+  await page.keyboard.press('Escape')
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await filtersButton(page).press('Enter')
+  const clear = sheet(page).getByRole('button', { name: 'Clear Language', exact: true })
+  await expect(clear).toBeVisible()
+  await expect(async () => {
+    await page.keyboard.press('Tab')
+    await expect(clear).toBeFocused({ timeout: 100 })
+  }).toPass({ timeout: 5_000 })
+  await expect(clear).toHaveCSS('outline', focusRing)
+})
+
+test('with a contrast theme the active value of the Filters menu stands out', async ({ page, seeded }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto(`/contests/${seeded.contest.id}/leaderboard/1`)
+  await hydrated(page)
+  await filtersButton(page).press('Enter')
+  const active = page.getByRole('menu').locator(':focus')
+  await page.keyboard.press('ArrowDown')
+  await expect(active).toHaveCSS('outline-style', 'solid')
 })
 
 test('without JavaScript the Filters form removes a filter from the board', async ({ browser, request, seeded }, testInfo) => {

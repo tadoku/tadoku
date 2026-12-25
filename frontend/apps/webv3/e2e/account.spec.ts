@@ -1,5 +1,5 @@
-import type { BrowserContext } from '@playwright/test'
-import { admin, api, authenticate, expect, logOut, test, webv3 as base } from './logging-fixtures'
+import type { BrowserContext, Locator } from '@playwright/test'
+import { admin, api, authenticate, expect, logOut, openForm, test, webv3 as base } from './logging-fixtures'
 
 const branch = base ? new URL(base).hostname.includes('.next.') : false
 
@@ -99,6 +99,28 @@ test('on a phone held sideways the whole signed-in menu can be reached', async (
     .getByRole('button', { name: 'Log out', exact: true })
   await logOutButton.scrollIntoViewIfNeeded()
   await expect(logOutButton).toBeInViewport({ ratio: 1 })
+})
+
+test('with a contrast theme the active item of a menu and of a suggestion list stands out', async ({ returningLearner }) => {
+  const page = await returningLearner.context.newPage()
+  await page.emulateMedia({ forcedColors: 'active' })
+  await openForm(page)
+  const backgrounds = (items: Locator) => items.evaluateAll(elements => elements.map(item => getComputedStyle(item).backgroundColor))
+
+  await page.getByRole('button', { name: returningLearner.name, exact: true }).press('Enter')
+  const items = page.getByRole('menuitem')
+  await expect(items.first()).toBeFocused()
+  await expect.poll(async () => {
+    const [active, ...others] = await backgrounds(items)
+    return others.length > 0 && others.every(other => other !== active)
+  }).toBe(true)
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('combobox', { name: /^Tags \(/ }).press('ArrowDown')
+  const options = page.getByRole('option')
+  await expect(options.first()).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(async () => new Set(await backgrounds(options)).size).toBe(2)
 })
 
 test('an expired session cookie renders anonymous', async ({ context, page, loginLearner }) => {

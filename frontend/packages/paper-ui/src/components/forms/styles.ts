@@ -269,6 +269,8 @@ export const combobox = tv({
     item: [
       "paper-combobox__item group/item grid min-h-control cursor-default grid-cols-item-indicator items-center",
       "px-field-x py-field-y outline-none data-highlighted:bg-action data-highlighted:text-on-action",
+      "forced-colors:data-highlighted:bg-forced-highlight forced-colors:data-highlighted:text-forced-on-highlight",
+      "forced-colors:data-highlighted:forced-color-adjust-none",
     ],
     indicator: "paper-combobox__indicator invisible group-data-selected/item:visible",
     // Base UI unmounts the indicator on unselected items, so the label must name its column.

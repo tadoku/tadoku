@@ -16,6 +16,8 @@ const actionMenu = tv({
     item: [
       "paper-action-menu__item flex min-h-control cursor-default select-none items-center gap-inline",
       "px-field-x py-field-y outline-none data-highlighted:bg-action data-highlighted:text-on-action",
+      "forced-colors:data-highlighted:bg-forced-highlight forced-colors:data-highlighted:text-forced-on-highlight",
+      "forced-colors:data-highlighted:forced-color-adjust-none",
       "data-disabled:opacity-faded",
     ],
     destructive: [

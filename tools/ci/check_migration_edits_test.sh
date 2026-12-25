@@ -49,6 +49,8 @@ expect fail "new number skips the next free number" "pair 0003_b"
 expect fail "edited applied migration" "echo '-- tweak' >>$dir/0001_a.up.sql"
 expect fail "deleted applied migration" "rm $dir/0001_a.down.sql"
 expect fail "renamed applied migration" "git mv $dir/0001_a.up.sql $dir/0003_a.up.sql"
+expect fail "applied pair moved unchanged to another directory" "mkdir -p old && git mv $dir/0001_a.up.sql $dir/0001_a.down.sql old/"
+expect fail "applied pair renamed unchanged" "git mv $dir/0001_a.up.sql $dir/0001_x.up.sql && git mv $dir/0001_a.down.sql $dir/0001_x.down.sql"
 expect fail "applied migration replaced by a symlink" "rm $dir/0001_a.down.sql && ln -s 0001_a.up.sql $dir/0001_a.down.sql"
 expect pass "migrations README" "echo more >>$dir/README.md"
 expect fail "uncommitted edit to an applied migration" "echo '-- tweak' >>$dir/0001_a.up.sql" worktree

@@ -240,6 +240,9 @@ jobs:
         run: |
           git switch -C "webv3-gate-${GATE_SHARD%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null
+          # dev up reads untracked files. Ignore the temporary config tsup
+          # writes while building Paper so it cannot select a frontend overlay.
+          echo '/frontend/packages/paper-ui/tsup.config.bundled_*.mjs' >> "$(git rev-parse --git-path info/exclude)"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
@@ -288,14 +291,15 @@ jobs:
             pnpm --filter webv3 exec playwright install chromium webkit
           ) &
           setup=$!
+          # Only the deploy command receives the kubeconfig.
           KUBECONFIG=/run/secrets/tadoku-release-gate/kubeconfig \
             scripts/webv3-release-gate.sh deploy "$CANDIDATE" "$EVIDENCE" &
           deploy=$!
 
           # Wait for both even on failure. Teardown must not race dev up.
           status=0
-          wait "$setup" || status=$?
-          wait "$deploy" || status=$?
+          wait "$setup" || { status=$?; echo "::error::Browser setup failed ($status)"; }
+          wait "$deploy" || { status=$?; echo "::error::Gate deployment failed ($status)"; }
           exit "$status"
       - name: Run the suite against the candidate
         id: test

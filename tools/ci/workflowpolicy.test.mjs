@@ -30,6 +30,9 @@ test('ops-1: the Bazel wrapper check runs daily and on wrapper PRs', () => {
 
 const openapi = '      - name: Verify Tadoku API OpenAPI generation\n'
 test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
+  // Only a main release handed to a newer workflow may skip the build.
+  fails('ops-2', { 'build-bazel.yaml': [["!cancelled() && (github.ref !=", "!cancelled() && (github.ref =="]] })
+  fails('ops-2', { 'build-bazel.yaml': [["needs.release-source.outputs.commit != ''", "needs.release-source.outputs.commit == ''"]] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        if: github.event_name == 'push'\n`]] })
   fails('ops-2', { 'build-bazel.yaml': [['          git diff --exit-code -- services/tadoku-api/spec', '          echo']] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        continue-on-error: true\n`]] })

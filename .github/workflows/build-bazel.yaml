@@ -104,12 +104,50 @@ permissions:
 concurrency:
   # Every run that can publish shares a queue, including scheduled builds and
   # manual benchmarks on main. Never interrupt a multi-image publish.
-  group: build-bazel-${{ github.event.pull_request.number || github.ref }}
+  group: build-bazel-${{ github.event.pull_request.number || github.ref }}-default
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  release-source:
+    name: Select the release commit
+    if: github.ref == 'refs/heads/main'
+    runs-on: tadoku-ci
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      commit: ${{ steps.select.outputs.commit }}
+    steps:
+      - name: Use the current workflow and source together
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          tip=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          [[ $tip =~ ^[0-9a-f]{40}$ ]]
+          if [[ $tip != "$GITHUB_SHA" ]]; then
+            # Service containers and validation steps come from the triggering
+            # workflow. Never cache tests or publish with a stale definition.
+            file="$repo/contents/.github/workflows/build-bazel.yaml"
+            original=$(gh api "$file?ref=$GITHUB_SHA" --jq .sha)
+            current=$(gh api "$file?ref=$tip" --jq .sha)
+            if [[ $original != "$current" ]]; then
+              gh api --method POST "$repo/actions/workflows/build-bazel.yaml/dispatches" -f ref=main
+              echo "Queued the changed workflow on main." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo "commit=$tip" >> "$GITHUB_OUTPUT"
+          echo "Bazel source $tip" >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Build Tadoku
+    needs: release-source
+    if: >-
+      !cancelled() && (github.ref != 'refs/heads/main' ||
+      (needs.release-source.result == 'success' && needs.release-source.outputs.commit != ''))
     # ARC admits at most five tadoku-ci runners and each run takes at most one; excess jobs queue.
     runs-on: ${{ inputs.runner || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'tadoku-ci' || 'ubuntu-latest') }}
     outputs:
@@ -176,12 +214,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # An older push may replace a newer waiting run. Build the current
-          # tip once, then test, scan and publish from this same checkout.
-          ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || '' }}
+          ref: ${{ needs.release-source.outputs.commit }}
           fetch-depth: 2
-      - name: Record the revision under test
-        run: echo "Bazel source $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Hosted isolation is retained for fork PRs and the benchmark control.
       - name: Setup hosted Bazel

@@ -179,7 +179,10 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const args = /^git diff --exit-code -- (.*)$/.exec(line)?.[1] ?? ''
   const diff = generate !== './scripts/generate-openapi.sh' || /[|;&]/.test(args) ? [] : args.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
-  if (!step || job.if || job['continue-on-error'] || step.if || step['continue-on-error'] || !covered) {
+  // This condition always admits PRs, even though release-source is skipped.
+  // On main only the workflow selected to publish must run the generator.
+  const selected = "!cancelled() && (github.ref != 'refs/heads/main' || (needs.release-source.result == 'success' && needs.release-source.outputs.commit != ''))"
+  if (!step || job.if !== selected || job['continue-on-error'] || step.if || step['continue-on-error'] || !covered) {
     fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, as its own command, in one step with no if or continue-on-error')
   }
 }

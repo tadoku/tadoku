@@ -3,6 +3,7 @@
 # check the same shallow checkout that is about to build the image.
 set -euo pipefail
 
+cd "$(git rev-parse --show-toplevel)"
 workflow=$1
 git fetch --no-tags --depth=1 origin refs/heads/main
 if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend ".github/workflows/$workflow" scripts/current-frontend.sh; then

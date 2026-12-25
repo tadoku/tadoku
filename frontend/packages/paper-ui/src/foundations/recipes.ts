@@ -111,7 +111,7 @@ export const adminFrame = tv({
 export const motion = tv({
   base: [
     'transition-enter ease-out data-instant:transition-none',
-    'data-starting-style:opacity-0 data-ending-style:opacity-0',
+    'data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-quick',
   ],
   variants: {
     enter: {

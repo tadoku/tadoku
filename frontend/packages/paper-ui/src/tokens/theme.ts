@@ -378,7 +378,7 @@ const shadow = {
 
 const opacity = { backdrop: '0.35', disabled: '0.56', faded: '0.5', full: '1' } as const
 const strokeWidth = { hairline: '1px', ring: '2px', check: '2.5' } as const
-const scale = { enter: travel('0.98', '1'), press: '0.97', mirror: '-1' } as const
+const scale = { enter: travel('0.95', '1'), press: '0.97', mirror: '-1' } as const
 const rotate = { eighth: '45deg', quarter: '90deg', flip: '180deg', 'chevron-up': '225deg' } as const
 const translate = {
   offscreen: '180%',
@@ -393,8 +393,8 @@ const transitionProperty = {
   feedback: 'color, background-color, border-color, text-decoration-color, transform, translate, scale',
 } as const
 const ease = {
-  out: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
-  'in-out': 'cubic-bezier(0.645, 0.045, 0.355, 1)',
+  out: 'cubic-bezier(0.23, 1, 0.32, 1)',
+  'in-out': 'cubic-bezier(0.77, 0, 0.175, 1)',
   sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
 } as const
 const gridTemplateRows = { docs: 'auto 1fr' } as const

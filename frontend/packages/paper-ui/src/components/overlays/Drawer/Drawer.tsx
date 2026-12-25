@@ -14,12 +14,14 @@ const drawer = tv({
     backdrop: [
       "paper-drawer__backdrop fixed inset-0 z-backdrop bg-scrim opacity-full",
       motion(),
+      "duration-deliberate data-ending-style:duration-standard",
       "forced-colors:bg-forced-scrim forced-colors:forced-color-adjust-none",
     ],
     viewport: "paper-drawer__viewport pointer-events-none fixed inset-0 z-dialog flex",
     popup: [
       "paper-drawer pointer-events-auto flex h-full w-drawer flex-col overflow-hidden",
-      "font-body text-body leading-body text-ink transition-enter duration-standard ease-sheet",
+      "font-body text-body leading-body text-ink",
+      "transition-enter duration-deliberate ease-sheet data-ending-style:duration-standard",
       "motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
       "forced-colors:border-forced-ink",
     ],

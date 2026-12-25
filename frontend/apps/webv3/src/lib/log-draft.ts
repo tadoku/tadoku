@@ -102,8 +102,8 @@ export function logDraftSchema(options: LogOptions) {
   })
 }
 
-/** The language and activity of the viewer's last saved log, as this browser remembers them. */
-export type LastLogged = { languageCode: string | null; activityId: string | null }
+/** The language and activity of the last log saved in this browser. */
+export type LastLogged = Pick<LogDraft, 'languageCode' | 'activityId'>
 
 /**
  * A new draft: the last logged language and activity when they are still offered, otherwise the viewer's first own
@@ -112,7 +112,7 @@ export type LastLogged = { languageCode: string | null; activityId: string | nul
  */
 export function firstDraft(options: LogOptions, amount = Number.NaN, last?: LastLogged): LogDraft {
   const { languages, activities, user_language_codes: ownLanguages = [] } = options.configuration
-  const offered = (code: string | null | undefined) => languages.some(language => language.code === code)
+  const offered = (code: string | undefined) => languages.some(language => language.code === code)
   const languageCode = (offered(last?.languageCode) ? last?.languageCode : ownLanguages.find(offered)) ?? ''
   const remembered = activities.find(activity => String(activity.id) === last?.activityId)
   const activityId = String((remembered ?? activities[0]).id)

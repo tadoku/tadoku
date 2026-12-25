@@ -1,3 +1,4 @@
+import { getCookie, setCookie } from '@tanstack/react-start/server'
 import {
   immersionContestFindOngoingRegistrations,
   immersionLogContestRegistrationUpdate,
@@ -15,6 +16,7 @@ import {
   zImmersionLogCreateConflictResponse,
 } from 'api-client'
 import type { LogContestsUpdate, LogUpdate, NewLog, ScorePreviewInput } from './log-draft'
+import { formatLastLogged, lastLoggedCookie, lastLoggedMaxAge, parseLastLogged } from './log-preferences'
 import type { ImmersionLog, LogFailure, LogOptions, OwnerRegistrations, Registration, SaveLogFailure, TagSuggestionsRequest } from './logs'
 import type { Result } from './result'
 import { readAccount, readAsVisitor, readViewer, sessionCookie, sessionRequest } from './session.server'
@@ -55,7 +57,8 @@ export async function readLogOptions(accountId: string): Promise<Result<LogOptio
   if (!languages.length || !activities.length || !offered.every(identified)) {
     return { ok: false, reason: 'unavailable' }
   }
-  return { ok: true, data: { configuration: configuration.data, registrations: offered } }
+  const lastLogged = parseLastLogged(getCookie(lastLoggedCookie))
+  return { ok: true, data: { configuration: configuration.data, registrations: offered, lastLogged } }
 }
 
 const identified = (registration: ImmersionContestRegistration): registration is Registration =>
@@ -131,6 +134,7 @@ function measureBody(measure: NewLog['measure']) {
     : { duration_seconds: measure.seconds }
 }
 
+/** Saves a log and remembers its language and activity in the browser for the next one. */
 export async function saveLog(log: NewLog): Promise<Result<ImmersionLog, SaveLogFailure>> {
   const session = await draftOwnerCookie(log.viewerId)
   if (!session.ok) return session
@@ -147,6 +151,12 @@ export async function saveLog(log: NewLog): Promise<Result<ImmersionLog, SaveLog
     },
   })
   const result = await answer(request)
+  if (result.ok) {
+    const { language, activity } = result.data
+    // Scripts read it too: a client navigation to the form asks the server for nothing.
+    setCookie(lastLoggedCookie, formatLastLogged({ languageCode: language.code, activityId: String(activity.id) }),
+      { maxAge: lastLoggedMaxAge, path: '/', sameSite: 'lax', secure: true })
+  }
   if (result.ok || result.reason !== 'deleting') return result
 
   // A 409 means the account is being deleted, unless it names the key: the draft's first save made a log from other values.

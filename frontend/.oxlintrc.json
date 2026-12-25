@@ -83,63 +83,31 @@
   "overrides": [
     {
       "files": [
-        "apps/authv2/**/*.{ts,tsx}",
-        "apps/webv3/**/*.{ts,tsx}",
-        "apps/paper-styleguide/**/*.{ts,tsx}",
-        "packages/paper-ui/**/*.{ts,tsx}",
-        "packages/api-client/**/*.{ts,tsx}"
+        "apps/{authv2,webv3,paper-styleguide}/**/*.{ts,tsx,js,mjs,cjs}",
+        "packages/{paper-ui,api-client}/**/*.{ts,tsx,js,mjs,cjs}",
+        "scripts/**/*.{js,mjs,cjs}"
       ],
       "rules": {
         "eslint/for-direction": 2,
         "eslint/no-async-promise-executor": 2,
         "eslint/no-case-declarations": 2,
         "eslint/no-compare-neg-zero": 2,
-        "eslint/no-cond-assign": [
-          2,
-          "except-parens"
-        ],
+        "eslint/no-cond-assign": 2,
         "eslint/no-constant-binary-expression": 2,
-        "eslint/no-constant-condition": [
-          2,
-          {
-            "checkLoops": "allExceptWhileTrue"
-          }
-        ],
+        "eslint/no-constant-condition": 2,
         "eslint/no-control-regex": 2,
         "eslint/no-debugger": 2,
         "eslint/no-delete-var": 2,
         "eslint/no-dupe-else-if": 2,
         "eslint/no-duplicate-case": 2,
         "eslint/no-empty-character-class": 2,
-        "eslint/no-empty-pattern": [
-          2,
-          {
-            "allowObjectPatternsAsParameters": false
-          }
-        ],
+        "eslint/no-empty-pattern": 2,
         "eslint/no-empty-static-block": 2,
         "eslint/no-ex-assign": 2,
-        "eslint/no-extra-boolean-cast": [
-          2,
-          {}
-        ],
-        "eslint/no-fallthrough": [
-          2,
-          {
-            "allowEmptyCase": false,
-            "reportUnusedFallthroughComment": false
-          }
-        ],
-        "eslint/no-global-assign": [
-          2,
-          {
-            "exceptions": []
-          }
-        ],
-        "eslint/no-invalid-regexp": [
-          2,
-          {}
-        ],
+        "eslint/no-extra-boolean-cast": 2,
+        "eslint/no-fallthrough": 2,
+        "eslint/no-global-assign": 2,
+        "eslint/no-invalid-regexp": 2,
         "eslint/no-irregular-whitespace": [
           2,
           {
@@ -151,21 +119,11 @@
           }
         ],
         "eslint/no-loss-of-precision": 2,
-        "eslint/no-misleading-character-class": [
-          2,
-          {
-            "allowEscape": false
-          }
-        ],
+        "eslint/no-misleading-character-class": 2,
         "eslint/no-nonoctal-decimal-escape": 2,
         "eslint/no-prototype-builtins": 2,
         "eslint/no-regex-spaces": 2,
-        "eslint/no-self-assign": [
-          2,
-          {
-            "props": true
-          }
-        ],
+        "eslint/no-self-assign": 2,
         "eslint/no-shadow-restricted-names": [
           2,
           {
@@ -175,46 +133,15 @@
         "eslint/no-sparse-arrays": 2,
         "eslint/no-unexpected-multiline": 2,
         "eslint/no-unsafe-finally": 2,
-        "eslint/no-unsafe-optional-chaining": [
-          2,
-          {
-            "disallowArithmeticOperators": false
-          }
-        ],
+        "eslint/no-unsafe-optional-chaining": 2,
         "eslint/no-unused-labels": 2,
         "eslint/no-unused-private-class-members": 2,
         "eslint/no-useless-backreference": 2,
         "eslint/no-useless-catch": 2,
-        "eslint/no-useless-escape": [
-          2,
-          {
-            "allowRegexCharacters": []
-          }
-        ],
+        "eslint/no-useless-escape": 2,
         "eslint/require-yield": 2,
-        "eslint/use-isnan": [
-          2,
-          {
-            "enforceForIndexOf": false,
-            "enforceForSwitchCase": true
-          }
-        ],
-        "eslint/valid-typeof": [
-          2,
-          {
-            "requireStringLiterals": false
-          }
-        ],
-        "eslint/no-var": 2,
-        "eslint/prefer-const": [
-          2,
-          {
-            "destructuring": "any",
-            "ignoreReadBeforeAssign": false
-          }
-        ],
-        "eslint/prefer-rest-params": 2,
-        "eslint/prefer-spread": 2,
+        "eslint/use-isnan": 2,
+        "eslint/valid-typeof": 2,
         "typescript/ban-ts-comment": 2,
         "eslint/no-array-constructor": 2,
         "typescript/no-duplicate-enum-values": 2,
@@ -229,14 +156,7 @@
         "typescript/no-unnecessary-type-constraint": 2,
         "typescript/no-unsafe-declaration-merging": 2,
         "typescript/no-unsafe-function-type": 2,
-        "eslint/no-unused-expressions": [
-          2,
-          {
-            "allowShortCircuit": false,
-            "allowTaggedTemplates": false,
-            "allowTernary": false
-          }
-        ],
+        "eslint/no-unused-expressions": 2,
         "eslint/no-unused-vars": 2,
         "typescript/no-wrapper-object-types": 2,
         "typescript/prefer-as-const": 2,
@@ -247,119 +167,45 @@
     },
     {
       "files": [
-        "apps/authv2/**/*.{js,mjs,cjs}",
-        "apps/webv3/**/*.{js,mjs,cjs}",
-        "apps/paper-styleguide/**/*.{js,mjs,cjs}",
-        "packages/paper-ui/**/*.{js,mjs,cjs}",
-        "scripts/**/*.{js,mjs,cjs}",
-        "packages/api-client/**/*.{js,mjs,cjs}"
+        "apps/{authv2,webv3,paper-styleguide}/**/*.{ts,tsx}",
+        "packages/{paper-ui,api-client}/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "eslint/no-var": 2,
+        "eslint/prefer-const": 2,
+        "eslint/prefer-rest-params": 2,
+        "eslint/prefer-spread": 2
+      }
+    },
+    {
+      "files": [
+        "apps/{authv2,webv3,paper-styleguide}/**/*.{js,mjs,cjs}",
+        "packages/{paper-ui,api-client}/**/*.{js,mjs,cjs}",
+        "scripts/**/*.{js,mjs,cjs}"
       ],
       "rules": {
         "eslint/constructor-super": 2,
-        "eslint/for-direction": 2,
         "eslint/getter-return": [
           2,
           {
             "allowImplicit": false
           }
         ],
-        "eslint/no-async-promise-executor": 2,
-        "eslint/no-case-declarations": 2,
         "eslint/no-class-assign": 2,
-        "eslint/no-compare-neg-zero": 2,
-        "eslint/no-cond-assign": [
-          2,
-          "except-parens"
-        ],
         "eslint/no-const-assign": 2,
-        "eslint/no-constant-binary-expression": 2,
-        "eslint/no-constant-condition": [
-          2,
-          {
-            "checkLoops": "allExceptWhileTrue"
-          }
-        ],
-        "eslint/no-control-regex": 2,
-        "eslint/no-debugger": 2,
-        "eslint/no-delete-var": 2,
         "eslint/no-dupe-class-members": 2,
-        "eslint/no-dupe-else-if": 2,
         "eslint/no-dupe-keys": 2,
-        "eslint/no-duplicate-case": 2,
-        "eslint/no-empty-character-class": 2,
-        "eslint/no-empty-pattern": [
-          2,
-          {
-            "allowObjectPatternsAsParameters": false
-          }
-        ],
-        "eslint/no-empty-static-block": 2,
-        "eslint/no-ex-assign": 2,
-        "eslint/no-extra-boolean-cast": [
-          2,
-          {}
-        ],
-        "eslint/no-fallthrough": [
-          2,
-          {
-            "allowEmptyCase": false,
-            "reportUnusedFallthroughComment": false
-          }
-        ],
         "eslint/no-func-assign": 2,
-        "eslint/no-global-assign": [
-          2,
-          {
-            "exceptions": []
-          }
-        ],
         "eslint/no-import-assign": 2,
-        "eslint/no-invalid-regexp": [
-          2,
-          {}
-        ],
-        "eslint/no-irregular-whitespace": [
-          2,
-          {
-            "skipComments": false,
-            "skipJSXText": false,
-            "skipRegExps": false,
-            "skipStrings": true,
-            "skipTemplates": false
-          }
-        ],
-        "eslint/no-loss-of-precision": 2,
-        "eslint/no-misleading-character-class": [
-          2,
-          {
-            "allowEscape": false
-          }
-        ],
         "eslint/no-new-native-nonconstructor": 2,
-        "eslint/no-nonoctal-decimal-escape": 2,
         "eslint/no-obj-calls": 2,
-        "eslint/no-prototype-builtins": 2,
         "eslint/no-redeclare": [
           2,
           {
             "builtinGlobals": true
           }
         ],
-        "eslint/no-regex-spaces": 2,
-        "eslint/no-self-assign": [
-          2,
-          {
-            "props": true
-          }
-        ],
         "eslint/no-setter-return": 2,
-        "eslint/no-shadow-restricted-names": [
-          2,
-          {
-            "reportGlobalThis": false
-          }
-        ],
-        "eslint/no-sparse-arrays": 2,
         "eslint/no-this-before-super": 2,
         "eslint/no-undef": [
           2,
@@ -367,74 +213,14 @@
             "typeof": false
           }
         ],
-        "eslint/no-unexpected-multiline": 2,
         "eslint/no-unreachable": 2,
-        "eslint/no-unsafe-finally": 2,
         "eslint/no-unsafe-negation": [
           2,
           {
             "enforceForOrderingRelations": false
           }
         ],
-        "eslint/no-unsafe-optional-chaining": [
-          2,
-          {
-            "disallowArithmeticOperators": false
-          }
-        ],
-        "eslint/no-unused-labels": 2,
-        "eslint/no-unused-private-class-members": 2,
-        "eslint/no-useless-backreference": 2,
-        "eslint/no-useless-catch": 2,
-        "eslint/no-useless-escape": [
-          2,
-          {
-            "allowRegexCharacters": []
-          }
-        ],
         "eslint/no-with": 2,
-        "eslint/require-yield": 2,
-        "eslint/use-isnan": [
-          2,
-          {
-            "enforceForIndexOf": false,
-            "enforceForSwitchCase": true
-          }
-        ],
-        "eslint/valid-typeof": [
-          2,
-          {
-            "requireStringLiterals": false
-          }
-        ],
-        "typescript/ban-ts-comment": 2,
-        "eslint/no-array-constructor": 2,
-        "typescript/no-duplicate-enum-values": 2,
-        "typescript/no-empty-object-type": 2,
-        "typescript/no-explicit-any": 2,
-        "typescript/no-extra-non-null-assertion": 2,
-        "typescript/no-misused-new": 2,
-        "typescript/no-namespace": 2,
-        "typescript/no-non-null-asserted-optional-chain": 2,
-        "typescript/no-require-imports": 2,
-        "typescript/no-this-alias": 2,
-        "typescript/no-unnecessary-type-constraint": 2,
-        "typescript/no-unsafe-declaration-merging": 2,
-        "typescript/no-unsafe-function-type": 2,
-        "eslint/no-unused-expressions": [
-          2,
-          {
-            "allowShortCircuit": false,
-            "allowTaggedTemplates": false,
-            "allowTernary": false
-          }
-        ],
-        "eslint/no-unused-vars": 2,
-        "typescript/no-wrapper-object-types": 2,
-        "typescript/prefer-as-const": 2,
-        "typescript/prefer-namespace-keyword": 2,
-        "typescript/triple-slash-reference": 2,
-        "legacy-syntax/no-octal": "error",
         "legacy-syntax/no-dupe-args": "error"
       }
     },
@@ -442,7 +228,8 @@
       "files": [
         "apps/authv2/**/*.{ts,tsx}",
         "apps/webv3/**/*.{ts,tsx}",
-        "apps/paper-styleguide/**/*.{ts,tsx}"
+        "apps/paper-styleguide/**/*.{ts,tsx}",
+        "packages/paper-ui/**/*.{ts,tsx}"
       ],
       "rules": {
         "react/rules-of-hooks": 2,
@@ -450,12 +237,6 @@
         "hooks-compat/component-hook-factories": 2,
         "hooks-compat/config": 2,
         "hooks-compat/gating": 2,
-        "react/only-export-components": [
-          1,
-          {
-            "allowConstantExport": true
-          }
-        ],
         "hooks-compat/purity": 2,
         "hooks-compat/static-components": 2,
         "hooks-compat/use-memo": 2,
@@ -468,6 +249,21 @@
         "hooks-compat/error-boundaries": 2,
         "hooks-compat/set-state-in-render": 2,
         "hooks-compat/unsupported-syntax": 2
+      }
+    },
+    {
+      "files": [
+        "apps/authv2/**/*.{ts,tsx}",
+        "apps/webv3/**/*.{ts,tsx}",
+        "apps/paper-styleguide/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "react/only-export-components": [
+          1,
+          {
+            "allowConstantExport": true
+          }
+        ]
       }
     },
     {
@@ -553,30 +349,6 @@
       "rules": {
         "paper/no-effect": "error",
         "paper/effect-cleanup": "error"
-      }
-    },
-    {
-      "files": [
-        "packages/paper-ui/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "react/rules-of-hooks": 2,
-        "react/exhaustive-deps": 2,
-        "hooks-compat/component-hook-factories": 2,
-        "hooks-compat/config": 2,
-        "hooks-compat/gating": 2,
-        "hooks-compat/purity": 2,
-        "hooks-compat/static-components": 2,
-        "hooks-compat/use-memo": 2,
-        "hooks-compat/preserve-manual-memoization": 2,
-        "hooks-compat/incompatible-library": 2,
-        "hooks-compat/immutability": 2,
-        "hooks-compat/globals": 2,
-        "hooks-compat/refs": 2,
-        "hooks-compat/set-state-in-effect": 2,
-        "hooks-compat/error-boundaries": 2,
-        "hooks-compat/set-state-in-render": 2,
-        "hooks-compat/unsupported-syntax": 2
       }
     },
     {

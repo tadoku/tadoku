@@ -15,10 +15,10 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
 
-func TestPostsRepositoryCreatePost(t *testing.T) {
-	t.Parallel()
-	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
+func newTestDatabase(t *testing.T) *testpostgres.Database {
+	t.Helper()
+
+	db, err := testpostgres.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,6 +27,13 @@ func TestPostsRepositoryCreatePost(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	return db
+}
+
+func TestPostsRepositoryCreatePost(t *testing.T) {
+	t.Parallel()
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+	db := newTestDatabase(t)
 
 	instant := time.Date(2026, 9, 12, 21, 0, 0, 0, time.FixedZone("UTC+9", 9*60*60))
 	repository := posts.NewPostsRepository(db.Pool)
@@ -126,15 +133,7 @@ func TestPostsRepositoryCreatePost(t *testing.T) {
 func TestPostsRepositoryCreatePostConflictsPreserveData(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	db := newTestDatabase(t)
 
 	repository := posts.NewPostsRepository(db.Pool)
 	instant := time.Date(2026, 9, 12, 12, 0, 0, 0, time.UTC)
@@ -223,15 +222,7 @@ func TestPostsRepositoryCreatePostConflictsPreserveData(t *testing.T) {
 func TestPostsRepositoryCreatePostRollsBackWhenRevisionFails(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	db := newTestDatabase(t)
 	if _, err := db.Pool.Exec(tenantCtx, "alter table posts_content add constraint reject_test_title check (title <> 'Rejected')"); err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +239,7 @@ func TestPostsRepositoryCreatePostRollsBackWhenRevisionFails(t *testing.T) {
 		UpdatedAt: &instant,
 	}
 
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
+	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.CreatePost(ctx, item, contentID); err != nil {
 			return err
@@ -273,17 +264,9 @@ func TestPostsRepositoryCreatePostRollsBackWhenRevisionFails(t *testing.T) {
 func TestPostsRepositoryDeletePost(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	db := newTestDatabase(t)
 
-	_, err = db.Pool.Exec(tenantCtx, `
+	_, err := db.Pool.Exec(tenantCtx, `
 		insert into posts (
 			tenant, id, namespace, slug, current_content_id, published_at, created_at, updated_at
 		)

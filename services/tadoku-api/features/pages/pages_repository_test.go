@@ -15,10 +15,10 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
 
-func TestPagesRepositoryReadsCurrentLiveContent(t *testing.T) {
-	t.Parallel()
-	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
+func newTestDatabase(t *testing.T) *testpostgres.Database {
+	t.Helper()
+
+	db, err := testpostgres.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,8 +27,15 @@ func TestPagesRepositoryReadsCurrentLiveContent(t *testing.T) {
 			t.Error(err)
 		}
 	})
+	return db
+}
 
-	_, err = db.Pool.Exec(tenantCtx, `
+func TestPagesRepositoryReadsCurrentLiveContent(t *testing.T) {
+	t.Parallel()
+	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
+	db := newTestDatabase(t)
+
+	_, err := db.Pool.Exec(tenantCtx, `
 		insert into pages (
 			tenant, id, namespace, slug, current_content_id, published_at, created_at, updated_at, deleted_at
 		)
@@ -119,15 +126,7 @@ func TestPagesRepositoryReadsCurrentLiveContent(t *testing.T) {
 func TestPagesRepositoryCreatePageIsAtomic(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	db := newTestDatabase(t)
 
 	instant := time.Date(2026, 9, 12, 12, 0, 0, 0, time.UTC)
 	item := &pages.Page{
@@ -184,7 +183,7 @@ func TestPagesRepositoryCreatePageIsAtomic(t *testing.T) {
 
 	duplicate := *item
 	duplicate.ID = uuid.New()
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
+	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		return repository.CreatePage(ctx, &duplicate, uuid.New())
 	})
 	if !errors.Is(err, pages.ErrPageAlreadyExists) {
@@ -195,15 +194,7 @@ func TestPagesRepositoryCreatePageIsAtomic(t *testing.T) {
 func TestPagesRepositoryCreatePageRollsBackWhenContentFails(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	db := newTestDatabase(t)
 	if _, err := db.Pool.Exec(tenantCtx, "alter table pages_content add constraint reject_page_title check (title <> 'Rejected')"); err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +211,7 @@ func TestPagesRepositoryCreatePageRollsBackWhenContentFails(t *testing.T) {
 	}
 
 	repository := pages.NewPagesRepository(db.Pool)
-	err = postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
+	err := postgres.RunInTransaction(tenantCtx, db.Pool, func(ctx postgres.TxContext) error {
 		contentID := uuid.New()
 		if err := repository.CreatePage(ctx, item, contentID); err != nil {
 			return err
@@ -244,17 +235,9 @@ func TestPagesRepositoryCreatePageRollsBackWhenContentFails(t *testing.T) {
 func TestPagesRepositoryDeletePage(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	db := newTestDatabase(t)
 
-	_, err = db.Pool.Exec(tenantCtx, `
+	_, err := db.Pool.Exec(tenantCtx, `
 		insert into pages (
 			tenant, id, namespace, slug, current_content_id, published_at, created_at, updated_at
 		)

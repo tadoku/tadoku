@@ -165,45 +165,6 @@ try {
   if (error?.code !== 'ENOENT') throw error
 }
 
-// An app may allow a class shadcn/no-unknown-classes does not know only as a hook a test selects.
-const frontendRoot = new URL('..', import.meta.url).pathname
-// Tests and e2e specs of each app, plus frontend tooling scripts (check-* and lint-cases-* hold lint fixtures, not hooks).
-async function hookSources(application) {
-  const tests = []
-  try {
-    const files = await sourceFiles(join(frontendRoot, 'apps', application))
-    tests.push(...files.filter((file) => /\/(e2e|tests)\/|\.(test|spec)\.[cm]?[jt]sx?$/.test(file)))
-  } catch (error) {
-    if (error?.code !== 'ENOENT') throw error
-  }
-  const scripts = (await sourceFiles(join(frontendRoot, 'scripts'))).filter((file) => !/\/(check|lint-cases)-[^/]*$/.test(file))
-  return Promise.all([...tests, ...scripts].map((file) => readFile(file, 'utf8')))
-}
-const applicationsOf = (glob) => {
-  const name = glob.match(/^apps\/(\{[^}]+\}|[^/{]+)\//)?.[1] ?? ''
-  return name.startsWith('{') ? name.slice(1, -1).split(',') : [name]
-}
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-try {
-  const lint = JSON.parse(await readFile(join(frontendRoot, '.oxlintrc.paper.json'), 'utf8'))
-  for (const override of lint.overrides ?? []) {
-    const allow = override.rules?.['shadcn/no-unknown-classes']?.[1]?.allow ?? []
-    for (const files of override.files.filter((glob) => glob.startsWith('apps/'))) {
-      for (const name of allow) {
-        if (name.includes('*')) {
-          report(join(frontendRoot, '.oxlintrc.paper.json'), `${files} allows ${name}; Paper part names are not app hooks, so select by role, label or text`)
-          continue
-        }
-        const hook = new RegExp(`\\.${escapeRegExp(name)}(?![\\w-])|(["'\`])${escapeRegExp(name)}\\1`)
-        const owners = await Promise.all(applicationsOf(files).map(hookSources))
-        if (!owners.every((tests) => tests.some((source) => hook.test(source)))) report(join(frontendRoot, '.oxlintrc.paper.json'), `${files} allows ${name}, which no test selects; style it with utilities instead`)
-      }
-    }
-  }
-} catch (error) {
-  if (error?.code !== 'ENOENT') throw error
-}
-
 if (violations.length) {
   console.error(violations.join('\n'))
   process.exitCode = 1

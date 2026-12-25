@@ -43,7 +43,7 @@ func TestAccessTokenEmailRoutes(t *testing.T) {
 	deployment, _ := tenant.ParseDeployment(key.String())
 	handler, _, err := newTestRouterWithLeaderboardService(
 		t.Context(), api.db.AppPool, api.db.AppPool,
-		slog.New(slog.NewTextHandler(io.Discard, nil)), false, nil, deployment,
+		slog.New(slog.NewTextHandler(io.Discard, nil)), true, nil, deployment,
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +83,7 @@ func TestAccessTokenEmailRoutes(t *testing.T) {
 		dep, _ := tenant.ParseDeployment(other.String())
 		h, _, err := newTestRouterWithLeaderboardService(
 			t.Context(), api.db.AppPool, api.db.AppPool,
-			slog.New(slog.NewTextHandler(io.Discard, nil)), false, nil, dep,
+			slog.New(slog.NewTextHandler(io.Discard, nil)), true, nil, dep,
 		)
 		if err != nil {
 			t.Fatal(err)

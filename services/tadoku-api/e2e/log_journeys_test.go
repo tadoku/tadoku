@@ -32,7 +32,7 @@ func TestContestTagsFreezeAtTheEndJourney(t *testing.T) {
 
 func TestLogMutationJourney(t *testing.T) {
 	end := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	runScenarioJourney(t, scoringEnabledHandler, "LogMutation", nil, []step{
+	runScenarioJourney(t, api.handler, "LogMutation", nil, []step{
 		{request: "create", as: user, want: http.StatusOK, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
 		{verify: "tags_after_create"},
 		{request: "read_created", as: user, want: http.StatusOK},
@@ -48,7 +48,7 @@ func TestLogMutationJourney(t *testing.T) {
 
 func TestLeaderboardShowsACreatedLogOnTheNextReadJourney(t *testing.T) {
 	var tenantKey string
-	runScenarioJourneyWithSetup(t, scoringEnabledHandler, "LeaderboardNextRead", func(t *testing.T, s *fixtureScenario) {
+	runScenarioJourneyWithSetup(t, api.handler, "LeaderboardNextRead", func(t *testing.T, s *fixtureScenario) {
 		tenantKey = s.tenant(t, primaryRole).String()
 		seedLeaderboardCache(t, tenantKey, "leaderboard:global", "hit")
 	}, nil, []step{
@@ -64,7 +64,7 @@ func TestLeaderboardShowsACreatedLogOnTheNextReadJourney(t *testing.T) {
 }
 
 func TestLogCreateAtomicFailureJourney(t *testing.T) {
-	runJourneyWithHandler(t, api, scoringEnabledHandler, "LogCreateAtomicFailure", []step{
+	runJourneyWithHandler(t, api, api.handler, "LogCreateAtomicFailure", []step{
 		{request: "create_event_id_collision", as: user, want: http.StatusInternalServerError, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
 		{request: "failed_log_missing", as: user, want: http.StatusNotFound},
 		{verify: "rollback_keeps_user_sync"},
@@ -72,7 +72,7 @@ func TestLogCreateAtomicFailureJourney(t *testing.T) {
 }
 
 func TestLogCreateValidationSyncJourney(t *testing.T) {
-	runScenarioJourney(t, scoringEnabledHandler, "LogCreateValidationSync", nil, []step{
+	runScenarioJourney(t, api.handler, "LogCreateValidationSync", nil, []step{
 		{request: "reject_invalid", as: user, want: http.StatusBadRequest, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
 		{verify: "user_was_synchronized"},
 		{request: "reject_unknown_language", as: user, want: http.StatusBadRequest},
@@ -81,7 +81,7 @@ func TestLogCreateValidationSyncJourney(t *testing.T) {
 }
 
 func TestLogAttachmentAndDeleteJourney(t *testing.T) {
-	runScenarioJourney(t, scoringEnabledHandler, "LogAttachmentAndDelete", nil, []step{
+	runScenarioJourney(t, api.handler, "LogAttachmentAndDelete", nil, []step{
 		{request: "create", as: user, want: http.StatusOK, others: cast{guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
 		{request: "attach", as: user, want: http.StatusOK, others: cast{user2: http.StatusForbidden, guest: http.StatusUnauthorized, banned: http.StatusForbidden}},
 		{request: "read_attached", as: user, want: http.StatusOK},
@@ -94,7 +94,7 @@ func TestLogAttachmentAndDeleteJourney(t *testing.T) {
 }
 
 func TestFrozenLogRefusalsJourney(t *testing.T) {
-	runScenarioJourney(t, scoringEnabledHandler, "FrozenLogRefusals", nil, []step{
+	runScenarioJourney(t, api.handler, "FrozenLogRefusals", nil, []step{
 		{request: "update_refused", as: user, want: http.StatusConflict},
 		{request: "registrations_refused", as: user, want: http.StatusConflict},
 		{request: "delete_refused", as: user, want: http.StatusConflict},
@@ -122,7 +122,7 @@ func TestLogOfficialEligibilityJourney(t *testing.T) {
 }
 
 func TestLogAttachmentAtomicFailureJourney(t *testing.T) {
-	runScenarioJourney(t, scoringEnabledHandler, "LogAttachmentAtomicFailure", nil, []step{
+	runScenarioJourney(t, api.handler, "LogAttachmentAtomicFailure", nil, []step{
 		{request: "replace_event_id_collision", as: user, want: http.StatusInternalServerError},
 		{request: "original_attachment_remains", as: user, want: http.StatusOK},
 		{verify: "no_partial_effects"},
@@ -143,7 +143,7 @@ func TestContestLogUnitAfterCloseJourney(t *testing.T) {
 // Retrying does not extend the window. Failed replacement rolls back the key release.
 func TestLogCreateIdempotencyJourney(t *testing.T) {
 	expiry := fixtureInstant.Add(24 * time.Hour)
-	runScenarioJourney(t, scoringEnabledHandler, "LogCreateIdempotency", nil, []step{
+	runScenarioJourney(t, api.handler, "LogCreateIdempotency", nil, []step{
 		{request: "create", as: user, want: http.StatusOK},
 		{request: "repeat_returns_the_log", as: user, want: http.StatusOK},
 		{request: "repeat_before_expiry", as: user, want: http.StatusOK, at: expiry.Add(-time.Second)},

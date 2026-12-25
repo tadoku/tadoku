@@ -75,7 +75,7 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 	deployment, _ := tenant.ParseDeployment(key.String())
 
 	handler, _, err := newTestRouterWithLeaderboardService(t.Context(), api.db.AppPool, api.db.AppPool,
-		slog.New(slog.NewTextHandler(io.Discard, nil)), false, nil, deployment,
+		slog.New(slog.NewTextHandler(io.Discard, nil)), true, nil, deployment,
 		func(e *routerEndpoints) { e.jwks = jwksURL })
 	if err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestEmailGatewayCookieAndBearer(t *testing.T) {
 	check("bearer revoked native session", "/emails", "Bearer "+raw, cookie, 200)
 	other, _ := tenant.ParseDeployment("tadoku/other-0123abcd")
 	otherHandler, _, err := newTestRouterWithLeaderboardService(t.Context(), api.db.AppPool, api.db.AppPool,
-		slog.New(slog.NewTextHandler(io.Discard, nil)), false, nil, other,
+		slog.New(slog.NewTextHandler(io.Discard, nil)), true, nil, other,
 		func(e *routerEndpoints) { e.jwks = jwksURL })
 	if err != nil {
 		t.Fatal(err)

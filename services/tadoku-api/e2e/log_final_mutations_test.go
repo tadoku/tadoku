@@ -38,7 +38,7 @@ func TestImmersionLogContestRegistrationUpdate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			handler := http.Handler(api.handler)
 			if test.scoringEngineEnabled {
-				handler = scoringEnabledHandler
+				handler = api.handler
 			}
 			at := test.at
 			if at.IsZero() {

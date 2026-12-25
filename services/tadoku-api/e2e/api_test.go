@@ -53,7 +53,10 @@ import (
 )
 
 var api *suite
-var scoringEnabledHandler http.Handler
+
+// legacyScoringHandler scores logs the way the API did before the scoring engine, which nothing deployed uses.
+var legacyScoringHandler http.Handler
+
 var authenticationJWKS *httptest.Server
 var flipt *testflipt.Fixture
 var leaderboardValkey *leaderboardValkeyFixture
@@ -128,12 +131,12 @@ func runTests(m *testing.M) (code int) {
 		return 1
 	}
 
-	scoringRouter, _, err := newTestRouterWithLeaderboardService(
+	legacyRouter, _, err := newTestRouterWithLeaderboardService(
 		ctx,
 		api.db.AppPool,
 		api.db.AppPool,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
-		true,
+		false,
 		api.leaderboard,
 		tenant.Deployment{},
 	)
@@ -141,7 +144,7 @@ func runTests(m *testing.M) (code int) {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	scoringEnabledHandler = sharedRouter{next: scoringRouter}
+	legacyScoringHandler = sharedRouter{next: legacyRouter}
 
 	jwt.TimeFunc = fixtureTime
 	if code = m.Run(); code != 0 {
@@ -186,7 +189,7 @@ func newTestAPI(ctx context.Context) (_ *suite, err error) {
 		db.AppPool,
 		db.AppPool,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
-		false,
+		true,
 		leaderboardService,
 		tenant.Deployment{},
 	)
@@ -212,23 +215,12 @@ func newTestRouterWithLogger(
 	logger *slog.Logger,
 	options ...routerOption,
 ) (*transport.Router, *featureprofile.Service, error) {
-	return newTestRouterWithScoringEngine(ctx, pool, auditPool, logger, false, options...)
-}
-
-func newTestRouterWithScoringEngine(
-	ctx context.Context,
-	pool *pgxpool.Pool,
-	auditPool *pgxpool.Pool,
-	logger *slog.Logger,
-	scoringEngineEnabled bool,
-	options ...routerOption,
-) (*transport.Router, *featureprofile.Service, error) {
 	return newTestRouterWithLeaderboard(
 		ctx,
 		pool,
 		auditPool,
 		logger,
-		scoringEngineEnabled,
+		true,
 		leaderboardValkey.client,
 		time.Second,
 		options...,

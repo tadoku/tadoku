@@ -25,7 +25,7 @@ func TestImmersionLogGetConfigurations(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			var handler http.Handler = api.handler
 			if test.scoringEngineEnabled {
-				handler = scoringEnabledHandler
+				handler = api.handler
 			}
 			runScenarioCase(t, name, test.want,
 				implementation{name: "tadoku-api", handler: handler},

@@ -412,7 +412,7 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 
 			handler := api.handler
 			if write.scoring {
-				handler = scoringEnabledHandler
+				handler = api.handler
 			}
 			for _, sent := range write.requests {
 				request := httptest.NewRequest(sent.method, sent.path, strings.NewReader(sent.body))

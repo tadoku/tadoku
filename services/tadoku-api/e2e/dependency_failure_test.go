@@ -50,7 +50,7 @@ func TestDependencyFailures(t *testing.T) {
 		api.db.AppPool,
 		api.db.AppPool,
 		logger,
-		false,
+		true,
 		closedValkey,
 		25*time.Millisecond,
 	)

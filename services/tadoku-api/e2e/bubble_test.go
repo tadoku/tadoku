@@ -98,7 +98,7 @@ func newBubbleRouter(t *testing.T, tracer pgx.QueryTracer, jwks []byte) http.Han
 	t.Cleanup(server.Close)
 
 	handler, _, err := newTestRouterWithLeaderboard(
-		ctx, pool, pool, slog.New(slog.NewTextHandler(io.Discard, nil)), false, client, time.Second,
+		ctx, pool, pool, slog.New(slog.NewTextHandler(io.Discard, nil)), true, client, time.Second,
 		withCacheValkey(client), func(endpoints *routerEndpoints) { endpoints.jwks = server.URL },
 	)
 	if err != nil {

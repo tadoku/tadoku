@@ -90,7 +90,7 @@ func (g *oauthGateway) route(options ...routerOption) {
 	g.t.Helper()
 	options = append(options, func(e *routerEndpoints) { e.jwks = g.jwksURL })
 	handler, _, err := newTestRouterWithLeaderboardService(g.t.Context(), api.db.AppPool, api.db.AppPool,
-		slog.New(slog.NewTextHandler(io.Discard, nil)), false, nil, g.deployment, options...)
+		slog.New(slog.NewTextHandler(io.Discard, nil)), true, nil, g.deployment, options...)
 	if err != nil {
 		g.t.Fatal(err)
 	}

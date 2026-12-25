@@ -125,7 +125,7 @@ test('Settings shows stored account values unchanged', async ({ page, request },
       ['not-a-uuid', false],
     ] as const) {
       session = account(id, 'reader@example.test')
-      const html = await (await request.get('/settings')).text()
+      const html = await (await request.get('/settings?tab=security')).text()
       expect.soft(/href="[^"]*edit=email/.test(html), id).toBe(ready)
       expect.soft(html.includes('We can’t reach your account right now'), id).toBe(!ready)
     }

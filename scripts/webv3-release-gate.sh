@@ -14,7 +14,7 @@
 # and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
 # dev@tadoku.app, or TADOKU_DEV_READER_EMAIL and TADOKU_DEV_ADMIN_EMAIL as scripts/dev/seed-db.sh takes them).
 # NODE_EXTRA_CA_CERTS defaults to k8s/dev/base/lab-root-ca.crt. GATE_OWNER selects the dev-cli owner, and
-# GATE_SHARD=i/n selects one Playwright shard on its own branch tenant. Omit it to run the entire suite.
+# GATE_SHARD=i/n selects every nth sorted spec file starting at i. Omit it to run the entire suite.
 # GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
 #
 # preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA (k8s/dev/base/lab-root-ca.crt)
@@ -123,13 +123,21 @@ deploy() {
   jq . <<<"$state" | tee "$evidence/base-before.json"
 }
 
+# Use Playwright's discovery so a new project or a different testMatch is
+# included. Compare the exact multiset of cases, including browser projects.
+cases() {
+  jq -e '[.suites | .. | objects | .specs[]? | . as $spec | .tests[] | [$spec.file, $spec.id, .projectName]]
+    | if all(.[][]; type == "string" and length > 0) then sort else error("Incomplete Playwright test identity") end'
+}
+
 test_suite() {
-  local evidence=$1 forced=frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts code=0 summary
+  local evidence forced=$root/frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts code=0 summary
   local -a args=()
+  evidence=$(realpath "$1")
   if [[ -v GATE_SHARD ]]; then
-    [[ $GATE_SHARD =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && ((BASH_REMATCH[1] <= BASH_REMATCH[2])) ||
+    if ! [[ $GATE_SHARD =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
       fail "Invalid GATE_SHARD: expected i/n with 1 <= i <= n."
-    args=("--shard=$GATE_SHARD")
+    fi
   fi
   for name in E2E_READER_EMAIL E2E_READER_PASSWORD E2E_SECOND_EMAIL E2E_SECOND_PASSWORD; do
     [[ -n ${!name:-} ]] || fail "Set $name; without it the credentialed specs skip."
@@ -149,10 +157,28 @@ test_suite() {
       "  expect('a forced failure').toBe('a passing suite')" "})" >"$forced"
     trap 'rm -f "$forced"' EXIT
   fi
-  (cd frontend && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" timeout --kill-after=60 "${GATE_SUITE_TIMEOUT:-1800}" \
+  if [[ -v GATE_SHARD ]]; then
+    # Contiguous shards put almost all of the slow admin journeys on one
+    # tenant. Deal sorted files round-robin and keep each file together.
+    (cd "$root/frontend" && timeout 120 pnpm --silent --filter webv3 test:e2e --list --reporter=json) |
+      cases >"$evidence/discovered.json" || fail "Playwright could not list the suite for shard $GATE_SHARD."
+    jq --argjson index "${GATE_SHARD%/*}" --argjson count "${GATE_SHARD#*/}" '
+      (map(.[0]) | unique | to_entries | map(select(.key % $count == $index - 1) | .value)) as $files
+      | map(select(.[0] as $file | $files | index($file)))
+    ' "$evidence/discovered.json" >"$evidence/expected.json"
+    jq -er 'map(.[0]) | unique[]' "$evidence/expected.json" >"$evidence/files.txt" ||
+      fail "No test files for shard $GATE_SHARD."
+    args=("--test-list=$evidence/files.txt")
+  fi
+  (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" timeout --kill-after=60 "${GATE_SUITE_TIMEOUT:-1800}" \
     pnpm --filter webv3 test:e2e "${args[@]}") || code=$?
 
   [[ -s $evidence/playwright/results.json ]] || fail "The suite exited $code and wrote no results."
+  if [[ -v GATE_SHARD ]] && ((code == 0)); then
+    cases <"$evidence/playwright/results.json" >"$evidence/ran.json"
+    cmp -s "$evidence/expected.json" "$evidence/ran.json" ||
+      fail "The suite did not match the cases assigned to shard $GATE_SHARD."
+  fi
   summary="$(jq --argjson code "$code" --arg allowed "$allowed_skip_tag" \
     --arg route "${ROUTE:?route.env names no route}" --arg revision "$(git rev-parse HEAD)" '
     [.. | objects | select(has("specs")) | .specs[]

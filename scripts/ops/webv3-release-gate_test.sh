@@ -39,6 +39,10 @@ mkdir -p "$STUB/bin"
 cat >"$STUB/bin/pnpm" <<'EOF'
 #!/usr/bin/env bash
 echo "${NODE_EXTRA_CA_CERTS:-unset}" >"$STUB/ca"
+if [[ " $* " == *" --list "* ]]; then
+  cat "$STUB/list.json"
+  exit
+fi
 echo "$*" >"$STUB/args"
 mkdir -p "$PLAYWRIGHT_OUTPUT_DIR"
 cp "$STUB/report.json" "$PLAYWRIGHT_OUTPUT_DIR/results.json"
@@ -65,8 +69,29 @@ check "an unknown command prints usage and fails" says 'Usage:' "$tool" promote
 report passed
 check "the suite passes with the development fixtures" gate "$tool" test "$evidence"
 check "manual runs keep the complete suite" test "$(cat "$STUB/args")" = "--filter webv3 test:e2e"
-check "a valid shard passes" gate GATE_SHARD=2/3 "$tool" test "$evidence"
-check "Playwright receives the shard" test "$(cat "$STUB/args")" = "--filter webv3 test:e2e --shard=2/3"
+# The second shard gets the second and fifth files in sorted order, with
+# every browser project and test in those files.
+jq -n '{suites: [{specs: [(("e", "a", "d", "b", "c") as $id |
+  {file: ($id + ".spec.ts"), id: $id, tests: [{projectName: "chromium", status: "expected"}]}),
+  {file: "b.spec.ts", id: "more", tests: [{projectName: "webkit", status: "expected"}]}]}]}' >"$STUB/list.json"
+jq '.suites[0].specs |= map(select(.file == "b.spec.ts" or .file == "e.spec.ts"))' \
+  "$STUB/list.json" >"$STUB/report.json"
+from_subdirectory() (cd "$root/scripts" && gate GATE_SHARD=2/3 "$tool" test "$evidence")
+check "a valid shard passes from a subdirectory" from_subdirectory
+check "Playwright receives the list" test "$(cat "$STUB/args")" = "--filter webv3 test:e2e --test-list=$(realpath "$evidence/files.txt")"
+check "spread sorted files across shards" diff -u <(printf 'b.spec.ts\ne.spec.ts\n') "$evidence/files.txt"
+jq '.suites[0].specs |= map(select(.id != "more"))' "$STUB/report.json" >"$STUB/missing.json"
+mv "$STUB/missing.json" "$STUB/report.json"
+check "a missing browser project fails the gate" says 'did not match' gate GATE_SHARD=2/3 "$tool" test "$evidence"
+cp "$STUB/list.json" "$STUB/report.json"
+check "extra tests fail the gate" says 'did not match' gate GATE_SHARD=2/3 "$tool" test "$evidence"
+jq '.suites[0].specs |= map(select(.id == "b"))' "$STUB/list.json" >"$STUB/report.json"
+check "a missing browser test fails the gate" says 'did not match' gate GATE_SHARD=2/3 "$tool" test "$evidence"
+rm "$STUB/list.json"
+check "discovery failure stops the gate" says 'could not list' gate GATE_SHARD=2/3 "$tool" test "$evidence"
+echo '{"suites":[]}' >"$STUB/list.json"
+check "empty discovery fails the gate" says 'No test files' gate GATE_SHARD=2/3 "$tool" test "$evidence"
+report passed
 for shard in 0/3 4/3 2/0 bad; do
   check "reject invalid shard $shard" not_run says "Invalid GATE_SHARD" gate GATE_SHARD="$shard" "$tool" test "$evidence"
 done

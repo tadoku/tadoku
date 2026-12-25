@@ -23,7 +23,7 @@ sidebar_position: 2
   and provider APIs out of them.
 - Technical support concerns, such as business-time control and request
   identity, stay under `internal/`.
-- Changing a layer boundary follows [Import boundaries](./import-boundaries.md).
+- Changing a layer boundary follows `.depolicy.yaml`.
 
 ## Feature package layout
 
@@ -135,17 +135,9 @@ The following rules decide where each check belongs.
 
 ## Dependencies
 
-- Provider-backed feature services may consume the API-local feature-flag
-  evaluator and an application-owned provider client. The evaluator accepts a
-  verified subject; provider types stay in the infrastructure package.
-- Provider-backed read caches:
-  - reuse the provider client's cursor support, preserve provider order,
-    read every cursor page and reject repeated continuation tokens;
-  - make no provider request at construction. The first operation that needs
-    the cache loads it with its request context; later operations reuse that
-    snapshot for five minutes, and refreshes are serialized;
-  - keep the last complete snapshot when a refresh fails. An initial failure
-    returns unavailable because no complete snapshot exists yet.
+- Provider-backed feature services may consume an application-owned provider
+  client. Provider types stay in the infrastructure package.
+- The API-local feature-flag evaluator accepts a verified subject.
 
 ## Errors
 

@@ -1,6 +1,6 @@
 ## Standalone migrations
 
-Every migration ships in its own pull request; `tools/ci/check_standalone_migrations.sh`
+Migrations ship apart from other changes; `tools/ci/check_standalone_migrations.sh`
 enforces it.
 
 ## Scheduled official contests

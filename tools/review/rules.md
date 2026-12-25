@@ -66,7 +66,7 @@ check can make, and confirm the review reports a violation of it seeded into a m
 
 - api2-1, api2-2: A new test asserts a production contract, persistence or a nontrivial rule; no tautological, constant, schema-equality or pass-through assertions. Refactor: none.
 - api2-3, api2-8, api2-59: Do not repeat per operation what a shared boundary test covers (credential, role, ban and permission-store matrix, dependency failures, route ownership). Refactor: mark access-matrix rows in the case table.
-- api2-4: Do not export internals, widen Bazel visibility or add dependencies or abstractions only so a test can assert. Refactor: ban export_test.go plus a test-only-export scan.
+- api2-4: Do not export internals, widen Bazel visibility or add dependencies or abstractions only so a test can assert. Refactor: a test-only-export scan.
 - api2-5: When the diff deletes tests, it adds no equivalent coverage elsewhere unless the description asks for it. Refactor: none.
 - api2-26, api2-27, api2-28: rapid property tests only for combinatorial rules with an independent model, drawing from small pools through public constructors; stateful tests use T.Repeat with real storage. Refactor: none.
 - api2-38, api2-40: A lifecycle test (process startup or shutdown) asserts endpoint responses, or a new E2E test decodes an operation's ordinary response by hand instead of adding a golden case. Refactor: goldens keyed by operation ID.

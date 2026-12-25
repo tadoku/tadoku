@@ -9,7 +9,8 @@ sidebar_position: 4
 ## Schema design
 
 - Do not create application-defined database functions, stored procedures or
-  triggers. Keep business behavior in the application and domain layers.
+  triggers without the `db-object-approved` label, which only the maintainer
+  sets. Keep business behavior in the application and domain layers.
 - A trigger must meet all of these conditions:
   - It cannot fail a valid write, including a cascade from deleting a test
     tenant.

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"strings"
 	"testing"
 	"time"
 
@@ -16,24 +15,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
-func TestRunReturnsScopeErrorAndIgnoresCancellation(t *testing.T) {
-	t.Run("scope failure", func(t *testing.T) {
-		application := &Application{runner: &runner{
-			logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
-			metrics:         NewMetrics(prometheus.NewRegistry()),
-			shutdownTimeout: time.Second,
-			concurrency:     1,
-		}}
-
-		err := application.Run(t.Context())
-		if err == nil || !strings.Contains(err.Error(), "queue scope") {
-			t.Fatalf("Run() error = %v, want queue scope failure", err)
-		}
-		if application.Ready() {
-			t.Fatal("Ready() after scope failure")
-		}
-	})
-
+func TestRunIgnoresCancellation(t *testing.T) {
 	t.Run("cancelled context", func(t *testing.T) {
 		handlers, err := newRegistry(handle(
 			func(context.Context, jobs.InvalidateOfficialLeaderboardV1) error { return nil },

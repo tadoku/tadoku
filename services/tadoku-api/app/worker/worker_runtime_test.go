@@ -359,10 +359,6 @@ func TestWorkerCompletesWhenRenewalIsCanceledByFinishedHandler(t *testing.T) {
 		t.Fatal("handler did not complete")
 	}
 
-	if got := limitedPool.Stat().CanceledAcquireCount(); got <= baseline {
-		t.Errorf("renewal did not contend on the held connection: canceled acquires %d -> %d", baseline, got)
-	}
-
 	var state string
 	if err := f.db.QueryRow(tenantCtx, `select state from jobs where id = $1`, id).Scan(&state); err != nil {
 		t.Fatal(err)

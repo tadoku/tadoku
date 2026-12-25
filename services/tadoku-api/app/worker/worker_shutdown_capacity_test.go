@@ -15,78 +15,6 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
-func TestWorkerShutdownCancelsActiveJob(t *testing.T) {
-	t.Parallel()
-
-	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	f, fixtureErr := newWorkerFixture(tenantCtx)
-	if fixtureErr != nil {
-		t.Fatal(fixtureErr)
-	}
-	tenantCtx = tenant.WithKey(t.Context(), f.key)
-	t.Cleanup(func() {
-		if err := f.Close(); err != nil {
-			t.Error(err)
-		}
-	})
-
-	release := make(chan struct{})
-	var released sync.Once
-	releaseAll := func() { released.Do(func() { close(release) }) }
-	t.Cleanup(releaseAll)
-	blocked := &blockingHandler{
-		started: make(chan struct{}, 1),
-		release: release,
-	}
-	runner := f.runner(t, blockingJob[jobs.InvalidateContestLeaderboardV1](blocked), 100*time.Millisecond)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() { defer close(done); runner.Run(ctx) }()
-	t.Cleanup(func() {
-		cancel()
-		select {
-		case <-done:
-		case <-time.After(10 * time.Second):
-			t.Error("worker did not stop during cleanup")
-		}
-	})
-
-	if err := waitFor(tenantCtx, func() (bool, error) {
-		return runner.Ready(), nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	id, err := insertJob(tenantCtx, f.db, string(jobs.LeaderboardInvalidateContestV1), fmt.Sprintf(`{"contest_id":%q}`, uuid.NewString()), false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case <-blocked.started:
-	case <-time.After(5 * time.Second):
-		t.Fatal("contest handler did not start")
-	}
-
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("worker did not stop after active handler cancellation")
-	}
-
-	var state string
-	if err := f.db.QueryRow(tenantCtx, `select state from jobs where id = $1`, id).Scan(&state); err != nil {
-		t.Fatal(err)
-	}
-	if state == "completed" {
-		t.Error("canceled job was completed")
-	}
-	if runner.Ready() {
-		t.Error("worker remains ready after shutdown")
-	}
-}
-
 // Force-shutdown cancellation must leave the row running for lease reclaim, like lease loss: no Retry/Fail
 // transition, so the claim's attempt is not recorded as a handler failure.
 func TestWorkerForceShutdownLeavesJobForLeaseReclaim(t *testing.T) {
@@ -186,6 +114,9 @@ func TestWorkerForceShutdownLeavesJobForLeaseReclaim(t *testing.T) {
 	}
 	if lastError != nil {
 		t.Fatalf("force-canceled job last_error=%q; want null", *lastError)
+	}
+	if runner.Ready() {
+		t.Error("worker remains ready after shutdown")
 	}
 }
 

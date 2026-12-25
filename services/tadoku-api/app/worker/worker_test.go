@@ -65,6 +65,7 @@ func TestNewApplicationRejectsInvalidConfig(t *testing.T) {
 		{"negative shutdown timeout", Config{Concurrency: 1, ShutdownTimeout: -time.Second}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			tc.config.Scope = baseWorkerScope(t)
 			if _, err := NewApplication(allDependencies, tc.config); err == nil {
 				t.Fatal("invalid config accepted")
 			}

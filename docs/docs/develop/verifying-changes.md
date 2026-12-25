@@ -40,7 +40,8 @@ or with a base other than the merge-base with `origin/main`, it warns and
 prints none. With `PR_TITLE` and `PR_BODY` set, it also checks them as
 `verify-pr-body.yaml` does; a frontend change fails there until its attachments
 are uploaded. To check only an edited description, run
-`tools/ci/check_pr_body.py --local <base>`. Paste the stamp into the pull
+`tools/ci/check_pr_body.py --local`, which compares the working tree with its
+merge-base with `origin/main`. Paste the stamp into the pull
 request body and push exactly the tree it names: `verify-pr-body.yaml` fails
 without the line, or when the head's tree differs from it.
 

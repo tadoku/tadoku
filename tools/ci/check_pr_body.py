@@ -299,7 +299,12 @@ def working_tree():
 
 def main():
     local_run = sys.argv[1] == "--local"
-    base, merge, head = (sys.argv[2], *[working_tree()] * 2) if local_run else sys.argv[1:4]
+    if local_run:
+        os.environ.pop("PR_COMMITS", None)  # it would leave out the working tree's commit
+        base = git("merge-base", sys.argv[2] if len(sys.argv) > 2 else "origin/main", "HEAD").stdout.strip()
+        merge = head = working_tree()
+    else:
+        base, merge, head = sys.argv[1:4]
     title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "").replace("\r\n", "\n")
     body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)  # GitHub does not show HTML comments
     changed = names("diff", "--name-only", base, merge)

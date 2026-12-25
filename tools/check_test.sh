@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs tools/check in throwaway repositories (dry runs, and real runs against a fake bazel) and asserts which
 # checks it selects and what they do. Your MIGRATION_MOVE setting must not change the expectations.
-unset MIGRATION_MOVE DB_OBJECT_APPROVED
+unset MIGRATION_MOVE DB_OBJECT_APPROVED PR_TITLE PR_BODY PR_COMMITS
 set -euo pipefail
 
 source_dir="$(cd "$(dirname "$0")" && pwd)"

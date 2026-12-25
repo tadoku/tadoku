@@ -155,7 +155,7 @@ STEPS = {
     "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
     "verify-ops-scripts.yaml test: Run each scripts/ops test against disposable services @5465bf26": [
         'for test in scripts/ops/*_test.sh; do "$test" || exit 1; done'],
-    "verify-pr-body.yaml verify: Check the pull request title and body @7c2032d6": "ci-only: reads the pull request",
+    "verify-pr-body.yaml verify: Check the pull request title and body @7c2032d6": ["tools/ci/check_pr_body.py"],
     "verify-pr-size.yaml size: Count the changed files @49e3ebf5": "ci-only: only warns",
     "verify-repo-hygiene.yaml verify: Run fast static repository checks @36b9e8a8": [
         "tools/ci/check_file_sizes.sh", "tools/ci/check_dev_cli_version.sh",

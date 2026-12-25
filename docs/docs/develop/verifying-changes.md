@@ -37,9 +37,12 @@ and fails while their output differs from your checkout. When every check
 passes, it reviews the change against `tools/review/rules.md` with a local
 model and prints a `Review-Stamp:` line; without the `codex` or `claude` CLI,
 or with a base other than the merge-base with `origin/main`, it warns and
-prints none. Paste that line into the pull request body and push exactly the
-tree it names: `verify-pr-body.yaml` fails without the line, or when the head's
-tree differs from it.
+prints none. With `PR_TITLE` and `PR_BODY` set, it also checks them as
+`verify-pr-body.yaml` does; a frontend change fails there until its attachments
+are uploaded. To check only an edited description, run
+`tools/ci/check_pr_body.py --local <base>`. Paste the stamp into the pull
+request body and push exactly the tree it names: `verify-pr-body.yaml` fails
+without the line, or when the head's tree differs from it.
 
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.

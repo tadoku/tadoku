@@ -27,7 +27,8 @@
 # model (codex or claude) and prints the Review-Stamp line the pull request body needs. The stamp names the
 # working tree, untracked files included, so commit exactly that. Without a model it warns and prints no stamp.
 # Set PR_TITLE and PR_BODY to the pull request's title and body so the review checks its description rules
-# against them; otherwise it reviews the commit messages.
+# against them, and tools/ci/check_pr_body.py checks them as verify-pr-body.yaml does; otherwise the review reads the
+# commit messages and nothing checks the title and body.
 set -euo pipefail
 
 dry_run=false all=false base=''
@@ -203,6 +204,8 @@ if has '^frontend/|^scripts/webv3-release-gate\.sh$|^\.github/workflows/(build-f
 fi
 # Last, and only when everything else passed: the local model review prints the Review-Stamp for the PR body.
 ((${#failed[@]})) || run tools/review/review.py "$base"
+# After the stamp: a frontend change's attachments can be uploaded only once the pull request exists.
+[[ -z ${PR_TITLE:-}${PR_BODY:-} ]] || run tools/ci/check_pr_body.py --local "$base"
 if ((${#failed[@]})); then
   printf 'FAILED: %s\n' "${failed[@]}" >&2
   exit 1

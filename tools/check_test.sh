@@ -190,6 +190,51 @@ if grep -q '^+ tools/review/review.py' <<<"$out"; then
 fi
 rm -rf "$repo"
 
+# Runs tools/check in a repository with the change in setup, with a bash that skips every check but the body check.
+body_case() {
+  local want=$1 message=$2 name=$3 setup=$4 title=${5-} body=${6-}
+  local repo out got=pass before
+  repo=$(mktemp -d)
+  mkdir -p "$repo/bin" "$repo/tools/ci" "$repo/tools/review" "$repo/docs/docs" "$repo/services/tadoku-api/app"
+  cp "$source_dir/check" "$repo/tools/check"
+  cp "$source_dir/ci/check_pr_body.py" "$repo/tools/ci/"
+  echo '- api1-1: rule' >"$repo/tools/review/rules.md"
+  cat >"$repo/bin/bash" <<FAKE
+#!$BASH
+[[ \$1 != -c || \$2 == *check_pr_body.py* ]] || exit 0
+exec "$BASH" "\$@"
+FAKE
+  chmod +x "$repo/bin/bash"
+  echo bin/ >"$repo/.gitignore"
+  git -C "$repo" init -q
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
+  git -C "$repo" branch base
+  (cd "$repo" && eval "$setup")
+  before=$(git -C "$repo" status --porcelain)
+  out=$(cd "$repo" && PATH="$repo/bin:$PATH" TADOKU_TEST_POSTGRES_URL=x PR_TITLE=$title PR_BODY=${body//SHA/$(git -C "$repo" rev-parse HEAD)} \
+    tools/check base 2>&1) || got=fail
+  if [[ $got != "$want" || $out != *"$message"* || $out != *'+ tools/review/review.py'* ||
+    $(git -C "$repo" status --porcelain) != "$before" ]]; then
+    echo "FAIL: pull request body: $name: got $got, want $want with '$message': $out"
+    failures=$((failures + 1))
+  fi
+  rm -rf "$repo"
+}
+save='git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm x'
+proof=$'What it does.\n\n## Verification\n\n- `SHA`: `bazel test //...` passed.'
+body_case pass "" "no body, no body check" "echo x >docs/docs/a.md; $save"
+body_case pass "" "a valid description without the stamp" "echo x >services/tadoku-api/app/a.go; $save" "fix(tadoku-api): x" "$proof"
+body_case fail "type(scope): subject" "an invalid title" "echo x >docs/docs/a.md; $save" "docs: x" "What it does."
+body_case fail "type(scope): subject" "an invalid title without a body" "echo x >docs/docs/a.md; $save" "docs: x"
+body_case fail '"## Verification" section' "a committed change without its evidence" "echo x >services/tadoku-api/app/a.go; $save" \
+  "fix(tadoku-api): x" "What it does."
+body_case fail '"## Verification" section' "an untracked change without its evidence" \
+  "git config status.showUntrackedFiles no; echo x >services/tadoku-api/app/a.go" \
+  "fix(tadoku-api): x" "What it does."
+body_case fail "changed after the tested commit" "a tested commit older than an uncommitted change" \
+  "echo x >services/tadoku-api/app/a.go; $save; echo y >services/tadoku-api/app/a.go" "fix(tadoku-api): x" "$proof"
+
 unchanged_case() {
   local want=$1 name=$2 setup=$3 generator=$4 paths=${5:-gen}
   local repo got=pass

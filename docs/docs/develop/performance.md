@@ -66,7 +66,7 @@ API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
   session cookie, read from the generated client in
   `frontend/packages/api-client/`. Test tenants are excluded.
 - `sql` follows [SQL performance measurements](query-climb.md). Its cases are
-  `tools/perf/sql/cases-<scale>x.json`, and `--sql-scale` picks the dataset.
+  `tools/perf/sql/cases.json`, and `--sql-scale` picks the dataset.
   Create the template once with `queryclimb init` and `queryclimb seed`. The
   suite builds queryclimb from the baseline checkout, or this one without
   `--baseline`, and freezes the binary in

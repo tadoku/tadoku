@@ -10,8 +10,8 @@ const BATCHES = 35
 export async function sql({ root, out, budgets, baseline, scale }) {
   const { floor, cases: casesFile } = budgets.sql
   // queryclimb keeps every evidence path, including its case file, outside Git.
-  const cases = join(out, `sql-cases-${scale}x.json`)
-  copyFileSync(join(root, casesFile.replace('{scale}', scale)), cases)
+  const cases = join(out, 'sql-cases.json')
+  copyFileSync(join(root, casesFile), cases)
 
   // queryclimb refuses a binary built inside a measured checkout, so freeze one in the output directory. The lock
   // keeps the build from overlapping a timed batch of another queryclimb run on this host.

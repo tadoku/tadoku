@@ -105,7 +105,9 @@ test('with a contrast theme the active item of a menu and of a suggestion list s
   const page = await returningLearner.context.newPage()
   await page.emulateMedia({ forcedColors: 'active' })
   await openForm(page)
-  const backgrounds = (items: Locator) => items.evaluateAll(elements => elements.map(item => getComputedStyle(item).backgroundColor))
+  // Without its alpha: the browser paints a transparent background and an opaque one in the theme's canvas alike.
+  const backgrounds = (items: Locator) => items.evaluateAll(elements =>
+    elements.map(item => /\d+, \d+, \d+/.exec(getComputedStyle(item).backgroundColor)![0]))
 
   await page.getByRole('button', { name: returningLearner.name, exact: true }).press('Enter')
   const items = page.getByRole('menuitem')

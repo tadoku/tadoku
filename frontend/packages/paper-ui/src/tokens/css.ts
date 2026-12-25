@@ -132,13 +132,14 @@ export function themeCss(): string {
     ([name, steps]) =>
       `@keyframes ${name} {\n${Object.entries(steps).map(([step, rule]) => `  ${step} { ${rule} }`).join('\n')}\n}`,
   )
-  const faces = fontFaces.map(({ family, weight, file }) =>
+  const faces = fontFaces.map(({ family, weight, file, unicodeRange }) =>
     block('@font-face', [
       `font-family: "${family}";`,
       'font-style: normal;',
       `font-weight: ${weight};`,
       'font-display: swap;',
       `src: url("./assets/fonts/${file}") format("woff2");`,
+      `unicode-range: ${unicodeRange};`,
     ]),
   )
   const fallbacks = fallbackFaces.map(({ family, weight, local, size, ascent, descent }) =>

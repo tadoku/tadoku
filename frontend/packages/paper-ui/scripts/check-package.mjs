@@ -27,9 +27,13 @@ const required = [
   'dist/assets/brand/wordmark-accent.svg',
   'dist/assets/brand/wordmark-reversed.svg',
   'dist/assets/brand/wordmark.svg',
+  'dist/assets/fonts/merriweather-700-latin.woff2',
   'dist/assets/fonts/merriweather-700.woff2',
+  'dist/assets/fonts/open-sans-400-latin.woff2',
   'dist/assets/fonts/open-sans-400.woff2',
+  'dist/assets/fonts/open-sans-600-latin.woff2',
   'dist/assets/fonts/open-sans-600.woff2',
+  'dist/assets/fonts/open-sans-700-latin.woff2',
   'dist/assets/fonts/open-sans-700.woff2',
 ]
 

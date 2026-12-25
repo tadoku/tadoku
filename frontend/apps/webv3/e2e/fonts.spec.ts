@@ -47,3 +47,18 @@ for (const width of [390, 1280]) {
     expect(moved, 'text that moved').toEqual([])
   })
 }
+
+test('only a letter outside the Latin files loads a full font file', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const full: string[] = []
+  page.on('request', request => {
+    const file = new URL(request.url()).pathname.split('/').at(-1)!
+    if (file.includes('.woff2') && !file.includes('-latin')) full.push(file)
+  })
+  await page.goto('/leaderboard/all-time/1', { waitUntil: 'networkidle' })
+  expect(full).toEqual([])
+
+  // The browser must not build this letter from a Latin one and an accent: its own shape has an apostrophe.
+  await page.locator('h1').evaluate(title => { title.textContent = '\u010fakujem' })
+  await expect.poll(() => full).toEqual([expect.stringContaining('merriweather-700')])
+})

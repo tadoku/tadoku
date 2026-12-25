@@ -1,6 +1,6 @@
 ---
 title: Feature flags
-description: Rules for declaring boolean flags, evaluating tenant-scoped decisions, evolving the public contract and managing provider state.
+description: Rules for declaring boolean flags, evolving the public contract and managing provider state.
 sidebar_position: 4
 ---
 

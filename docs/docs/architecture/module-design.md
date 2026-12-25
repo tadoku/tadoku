@@ -1,6 +1,6 @@
 ---
 title: Module design
-description: How to hide implementation decisions, preserve meaningful boundaries and split a file over the size limit, and why a new Tadoku API application package needs the maintainer's approval.
+description: How to hide implementation decisions and preserve meaningful boundaries, and why a new Tadoku API application package needs the maintainer's approval.
 ---
 
 # Module design

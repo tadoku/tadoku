@@ -1,6 +1,6 @@
 ---
 title: Jobs and worker
-description: Typed background jobs, transactional publication, worker handler registration, execution guarantees, retries and leases, and end-to-end tests of job effects.
+description: Typed background jobs, the worker's tenant scope, execution guarantees and end-to-end tests of job effects.
 sidebar_position: 5
 ---
 

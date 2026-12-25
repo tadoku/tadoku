@@ -1,6 +1,6 @@
 ---
 title: Import boundaries
-description: How Bazel visibility, package groups and CI checks enforce the Tadoku API layer and provider dependency boundaries, and how to verify an import change.
+description: How CI checks, by file name, what a feature's repository, cache and store files may import.
 sidebar_position: 8
 ---
 

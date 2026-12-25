@@ -1,6 +1,6 @@
 ---
 title: User journeys
-description: How Tadoku API user journeys chain real requests against one reset or their own scenario tenants to prove the important user flows, and how steps, cast members, time and goldens work.
+description: How Tadoku API user journeys chain real requests against one reset or their own scenario tenants to prove the important user flows, what a step checks, and what the suite's Flipt fixture verifies.
 sidebar_position: 7
 ---
 

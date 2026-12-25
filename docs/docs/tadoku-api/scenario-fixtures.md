@@ -1,6 +1,6 @@
 ---
 title: Scenario fixtures
-description: How a Tadoku API E2E scenario owns private test tenants, business clock and IDs, how golden cases and journeys run as scenarios, the production baseline, and which scenario tests may run in parallel.
+description: The production baseline that Tadoku API E2E scenarios share, how parallel scenarios send requests, and how shared reference data is restored.
 sidebar_position: 6.6
 ---
 

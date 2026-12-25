@@ -7,7 +7,10 @@ sidebar_position: 1
 # Tadoku API
 
 Tadoku API (`services/tadoku-api/`) serves every public
-HTTP operation, which the gateway exposes under `/api/internal`.
+HTTP operation. The gateway exposes the website's operations under
+`/api/internal`, the public API under `/api/v1` and the OAuth protocol
+endpoints at the account origin; see
+[OAuth and the public API](../architecture/oauth.md).
 
 ## Public API domains
 
@@ -18,10 +21,10 @@ the [API reference](../api/index.md).
 | --- | --- | --- |
 | Immersion | Logs, contests, registrations, contest event feeds, leaderboards, scoring, languages, user profiles and feature-flag decisions | `logs`, `contests`, `contestevents`, `leaderboard`, `scoring`, `languages`, `profile` |
 | Content | Blog posts, CMS pages and announcements | `posts`, `pages`, `announcements` |
-| Profile | The administrator user list and user read, and administrator account-deletion requests | `profile` |
+| Profile | Administrator reads of users, display-name changes and account-deletion requests, and OAuth app moderation | `profile`, `identity`, `audit`, `contests`, `leaderboard`, `logs`, `authz`, `oauth` |
 | Authorization | The current user's role, role management and the administrator callback | `authz` |
-| Identity | Registration, sessions, recovery, profile/password settings, self-service account deletion and the gateway session callback | `identity` |
-| Email | Transactional templates, delivery, audited reads and retention | `email` |
+| Identity | Registration, sessions, recovery, profile/password settings, self-service account deletion, OAuth apps, connections and consent, and the gateway session callback | `identity`, `oauth` |
+| Email | Audited reads of retained email | `email` |
 
 ## Code ownership
 
@@ -39,7 +42,7 @@ relative to `services/tadoku-api/`.
 | `app/tenantlifecycle/` and `cmd/tadoku-tenant/` | The owner-only test-tenant lifecycle application and its command; see [Tenant lifecycle command](./tenant-lifecycle.md). |
 | `domain/<concept>/` | Business values and pure rules shared by several features. |
 | `internal/` | Technical support: errors (`errx`), request identity (`identity`), page-size and page-number parsing (`paging`), permission evaluation (`permissions`), feature-flag evaluation (`featureflags`), tenant keys and deployment scoping (`tenant`), business time (`timex`), generated IDs (`uuidx`), callback authentication (`callbackauth`), the guard for tests that change process-wide state (`serialtest`) and test fixtures (`test*`). |
-| `infra/` | Infrastructure adapters: PostgreSQL (`postgres`), Valkey (`valkey`), Flipt evaluation and management (`flipt`, `fliptmanagement`), SMTP delivery (`smtp`), the `tadoku-email` render client (`emailrender`) and scoring observability (`observability`). |
+| `infra/` | Infrastructure adapters: PostgreSQL (`postgres`), Valkey (`valkey`), Flipt evaluation and management (`flipt`, `fliptmanagement`), SMTP delivery (`smtp`), the `tadoku-email` render client (`emailrender`), the Discord webhook (`discord`), and scoring observability and the tenant log handler (`observability`). |
 | `cmd/tadoku-api/` | The composition root: loads configuration, constructs and owns the pool, provider clients and HTTP resources, and wires them into the application. |
 
 The service-token exchange client, the PostgreSQL connection configuration and
@@ -49,7 +52,9 @@ same infrastructure contract.
 ## Contract and persistence
 
 - The canonical OpenAPI contract is `services/tadoku-api/spec/openapi.yaml`,
-  generated from the fragments in `services/tadoku-api/spec/openapi/`.
+  generated from the fragments in `services/tadoku-api/spec/openapi/`. The public
+  API v1 and the OAuth protocol endpoints have their own contracts, in
+  `services/tadoku-api/spec/v1/` and `services/tadoku-api/spec/oauth/`.
 - PostgreSQL holds all application data. Migrations live in
   `services/tadoku-api/migrations/`. Queries live in
   `services/tadoku-api/sql/<feature>/`, and sqlc generates Go code into
@@ -100,10 +105,10 @@ exception: its text is in `frontend/apps/webv3/src/components/ManualPage.tsx`.
   scenario that owns its tenants or making an E2E test parallel.
 - [User journeys](./user-journeys.md): read before changing a chained user
   journey or its fixtures.
-- [Import boundaries](./import-boundaries.md): read before adding an import, a
-  package or a feature, or changing Bazel visibility.
-- [Runtime configuration](./configuration.md): read before changing startup,
-  environment variables, authentication wiring or provider clients.
+- [Import boundaries](./import-boundaries.md): read before changing what a
+  feature's repository, cache or store files import.
+- [Runtime configuration](./configuration.md): read before changing
+  environment variables, metrics or production credentials.
 - [Job worker configuration](./worker-configuration.md): read before changing
   the job worker's settings, listeners or metrics.
 - [Tenant lifecycle command](./tenant-lifecycle.md): read before changing test

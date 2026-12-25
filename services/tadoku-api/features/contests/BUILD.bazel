@@ -39,6 +39,7 @@ go_test(
         "contests_creation_service_test.go",
         "contests_repository_test.go",
         "contests_service_test.go",
+        "official_rounds_repository_test.go",
     ],
     args = ["-test.parallel=4"],
     embed = [":contests"],

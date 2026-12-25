@@ -132,9 +132,9 @@ STEPS = {
         "ci-only: selects base proof scope",
     "verify-dev-base.yaml verify: Install locked YAML parser dependencies @ec5cf318": "ci-only: part of the base image proof",
     "verify-dev-base.yaml verify: Run real-image migration, ownership and frontend E2E in parallel @84b8d265": "ci-only: image build",
-    "verify-dev-scripts.yaml test: Run each script test @cc348f3c": [
+    "verify-dev-scripts.yaml test: Run each script test @ae5481c6": [
         'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh '
-        'frontend/scripts/bump-transitive_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'],
+        'tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'],
     "verify-frontend-api-client.yaml verify: pnpm install --frozen-lockfile --filter frontend --filter api-client... @66535542": [
         "pnpm install --frozen-lockfile"],
     "verify-frontend-api-client.yaml verify: Verify generated code is current @1b1f0a07": ["pnpm --filter api-client check:generated"],

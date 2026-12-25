@@ -22,6 +22,8 @@ export function getRouter() {
     routeTree,
     context: { queryClient },
     defaultPreload: 'intent',
+    // Long enough that moving the mouse across a leaderboard's rows loads no profile.
+    defaultPreloadDelay: 150,
     defaultErrorComponent: ErrorView,
     defaultPendingComponent: PendingView,
     defaultPendingMs: 400,

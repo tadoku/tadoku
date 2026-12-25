@@ -152,3 +152,25 @@ test('leaderboards stay within mobile and desktop viewports', async ({ page }, t
     }
   }
 })
+
+test('a profile loads ahead only when the mouse rests on its row', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/leaderboard/all-time/1')
+  await hydrated(page)
+  await expect(standingRows(page).first()).toBeVisible()
+  let reads = 0
+  page.on('request', request => { if (request.url().includes('/_serverFn/')) reads++ })
+  await page.clock.pauseAt(Date.now() + 60_000)
+  reads = 0
+
+  for (const row of (await standingRows(page).all()).slice(0, 5)) {
+    await row.hover()
+    await page.clock.runFor(100)
+  }
+  // A request started by the last row would be out by now.
+  await page.evaluate(() => fetch('/robots.txt'))
+  expect(reads).toBe(0)
+
+  await page.clock.runFor(100)
+  await expect.poll(() => reads).toBeGreaterThan(0)
+})

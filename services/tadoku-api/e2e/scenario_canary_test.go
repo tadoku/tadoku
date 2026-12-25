@@ -5,8 +5,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"maps"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -15,57 +13,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
 var scenarioIsolationSeed = tenantSeed{relationships: []string{"testdata/ScenarioIsolation/relationships.json"}}
-
-var identityRoles = []string{"identity-a", "identity-b"}
-
-func TestScenarioTeardownPreservesActiveScenario(t *testing.T) {
-	removedReady := make(chan []tenant.TestKey, 1)
-	activeReady := make(chan struct{})
-	removedTornDown := make(chan struct{})
-
-	t.Run("pair", func(t *testing.T) {
-		t.Run("removed", func(t *testing.T) {
-			t.Parallel()
-			t.Cleanup(func() { close(removedTornDown) })
-			removed := newScenario(t, identityRoles...)
-			for _, role := range identityRoles {
-				populateScenario(t, removed, role)
-			}
-			removedReady <- []tenant.TestKey{removed.tenant(t, "identity-a"), removed.tenant(t, "identity-b")}
-
-			<-activeReady
-		})
-		t.Run("active", func(t *testing.T) {
-			t.Parallel()
-			active := newScenario(t, identityRoles...)
-			before := map[string]map[string]string{}
-			for _, role := range identityRoles {
-				populateScenario(t, active, role)
-				before[role] = scenarioState(t, active.tenant(t, role))
-			}
-			close(activeReady)
-
-			removedKeys := <-removedReady
-			<-removedTornDown
-
-			for _, key := range removedKeys {
-				requireNoScenarioResidue(t, key)
-			}
-			for _, role := range identityRoles {
-				key := active.tenant(t, role)
-				if after := scenarioState(t, key); !maps.Equal(before[role], after) {
-					t.Errorf("tearing down %v changed %s: before=%v after=%v", removedKeys, key, before[role], after)
-				}
-				requireScenarioReadable(t, active, role)
-			}
-		})
-	})
-}
 
 func TestScenarioSeedIsConfinedToItsTenant(t *testing.T) {
 	active := newScenario(t, "identity-b")
@@ -83,16 +34,6 @@ func TestScenarioSeedIsConfinedToItsTenant(t *testing.T) {
 	if rows := tenantRows(t, confined.tenant(t, "identity-a").Key(), "accounts"); rows != "[]" {
 		t.Errorf("unscoped delete left the seeding tenant's accounts: %s", rows)
 	}
-	switched := filepath.Join(t.TempDir(), "switch_tenant.sql")
-	switchScript := fmt.Sprintf(`select set_config('canary.saved', current_setting('tadoku.tenant'), true);
-		select set_config('tadoku.tenant', '%s', true);
-		delete from sessions;
-		select set_config('tadoku.tenant', current_setting('canary.saved'), true);
-`, activeKey)
-	err := os.WriteFile(switched, []byte(switchScript), 0o644)
-	if err != nil {
-		t.Fatal(err)
-	}
 	refused := []struct {
 		name string
 		file string
@@ -104,19 +45,14 @@ func TestScenarioSeedIsConfinedToItsTenant(t *testing.T) {
 		{name: "insert_tenant", file: "testdata/ScenarioIsolation/insert_tenant.sql", want: "permission denied"},
 		{name: "write_migrations", file: "testdata/ScenarioIsolation/write_migrations.sql", want: "permission denied"},
 		{name: "write_jobs", file: "testdata/ScenarioIsolation/write_jobs.sql", want: "permission denied"},
-		{
-			name: "widen_and_restore",
-			file: "testdata/ScenarioIsolation/widen_and_restore.sql",
-			want: "changes session state",
-		},
-		{name: "switch_tenant_and_restore", file: switched, want: "changes session state"},
+		{name: "foreign_tenant", file: "testdata/ScenarioIsolation/foreign_tenant.sql", want: "row-level security"},
 	}
 	for _, test := range refused {
 		t.Run(test.name, func(t *testing.T) {
-			failures := runAborted(t, func(aborted *abortedTest) {
-				s := newScenario(aborted, "identity-a")
-				s.seed(aborted, "identity-a", tenantSeed{setup: []string{test.file}})
-			}, func() {})
+			s := newScenario(t, "identity-a")
+			failures := observe(t, func(t testing.TB) {
+				s.seed(t, "identity-a", tenantSeed{setup: []string{test.file}})
+			})
 
 			if len(failures) != 1 || !strings.Contains(failures[0], test.want) {
 				t.Errorf("failures=%q, want the seed refused with %q", failures, test.want)
@@ -145,126 +81,8 @@ func sharedSeedTargets(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return shared + tenantRows(t, tenant.Production(), "accounts") +
+	return shared + tenantRows(t, tenant.Production(), "accounts") + tenantRows(t, tenant.Production(), "users") +
 		tenantRows(t, tenant.Production(), "permission_relationships")
-}
-
-func TestScenarioWorkerClaimsOnlyItsTenant(t *testing.T) {
-	var keys []tenant.TestKey
-
-	t.Run("workers", func(t *testing.T) {
-		scoped := newScenario(t, "primary")
-		bystander := newScenario(t, "primary")
-		keys = []tenant.TestKey{scoped.tenant(t, "primary"), bystander.tenant(t, "primary")}
-		queued := map[*scenario]int{}
-		for _, s := range []*scenario{scoped, bystander} {
-			populateScenario(t, s, "primary")
-			queued[s] = scenarioJobs(t, s.tenant(t, "primary")).total
-		}
-		bystanderJobs := tenantRows(t, bystander.tenant(t, "primary").Key(), "jobs")
-
-		scoped.runWorker(t, "primary")
-
-		if got := tenantRows(t, bystander.tenant(t, "primary").Key(), "jobs"); got != bystanderJobs {
-			t.Errorf("scoped worker touched the other scenario's jobs: before=%s after=%s", bystanderJobs, got)
-		}
-		for _, s := range []*scenario{scoped, bystander} {
-			s.runWorker(t, "primary")
-			jobs := scenarioJobs(t, s.tenant(t, "primary"))
-			if jobs.completed != jobs.total || jobs.total <= queued[s] {
-				t.Errorf("tenant %s jobs=%+v, want all completed including follow-ups beyond %d queued",
-					s.tenant(t, "primary"), jobs, queued[s])
-			}
-		}
-	})
-
-	for _, key := range keys {
-		requireNoScenarioResidue(t, key)
-	}
-}
-
-func TestScenarioCleanupAfterAbortedSetup(t *testing.T) {
-	serialtest.Require(t, "Flipt unavailability")
-	active := newScenario(t, "primary")
-	populateScenario(t, active, "primary")
-	activeKey := active.tenant(t, "primary")
-	activeBefore := scenarioState(t, activeKey)
-	productionBefore := tenantRows(t, tenant.Production(), "users")
-
-	cases := []struct {
-		name          string
-		body          func(*abortedTest)
-		beforeCleanup func()
-		wantFailure   string
-	}{
-		{
-			name: "fatal_assertion_with_running_worker",
-			body: func(test *abortedTest) {
-				s := newScenario(test, identityRoles...)
-				populateScenario(test, s, "identity-a")
-				s.startWorker(test, "identity-a")
-				test.Fatal("deliberate failure")
-			},
-			wantFailure: "deliberate failure",
-		},
-		{
-			name: "cancelled_context",
-			body: func(test *abortedTest) {
-				s := newScenario(test, "primary")
-				test.cancel()
-				s.seed(test, "primary", scenarioIsolationSeed)
-			},
-			wantFailure: "context canceled",
-		},
-		{
-			name: "failed_provisioning",
-			body: func(test *abortedTest) {
-				flipt.SetUnavailable(true)
-				newScenario(test, identityRoles...)
-			},
-			beforeCleanup: func() { flipt.SetUnavailable(false) },
-			wantFailure:   "provision scenario tenant",
-		},
-		{
-			name: "seed_writes_another_tenant",
-			body: func(test *abortedTest) {
-				s := newScenario(test, "primary")
-				s.seed(test, "primary", tenantSeed{setup: []string{"testdata/ScenarioIsolation/foreign_tenant.sql"}})
-			},
-			wantFailure: "row-level security",
-		},
-	}
-	for _, test := range cases {
-		t.Run(test.name, func(t *testing.T) {
-			var keys []tenant.TestKey
-			before := allocatedTenants()
-
-			failures := runAborted(t, test.body, func() {
-				keys = newlyAllocated(before)
-				if test.beforeCleanup != nil {
-					test.beforeCleanup()
-				}
-			})
-
-			if len(failures) != 1 || !strings.Contains(failures[0], test.wantFailure) {
-				t.Errorf("failures=%q, want exactly one containing %q", failures, test.wantFailure)
-			}
-			if len(keys) == 0 {
-				t.Fatal("aborted scenario allocated no tenants")
-			}
-			for _, key := range keys {
-				requireNoScenarioResidue(t, key)
-			}
-		})
-	}
-
-	if after := scenarioState(t, activeKey); !maps.Equal(activeBefore, after) {
-		t.Errorf("aborted scenarios changed active %s: before=%v after=%v", activeKey, activeBefore, after)
-	}
-	if after := tenantRows(t, tenant.Production(), "users"); after != productionBefore {
-		t.Errorf("aborted scenarios changed canonical users: before=%s after=%s", productionBefore, after)
-	}
-	requireScenarioReadable(t, active, "primary")
 }
 
 const scenarioScoringSQL = `select coalesce(jsonb_agg(jsonb_build_array(

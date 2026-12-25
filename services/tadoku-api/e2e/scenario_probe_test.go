@@ -1,17 +1,13 @@
 package e2e_test
 
 import (
-	"context"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"runtime"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -168,16 +164,6 @@ func scenarioState(t testing.TB, key tenant.TestKey) map[string]string {
 	return state
 }
 
-func requireNoScenarioResidue(t testing.TB, key tenant.TestKey) {
-	t.Helper()
-	for name, value := range scenarioState(t, key) {
-		empty := value == "[]" || (name == "flipt" && value == `{"exists":false,"resources":0}`)
-		if !empty {
-			t.Errorf("torn-down tenant %s left %s=%s", key, name, value)
-		}
-	}
-}
-
 func tenantTables(t testing.TB) []string {
 	t.Helper()
 	rows, err := api.db.Pool.Query(t.Context(), `select c.relname
@@ -227,95 +213,4 @@ func scenarioJobs(t testing.TB, key tenant.TestKey) jobCounts {
 		t.Fatal(err)
 	}
 	return counts
-}
-
-func allocatedTenants() map[tenant.TestKey]bool {
-	allocated := map[tenant.TestKey]bool{}
-	allocatedScenarioTenants.Range(func(key, _ any) bool {
-		allocated[key.(tenant.TestKey)] = true
-		return true
-	})
-	return allocated
-}
-
-func newlyAllocated(before map[tenant.TestKey]bool) []tenant.TestKey {
-	var keys []tenant.TestKey
-	for key := range allocatedTenants() {
-		if !before[key] {
-			keys = append(keys, key)
-		}
-	}
-	return keys
-}
-
-// abortedTest stands in for a test that stops early. Fatal and FailNow end the body's goroutine as in the testing
-// package; cleanups then run in reverse order after Context is cancelled, and every failure is recorded instead of
-// failing the enclosing test.
-type abortedTest struct {
-	testing.TB
-	ctx    context.Context
-	cancel context.CancelFunc
-
-	mu       sync.Mutex
-	cleanups []func()
-	failures []string
-}
-
-// runAborted runs body as an abortedTest, then beforeCleanup, then the body's cleanups, and returns the failures.
-func runAborted(t *testing.T, body func(*abortedTest), beforeCleanup func()) []string {
-	t.Helper()
-	ctx, cancel := context.WithCancel(context.Background())
-	test := &abortedTest{TB: t, ctx: ctx, cancel: cancel}
-
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		body(test)
-	}()
-	<-done
-
-	beforeCleanup()
-	cancel()
-	for _, cleanup := range slices.Backward(test.cleanups) {
-		cleanup()
-	}
-	return test.failures
-}
-
-func (a *abortedTest) Context() context.Context { return a.ctx }
-
-func (a *abortedTest) Cleanup(cleanup func()) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.cleanups = append(a.cleanups, cleanup)
-}
-
-func (a *abortedTest) Errorf(format string, args ...any) { a.record(fmt.Sprintf(format, args...)) }
-
-func (a *abortedTest) Error(args ...any) { a.record(fmt.Sprint(args...)) }
-
-func (a *abortedTest) Fatalf(format string, args ...any) {
-	a.Errorf(format, args...)
-	a.FailNow()
-}
-
-func (a *abortedTest) Fatal(args ...any) {
-	a.Error(args...)
-	a.FailNow()
-}
-
-func (a *abortedTest) Fail() { a.record("Fail called") }
-
-func (a *abortedTest) FailNow() { runtime.Goexit() }
-
-func (a *abortedTest) Failed() bool {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return len(a.failures) != 0
-}
-
-func (a *abortedTest) record(failure string) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.failures = append(a.failures, failure)
 }

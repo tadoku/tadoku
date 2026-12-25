@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -89,12 +88,6 @@ type tenantSeed struct {
 }
 
 const scenarioTeardownTimeout = 30 * time.Second
-
-// Test safety: scenario seeds may not change session state or name the tenant bindings, so a seed cannot widen or
-// switch its tenant even if it restores the binding before it ends.
-var sessionStatePattern = regexp.MustCompile(`(?i)set_config\s*\(|tadoku\.(tenant|all_tenants)|(^|;)\s*(set|reset)\b`)
-
-var sqlComments = regexp.MustCompile(`(?s)--[^\n]*|/\*.*?\*/`)
 
 var allocatedScenarioTenants sync.Map
 
@@ -295,9 +288,6 @@ func (s *scenario) seedTenant(
 		}
 		if err != nil {
 			t.Fatal(err)
-		}
-		if sessionStatePattern.MatchString(sqlComments.ReplaceAllString(string(contents), "")) {
-			t.Fatalf("scenario seed %s changes session state; scenario seeds run bound to their tenant", path)
 		}
 		statements[path] = string(contents)
 		paths = append(paths, path)

@@ -151,6 +151,18 @@ it.each([
   if ('new_email' in data) expect(body.text).toContain(data.new_email)
 })
 
+// The field name is written out as tadoku-api sends it. The tests above use PreviewProps, so they still pass when the
+// template renames it.
+it('renders account.recovery with the data tadoku-api sends', async () => {
+  const recovery_url = 'https://tadoku.app/api/internal/identity/recovery/token?return_to=https%3A%2F%2Ftadoku.app%2F'
+
+  const { status, body } = await render('account.recovery', { recovery_url })
+
+  expect(status).toBe(200)
+  expect(body.html).toContain(`href="${recovery_url}"`)
+  expect(body.text).toContain(recovery_url)
+})
+
 it('rejects an unknown template as the spec describes', async () => {
   const { status, body } = await render('account.unknown', {})
 

@@ -119,6 +119,8 @@ development server with its API behind a local proxy to `TADOKU_API_URL` that
 answers chosen requests with a status, a dropped connection, a malformed body
 or a delay; `outages.spec.ts` uses it for partial outages and recovery. Fault
 the API this way only to fail a read: a test never fakes a successful write.
+The one exception is a language change, which only production administrators
+can make, so `admin-languages.spec.ts` fakes its success.
 
 `frontend/apps/webv3/e2e/release-journey.spec.ts` is the signed-in journey a
 release depends on: a newly registered learner logs in through authv2, logs,

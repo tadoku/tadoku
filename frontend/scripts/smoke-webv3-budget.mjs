@@ -18,8 +18,6 @@ const budgets = {
 const weighed = new Set(['script', 'stylesheet', 'font', 'image'])
 const compressible = /javascript|css|svg|json|text\//i
 
-const { chromium } = createRequire(new URL('../apps/webv3/package.json', import.meta.url))('@playwright/test')
-
 async function measure(browser, base, path) {
   const page = await browser.newPage()
   const requests = []
@@ -59,6 +57,8 @@ async function measure(browser, base, path) {
 
 /** Measures every page before failing, so one run reports each page over its budget, and keeps page-budget.json. */
 export async function checkPageBudgets(base, artifacts) {
+  // Resolved here, so `smoke-webv3-image.mjs --help` works before frontend/node_modules is installed.
+  const { chromium } = createRequire(new URL('../apps/webv3/package.json', import.meta.url))('@playwright/test')
   const browser = await chromium.launch()
   const pages = {}
   const over = []

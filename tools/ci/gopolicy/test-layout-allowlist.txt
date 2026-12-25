@@ -66,7 +66,6 @@ services/tadoku-api/features/authz/tokens/tokens_service_test.go
 services/tadoku-api/features/contests/contests_creation_repository_test.go
 services/tadoku-api/features/contests/contests_creation_service_test.go
 services/tadoku-api/features/contests/contests_repository_test.go
-services/tadoku-api/features/contests/contests_service_test.go
 services/tadoku-api/features/email/email_repository_test.go
 services/tadoku-api/features/email/email_service_test.go
 services/tadoku-api/features/email/templates_test.go

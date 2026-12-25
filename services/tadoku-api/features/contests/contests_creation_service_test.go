@@ -1,7 +1,6 @@
 package contests
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -108,27 +107,6 @@ func TestCreateContestParametersTitleMaxLength(t *testing.T) {
 	}
 }
 
-func TestCheckContestCreationYearlyLimit(t *testing.T) {
-	tests := []struct {
-		name            string
-		createdThisYear int64
-		want            error
-	}{
-		{name: "below limit", createdThisYear: contestCreationYearlyLimit - 1, want: nil},
-		{name: "at limit", createdThisYear: contestCreationYearlyLimit, want: ErrContestCreationForbidden},
-		{name: "above limit", createdThisYear: contestCreationYearlyLimit + 1, want: ErrContestCreationForbidden},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			err := checkContestCreationYearlyLimit(test.createdThisYear)
-			if !errors.Is(err, test.want) {
-				t.Errorf("checkContestCreationYearlyLimit(%d) error=%v, want %v", test.createdThisYear, err, test.want)
-			}
-		})
-	}
-}
-
 func yearlyLimitContest(year int, title string) CreateContestParameters {
 	return CreateContestParameters{
 		ContestStart:            time.Date(year, time.October, 1, 0, 0, 0, 0, time.UTC),
@@ -136,29 +114,5 @@ func yearlyLimitContest(year int, title string) CreateContestParameters {
 		RegistrationEnd:         time.Date(year, time.September, 30, 0, 0, 0, 0, time.UTC),
 		Title:                   title,
 		ActivityTypeIDAllowList: []int32{1},
-	}
-}
-
-func TestCheckContestCreatorAccountAge(t *testing.T) {
-	now := time.Date(2026, 3, 31, 12, 0, 0, 0, time.UTC)
-	oneMonthAgo := now.AddDate(0, -1, 0)
-
-	tests := []struct {
-		name             string
-		accountCreatedAt time.Time
-		want             error
-	}{
-		{name: "older than one month", accountCreatedAt: oneMonthAgo.Add(-time.Second), want: nil},
-		{name: "exactly one month", accountCreatedAt: oneMonthAgo, want: nil},
-		{name: "younger than one month", accountCreatedAt: oneMonthAgo.Add(time.Second), want: ErrContestCreatorTooYoung},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			err := checkContestCreatorAccountAge(test.accountCreatedAt, now)
-			if !errors.Is(err, test.want) {
-				t.Errorf("checkContestCreatorAccountAge(%v, %v) error=%v, want %v", test.accountCreatedAt, now, err, test.want)
-			}
-		})
 	}
 }

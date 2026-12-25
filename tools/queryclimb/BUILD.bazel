@@ -23,6 +23,7 @@ go_library(
         "page_evidence.go",
         "postgres.go",
         "qualification.go",
+        "selfcheck.go",
     ],
     importpath = "github.com/tadoku/tadoku/tools/queryclimb",
     visibility = ["//visibility:private"],

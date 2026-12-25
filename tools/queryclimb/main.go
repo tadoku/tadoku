@@ -29,7 +29,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	if flags.NArg() < 1 {
 		return errors.New("command required: inventory, init, clone, seed, inspect, baseline, gate, " +
-			"page-evidence, isolation, sqlc, attempt, seed-sql or exec")
+			"page-evidence, isolation, selfcheck, sqlc, attempt, seed-sql or exec")
 	}
 	rootPath, err := filepath.Abs(*root)
 	if err != nil {
@@ -39,7 +39,7 @@ func run(ctx context.Context, args []string) error {
 	if command == "seed-sql" {
 		return printSeedScript(flags.Args()[1:])
 	}
-	if !map[string]bool{"exec": true, "inventory": true, "sqlc": true}[command] {
+	if !map[string]bool{"exec": true, "inventory": true, "selfcheck": true, "sqlc": true}[command] {
 		if err := frozenBinary(rootPath); err != nil {
 			return err
 		}
@@ -51,7 +51,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	defer lock.Close()
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
-		return errors.New("another harness operation holds the measurement/build/load lock")
+		return fmt.Errorf("take the measurement/build/load lock: %w", err)
 	}
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 
@@ -89,6 +89,8 @@ func run(ctx context.Context, args []string) error {
 		return inspect(ctx, rootPath, rest)
 	case "baseline":
 		return baseline(ctx, rootPath, rest)
+	case "selfcheck":
+		return selfcheck(ctx, rootPath, rest)
 	case "sqlc":
 		return sqlcCheck(ctx, rootPath)
 	default:

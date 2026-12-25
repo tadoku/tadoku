@@ -11,7 +11,7 @@ sidebar_position: 9.2
 
 ```sh
 bazel run //services/tadoku-api/cmd/tadoku-tenant -- provision \
-  --tenant tadoku/branch-0123abcd --flipt-features k8s/dev/base/flipt/features.yaml
+  --tenant tadoku/branch-0123abcd --flipt-features "$PWD/k8s/dev/base/flipt/features.yaml"
 ```
 
 ## Email access tokens

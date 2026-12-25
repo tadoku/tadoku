@@ -145,9 +145,9 @@ Both need a session; authv2 sends a guest to log in first.
 
 A device or bot that can't open a browser uses the RFC 8628 device grant.
 `POST /oauth/device_authorization` authenticates the client as the token
-endpoint does and returns a hashed device code, an eight-letter user code
-without vowels, `verification_uri` `<account origin>/device`, a 10-minute
-lifetime and a 5-second interval.
+endpoint does and returns a device code, of which only the hash is stored, an
+eight-letter user code without vowels, `verification_uri`
+`<account origin>/device`, a 10-minute lifetime and a 5-second interval.
 
 - The device page at `/device` belongs to authv2. The user types the code in
   a native GET form; `IdentityOAuthDeviceFind` normalizes it (case, spaces,
@@ -255,8 +255,9 @@ sequenceDiagram
 - Before each v1 route decodes its parameters or body, `admitV1` in
   `transport/http/v1_middleware.go` and `AdmitAccessToken` in
   `app/api/oauth.go` check, in order: `oauth-apps` is on
-  for the token's user (404 otherwise), the token's 60 requests a minute and
-  then its app's 600 a minute (429 with `Retry-After`), and the scope. A
+  for the token's user (404 otherwise), its app is not suspended (403
+  `app_suspended`), the token's 60 requests a minute and then its app's 600
+  a minute (429 with `Retry-After`), and the scope. A
   request over the token's budget never counts against the app's, so one
   runaway token cannot lock out the app's other users. Without Valkey the
   limits cannot be checked and v1 answers 503.

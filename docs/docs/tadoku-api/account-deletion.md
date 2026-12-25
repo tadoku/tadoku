@@ -130,9 +130,9 @@ owner. Administrators also file for a user who cannot sign in.
 A deletion cannot be undone. Only a database backup holds the earlier rows; see
 [Database recovery](../operations/identity-recovery.md#database-recovery).
 
-In Webv3's `/admin`, open **Users**, search for the account, open its row's
-actions menu and choose **Delete account**. The action is disabled for an
-administrator until the role is removed. The dialog asks for:
+In Webv3's `/admin`, open **Users**, search for the account, open it and
+choose **Delete account…** at the foot of the inspector. An administrator's
+account offers no deletion until the role is removed. The dialog asks for:
 
 - the account's email address. Type it from the owner's request rather than
   copying it from the list, so a mismatch shows that the request names another

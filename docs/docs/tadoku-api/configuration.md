@@ -1,6 +1,6 @@
 ---
 title: Runtime configuration
-description: Tadoku API environment variables, startup and shutdown behavior, authentication wiring, permissions, metrics and production credentials.
+description: Tadoku API environment variables, metrics and production credentials.
 sidebar_position: 9
 ---
 

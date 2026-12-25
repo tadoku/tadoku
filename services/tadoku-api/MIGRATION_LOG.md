@@ -1,6 +1,6 @@
 # Tadoku API migration log
 
-- [ ] Decide how to replace the remaining “native” values: the proxy request metric `mode` label and the leaderboard cache marker.
+- [ ] Decide how to replace the remaining “native” values: the proxy request metric's `mode` label and the request log's `mode` field.
 - [ ] Design service authentication for queue workers when they need API access.
 - [ ] After the Tadoku API migration is complete, split announcement, post and page routes into separate admin and frontend routes.
 - [ ] Move the announcements timestamp columns to `timestamptz` in a standalone migration.
@@ -10,16 +10,13 @@
 - [ ] Rename `moderation_audit_log` to an audit-owned table in a standalone migration.
 - [ ] Drop `contests.owner_user_display_name`, which no query reads: stop writing it in `CreateContest` and the official-contest automation, drop the column in a standalone migration, then delete `RenameContestsOwnedByUser`.
 - [ ] Replace `github.com/google/uuid` with the standard-library UUID API once the adopted Go toolchain has it.
-- [ ] Introduce a generic paginated request type and convert every paginated operation to it.
 - [ ] Support two-step audit recording for external actions: persist the start before calling the external system, then record the correlated outcome.
 - [ ] Decide where shared repository row mappers belong.
 - [ ] Introduce generic slice and type conversion helpers once conversion patterns stabilize.
 - [ ] Standardize the role and identity checking patterns used by application operations.
 - [ ] Make `wsl_v5` (`after-block`, `after-decl`) a required CI check for handwritten Tadoku API Go, with a local auto-fix command.
-- [ ] Review the log tag array-text decoding contract before replacing it with native array decoding; escaped quotes and backslashes currently affect returned tags.
 - [ ] Lint that not-found sentinels use `errx`; plain `errors.New` maps to 500.
 - [ ] Lint that `Normalize*` functions never return Internal errors.
 - [ ] Lint that contests SQL never selects catalog-only `from languages` without a contest join or filter.
 - [ ] Lint against private unit→activity maps outside `domain/activities`.
-- [ ] Lint against parsing the identity subject in application operations.
 - [ ] Decide whether pages and posts share content-revision primitives or stay intentional twins.

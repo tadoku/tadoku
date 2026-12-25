@@ -58,8 +58,7 @@ Connected apps or signs in from a password recovery link, when the user's
 account is banned or deleted, when Tadoku suspends or rejects your app, and when
 the app is deleted. The API then answers `401` or `403`. A refresh that fails
 with `invalid_grant` means the user must connect again; one that fails with
-`invalid_client` means your app is suspended, rejected or deleted, or its
-secret changed.
+`invalid_client` means your app is suspended or rejected, or its secret changed.
 
 ## Errors
 

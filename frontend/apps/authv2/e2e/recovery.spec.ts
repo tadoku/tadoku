@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import {
   adminEmail, adminPassword, expectSettings, logIn, newPage, origins, readerEmail, readerPassword, saveReaderPassword,
@@ -7,7 +7,8 @@ import {
 
 // Failure modes: recovery answers that reveal whether an account exists; a held email whose link differs from its
 // body or leaves the tenant; a recovery link that does not land signed in on Settings with the Password editor open,
-// or continues before the new password is saved; old passwords, sessions or links still working afterwards.
+// or continues before the new password is saved; old passwords, sessions or links still working afterwards; a used
+// or invented link that shows JSON, says which of the two it is, or offers no new link.
 
 test('recovery through a held email sets a new password and continues', async ({ browser }, testInfo) => {
   const { authv2, main } = origins(testInfo)
@@ -78,8 +79,25 @@ test('recovery through a held email sets a new password and continues', async ({
   await logIn(page, readerEmail, replacement)
   await expectSettings(page)
 
-  const reused = await admin.request.get(link, { maxRedirects: 0 })
-  expect(reused.status()).toBe(400)
-  expect((await reused.json() as { code: string }).code).toBe('invalid_recovery_token')
+  const invented = new URL(link)
+  invented.pathname = invented.pathname.replace(/[^/]+$/u, randomBytes(32).toString('base64url'))
+  const shown: string[] = []
+  for (const refused of [invented.href, link]) {
+    await page.goto(refused)
+    await expect(page.getByRole('heading', { level: 1, name: 'Reset your password' })).toBeVisible()
+    await expect(page.getByText('This recovery link is invalid or has expired. Request a new one.')).toBeVisible()
+    const landed = new URL(page.url())
+    expect(landed.origin + landed.pathname).toBe(`${authv2}/recovery`)
+    expect([...landed.searchParams]).toEqual([['error', 'invalid_recovery_token'], ['return_to', destination]])
+    shown.push(await page.locator('main').innerText())
+  }
+  expect(shown[0]).toBe(shown[1])
+  await page.screenshot({ path: testInfo.outputPath('invalid-link.png'), fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: testInfo.outputPath('invalid-link-390.png'), fullPage: true })
+  await page.getByLabel('Email').fill(readerEmail)
+  await page.getByRole('button', { name: 'Send recovery link' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible()
+
   for (const context of [earlier.context(), admin.context(), page.context()]) await context.close()
 })

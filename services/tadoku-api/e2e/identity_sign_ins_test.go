@@ -57,7 +57,7 @@ func TestIdentitySignInsRecordEverySessionCreatingRequest(t *testing.T) {
 	requireIdentityStatus(t, recovered, http.StatusSeeOther)
 	replayed := s.identityRequest(t, api.handler, "identity-a", "GET", "/identity/recovery/"+token, "", "",
 		unparseablePeer)
-	requireIdentityStatus(t, replayed, http.StatusBadRequest)
+	requireInvalidRecoveryLink(t, s, "identity-a", replayed, "")
 
 	got := signIns(t, s.tenant(t, "identity-a").String())
 

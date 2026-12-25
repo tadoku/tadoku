@@ -14,10 +14,12 @@ Use the direct PostgreSQL port 5432 for this work, not PgBouncer on 6432. Cron
 executes as `postgres` with GMT schedules. When updating a job's command, keep
 its schedule, database, username and active state.
 
-`create_official_contest` swallows insert errors, so a successful cron run does
-not prove a round exists: check for the official contest row with
-`tenant = 'tadoku/prod'`. Manual round creation must set the transaction-local
-tenant first, as each command below does within one implicit transaction.
+A new round takes the owner of the tenant's latest official round that is not
+deleted. The job fails, with the error in `cron.job_run_details`, when there is
+no such round or when the insert fails. An administrator creates a tenant's
+first official round in the app. Manual round creation must set the
+transaction-local tenant first, as each command below does within one implicit
+transaction.
 
 ```sql
 insert into cron.job (schedule, command, nodename, nodeport, database, username)

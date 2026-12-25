@@ -1,0 +1,2 @@
+-- No-op: the new function stays in place. It works with the schema before this
+-- migration, and migration 0004's down drops it.

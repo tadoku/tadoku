@@ -93,7 +93,7 @@ if has '^services/tadoku-api/migrations/' && [[ ${DB_OBJECT_APPROVED:-} != true 
     "'services/tadoku-api/migrations/*.sql'; git ls-files -z --others --exclude-standard --" \
     "'services/tadoku-api/migrations/*.sql'; } | xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -only db-object"
 fi
-# Like verify-dev-base-static.yaml, which has no path filter: its checks grep the whole repository.
+# Like verify-repo-hygiene.yaml, which has no path filter: its checks grep the whole repository.
 run "cd frontend && pnpm install --frozen-lockfile --ignore-scripts"
 run node k8s/dev/base/e2e/static.cjs
 run 'set -o pipefail; kubectl --context homelab-talos-prod kustomize k8s/dev/base | kubeconform -strict -summary -ignore-missing-schemas'  # bare kubectl: kustomize renders locally and calls no cluster

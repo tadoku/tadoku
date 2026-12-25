@@ -42,8 +42,8 @@ jobs:
     name: Deploy
     # The cluster API server accepts only allowlisted addresses, so the deploy
     # runs on the maintainer's homelab runner set, whose egress address is
-    # allowlisted. That runner accepts only this job's caller, pr-branch.yaml,
-    # from main.
+    # allowlisted. That runner accepts only jobs of this job's caller,
+    # pr-branch.yaml, and of pr-branch-reconcile.yaml, from main.
     runs-on: tadoku-prod-branch
     environment: prod-branch
     timeout-minutes: 90

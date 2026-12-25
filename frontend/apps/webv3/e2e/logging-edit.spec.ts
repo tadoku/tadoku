@@ -39,12 +39,12 @@ async function readRecord(context: BrowserContext, id: string) {
   return response
 }
 
-/** The API's own estimate for the draft the form shows, formatted as the form formats it. */
+/** The API's own estimate for the draft the form shows, formatted as saved scores are. */
 async function apiEstimate(page: Page, context: BrowserContext, body: Record<string, unknown>) {
   const response = await context.request.post(`${api}/immersion/logs/score-preview`, { data: body })
   expect(response.status()).toBe(200)
   const { platform } = await response.json() as { platform: { score: number } }
-  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(platform.score)
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(platform.score)
 }
 
 test('owner edits a saved log, sees the estimate and the persisted change after reload', async ({ page, readerContext }, testInfo) => {
@@ -280,8 +280,12 @@ test('visitors see no owner actions and cannot open the edit page for another le
 
 test('score preview shows the API estimate, and a dash while incomplete or failed', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  await page.setViewportSize({ width: 1280, height: 900 })
   await openForm(page)
   await expect(estimate(page)).toHaveText('—')
+  const left = async () => (await page.getByText(/^Estimated score:/).boundingBox())!.x
+  await page.evaluate(() => document.fonts.ready)
+  const resting = await left()
   const body = async (amount: number) => ({
     language_code: await page.getByLabel('Language', { exact: true }).inputValue(),
     activity_id: Number(await page.getByLabel('Activity', { exact: true }).inputValue()),
@@ -292,6 +296,10 @@ test('score preview shows the API estimate, and a dash while incomplete or faile
 
   await amountInput(page).fill('7')
   await expect(estimate(page)).toHaveText(await apiEstimate(page, readerContext, await body(7)))
+  expect(await left(), 'the estimate keeps its place when a score appears').toBe(resting)
+  await amountInput(page).fill('70000')
+  await expect(estimate(page)).toHaveText(await apiEstimate(page, readerContext, await body(70_000)))
+  expect(await left(), 'the estimate keeps its place as the score grows').toBe(resting)
 
   await page.route('**/*', route => isPreviewRequest(route.request()) ? route.abort() : route.continue())
   await amountInput(page).fill('8')

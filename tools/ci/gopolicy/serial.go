@@ -27,17 +27,8 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 	scenario := receiverNamed(function, "scenario")
 	owners := []ast.Node{function}
 	guards := map[ast.Node][]token.Pos{function: directGuards(s, function.Type, function.Body)}
-	var mutations, parallels []ast.Node
-	holdsFlipt := false
-	named := map[*ast.Ident]bool{}
+	var mutations []ast.Node
 	ast.Inspect(function.Body, func(node ast.Node) bool {
-		if reference, ok := node.(ast.Expr); ok && fliptReference(s, reference, named) {
-			mutations = append(mutations, node)
-			holdsFlipt = true
-		}
-		if call, ok := node.(*ast.CallExpr); ok && isSelectorNamed(call.Fun, "Parallel") && len(call.Args) == 0 {
-			parallels = append(parallels, call)
-		}
 		switch node := node.(type) {
 		case *ast.FuncLit:
 			if len(testParams(s, node.Type)) > 0 {
@@ -45,23 +36,10 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 				guards[node] = directGuards(s, node.Type, node.Body)
 			}
 		case *ast.AssignStmt:
-			for i, target := range node.Lhs {
-				enablesFlipt := isSelectorNamed(target, "FliptEnabled") && i < len(node.Rhs) &&
-					!isIdent(node.Rhs[i], "false")
-				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") || enablesFlipt {
+			for _, target := range node.Lhs {
+				if s.is(target, "github.com/golang-jwt/jwt/v4", "TimeFunc") {
 					mutations = append(mutations, node)
 				}
-				holdsFlipt = holdsFlipt || enablesFlipt
-			}
-		case *ast.KeyValueExpr:
-			if isIdent(node.Key, "FliptEnabled") && !isIdent(node.Value, "false") {
-				mutations = append(mutations, node)
-				holdsFlipt = true
-			}
-		case *ast.CompositeLit:
-			if s.in("infra/flipt/") && isIdent(node.Type, "observedTransport") {
-				mutations = append(mutations, node)
-				holdsFlipt = true
 			}
 		case *ast.CallExpr:
 			switch {
@@ -76,13 +54,6 @@ func serialMutations(s *source, function *ast.FuncDecl) {
 		}
 		return true
 	})
-	if holdsFlipt {
-		for _, parallel := range parallels {
-			s.report(parallel.Pos(), "serial-mutation",
-				"a test that holds a Flipt constructor runs no subtest in parallel: its subtests could open real "+
-					"SDK clients concurrently, and the parent's guard does not stop a child's t.Parallel")
-		}
-	}
 	for _, mutation := range mutations {
 		owner := innermostScope(owners, mutation.Pos())
 		if !slices.ContainsFunc(guards[owner], func(guard token.Pos) bool { return guard < mutation.Pos() }) {
@@ -179,76 +150,26 @@ func sharedFixtureCall(s *source, call *ast.CallExpr) bool {
 	return s.is(call.Fun, apiModule+"app/worker", "NewApplication")
 }
 
-// fliptAliases flags package-level test variables that hold a Flipt constructor: the function calling one in another
-// file can't be matched to the guard it needs.
-func fliptAliases(s *source) {
-	for _, decl := range s.file.Decls {
-		general, ok := decl.(*ast.GenDecl)
-		if !ok || general.Tok != token.VAR {
-			continue
+// fliptClients keeps tests that open a real Flipt SDK client serial, because concurrent clients race in the SDK's
+// WebAssembly runtime: only infra/flipt and cmd/tadoku-api tests may open one, and nothing there runs in parallel.
+func fliptClients(s *source) {
+	inFliptPackage := s.in("infra/flipt/", "cmd/tadoku-api/")
+	ast.Inspect(s.file, func(node ast.Node) bool {
+		selector, ok := node.(*ast.SelectorExpr)
+		switch {
+		case !ok:
+		case inFliptPackage && selector.Sel.Name == "Parallel":
+			s.report(selector.Pos(), "serial-mutation",
+				"tests in infra/flipt and cmd/tadoku-api open real Flipt SDK clients, which race when concurrent; "+
+					"never call t.Parallel here")
+		case !inFliptPackage && (s.is(selector, "go.flipt.io/flipt-client", "NewClient") ||
+			s.is(selector, apiModule+"infra/flipt", "New", "NewProvider")):
+			s.report(selector.Pos(), "serial-mutation",
+				"use internal/testflipt; only tests in infra/flipt and cmd/tadoku-api, which never run in parallel, "+
+					"open a real Flipt SDK client")
 		}
-		for _, spec := range general.Specs {
-			for _, value := range spec.(*ast.ValueSpec).Values {
-				named, found := map[*ast.Ident]bool{}, false
-				ast.Inspect(value, func(node ast.Node) bool {
-					reference, ok := node.(ast.Expr)
-					found = found || ok && fliptReference(s, reference, named)
-					return !found
-				})
-				if found {
-					s.report(value.Pos(), "serial-mutation",
-						"call the Flipt constructor in the test that guards it with serialtest.Require, not through a "+
-							"package-level variable")
-				}
-			}
-		}
-	}
-}
-
-// fliptReference reports whether expr refers to a Flipt constructor, called or not: a constructor kept in a table, map,
-// closure or return value still opens a real client wherever it runs. named collects the selector names and literal
-// keys it has seen, so neither counts again as a bare identifier.
-func fliptReference(s *source, expr ast.Expr, named map[*ast.Ident]bool) bool {
-	switch expr := expr.(type) {
-	case *ast.SelectorExpr:
-		named[expr.Sel] = true
-		return fliptConstructor(s, expr)
-	case *ast.KeyValueExpr:
-		if key, ok := expr.Key.(*ast.Ident); ok {
-			named[key] = true
-		}
-	case *ast.Ident:
-		return !named[expr] && fliptConstructor(s, expr)
-	}
-	return false
-}
-
-// fliptConstructor reports a function that may create a real Flipt SDK client, called or passed on as a factory:
-// concurrent clients race in the SDK's WebAssembly runtime, so a test that creates one, or enables Flipt in a
-// configuration it starts, stays serial.
-func fliptConstructor(s *source, function ast.Expr) bool {
-	if s.is(function, "go.flipt.io/flipt-client", "NewClient") ||
-		s.is(function, apiModule+"infra/flipt", "New", "NewProvider") {
 		return true
-	}
-	if s.in("infra/flipt/") && (isIdent(function, "New") || isIdent(function, "NewProvider") ||
-		isIdent(function, "loadSnapshot") || isIdent(function, "withObservability")) {
-		return true
-	}
-	ident, ok := function.(*ast.Ident)
-	if !ok || ident.Obj == nil || ident.Obj.Kind != ast.Var {
-		return false
-	}
-	spec, ok := ident.Obj.Decl.(*ast.ValueSpec)
-	if !ok {
-		return false
-	}
-	for i, name := range spec.Names {
-		if name.Name == ident.Name && i < len(spec.Values) && spec.Values[i] != function {
-			return fliptConstructor(s, spec.Values[i])
-		}
-	}
-	return false
+	})
 }
 
 func takesTestingM(s *source, function *ast.FuncDecl) bool {

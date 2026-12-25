@@ -235,6 +235,7 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await chooseLanguage(page, 'Spanish')
   await page.getByRole('button', { name: 'Remove Japanese' }).click()
   await expect(page.getByText('Removing Japanese will also remove any contest logs you’ve submitted in that language.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Update registration' })).toHaveAccessibleDescription(/^Removing Japanese will also remove any contest logs/)
   await page.screenshot({ path: testInfo.outputPath('registration-update.png'), fullPage: true })
   await page.getByRole('button', { name: 'Update registration' }).click()
   await expect(page).toHaveURL(new RegExp(`${contestPath(contest.id)}$`))

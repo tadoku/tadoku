@@ -29,7 +29,7 @@ Replace the example owner `alice` with a stable label unique to your checkout.
 
 ```sh
 dev up --owner alice         # keep it running; flags come before positional args
-dev url --owner alice --host next.tadoku.dev.lab '/'  # open the printed Webv3 link and sign in there
+dev url --owner alice --host next.tadoku.lab '/'  # open the printed Webv3 link and sign in there
 dev down --owner alice       # Ctrl-C alone leaves overlays running
 ```
 

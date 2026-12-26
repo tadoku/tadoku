@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "bot",
@@ -14,4 +14,10 @@ go_library(
         "@com_github_jackc_pgx_v5//pgxpool",
         "@org_golang_x_oauth2//:oauth2",
     ],
+)
+
+go_test(
+    name = "bot_test",
+    srcs = ["link_test.go"],
+    deps = [":bot"],
 )

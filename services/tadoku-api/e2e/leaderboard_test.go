@@ -21,7 +21,7 @@ func TestImmersionFetchLeaderboardGlobal(t *testing.T) {
 		want        int
 		cache       string
 	}{
-		{description: []string{"cache", "miss"}, want: http.StatusOK, cache: "miss"},
+		{description: []string{"cache", "miss"}, want: http.StatusOK, cache: "miss_then_previous_format"},
 		{description: []string{"cache", "miss", "past", "end"}, want: http.StatusOK, cache: "miss"},
 		{description: []string{"cache", "hit"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"language", "filtered"}, want: http.StatusOK, cache: "hit"},
@@ -65,7 +65,7 @@ func TestImmersionFetchLeaderboardForYear(t *testing.T) {
 		{description: []string{"cache", "hit"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"activity", "filtered"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"empty", "page"}, want: http.StatusOK, cache: "hit"},
-		{description: []string{"empty", "cache", "miss"}, want: http.StatusOK, cache: "previous_format"},
+		{description: []string{"empty", "cache", "miss"}, want: http.StatusOK, cache: "miss"},
 		{description: []string{"capped", "page", "size"}, want: http.StatusOK, cache: "hit_many"},
 		{description: []string{"negative", "page"}, want: http.StatusBadRequest},
 		{description: []string{"offset", "overflow"}, want: http.StatusOK},
@@ -192,11 +192,24 @@ func runLeaderboardCase(t *testing.T, name string, want int, cache, cacheKey str
 		impl := implementation{name: "tadoku-api", handler: api.handler}
 		s := newFixtureScenario(t)
 		tenantKey := s.tenant(t, primaryRole).String()
-		if cache == "hit" || cache == "hit_tie" || cache == "hit_many" || cache == "previous_format" {
+		if cache == "hit" || cache == "hit_tie" || cache == "hit_many" {
 			seedLeaderboardCache(t, tenantKey, cacheKey, cache)
 		}
 		s.runCase(t, dir, want, fixtureInstant, impl)
-		if cache == "miss" || cache == "miss_then_hit" || cache == "previous_format" {
+		if cache == "miss_then_previous_format" {
+			client := leaderboardValkey.client
+			key := "tenant:" + tenantKey + ":" + cacheKey + ":last_updated"
+			marker, err := client.Do(t.Context(), client.B().Get().Key(key).Build()).ToString()
+			if err != nil {
+				t.Fatal(err)
+			}
+			previous := strings.TrimSuffix(marker, ":4dp")
+			if err := client.Do(t.Context(), client.B().Set().Key(key).Value(previous).Build()).Error(); err != nil {
+				t.Fatal(err)
+			}
+			s.checkCase(t, dir, want, impl)
+		}
+		if cache == "miss" || cache == "miss_then_hit" || cache == "miss_then_previous_format" {
 			verifyRebuiltLeaderboardCache(t, tenantKey, cacheKey)
 		}
 		if cache == "miss_then_hit" || cache == "miss_then_miss" {
@@ -206,7 +219,7 @@ func runLeaderboardCase(t *testing.T, name string, want int, cache, cacheKey str
 }
 
 // seedLeaderboardCache warms cacheKey with a board built from the tenant's current version of it, so the next read
-// serves the seeded scores unless the marker predates four-decimal rounding.
+// serves the seeded scores.
 func seedLeaderboardCache(t *testing.T, tenantKey, cacheKey, cache string) {
 	t.Helper()
 	board := strings.TrimPrefix(cacheKey, "leaderboard:")
@@ -231,11 +244,10 @@ func seedLeaderboardCache(t *testing.T, tenantKey, cacheKey, cache string) {
 		t.Fatal(err)
 	}
 	version := strconv.FormatInt(leaderboardVersion(t, tenantKey, board), 10)
-	value := "version:" + version + ":" + strconv.FormatInt(size, 10)
-	if cache != "previous_format" {
-		value += ":4dp"
-	}
-	marker := client.B().Set().Key(key + ":last_updated").Value(value).Build()
+	marker := client.B().Set().
+		Key(key + ":last_updated").
+		Value("version:" + version + ":" + strconv.FormatInt(size, 10) + ":4dp").
+		Build()
 	if err := client.Do(t.Context(), marker).Error(); err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +274,7 @@ func verifyRebuiltLeaderboardCache(t *testing.T, tenantKey, key string) {
 	cacheKey := "tenant:" + tenantKey + ":" + key
 	client := leaderboardValkey.client
 	marker, err := client.Do(t.Context(), client.B().Get().Key(cacheKey+":last_updated").Build()).ToString()
-	if err != nil || marker == "" {
+	if err != nil || !strings.HasSuffix(marker, ":4dp") {
 		t.Fatalf("leaderboard rebuild marker = %q, err = %v", marker, err)
 	}
 	entries, err := client.Do(

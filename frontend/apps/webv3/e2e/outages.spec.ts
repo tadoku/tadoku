@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import type { Cookie, Page } from '@playwright/test'
+import { day, type Contest } from './contest-profile'
 import { faultyWebv3, type Fault } from './fault-server'
 import { api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson, score as scoreFormat } from './standings'
@@ -12,16 +13,72 @@ const summaryFailed = 'Could not load this summary. Try reloading this page.'
 /** Applies `faults` alone, so a test starts from a healthy API and ends with whichever faults it left. */
 const inject = (...faults: Fault[]) => server.faults.splice(0, server.faults.length, ...faults)
 
-test.describe('partial outages', () => {
-  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
-  test.describe.configure({ timeout: 90_000 })
+test.skip(!webv3 || !api, 'Set development URLs')
+test.describe.configure({ timeout: 90_000 })
 
-  test.beforeAll(async () => {
-    test.setTimeout(150_000)
-    server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
+test.beforeAll(async () => {
+  test.setTimeout(150_000)
+  server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
+})
+test.afterAll(async () => server?.close())
+test.beforeEach(() => { inject() })
+
+test.describe('home between official rounds', () => {
+  const path = /^\/immersion\/contests\/latest-official(\?|$)/
+
+  const latest = (page: Page) => apiJson<Contest>(page.request, '/immersion/contests/latest-official')
+
+  async function showHome(page: Page, fault: Fault) {
+    inject(fault)
+    const response = await page.goto(server.url)
+    expect(response?.status()).toBe(200)
+    expect(fault.hits).toBeGreaterThan(0)
+    await hydrated(page)
+  }
+
+  test('a finished round links to its final standings', async ({ page }, testInfo) => {
+    const contest = await latest(page)
+    await showHome(page, { path, kind: 'json', body: { ...contest, contest_start: day(-44), contest_end: day(-14), registration_end: day(-30) } })
+    await expect(page.getByRole('heading', { name: contest.title, exact: true })).toBeVisible()
+    await expect(page.getByText('Final results')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'See final board' })).toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
+    await page.screenshot({ path: testInfo.outputPath('home-ended.png'), fullPage: true })
   })
-  test.afterAll(async () => server?.close())
-  test.beforeEach(() => { inject() })
+
+  test('an upcoming round offers registration and contest details', async ({ page }, testInfo) => {
+    const contest = await latest(page)
+    await showHome(page, { path, kind: 'json', body: { ...contest, contest_start: day(7), contest_end: day(37), registration_end: day(21) } })
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The next round starts soon.')
+    await expect(page.getByRole('link', { name: `Join ${contest.title}` })).toHaveAttribute('href', `/contests/${contest.id}/registration`)
+    await expect(page.getByRole('link', { name: 'Contest details' })).toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
+    await page.screenshot({ path: testInfo.outputPath('home-upcoming.png'), fullPage: true })
+  })
+
+  test('no official round offers the contest list', async ({ page }, testInfo) => {
+    await showHome(page, { path, kind: 'status', status: 404 })
+    await expect(page.getByRole('heading', { name: 'No official round right now' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Browse contests' })).toHaveAttribute('href', '/contests/official/1')
+    await page.screenshot({ path: testInfo.outputPath('home-empty.png'), fullPage: true })
+  })
+
+  test('Retry standings restores the board after a failed read', async ({ page }, testInfo) => {
+    const contest = await latest(page)
+    await showHome(page, { path, kind: 'status', status: 503 })
+    await expect(page.getByRole('heading', { name: 'The board could not be loaded' })).toBeVisible()
+    const retry = page.getByRole('button', { name: 'Retry standings' })
+    await expect(retry).toBeEnabled()
+    await page.screenshot({ path: testInfo.outputPath('home-unavailable.png'), fullPage: true })
+
+    inject()
+    await retry.click()
+    await expect(page.getByRole('heading', { name: contest.title, exact: true })).toBeVisible()
+    await expect(retry).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath('home-recovered.png'), fullPage: true })
+  })
+})
+
+test.describe('partial outages', () => {
+  test.skip(!reader.email, 'Set fixture credentials')
 
   async function participant(page: Page) {
     const contest = await apiJson<{ id: string; title: string }>(page.request, '/immersion/contests/latest-official')

@@ -247,14 +247,26 @@ jobs:
           # dev up reads untracked files. Ignore the temporary config tsup
           # writes while building Paper so it cannot select a frontend overlay.
           echo '/frontend/packages/paper-ui/tsup.config.bundled_*.mjs' >> "$(git rev-parse --git-path info/exclude)"
+      # This job only runs on main. Never restore a different dev-cli release.
+      - name: Restore the pinned dev-cli
+        id: dev_cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/gate-dev-cli/dev
+          key: webv3-gate-dev-cli-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.dev/dev-cli-version') }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.dev_cli.outputs.cache-hit != 'true'
         with:
           go-version: stable
           cache: false
       - name: Install dev-cli
+        if: steps.dev_cli.outputs.cache-hit != 'true'
         run: |
-          go install "github.com/antonve/dev-cli/cmd/dev@$(tr -d '[:space:]' <.dev/dev-cli-version)"
-          dev version
+          GOBIN="$RUNNER_TEMP/gate-dev-cli" go install "github.com/antonve/dev-cli/cmd/dev@$(tr -d '[:space:]' <.dev/dev-cli-version)"
+      - name: Use the pinned dev-cli
+        run: |
+          "$RUNNER_TEMP/gate-dev-cli/dev" version
+          echo "$RUNNER_TEMP/gate-dev-cli" >> "$GITHUB_PATH"
       # The gate image includes Bazelisk. Only gate runners share this node's
       # downloads. Each job keeps its own output tree and reads main's actions.
       - name: Read the private Bazel cache for branch images

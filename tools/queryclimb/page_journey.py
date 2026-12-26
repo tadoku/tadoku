@@ -12,8 +12,11 @@ out = pathlib.Path(evidence)
 out.mkdir(parents=True, exist_ok=True)
 database = 'qc_attempt_page_' + uuid.uuid4().hex[:12]
 case = next(c for c in json.loads(pathlib.Path(case_file).read_text())
-            if c['query'] == 'logs.ListLogsForContest' and c['name'] == 'large-deep-all')
+            if c['query'] == 'logs.ListLogsForContest' and c['name'] == 'contest1-deep-page')
 case['include_rows'] = True
+# The query breaks created_at ties by id, so the case's own tie columns leave no group
+# for a page to cut. With created_at alone, any row of the group at the page's edge is legal.
+case['tie_columns'] = case['tie_columns'][:1]
 (out / 'case.json').write_text(json.dumps([case]))
 
 # Failure modes: wire row evidence does not match its fingerprint, the full-row
@@ -44,7 +47,7 @@ raw = call('inspect', 'inspect', '--name', database, '--cases', str(out / 'case.
 baseline = json.loads(raw)
 (out / 'baseline.json').write_text(raw)
 call('oracle', 'page-evidence', '--name', database, '--cases', str(out / 'case.json'),
-     '--offset-arg', '3', '--limit-arg', '4', '--output', str(out / 'oracle.json'))
+     '--offset-arg', '6', '--limit-arg', '7', '--output', str(out / 'oracle.json'))
 oracle = json.loads((out / 'oracle.json').read_text())[0]
 assert oracle['sql_hash'] == baseline[0]['sql_hash']
 assert fingerprint(baseline[0]['rows']) == baseline[0]['fingerprint']

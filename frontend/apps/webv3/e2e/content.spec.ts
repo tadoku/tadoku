@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { captureFullPage } from './capture'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { admin, api, expect, hydrated, test, webv3 } from './logging-fixtures'
 import { openBlogWithAnnouncement } from './public-announcements'
@@ -155,11 +156,11 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
   // The credit links the design system it was designed in and its author.
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'designed', exact: true })).toHaveAttribute('href', 'https://ui.tadoku.app')
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'antonve', exact: true })).toHaveAttribute('href', 'https://antonve.be')
-  await page.screenshot({ path: testInfo.outputPath('manual-1280.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('manual-1280.png'))
 
   await page.setViewportSize({ width: 390, height: 900 })
   await expectContained(page)
-  await page.screenshot({ path: testInfo.outputPath('manual-390.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('manual-390.png'))
   await context.close()
 })
 

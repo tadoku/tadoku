@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { captureFullPage } from './capture'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { accountId, admin, api, contestRows, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 
@@ -298,7 +299,7 @@ test('a new account’s empty Joined and Organizing tabs each offer one way forw
   await page.goto('/contests/joined/1')
   await expect(main.getByRole('heading', { level: 2 })).toHaveText(['You haven’t joined a contest yet'])
   await expect(main.getByRole('link', { name: 'Browse official contests' })).toHaveAttribute('href', '/contests/official/1')
-  await page.screenshot({ path: testInfo.outputPath('joined-empty.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('joined-empty.png'))
 
   // A month-old account may create contests; this one is new, so it gets the reason and no create action.
   await page.goto('/contests/my-contests/1')
@@ -306,7 +307,7 @@ test('a new account’s empty Joined and Organizing tabs each offer one way forw
   await expect(main.getByText('You can create contests once your account is a month old.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Create contest' })).toHaveCount(0)
   await expect(main.getByRole('link', { name: 'Browse community contests' })).toHaveAttribute('href', '/contests/user-contests/1')
-  await page.screenshot({ path: testInfo.outputPath('organizing-empty.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('organizing-empty.png'))
 })
 
 test('contest lists stay within mobile and desktop viewports', async ({ page }, testInfo) => {

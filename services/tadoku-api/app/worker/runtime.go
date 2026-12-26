@@ -302,7 +302,7 @@ func (r *runner) process(ctx context.Context, task jobqueue.ClaimedJob, spec han
 		if isPermanent {
 			held, err = r.queue.Fail(transitionCtx, task, code)
 		} else {
-			retry := retryAt(timex.Now(ctx), task.Attempts)
+			retry := retryAt(timex.Now(ctx), task.Type, task.Attempts)
 			held, err = r.queue.Retry(transitionCtx, task, retry, code, spec.maxAttempts)
 		}
 		r.metrics.attempts.WithLabelValues(string(task.Type), code, tenant.MetricKind(ctx)).Inc()
@@ -391,9 +391,13 @@ func (r *runner) renew(ctx context.Context, cancelHandler context.CancelFunc, ta
 	}
 }
 
-func retryAt(now time.Time, attempts int) time.Time {
+func retryAt(now time.Time, typ jobs.Type, attempts int) time.Time {
 	shift := min(max(attempts-1, 0), 6)
 	backoff := min(time.Second<<shift, time.Minute)
+	if typ == jobs.EmailSendV1 {
+		waits := [...]time.Duration{time.Second, 2 * time.Second, time.Minute, 5 * time.Minute}
+		backoff = waits[min(shift, len(waits)-1)]
+	}
 	jitter := time.Duration(rand.Int64N(int64(backoff / 2)))
 	return now.Add(backoff/2 + jitter)
 }

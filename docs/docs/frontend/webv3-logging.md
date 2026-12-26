@@ -29,3 +29,11 @@ key.
 A saved log's language and activity are remembered in the browser's `last_logged`
 cookie through `frontend/apps/webv3/src/lib/log-preferences.ts`, so the server
 renders the next draft with them.
+
+## Time spent on older logs
+
+Migration `0073_reduce_log_units` converted minute amounts on personal and
+contest logs to `duration_seconds`, keeping any duration already present.
+The activity list and log detail both use `formatDuration` in
+`frontend/apps/webv3/src/lib/format.ts`. A log that recorded only 90 minutes
+now has a duration of 5,400 seconds and reads `1 hr 30 min` in both places.

@@ -75,6 +75,7 @@ test('owner submits a saved log to a contest, sees it after reload, then removes
   await page.screenshot({ path: testInfo.outputPath('contests-390.png'), fullPage: true })
   await page.setViewportSize({ width: 1280, height: 800 })
 
+  for (const contest of await eligible.all()) await expect(contest).not.toHaveAccessibleDescription(/\d points?$/)
   const chosen = (await eligible.first().getAttribute('value'))!
   await eligible.first().check()
   await saveSubmissions(page).click()
@@ -94,6 +95,8 @@ test('owner submits a saved log to a contest, sees it after reload, then removes
   await expect(saveSubmissions(page)).toBeEnabled({ timeout: 15_000 })
   const saved = page.getByRole('checkbox', { name: title })
   await expect(saved).toBeChecked()
+  await expect(page.locator('label').filter({ has: saved })).toContainText(`${score.format(submission.score ?? 0)} points`)
+  await page.screenshot({ path: testInfo.outputPath('contests-submitted.png'), fullPage: true })
   await saved.uncheck()
   await saveSubmissions(page).click()
   await expect(page).toHaveURL(`${webv3}/logs/${id}`)

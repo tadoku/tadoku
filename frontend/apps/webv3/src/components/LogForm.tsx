@@ -301,7 +301,7 @@ const ScoreEstimate = withPaperForm({
 
     const score = input !== undefined && data?.ok ? data.data.platform.score : undefined
     return (
-      <p className="m-0 tabular-nums max-sm:basis-full" aria-live="polite">
+      <p className="m-0 tabular-nums max-sm:basis-full" aria-live="polite" aria-atomic="true">
         Estimated score: <strong className="inline-block min-w-measure-label-sm data-pending:text-muted" data-pending={score === undefined ? '' : undefined}>{score === undefined ? '—' : score ? scoreFormat.format(score) : 'N/A'}</strong>
       </p>
     )

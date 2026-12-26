@@ -82,7 +82,8 @@ segments: []
 
 	interrupted := errors.New("seed interrupted")
 	seed := func(ctx context.Context, key tenant.TestKey) error {
-		_, err := db.Pool.Exec(ctx, "insert into jobs (tenant, task_type, payload) values ($1,'fixture.gate.v1','{}')", key.String())
+		const enqueue = "insert into jobs (tenant, task_type, payload) values ($1,'fixture.gate.v1','{}')"
+		_, err := db.Pool.Exec(ctx, enqueue, key.String())
 		return err
 	}
 	err = app.ResetWebv3Gate(ctx, features, func(ctx context.Context, key tenant.TestKey) error {
@@ -115,13 +116,16 @@ segments: []
 		}
 	}
 	for _, key := range []string{"tadoku/prod", outside} {
-		if err := db.Pool.QueryRow(ctx, "select count(*) from jobs where tenant=$1", key).Scan(&count); err != nil || count != 1 {
+		err := db.Pool.QueryRow(ctx, "select count(*) from jobs where tenant=$1", key).Scan(&count)
+		if err != nil || count != 1 {
 			t.Fatalf("unrelated jobs for %s: %d, err=%v", key, count, err)
 		}
 	}
 }
 
-func assertGateDrain(t *testing.T, app *tenantlifecycle.Application, db *testpostgres.Database, features []fliptmanagement.Resource) {
+func assertGateDrain(
+	t *testing.T, app *tenantlifecycle.Application, db *testpostgres.Database, features []fliptmanagement.Resource,
+) {
 	t.Helper()
 	ctx := t.Context()
 	const first = "tadoku/webv3-gate-00000001"

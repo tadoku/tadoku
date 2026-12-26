@@ -39,7 +39,9 @@ func (app *Application) provision(
 			return err
 		}
 		if isolateWorker {
-			err := q.SetOverride(ctx, queries.SetOverrideParams{Tenant: key.String(), Component: jobqueue.WorkerComponent})
+			err := q.SetOverride(ctx, queries.SetOverrideParams{
+				Tenant: key.String(), Component: jobqueue.WorkerComponent,
+			})
 			if err != nil {
 				return err
 			}

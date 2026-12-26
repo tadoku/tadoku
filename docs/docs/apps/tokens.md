@@ -58,11 +58,16 @@ Connected apps or signs in from a password recovery link, when the user's
 account is banned or deleted, when Tadoku suspends or rejects your app, and when
 the app is deleted. The API then answers `401` or `403`. A refresh that fails
 with `invalid_grant` means the user must connect again; one that fails with
-`invalid_client` means your app is suspended or rejected, or its secret changed.
+`invalid_client` can mean your app is suspended or rejected, or its secret changed.
 
 ## Errors
 
-The OAuth endpoints answer with a JSON body such as
+While access to apps is limited, `/oauth/token`, `/oauth/device_authorization`
+and `/oauth/revoke` return `404` with an empty body if the client ID is unknown
+or the app's owner doesn't have access. A deleted app's client ID counts as
+unknown.
+
+When the endpoint is available, OAuth errors have a JSON body such as
 `{"error":"invalid_grant"}` and `Cache-Control: no-store`.
 
 | `error` | Means |

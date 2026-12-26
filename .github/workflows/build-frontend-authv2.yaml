@@ -124,6 +124,8 @@ jobs:
     name: authv2 / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: check
+    outputs:
+      published: ${{ steps.current.outputs.publish }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -163,3 +165,24 @@ jobs:
             ghcr.io/tadoku/tadoku/frontend-authv2:${{ github.sha }}
             ghcr.io/tadoku/tadoku/frontend-authv2:latest
             ghcr.io/tadoku/tadoku/frontend-authv2:prod
+
+  notice:
+    name: authv2 / development notice
+    needs: publish
+    if: needs.publish.outputs.published == 'true'
+    runs-on: tadoku-ci
+    continue-on-error: true
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Notify Image Updater
+        env:
+          DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
+        run: |
+          timeout 5 /home/runner/externals/node24/bin/node scripts/notify-development.mjs frontend-authv2 ||
+            echo "::warning::Image notice unavailable. The updater still polls."

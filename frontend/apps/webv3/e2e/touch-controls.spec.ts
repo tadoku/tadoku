@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, hydrated, openForm, reader, test, webv3 } from './logging-fixtures'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
@@ -12,6 +12,48 @@ async function expectTouchControl(control: Locator) {
   })
   expect(interaction).toEqual({ touchAction: 'manipulation', userSelect: 'none' })
 }
+
+/** The selectors of hover rules that a touch screen could still apply: outside a query for a fine pointer that hovers. */
+const touchHoverRules = (page: Page) => page.evaluate(() => {
+  const found: string[] = []
+  const walk = (rules: CSSRuleList, gated: boolean) => {
+    for (const rule of rules) {
+      const query = rule instanceof CSSMediaRule ? rule.conditionText : ''
+      const inside = gated || (/hover:\s*hover/.test(query) && /pointer:\s*fine/.test(query))
+      // A phone draws no scrollbar thumb to hover.
+      if (rule instanceof CSSStyleRule && rule.selectorText.includes(':hover') && !rule.selectorText.includes('::-webkit-scrollbar') && !inside) found.push(rule.selectorText)
+      if ('cssRules' in rule) walk(rule.cssRules as CSSRuleList, inside)
+    }
+  }
+  for (const sheet of document.styleSheets) walk(sheet.cssRules, false)
+  return found
+})
+
+test('a touch screen gets no hover styles, and a mouse still does', async ({ page, browser }, testInfo) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const rulesLink = (on: Page) => on.getByRole('contentinfo').getByRole('link', { name: 'Rules', exact: true })
+  const colour = (link: Locator) => link.evaluate(element => getComputedStyle(element).color)
+  await page.goto('/')
+  await hydrated(page)
+  const resting = await colour(rulesLink(page))
+  await rulesLink(page).hover()
+  await page.screenshot({ path: testInfo.outputPath('touch-hover.png'), animations: 'disabled' })
+  expect(await colour(rulesLink(page)), 'a tapped footer link keeps its colour').toBe(resting)
+  // Chromium cannot emulate a coarse pointer that reports hover, as some Android devices do, so read the rules.
+  expect(await touchHoverRules(page)).toEqual([])
+
+  // A new context inherits this file's touch screen unless told otherwise.
+  const desktop = await browser.newContext({ baseURL: webv3, viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false })
+  try {
+    const wide = await desktop.newPage()
+    await wide.goto('/')
+    await hydrated(wide)
+    await rulesLink(wide).hover()
+    await expect.poll(() => colour(rulesLink(wide)), 'a mouse still highlights the link').not.toBe(resting)
+  } finally {
+    await desktop.close()
+  }
+})
 
 test('menu labels resist selection while page text stays selectable', async ({ page }, testInfo) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')

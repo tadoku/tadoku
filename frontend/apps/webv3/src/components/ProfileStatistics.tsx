@@ -191,7 +191,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
 
   return (
     <section aria-labelledby="profile-contests">
-      <SectionHeading level={2} id="profile-contests" title="Contests" />
+      <SectionHeading level={2} id="profile-contests" title="Contests" classNames={{ title: 'scroll-mt-20' }} />
       {!history.ok ? <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Could not retrieve contests.</p> : history.data.contests.length ? (
         <ul className={rows.root()}>
           {history.data.contests.map(contest => (
@@ -206,7 +206,14 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
         </ul>
       ) : <p className="mb-0 mt-2 text-metadata leading-160 text-muted">No contests in {year}.</p>}
       {pages > 1 && page <= pages ? (
-        <Pagination className="mt-5" label="Contest pages" totalPages={pages} currentPage={page} getHref={target => `/profile/${userId}/statistics/${year}${stringifySearch({ ...filters, contests: target })}`} />
+        <Pagination
+          className="mt-5"
+          label="Contest pages"
+          totalPages={pages}
+          currentPage={page}
+          getHref={target => `/profile/${userId}/statistics/${year}${stringifySearch({ ...filters, contests: target })}#profile-contests`}
+          renderLink={renderLink}
+        />
       ) : null}
     </section>
   )

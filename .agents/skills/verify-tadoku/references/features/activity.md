@@ -47,7 +47,10 @@ filtered calendar, monthly bars on desktop, annual bars and filter sheet on
 mobile. Check a missing tag and clear filters. Each breakdown ignores its own
 filter and a log counts toward every one of its tags. Values the other filters
 rule out stay in place, disabled at 0; no value moves when one is chosen. Contest history stays
-on individual years and keeps the viewer’s usual visibility.
+on individual years and keeps the viewer’s usual visibility. With more than 50
+contests in one year, use Next and Previous under Contests. Check that the rows
+change without a document reload, the contests stay in view and the year and
+filters stay selected.
 
 ## Traps
 

@@ -163,7 +163,8 @@ export const tabbar = tv({
   variants: {
     orientation: {
       horizontal: {
-        list: "paper-tabbar__list--horizontal flex overflow-x-auto shadow-rule-bottom",
+        // The scroll padding keeps a focused or current tab clear of the faded edge.
+        list: "paper-tabbar__list--horizontal flex scroll-px-6 overflow-x-auto shadow-rule-bottom",
         link: "aria-[current=page]:shadow-current-bar",
       },
       vertical: {

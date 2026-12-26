@@ -323,3 +323,24 @@ test('contest lists stay within mobile and desktop viewports', async ({ page }, 
     }
   }
 })
+
+test('the collection tabs fade at the edge that hides more tabs, and not where every tab fits', async ({ returningLearner }) => {
+  const page = await returningLearner.context.newPage()
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/contests/official/1')
+  await hydrated(page)
+  const list = page.getByRole('navigation', { name: 'Contest collections' }).getByRole('list')
+  await expect(list).toHaveCSS('mask-image', /^linear-gradient\(to left, rgba\(0, 0, 0, 0\), rgb\(0, 0, 0\) 24px\)$/)
+
+  // Tabbing to the tab that is partly scrolled out brings all of it into view, clear of the fade.
+  const organizing = list.getByRole('link', { name: 'Organizing', exact: true })
+  await list.getByRole('link', { name: 'Joined', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  await expect(organizing).toBeFocused()
+  await expect(organizing).toBeInViewport({ ratio: 1 })
+
+  await list.evaluate(element => { element.scrollLeft = element.scrollWidth })
+  await expect(list).toHaveCSS('mask-image', /^linear-gradient\(to right, rgba\(0, 0, 0, 0\), rgb\(0, 0, 0\) 24px\)$/)
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await expect(list).toHaveCSS('mask-image', 'none')
+})

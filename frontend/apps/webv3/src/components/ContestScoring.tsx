@@ -8,6 +8,7 @@ import { useLinks } from '../lib/links'
 import { contestScoringQuery, useChangeScoring, type RuleSetChange } from '../lib/scoring'
 import { useLoginUrl } from '../lib/session'
 import { AppLink, renderLink } from './router-link'
+import { useContestActionSuccess } from './contest-action'
 import { ManualTable } from './ManualPage'
 import { RuleSetForm } from './RuleSetForm'
 import { scoringFailures } from './scoring-failures'
@@ -231,6 +232,7 @@ const confirmations = {
 function ConfirmChange({ change }: { change: RuleSetChange }) {
   const hydrated = useHydrated()
   const changeScoring = useChangeScoring()
+  const success = useContestActionSuccess()
   const copy = confirmations[change.action]
 
   return (
@@ -243,7 +245,9 @@ function ConfirmChange({ change }: { change: RuleSetChange }) {
         pendingLabel: copy.pending,
         onConfirm: async () => {
           const result = await changeScoring({ update: change })
-          return result.ok ? null : scoringFailures(result.reason, 'Nothing changed.')
+          if (!result.ok) return scoringFailures(result.reason, 'Nothing changed.')
+          if (change.action === 'activate') success('Scoring version activated.', `version-${change.ruleSetId}`)
+          return null
         },
       }}
     >

@@ -78,6 +78,10 @@ run by hand. Disclose which upstreams used fixtures.
   and verify the values survive and the browser posts JSON to the tenant's
   main-host `/api/internal/identity/*`, not authv2's `/actions/*` fallback.
   Inspect labels, keyboard focus, pending states, errors and mobile containment.
+- In registration and Settings, submit a space followed by one letter. The
+  hydrated form should flag the display name without sending a request. Submit
+  32 characters followed by a space and reload Settings. The saved name should
+  contain all 32 characters without the space.
 - Log in with an allowed `return_to` and require that exact destination; a
   foreign one must never be rendered, carried or followed.
 - In Settings → Apps, open Delete for a disposable app. Cancel should have

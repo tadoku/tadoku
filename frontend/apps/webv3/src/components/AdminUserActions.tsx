@@ -28,7 +28,7 @@ const optionalReasonProblem = (reason: string) =>
   Array.from(reason.trim()).length > reasonLimit ? 'The reason can be at most 1,000 characters.' : undefined
 
 const renameFailures: Record<Extract<RenameResult, { ok: false }>['reason'], string> = {
-  'invalid-name': 'Tadoku refused that name, so nothing changed. Use 2 to 32 characters, including one that isn’t a space.',
+  'invalid-name': 'Tadoku refused that name, so nothing changed. Use 2 to 32 characters, including a visible one.',
   rejected: 'The request was refused, so nothing changed. Check that the reason has at most 1,000 characters.',
   'deletion-filed': 'This account’s deletion is filed, so its name can’t change. Nothing changed.',
   forbidden: adminRefused,

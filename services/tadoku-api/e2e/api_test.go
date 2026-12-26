@@ -146,8 +146,8 @@ func runTests(m *testing.M) (code int) {
 	jwt.TimeFunc = fixtureTime
 	code = m.Run()
 	// Test safety: parallel scenarios run after every serial reset, so the final relationships show whether one wrote
-	// the production baseline. A failing run is checked too: a failed test can also have changed shared state. Each
-	// check gets its own limit, because a failed test can also leave a lock or a connection that blocks its query.
+	// the production baseline. A failing run is checked too, since a failed test can also have changed shared state.
+	// Each check has its own limit, because a failed test can leave a lock that blocks its query.
 	for _, check := range []func(context.Context) error{
 		func(ctx context.Context) error { return checkProductionBaseline(ctx, api.db.Pool) },
 		leftoverSharedState,

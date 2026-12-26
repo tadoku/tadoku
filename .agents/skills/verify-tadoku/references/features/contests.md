@@ -27,7 +27,9 @@ and an unbreakable name don't break the layout.
   **Filters (n)** counts the chosen values, the table's accessible name lists
   them, the column headings stay Rank, Participant and Score, and no rank has a
   podium mark. Nothing below the header repeats the filters: choose, remove and
-  clear them in the Filters menu, or in its sheet on phones. **Clear all**
+  clear them in the Filters menu, or in its sheet on phones. Arrow through the
+  menu values and tab to a section’s **Clear** in the sheet. Both show a focus
+  ring in light and dark themes. **Clear all**
   returns to page 1 with focus on **Filters**. Repeat at 320px: the count and
   Filters share a line, and neither the headings wrap nor the table scrolls
   sideways. Without JavaScript, unticking a value and **Apply** removes it.

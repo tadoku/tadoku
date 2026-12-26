@@ -23,14 +23,15 @@ const filterMenu = tv({
     label: "paper-filter-menu__label m-0 text-xs font-bold uppercase tracking-label text-muted",
     clear: [
       "paper-filter-menu__clear cursor-pointer border-0 bg-transparent p-0 text-fine font-semibold text-link",
-      "underline underline-offset-link outline-none hover:text-link-hover",
+      "underline underline-offset-link hover:text-link-hover",
       "data-highlighted:text-link-hover data-highlighted:decoration-hover",
       ...forcedHighlight,
       "focus-visible:outline-ring focus-visible:outline-focus",
     ],
     item: [
       "paper-filter-menu__item flex min-h-control cursor-default select-none items-center gap-inline",
-      "px-field-x py-1.5 text-ui outline-none data-highlighted:bg-action-soft data-disabled:opacity-faded",
+      "px-field-x py-1.5 text-ui data-highlighted:bg-action-soft data-disabled:opacity-faded",
+      "focus-visible:-outline-offset-ring",
       ...forcedHighlight,
     ],
     box: [

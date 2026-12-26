@@ -22,9 +22,11 @@
 //          pr-$pr branches.
 // ops-145  Only Webv3's gate job, on main and checking out its own commit, runs on tadoku-release-gate.
 // ops-150  Every job declares its token permissions; only the jobs below write packages or publish images.
+// ops-2667 build-bazel.yaml's path filter covers every scripts/ and tools/ path its pull request steps name.
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
+import { checkBuildPaths } from './workflowpolicy_paths.mjs'
 import { checkPrBranch } from './workflowpolicy_prbranch.mjs'
 
 const YAML = createRequire(import.meta.url)('../../frontend/node_modules/yaml')
@@ -262,6 +264,8 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 }
 
 checkPrBranch({ workflows, prTarget, fail, text, triggers, jobs, steps, writesPackages, PROD_BRANCH_JOBS })
+
+checkBuildPaths({ workflows, fail, jobs, steps, script, mainOnlyIf })
 
 // ops-145
 {

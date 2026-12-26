@@ -6,7 +6,7 @@ import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
 
 const heatmap = tv({
   slots: {
-    scroller: "paper-heatmap__scroller max-w-full overflow-x-auto pb-3 pt-6",
+    scroller: "paper-heatmap__scroller max-w-full overflow-x-auto overscroll-x-contain pb-3 pt-6",
     frame: "paper-heatmap__frame relative flex w-full min-w-heatmap items-start",
     weekdays: "paper-heatmap__weekdays sticky start-0 z-lift shrink-0 grow-0 self-stretch",
     chart: "paper-heatmap relative block h-auto min-w-0 max-w-none flex-1 overflow-visible",

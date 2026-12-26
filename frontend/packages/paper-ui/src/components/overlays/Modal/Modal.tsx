@@ -21,9 +21,9 @@ const modal = tv({
       "forced-colors:bg-forced-scrim forced-colors:backdrop-blur-none",
       "forced-colors:forced-color-adjust-none",
     ],
-    viewport: "paper-modal__viewport fixed inset-0 z-dialog grid place-items-center overflow-y-auto p-4",
+    viewport: "paper-modal__viewport fixed inset-0 z-dialog grid place-items-center overflow-y-auto overscroll-contain p-4",
     popup: [
-      "paper-modal max-h-modal w-modal overflow-y-auto",
+      "paper-modal max-h-modal w-modal overflow-y-auto overscroll-contain",
       motion({ enter: "rise" }),
     ],
     header: "paper-modal__header flex items-start justify-between gap-4 border-b border-rule-subtle p-5",

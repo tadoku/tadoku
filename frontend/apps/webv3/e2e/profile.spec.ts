@@ -197,6 +197,8 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   await expect(calendar).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect(await calendar.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
+  // A swipe past the calendar's edge must not reach the browser's back gesture.
+  await expect(calendar).toHaveCSS('overscroll-behavior-x', 'contain')
   await page.screenshot({ path: testInfo.outputPath('owner-390.png'), fullPage: true })
 })
 

@@ -16,7 +16,8 @@ async function readForm(request: Request) {
     const { done, value } = await reader.read()
     if (done) break
     length += value.length
-    if (length > 16_384) {
+    // The largest valid form is an app's ten redirect URLs of 2,048 bytes each, plus their encoding.
+    if (length > 32_768) {
       await reader.cancel()
       return
     }

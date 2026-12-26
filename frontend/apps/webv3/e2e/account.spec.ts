@@ -1,5 +1,5 @@
 import type { BrowserContext } from '@playwright/test'
-import { admin, api, authenticate, expect, logOut, test, webv3 as base } from './logging-fixtures'
+import { admin, api, authenticate, expect, logOut, openForm, test, webv3 as base } from './logging-fixtures'
 
 const branch = base ? new URL(base).hostname.includes('.next.') : false
 
@@ -99,6 +99,29 @@ test('on a phone held sideways the whole signed-in menu can be reached', async (
     .getByRole('button', { name: 'Log out', exact: true })
   await logOutButton.scrollIntoViewIfNeeded()
   await expect(logOutButton).toBeInViewport({ ratio: 1 })
+})
+
+test('a contrast theme distinguishes the active account action and tag suggestion', async ({ newcomer }) => {
+  const page = await newcomer.context.newPage()
+  await page.emulateMedia({ forcedColors: 'active' })
+  await openForm(page)
+  await page.getByRole('button', { name: newcomer.name, exact: true }).press('Enter')
+  const profile = page.getByRole('menuitem', { name: 'Profile' })
+  const settings = page.getByRole('menuitem', { name: 'Account settings' })
+  await expect(profile).toBeFocused()
+  const inactive = await settings.evaluate(item => getComputedStyle(item).color)
+  await page.keyboard.press('ArrowDown')
+  await expect(settings).toBeFocused()
+  await expect(settings).not.toHaveCSS('color', inactive)
+  await expect(profile).toHaveCSS('color', inactive)
+  await page.keyboard.press('Escape')
+
+  const tags = page.getByRole('combobox', { name: /^Tags \(/ })
+  await tags.fill('contrast')
+  const suggestion = page.getByRole('option', { name: 'Add “contrast”' })
+  const resting = await suggestion.evaluate(item => getComputedStyle(item).color)
+  await tags.press('ArrowDown')
+  await expect(suggestion).not.toHaveCSS('color', resting)
 })
 
 test('an expired session cookie renders anonymous', async ({ context, page, loginLearner }) => {

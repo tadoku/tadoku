@@ -1,3 +1,4 @@
+import { forcedHighlight } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 /** A labelled field: label, control, hint and error. */
@@ -269,6 +270,7 @@ export const combobox = tv({
     item: [
       "paper-combobox__item group/item grid min-h-control cursor-default grid-cols-item-indicator items-center",
       "px-field-x py-field-y outline-none data-highlighted:bg-action data-highlighted:text-on-action",
+      ...forcedHighlight,
     ],
     indicator: "paper-combobox__indicator invisible group-data-selected/item:visible",
     // Base UI unmounts the indicator on unselected items, so the label must name its column.

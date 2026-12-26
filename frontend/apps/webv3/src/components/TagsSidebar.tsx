@@ -97,7 +97,7 @@ export const TagsSidebar = withPaperForm({
               disabled={disabled || (!selected.has(tag) && atLimit)}
               onClick={() => toggle(tag)}
             >
-              {tag.replaceAll('_', ' ')}
+              {tag}
             </button>
           ))}
         </div>

@@ -121,6 +121,10 @@ function ContestsForm({ log, registrations, viewerId }: {
   const choices = contestChoices(log, registrations, today)
   const eligible = choices.filter(choice => choice.kind === 'eligible').map(choice => choice.registration.id)
   const submitted = log.registrations ?? []
+  const savedScore = (registrationId: string) => {
+    const score = submitted.find(submission => submission.registration_id === registrationId)?.score
+    return score === undefined ? undefined : `${scoreFormat.format(score)} ${pointsUnit(score)}`
+  }
   // `?preselect=1` marks the step right after logging, where leaving is skipping rather than cancelling.
   const afterLogging = Route.useSearch().preselect === 1
   const preselect = afterLogging && submitted.length === 0
@@ -170,7 +174,7 @@ function ContestsForm({ log, registrations, viewerId }: {
                         value={choice.registration.id}
                         label={choice.registration.contest.title}
                         description={organizer(choice.registration.contest)}
-                        aside={choice.kind === 'ineligible' ? choice.reason : `${scoreFormat.format(log.score)} ${pointsUnit(log.score)}`}
+                        aside={choice.kind === 'ineligible' ? choice.reason : savedScore(choice.registration.id)}
                         disabled={choice.kind === 'ineligible'}
                       />
                     )}

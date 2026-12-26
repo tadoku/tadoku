@@ -103,6 +103,9 @@ func TestOAuthTokenExchange(t *testing.T) {
 
 	g.token("client_secret_post", "", "", exchange(code(bot, botRedirect), botRedirect, "client_id="+bot,
 		"client_secret="+knownSecret), 200, tokens...)
+	wider := g.authorizationCode(userCookie, bot, botRedirect, "profile:read logs:read")
+	g.token("more access for a connected app", "", basic, exchange(wider, botRedirect), 200,
+		`"scope":"logs:read profile:read"`)
 	g.token("app without a secret", "", "", exchange(code(cli, cliRedirect), cliRedirect, "client_id="+cli), 200,
 		tokens...)
 	failed("rule 6: secret for an app without one", "", exchange(code(cli, cliRedirect), cliRedirect,

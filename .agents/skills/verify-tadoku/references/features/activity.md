@@ -32,6 +32,9 @@ leaderboard values; don't edit seed logs or another run's records.
    that zero minutes fails, then save with positive minutes. Reload and verify
    the duration and absent unit through the API. New Reading logs still need
    an amount even with minutes filled in.
+   For a Reading log with an amount and 30 minutes, append `e` to the time and save. Check
+   that the field has focus, “Enter minutes.” appears and the API still reports
+   1,800 seconds. Clear the field, save and reload. The time should be gone.
    For contest submission, check the chosen contest's Activity and ranking after
    a reload; no fixed sleep or worker wait is needed.
 4. Open Delete log as the owner. Check that Keep log has focus and the dialog's

@@ -4,9 +4,12 @@ import {
   amountInput,
   api,
   branch,
+  chooseLogAction,
   contestStepUrl,
   createLog,
   expect,
+  fillDraft,
+  isSaveRequest,
   openForm,
   reader,
   saveButton,
@@ -300,6 +303,45 @@ test('a learner without ongoing registrations chooses a language, then goes from
   await expect(page).toHaveURL(savedLogUrl)
   const saved = await record(page.context(), new URL(page.url()).pathname.split('/')[2])
   expect(saved).toMatchObject({ amount: 3, registrations: [], language: { code: 'jpn' } })
+})
+
+test('an incomplete number cannot clear the time on a reading log', async ({ page, readerContext }, testInfo) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  await openForm(page)
+  await activity(page).selectOption({ label: 'Reading' })
+  await fillDraft(page, '5', `edit-minutes-${Date.now()}`)
+  const minutes = timeSpent(page)
+  await minutes.fill('30')
+  const id = await createLog(page)
+  await expect(page.getByText('30 min', { exact: true })).toBeVisible()
+
+  await chooseLogAction(page, 'Edit log')
+  const save = page.getByRole('button', { name: 'Save', exact: true })
+  await expect(save).toBeEnabled({ timeout: 15_000 })
+  await expect(minutes).toHaveValue('30')
+  let saves = 0
+  page.on('request', request => { if (isSaveRequest(request)) saves++ })
+  await minutes.press('End')
+  await minutes.press('e')
+  expect(await minutes.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(true)
+  await save.click()
+  await expect(minutes).toHaveAccessibleDescription('Enter minutes.')
+  await expect(minutes).toBeFocused()
+  expect(saves).toBe(0)
+  expect((await record(readerContext, id)).duration_seconds).toBe(1800)
+  await page.screenshot({ path: testInfo.outputPath('invalid-minutes.png'), fullPage: true })
+
+  await minutes.press('ControlOrMeta+a')
+  await minutes.press('Backspace')
+  await expect(minutes).not.toHaveAttribute('aria-invalid', 'true')
+  await save.click()
+  await expect(page).toHaveURL(`${webv3}/logs/${id}`)
+  await page.reload()
+  expect(saves).toBe(1)
+  await expect(page.getByText('30 min', { exact: true })).toHaveCount(0)
+  const cleared = await record(readerContext, id)
+  expect(cleared.id).toBe(id)
+  expect(cleared.duration_seconds).toBeUndefined()
 })
 
 // Firefox keeps pasted whitespace, which empties a number input; Chromium and WebKit trim it natively. The suite runs

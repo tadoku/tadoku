@@ -2,6 +2,11 @@ name: build-frontend-authv2
 
 on:
   workflow_dispatch:
+    inputs:
+      notice_only:
+        description: Recheck the development tag without building or publishing
+        type: boolean
+        default: false
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
@@ -42,7 +47,8 @@ on:
       - ".github/workflows/build-frontend-authv2.yaml"
 
 concurrency:
-  group: authv2-${{ github.workflow }}-${{ github.ref }}
+  # A queued private notice must never hold the release lock.
+  group: authv2-${{ github.workflow }}-${{ github.ref }}${{ inputs.notice_only && '-notice' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -52,7 +58,7 @@ jobs:
   # Check before validation so a broken obsolete revision cannot swallow its fix.
   # The publish job checks again because it can be retried on its own.
   current:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.notice_only
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -70,7 +76,7 @@ jobs:
 
   check:
     needs: current
-    if: ${{ !cancelled() && (github.ref != 'refs/heads/main' || (needs.current.result == 'success' && needs.current.outputs.publish == 'true')) }}
+    if: ${{ !cancelled() && !inputs.notice_only && (github.ref != 'refs/heads/main' || (needs.current.result == 'success' && needs.current.outputs.publish == 'true')) }}
     name: authv2 / build
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -163,3 +169,31 @@ jobs:
             ghcr.io/tadoku/tadoku/frontend-authv2:${{ github.sha }}
             ghcr.io/tadoku/tadoku/frontend-authv2:latest
             ghcr.io/tadoku/tadoku/frontend-authv2:prod
+      - name: Dispatch the development notice
+        if: steps.current.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          timeout 6 gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/build-frontend-authv2.yaml/dispatches" \
+            -f ref=main -F 'inputs[notice_only]=true' ||
+            echo "::warning::Could not dispatch the development notice. The updater still polls."
+
+  notice:
+    name: authv2 / development notice
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.notice_only
+    runs-on: tadoku-ci
+    continue-on-error: true
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Notify Image Updater
+        env:
+          DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
+        run: |
+          timeout 5 /home/runner/externals/node24/bin/node scripts/notify-development.mjs frontend-authv2 ||
+            echo "::warning::Image notice unavailable. The updater still polls."

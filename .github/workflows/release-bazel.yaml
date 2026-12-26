@@ -91,5 +91,7 @@ jobs:
       contents: read
       packages: write
     uses: ./.github/workflows/build-bazel.yaml
+    secrets:
+      DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
     with:
       publish: true

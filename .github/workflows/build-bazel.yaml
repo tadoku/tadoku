@@ -2,6 +2,9 @@ name: build-bazel
 
 on:
   workflow_call:
+    secrets:
+      DEVELOPMENT_NOTICE_KEY:
+        required: false
     inputs:
       publish:
         type: boolean
@@ -360,6 +363,15 @@ jobs:
           fi
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
           bazel run --lockfile_mode=error --config=release //:push_images
+
+      - name: Notify Image Updater
+        if: github.ref == 'refs/heads/main' && inputs.publish
+        env:
+          DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
+        run: |
+          timeout 5 /home/runner/externals/node24/bin/node scripts/notify-development.mjs \
+            tadoku-api tadoku-worker tadoku-api-migrations tadoku-email token-reflector ||
+            echo "::warning::Image notice unavailable. The updater still polls."
 
       # Compare complete runs by total_wall_seconds: it includes queueing, setup, tests and publication.
       - name: Record queue, setup and total time

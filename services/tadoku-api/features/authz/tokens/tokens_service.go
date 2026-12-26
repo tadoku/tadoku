@@ -47,7 +47,7 @@ func (s *Service) Verify(ctx context.Context, raw string, deployment tenant.Depl
 		return Principal{}, invalidToken()
 	}
 
-	if current, ok := tenant.FromContext(ctx); ok && current != key {
+	if current, ok := tenant.FromContext(ctx); (ok && current != key) || (!ok && deployment.IsGate()) {
 		return Principal{}, errx.NewUnauthorizedError("access token tenant mismatch")
 	}
 

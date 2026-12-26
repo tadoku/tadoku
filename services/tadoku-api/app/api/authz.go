@@ -20,6 +20,11 @@ func (a *Application) ProxyAdminCheck(ctx context.Context, subject uuid.UUID) (b
 		return false, errx.NewUnauthorizedError("unauthorized")
 	}
 
+	// The proxy checks only production administrators, regardless of the
+	// request tenant. A gate host must never consult that role.
+	if a.deployment.IsGate() {
+		return false, nil
+	}
 	return a.authorization.ProxyAdminCheck(ctx, subject)
 }
 

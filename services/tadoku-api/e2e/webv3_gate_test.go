@@ -14,7 +14,8 @@ import (
 )
 
 func TestWebv3GateScope(t *testing.T) {
-	api.resetDatabase(t, t.Context(), []string{"testdata/Webv3Gate/setup.sql"})
+	api.resetDatabase(t, t.Context(), []string{"testdata/Webv3Gate/setup.sql"},
+		"testdata/AuthzProxyProxyAdminCheck/200_admin/relationships.json")
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -23,6 +24,7 @@ func TestWebv3GateScope(t *testing.T) {
 
 	t.Run("API", func(t *testing.T) {
 		base := startAPI(t, "API_PRODUCTION=false", "API_BRANCH=webv3-gate", registrationLimitOff)
+		checkProxyAdmin(t, base, http.StatusForbidden)
 		check := func(claim string, want int, branches ...string) {
 			t.Helper()
 			claims, err := castClaimsFor(claim, guest)
@@ -71,6 +73,10 @@ func TestWebv3GateScope(t *testing.T) {
 		check("tadoku/webv3-gate-00000007", http.StatusMisdirectedRequest, "webv3-gate-00000007")
 	})
 
+	t.Run("base", func(t *testing.T) {
+		checkProxyAdmin(t, startAPI(t, "API_PRODUCTION=false"), http.StatusOK)
+	})
+
 	t.Run("production", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 		defer cancel()
@@ -116,4 +122,25 @@ func TestWebv3GateScope(t *testing.T) {
 			t.Fatalf("completed=%d untouched=%d error=%v", completed, untouched, err)
 		}
 	})
+}
+
+func checkProxyAdmin(t *testing.T, base string, want int) {
+	t.Helper()
+	body := strings.NewReader(`{"subject":"22222222-2222-4222-8222-222222222222"}`)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/authz/internal/v1/proxy/admin-check", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("X-Dev-Branch", "webv3-gate-00000001")
+	req.Header.Set("Authorization", "Bearer "+callbackToken)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != want {
+		t.Errorf("production administrator callback: got %d, want %d", resp.StatusCode, want)
+	}
 }

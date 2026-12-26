@@ -6,7 +6,7 @@ import { ErrorView, NotFoundView, PendingView } from '../components/StatusViews'
 import { getPageUrls } from '../lib/links'
 import { announcementsQuery } from '../lib/content'
 import { viewerQueryOptions } from '../lib/session'
-import { bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
+import { bodyClassName, cn, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
 import merriweather700 from 'paper-ui/assets/fonts/merriweather-700-latin.woff2?url'
 import openSans400 from 'paper-ui/assets/fonts/open-sans-400-latin.woff2?url'
@@ -53,7 +53,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={documentClassName} suppressHydrationWarning>
+    // Log in and Sign up can wrap onto two rows on phones.
+    <html lang="en" className={cn(documentClassName, 'scroll-pt-admin-header max-sm:scroll-pt-28')} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

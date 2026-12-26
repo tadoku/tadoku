@@ -153,6 +153,26 @@ test('leaderboards stay within mobile and desktop viewports', async ({ page }, t
   }
 })
 
+test('Skip to content and Shift+Tab keep the target below the sticky header', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/leaderboard/all-time/1')
+  await hydrated(page)
+  const headerBottom = await page.getByRole('banner').evaluate(header => header.getBoundingClientRect().bottom)
+
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter')
+  const main = page.getByRole('main')
+  await expect(main).toBeFocused()
+  expect.soft((await main.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
+
+  const periods = page.getByRole('navigation', { name: 'Leaderboard period' })
+  await periods.getByRole('link', { name: 'Yearly' }).focus()
+  const latest = periods.getByRole('link', { name: 'Latest' })
+  await latest.evaluate(link => window.scrollBy(0, link.getBoundingClientRect().top))
+  await page.keyboard.press('Shift+Tab')
+  await expect(latest).toBeFocused()
+  expect((await latest.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
+})
+
 test('a profile loads ahead only when the mouse rests on its row', async ({ page }) => {
   await page.clock.install()
   await page.goto('/leaderboard/all-time/1')

@@ -312,15 +312,21 @@ jobs:
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
         run: scripts/webv3-release-gate.sh verify "$CANDIDATE" "$EVIDENCE"
-      # A branch left behind expires after the development TTL, and the next dev up tears it down, so a failed teardown
-      # never blocks a release.
-      - name: Tear the gate's branch down
+      # Devboard supervises completed branches outside Actions. A partial
+      # deployment may lack the recorded hooks needed for headless teardown.
+      - name: Request cleanup of the gate's branch
         if: always() && steps.deploy.outcome != 'skipped'
         continue-on-error: true
         timeout-minutes: 15
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
-        run: scripts/webv3-release-gate.sh down "$EVIDENCE"
+          DEPLOYED: ${{ steps.deploy.outcome == 'success' }}
+        run: |
+          if [[ $DEPLOYED == true ]]; then
+            timeout 30 scripts/webv3-release-gate.sh handoff "$EVIDENCE"
+          else
+            scripts/webv3-release-gate.sh down "$EVIDENCE"
+          fi
       # The evidence directory holds no kubeconfig. The HTML report records typed values, so the test command refuses
       # any identity but the development fixtures.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

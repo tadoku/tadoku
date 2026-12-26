@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Renders the email header logo: Webv3's header lockup (paper-ui's cut-meter.svg and wordmark-accent.svg, sized and
-# spaced as HeaderBrand at its base breakpoint) on a white tile, at 2x. Dark-mode clients invert the email's colours
+# Renders the email header logo: paper-ui's wordmark.svg on a white tile, at 2x. Dark-mode clients invert the email's colours
 # but not its images, so the tile is in the image: on the white card it is invisible, on a dark one it keeps the mark
 # readable. Writes the PNG to Webv3's public/email/, which https://tadoku.app/email/logo.png serves. Run from anywhere:
 # services/tadoku-email/logo/render.sh
@@ -28,14 +27,13 @@ case "$ASSET" in
   *) tar -xzf "$TOOLS/$ASSET" -C "$TOOLS" ;;
 esac
 
-# 1x: a 40px mark, an 8px gap and the 142x26 wordmark, centred on a 202x46 tile. The tile's padding (left 4, right 8,
-# top and bottom 3) plus the mark's own inset leaves about 8px of white on every side.
+# 1x: the wordmark, 190 wide, on a 202x46 tile, the size sent emails give the image. The tile's padding (left 4, right 8)
+# plus the wordmark's own inset leaves about 8px of white on every side.
 OUT="$TOOLS/logo.png"
 "$TOOLS/resvg" --resources-dir "$BRAND" --width 404 --height 92 - "$OUT" <<'SVG'
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-4 -3 202 46">
-  <rect x="-4" y="-3" width="202" height="46" fill="#ffffff"/>
-  <image xlink:href="cut-meter.svg" width="40" height="40"/>
-  <image xlink:href="wordmark-accent.svg" x="48" y="7" width="142" height="26"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 202 46">
+  <rect width="202" height="46" fill="#ffffff"/>
+  <image xlink:href="wordmark.svg" x="4" y="1.8" width="190" height="42.4"/>
 </svg>
 SVG
 

@@ -127,6 +127,7 @@ export {
   type SiteFooterLink,
   type SiteFooterProps,
 } from './components/page-structure/SiteFooter'
+export { Wordmark } from './components/page-structure/Wordmark'
 export {
   SectionHeading,
   type SectionHeadingProps,

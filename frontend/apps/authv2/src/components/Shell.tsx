@@ -1,8 +1,4 @@
-import { Button, Navbar, SkipLink, appFrame } from 'paper-ui'
-import markUrl from 'paper-ui/assets/brand/cut-meter.svg?url'
-import reversedMark from 'paper-ui/assets/brand/cut-meter-reversed.svg?url'
-import wordmark from 'paper-ui/assets/brand/wordmark-accent.svg?url'
-import reversedWordmark from 'paper-ui/assets/brand/wordmark-reversed.svg?url'
+import { Button, Navbar, SkipLink, Wordmark, appFrame } from 'paper-ui'
 import type { ReactNode } from 'react'
 import type { Identity } from '../lib/session'
 const frame = appFrame()
@@ -16,10 +12,7 @@ export function Shell({ identity, children }: { readonly identity: Identity; rea
         <Navbar
           contained
           brand={<>
-            <img className="block h-auto w-brand-mark dark:hidden" src={markUrl} width="40" height="40" alt="" />
-            <img className="block h-auto w-brand-mark hidden dark:block" src={reversedMark} width="40" height="40" alt="" />
-            <img className="block h-auto w-brand dark:hidden" src={wordmark} width="158" height="29" alt="Tadoku" />
-            <img className="block h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
+            <Wordmark />
             <span className="ms-2 border-s border-rule ps-3 text-sm leading-metadata font-semibold text-muted max-sm:hidden">
               Account
             </span>

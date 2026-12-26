@@ -64,10 +64,10 @@ bazel test //services/tadoku-email:vitest \
 ## Logo
 
 Gmail and Outlook do not render SVG or `data:` images, so the email logo is a PNG
-served at `https://tadoku.app/email/logo.png`. It is Webv3's header lockup, paper-ui's
-`cut-meter.svg` and `wordmark-accent.svg`, at 2x on a white tile that keeps it
-readable when a dark-mode client darkens the email but not its images. Webv3
-serves it from `public/email/logo.png`, and Webv3's E2E checks that it does.
+served at `https://tadoku.app/email/logo.png`. It is paper-ui's `wordmark.svg`
+at 2x on a white tile that keeps it readable when a dark-mode client darkens the
+email but not its images. Webv3 serves it from `public/email/logo.png`, and
+Webv3's E2E checks that it does.
 After a brand asset changes, regenerate it from the repository root with a
 pinned resvg release, then release Webv3:
 
@@ -75,7 +75,8 @@ pinned resvg release, then release Webv3:
 services/tadoku-email/logo/render.sh
 ```
 
-Sent emails keep loading this URL, so never delete or move the file.
+Sent emails keep loading this URL at 202x46, so never delete or move the file or
+change its proportions.
 
 ## Brand values
 

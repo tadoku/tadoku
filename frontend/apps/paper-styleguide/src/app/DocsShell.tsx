@@ -7,12 +7,9 @@ import {
   type NavigationLinkRenderer,
   Sidebar,
   type SidebarSection,
+  Wordmark,
 } from 'paper-ui'
 import type { CatalogDocument } from 'paper-ui/catalog'
-import cutMeterUrl from 'paper-ui/assets/brand/cut-meter.svg?no-inline'
-import cutMeterReversedUrl from 'paper-ui/assets/brand/cut-meter-reversed.svg?no-inline'
-import wordmarkAccentUrl from 'paper-ui/assets/brand/wordmark-accent.svg?no-inline'
-import wordmarkReversedUrl from 'paper-ui/assets/brand/wordmark-reversed.svg?no-inline'
 import { Bars3Icon, iconClassName } from 'paper-ui/icons'
 import { type PropsWithChildren, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -129,46 +126,7 @@ export function DocsShell({ documents, children }: DocsShellProps) {
           mobileNavigation={false}
           brand={
             <span className="flex items-center gap-3 max-sm:gap-2">
-              <span
-                className="docs-wordmark flex items-center gap-1.5"
-                role="img"
-                aria-label="Tadoku"
-              >
-                <span className="contents max-xs:hidden">
-                  <img
-                    className="block size-9 dark:hidden"
-                    src={cutMeterUrl}
-                    alt=""
-                    aria-hidden="true"
-                    width={36}
-                    height={36}
-                  />
-                  <img
-                    className="block size-9 hidden dark:block"
-                    src={cutMeterReversedUrl}
-                    alt=""
-                    aria-hidden="true"
-                    width={36}
-                    height={36}
-                  />
-                </span>
-                <img
-                  className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark dark:hidden"
-                  src={wordmarkAccentUrl}
-                  alt=""
-                  aria-hidden="true"
-                  width={126.4}
-                  height={23.2}
-                />
-                <img
-                  className="docs-wordmark__image block h-docs-wordmark-y w-docs-wordmark hidden dark:block"
-                  src={wordmarkReversedUrl}
-                  alt=""
-                  aria-hidden="true"
-                  width={126.4}
-                  height={23.2}
-                />
-              </span>{' '}
+              <Wordmark className="h-9 max-xs:h-7" />{' '}
               <span className="border-s border-rule ps-3 font-semibold text-ink max-sm:ps-2">
                 Paper
               </span>

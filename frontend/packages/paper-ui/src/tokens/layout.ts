@@ -13,13 +13,9 @@ export const layoutSpacing = {
   gutter: { base: '1.75rem', tablet: '1.25rem', sm: '1rem' } satisfies Responsive,
   'frame-top': { base: '3rem', tablet: '2rem', sm: '1.75rem' } satisfies Responsive,
   'frame-bottom': { base: '4rem', tablet: '3rem', sm: '2.5rem' } satisfies Responsive,
-  /** The header's wordmark; the mark and their gap scale with it. */
-  brand: { base: '8.875rem', tablet: '7.5rem', sm: '6.625rem', xs: '5.5rem', '2xs': '4.5rem' } satisfies Responsive,
-  'brand-mark': 'calc(var(--spacing-brand) * 0.282)',
-  /** The Paper playground keeps its own brand steps. */
-  'brand-sample': { base: '8.875rem', tablet: '7.5rem', sm: '6.625rem', '2xs': '5.5rem' } satisfies Responsive,
-  'brand-sample-mark': 'calc(var(--spacing-brand-sample) * 0.282)',
-  'brand-gap': 'calc(var(--spacing-brand) * 0.056)',
+  /** The header wordmark's height, in whole pixels so its edges stay sharp; the gap after it scales with it. */
+  brand: { base: '2.5rem', tablet: '2.125rem', sm: '1.875rem', xs: '1.5625rem', '2xs': '1.25rem' } satisfies Responsive,
+  'brand-gap': 'calc(var(--spacing-brand) * 0.2)',
   'gutter-account': 'clamp(1rem, 4vw, 2rem)',
   'main-top-account': 'clamp(2rem, 7vh, 4.5rem)',
   'card-pad': 'clamp(1.5rem, 6vw, 2.25rem)',
@@ -32,8 +28,6 @@ export const layoutSpacing = {
   'rail-icon': 'calc((var(--spacing-admin-rail) - var(--spacing-icon)) / 2)',
   'docs-y': 'clamp(2rem, 5vw, 5rem)',
   'docs-x': 'clamp(1rem, 5vw, 5rem)',
-  'docs-wordmark': '7.9rem',
-  'docs-wordmark-y': '1.45rem',
   /** Webv3 forms and records on a surface. */
   'record-inset': 'clamp(1rem, 4vw, 2rem)',
   version: 'clamp(1rem, 4vw, 1.5rem)',

@@ -24,8 +24,6 @@ const required = [
   'eslint-plugin.mjs',
   'no-effect-rule.mjs',
   'dist/assets/brand/cut-meter.svg',
-  'dist/assets/brand/wordmark-accent.svg',
-  'dist/assets/brand/wordmark-reversed.svg',
   'dist/assets/brand/wordmark.svg',
   'dist/assets/fonts/merriweather-700-latin.woff2',
   'dist/assets/fonts/merriweather-700.woff2',

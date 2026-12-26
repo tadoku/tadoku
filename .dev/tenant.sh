@@ -10,6 +10,7 @@ if [ "${DEV_TENANT:-}" != "tadoku/${DEV_ROUTE:?route is required}" ]; then
   exit 1
 fi
 
+mode=${1:-provision}
 fixture_ids=$(psql -X -q -At --dbname=tadoku --set=ON_ERROR_STOP=1 <<'SQL'
 begin;
 select set_config('tadoku.tenant', 'tadoku/prod', true) as tenant \gset
@@ -39,7 +40,17 @@ if [ "$#" -ne 2 ]; then
   exit 1
 fi
 
-/tadoku-tenant provision --tenant "$DEV_TENANT" --flipt-features /flipt/features.yaml
+case "$mode" in
+  provision) /tadoku-tenant provision --tenant "$DEV_TENANT" --flipt-features /flipt/features.yaml ;;
+  seed-gate)
+    # The reset command already holds the provision lock and created the namespace.
+    case "$DEV_ROUTE" in
+      webv3-gate-0000000[1-6]) ;;
+      *) echo 'gate seed requires a gate route' >&2; exit 1 ;;
+    esac
+    ;;
+  *) echo 'unknown tenant setup mode' >&2; exit 1 ;;
+esac
 # Concurrent branches can change Flipt's head between reading and updating
 # a segment. Only the account grant is safe to repeat after that conflict.
 for attempt in 1 2 3 4; do

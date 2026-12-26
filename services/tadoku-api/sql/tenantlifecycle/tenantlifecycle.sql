@@ -34,3 +34,11 @@ insert into tenant_overrides (tenant, component) values ($1, $2) on conflict do 
 
 -- name: ClearOverride :exec
 delete from tenant_overrides where tenant = $1 and component = $2;
+
+-- name: HasWorkerOverride :one
+select exists (
+  select 1
+  from tenant_overrides
+  where tenant = sqlc.arg('tenant')::text
+    and component = 'tadoku-worker'
+)::boolean as isolated;

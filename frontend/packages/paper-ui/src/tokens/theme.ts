@@ -262,7 +262,7 @@ const container = {
   drawer: 'min(28rem, calc(100vw - var(--spacing-control)))',
   modal: 'min(36rem, 100%)',
   ...layoutContainer,
-  toast: 'min(24rem, calc(100vw - 2rem))',
+  toast: 'min(24rem, calc(100vw - 2 * var(--spacing-toast-side)))',
 } satisfies Record<string, TokenValue>
 
 const height = {

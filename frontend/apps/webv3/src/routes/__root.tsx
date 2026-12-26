@@ -54,10 +54,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function RootDocument({ children }: { children: ReactNode }) {
   return (
     // Log in and Sign up can wrap onto two rows on phones.
-    <html lang="en" className={cn(documentClassName, 'scroll-pt-admin-header max-sm:scroll-pt-28')} suppressHydrationWarning>
+    <html lang="en" className={cn(documentClassName, 'scroll-pt-admin-header max-sm:scroll-pt-wrapped-header')} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <ScriptOnce>{themeBootScript}</ScriptOnce>
         <HeadContent />
       </head>

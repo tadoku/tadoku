@@ -18,7 +18,7 @@ const drawer = tv({
     ],
     viewport: "paper-drawer__viewport pointer-events-none fixed inset-0 z-dialog flex",
     popup: [
-      "paper-drawer pointer-events-auto flex h-full w-drawer flex-col overflow-hidden",
+      "paper-drawer pointer-events-auto flex h-full w-drawer flex-col overflow-hidden pb-safe-bottom",
       "font-body text-body leading-body text-ink transition-enter duration-standard ease-sheet",
       "motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
       "forced-colors:border-forced-ink",
@@ -44,14 +44,14 @@ const drawer = tv({
         footer: "px-gutter pb-5",
       },
       start: {
-        viewport: "justify-start",
+        viewport: "justify-start pt-safe-top px-safe-side",
         popup: [
           "border-y-0 border-s-0 data-starting-style:-translate-x-sheet data-ending-style:-translate-x-sheet",
           "rtl:data-starting-style:translate-x-sheet rtl:data-ending-style:translate-x-sheet",
         ],
       },
       end: {
-        viewport: "justify-end",
+        viewport: "justify-end pt-safe-top px-safe-side",
         popup: [
           "border-y-0 border-e-0 data-starting-style:translate-x-sheet data-ending-style:translate-x-sheet",
           "rtl:data-starting-style:-translate-x-sheet rtl:data-ending-style:-translate-x-sheet",

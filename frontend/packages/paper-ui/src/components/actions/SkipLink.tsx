@@ -8,7 +8,7 @@ export function SkipLink({ className, ...props }: AnchorHTMLAttributes<HTMLAncho
     <a
       {...props}
       className={buttonClassName({
-        className: cn("paper-skip-link fixed start-3 top-3 z-skip -translate-y-offscreen focus:translate-y-0", className),
+        className: cn("paper-skip-link fixed start-3 top-3 z-skip -translate-y-offscreen focus:translate-y-0 focus:ms-safe-side focus:mt-safe-top", className),
       })}
     />
   );

@@ -16,7 +16,7 @@ async function readForm(request: Request) {
     const { done, value } = await reader.read()
     if (done) break
     length += value.length
-    // The largest valid form is an app's ten redirect URLs of 2,048 bytes each, plus their encoding.
+    // An app's ten redirect URLs of 2,048 bytes each are 20 KiB before they are encoded.
     if (length > 32_768) {
       await reader.cancel()
       return
@@ -24,7 +24,8 @@ async function readForm(request: Request) {
     chunks.push(value)
   }
   const form = new URLSearchParams(new TextDecoder().decode(Buffer.concat(chunks)))
-  if ([...form.keys()].some(key => form.getAll(key).length !== 1)) return
+  // No field may come twice. Counting the distinct keys stays fast on a form of thousands of fields.
+  if (new Set(form.keys()).size !== form.size) return
   return form
 }
 

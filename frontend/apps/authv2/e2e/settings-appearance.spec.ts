@@ -91,6 +91,20 @@ test('a URL that opens or confirms a row shows its tab, and tabs work without Ja
   await context.close()
 })
 
+// A form that sends a field twice is refused, also at the largest size the site reads.
+test('the theme form refuses a field sent twice', async ({ request }, testInfo) => {
+  const origin = new URL(testInfo.project.use.baseURL!).origin
+  const headers = { Origin: origin, 'Content-Type': 'application/x-www-form-urlencoded' }
+  const saved = async (data: string) =>
+    (await request.post('/actions/theme', { data, headers, maxRedirects: 0 })).headers()['set-cookie'] ?? ''
+  const fields = Array.from({ length: 4_500 }, (_, n) => `f${n}=`).join('&')
+  expect(Buffer.byteLength(fields)).toBeGreaterThan(30_000)
+
+  expect(await saved(`theme=dark&${fields}`)).toContain('tadoku-theme=dark')
+  expect(await saved('theme=dark&theme=light')).toBe('')
+  expect(await saved(`theme=dark&${fields}&f4499=`)).toBe('')
+})
+
 test('without JavaScript, Appearance shows the stored choice and saves a new one', async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL!
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL })

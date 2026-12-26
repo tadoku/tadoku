@@ -46,7 +46,9 @@ included, at
 
 Only the journey's own result reaches the workflow's homelab gauges: a run that fails before the
 journey, or is cancelled, reports nothing there. Scheduled runs and read
-dispatches report; the write check reports nowhere. Two red runs in a row fire
+dispatches report; the write check reports nowhere. A result carries the time
+its journey finished, so re-running only the report job resends the same result
+and adds none. Two red runs in a row fire
 `TadokuWebv3CanaryFailed`, which opens an SRE incident that rolls Webv3 back to
 the previous image. Setting `WEBV3_CANARY_ENABLED` to anything else stops the
 gauges, so silence `TadokuWebv3CanaryStale` first.

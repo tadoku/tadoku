@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 
 const { GITHUB_RUN_ID: run, GITHUB_RUN_ATTEMPT: attempt, GITHUB_SHA: sha, CANDIDATE: digest } = process.env
@@ -52,9 +53,10 @@ function completed(previous) {
 }
 
 function checkSource() {
-  execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', 'refs/heads/main'], { timeout: 30000 })
+  const cwd = fileURLToPath(new URL('../../../', import.meta.url))
+  execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', 'refs/heads/main'], { cwd, timeout: 30000 })
   execFileSync('git', ['diff', '--quiet', sha, 'FETCH_HEAD', '--', 'frontend', 'scripts/webv3-release-gate.sh',
-    'scripts/dev/webv3-gate', '.github/actions/webv3-*', '.github/workflows/build-frontend-webv3*.yaml'])
+    'scripts/dev/webv3-gate', '.github/actions/webv3-*', '.github/workflows/build-frontend-webv3*.yaml'], { cwd })
 }
 
 async function acquire() {

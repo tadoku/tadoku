@@ -145,7 +145,7 @@ force_failure() {
 
 discover() {
   (cd "$root/frontend" && timeout 120 pnpm --silent --filter webv3 test:e2e --list --reporter=json) |
-    cases | jq -e 'select(length > 0)'
+    cases
 }
 
 test_suite() {

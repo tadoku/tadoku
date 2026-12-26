@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Keep the credentialed suite outside the kubeconfig and GitHub token steps.
 set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
 mode=${1:?}
 [[ $mode == test || $mode == prepare ]] || exit 1
 if [[ $mode == prepare ]]; then

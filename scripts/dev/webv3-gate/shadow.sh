@@ -2,6 +2,7 @@
 # Called by the main-only shadow jobs. A workflow attempt owns the lease
 # through completion so a late shard can never race the next reset.
 set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
 gate=scripts/dev/webv3-gate
 suite=scripts/webv3-release-gate.sh
 evidence=${RUNNER_TEMP:?}/shadow
@@ -21,6 +22,7 @@ if [[ ${1:?} == prepare ]]; then
   cluster prepare
   node "$gate/isolation.mjs"
   "$suite" discover >"$evidence/discovered.json"
+  jq -e 'length > 0' "$evidence/discovered.json" >/dev/null
   cluster verify
   pin=$(jq -c --arg plan "$(sha256sum "$evidence/discovered.json" | cut -d' ' -f1)" \
     --rawfile api "$evidence/api.image" --rawfile worker "$evidence/worker.image" \

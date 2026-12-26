@@ -2,10 +2,11 @@
 # Build every gate component from one checkout, and emit the same manifest
 # digests that the private registry must report before deployment.
 set -euo pipefail
+dir=$(realpath -m "${1:?output directory}")
+cd "$(git rev-parse --show-toplevel)"
 [[ ${GITHUB_REF:?} == refs/heads/main && $(git rev-parse HEAD) == "${GITHUB_SHA:?}" ]] || exit 1
-dir=${1:?output directory}
 mkdir -p "$dir"
-registry=registry-dev.lab/tadoku-dev-cli
+registry="registry-dev.lab/tadoku-dev-cli"
 prefix=webv3-gate
 bazel_args=(--lockfile_mode=error --config=release --jobs=2)
 declare -A targets=(

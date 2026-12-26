@@ -147,6 +147,11 @@ test('the tag sidebar toggles tags, stops at ten and follows the activity, besid
   expect(below).toBe(true)
   expect(await fitsViewport(page)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('new-390.png'), fullPage: true })
+
+  // On the narrowest phones the tags field still ends where the other fields do.
+  await page.setViewportSize({ width: 320, height: 800 })
+  const right = async (control: Locator) => control.evaluate(element => element.getBoundingClientRect().right)
+  expect(await right(tagsInput(page).locator('..'))).toBeCloseTo(await right(page.getByLabel(/^Description/)), 0)
 })
 
 test('the last logged language and activity are restored for the next log, and `?amount=` still prefills', async ({ page, readerContext, browser }) => {

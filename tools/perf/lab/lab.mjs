@@ -151,13 +151,20 @@ function releaseLease(runId) {
 // Waits for garbage collection after the Job ends, then lists what remains.
 async function leftoverCheck(jobName, timeoutMs = 300000) {
   const deadline = Date.now() + timeoutMs
-  let remaining = inventory()
-  while (remaining.length && Date.now() < deadline) {
-    await sleep(5000)
-    remaining = inventory()
+  for (;;) {
+    let remaining
+    try {
+      remaining = inventory().map(entry => entry.name)
+    } catch {
+      remaining = ['unknown (could not list resources)']
+    }
+    if (!remaining.length) return []
+    if (Date.now() >= deadline) {
+      log(`leftovers after ${jobName}: ${remaining.join(', ')}`)
+      return remaining
+    }
+    await sleep(POLL_MS)
   }
-  if (remaining.length) log(`leftovers after ${jobName}: ${remaining.map(r => r.name).join(', ')}`)
-  return remaining.map(entry => entry.name)
 }
 
 // pod is the Job's pod spec without volumes for the ConfigMap; files become /lab/<name> in every container that

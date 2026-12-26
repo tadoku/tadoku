@@ -28,6 +28,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
   const links = useLinks()
   const navigate = useNavigate()
   const menu = useRef<FilterMenuHandle>(null)
+  const focusFilters = () => menu.current?.focus()
   const { registration, scores } = profile
   const { contest, user_id: userId, user_display_name: name, languages } = registration
   const total = scores.reduce((sum, score) => sum + score.score, 0)
@@ -83,7 +84,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
           labels={{ language: languageName, activity: activityName }}
           resultLabel={`${resultLabel} of ${unfiltered?.ok ? numberFormat.format(unfiltered.data.log_count) : '…'}`}
           onChange={change}
-          onEmptied={() => menu.current?.focus()}
+          onEmptied={focusFilters}
         />
         {!summary.data ? <p className="mb-0 mt-2 text-metadata leading-160 text-muted" role="status">Loading activity…</p> : !data ? (
           <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Could not load this summary. Try reloading this page.</p>
@@ -92,7 +93,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
             variant="plain"
             headingLevel={3}
             title="No logs match these filters"
-            actions={<Link className={buttonClassName({ variant: 'outline' })} to={href(noFilters)} resetScroll={false}>Clear filters</Link>}
+            actions={<Link className={buttonClassName({ variant: 'outline' })} to={href(noFilters)} resetScroll={false} onClick={focusFilters}>Clear filters</Link>}
           />
         ) : (
           <>

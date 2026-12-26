@@ -115,12 +115,39 @@ function toggled(section: FilterMenuSection, value: string, checked: boolean) {
   return checked ? [...rest, value] : rest;
 }
 
-function useExpanded() {
+function useSections(visibleCount: number, onChange: FilterMenuProps["onChange"]) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  return {
-    isExpanded: (id: string) => expanded.has(id),
-    expand: (id: string) => setExpanded((current) => new Set(current).add(id)),
-  };
+  const expand = (id: string) => setExpanded((current) => new Set(current).add(id));
+  const valuesFor = (section: FilterMenuSection) => shown(section, visibleCount, expanded.has(section.id));
+
+  // Move focus before the action disappears. Both presentations list their checkboxes in section order.
+  function focusValue(action: HTMLElement, index: number) {
+    const group = action.closest('[role="group"]');
+    const items = group?.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"], input[type="checkbox"]');
+    const popup = group?.closest<HTMLElement>('[role="menu"], [role="dialog"]');
+    (items?.[index] ?? popup)?.focus();
+  }
+
+  function showAll(action: HTMLElement, section: FilterMenuSection) {
+    const values = valuesFor(section);
+    let last = values.length - 1;
+    while (last >= 0 && inapplicable(section, values[last])) last--;
+    focusValue(action, last);
+    expand(section.id);
+  }
+
+  function clear(action: HTMLElement, section: FilterMenuSection) {
+    const values = valuesFor(section);
+    // A zero-point selection becomes disabled or disappears when cleared.
+    const checked = values.findIndex((value) => value.points > 0 && section.selected.includes(value.value));
+    const target = checked < 0 ? values.findIndex((value) => value.points > 0) : checked;
+    focusValue(action, target);
+    // A selected value beyond the cutoff was visible only because it was checked.
+    if (target >= visibleCount) expand(section.id);
+    onChange(section.id, []);
+  }
+
+  return { valuesFor, showAll, clear };
 }
 
 function TriggerContent({ label, count }: { readonly label: string; readonly count: number }) {
@@ -223,7 +250,20 @@ function DesktopMenu({
   triggerClassName,
 }: PresentationProps & { readonly trigger: ReactNode; readonly triggerClassName: string }) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
-  const { isExpanded, expand } = useExpanded();
+  const { valuesFor, showAll, clear } = useSections(visibleCount, onChange);
+
+  // Removing Clear shifts the checkbox indices. Once Base UI has rebuilt the list, let it pick up
+  // the focused row's new index so ArrowDown doesn't skip the next value.
+  function syncMenuFocus(menu: HTMLElement | null) {
+    const item = menu?.querySelector<HTMLElement>('[role="menuitemcheckbox"]:focus');
+    if (!menu || !item) return;
+    queueMicrotask(() => {
+      if (item.matches(":focus") && !item.hasAttribute("data-highlighted")) {
+        menu.focus({ preventScroll: true });
+        item.focus();
+      }
+    });
+  }
 
   return (
     <Menu.Root onOpenChange={(open) => onOpenChange?.(open)}>
@@ -237,10 +277,10 @@ function DesktopMenu({
       </Menu.Trigger>
       <Menu.Portal container={portalContainer}>
         <Menu.Positioner className={slots.positioner()} sideOffset={6} align="end">
-          <Menu.Popup className={popupClassName}>
+          <Menu.Popup className={popupClassName} ref={syncMenuFocus}>
             {loading ? <Loading className="px-field-x" /> : null}
             {sections.map((section) => {
-              const values = shown(section, visibleCount, isExpanded(section.id));
+              const values = valuesFor(section);
               return (
                 <Menu.Group key={section.id} className={slots.section()}>
                   <div className={slots.header()}>
@@ -250,7 +290,10 @@ function DesktopMenu({
                         className={slots.clear()}
                         closeOnClick={false}
                         aria-label={`Clear ${section.label}`}
-                        onClick={() => onChange(section.id, [])}
+                        onClick={(event) => {
+                          event.preventBaseUIHandler();
+                          clear(event.currentTarget, section);
+                        }}
                       >
                         Clear
                       </Menu.Item>
@@ -280,7 +323,10 @@ function DesktopMenu({
                     <Menu.Item
                       className={slots.item({ className: slots.more() })}
                       closeOnClick={false}
-                      onClick={() => expand(section.id)}
+                      onClick={(event) => {
+                        event.preventBaseUIHandler();
+                        showAll(event.currentTarget, section);
+                      }}
                     >
                       Show all {section.values.length}
                     </Menu.Item>
@@ -321,7 +367,7 @@ function PhoneSheet({
     setOpen(next);
     onOpenChange?.(next);
   };
-  const { isExpanded, expand } = useExpanded();
+  const { valuesFor, showAll, clear } = useSections(visibleCount, onChange);
   const id = useId();
 
   return (
@@ -353,7 +399,7 @@ function PhoneSheet({
     >
       {loading ? <Loading /> : null}
       {sections.map((section) => {
-        const values = shown(section, visibleCount, isExpanded(section.id));
+        const values = valuesFor(section);
         const labelId = `${id}-${section.id}`;
         return (
           <div key={section.id} role="group" aria-labelledby={labelId} className={slots.sheetSection()}>
@@ -364,7 +410,7 @@ function PhoneSheet({
                   type="button"
                   className={slots.clear({ className: "min-h-target" })}
                   aria-label={`Clear ${section.label}`}
-                  onClick={() => onChange(section.id, [])}
+                  onClick={(event) => clear(event.currentTarget, section)}
                 >
                   Clear
                 </button>
@@ -384,7 +430,7 @@ function PhoneSheet({
               </label>
             ))}
             {values.length < section.values.length ? (
-              <Button variant="link" className="min-h-12" onClick={() => expand(section.id)}>
+              <Button variant="link" className="min-h-12" onClick={(event) => showAll(event.currentTarget, section)}>
                 Show all {section.values.length}
               </Button>
             ) : null}

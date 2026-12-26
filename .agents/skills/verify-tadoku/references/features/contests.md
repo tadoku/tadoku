@@ -39,7 +39,9 @@ and an unbreakable name don't break the layout.
   desktop widths. The page never scrolls horizontally: the chart scales to show
   the full date range and both score axes, with a narrower drawing below tablet
   width. From tablet width the score lists sit beside the logs; on phones they
-  fold into a disclosure above the logs.
+  fold into a disclosure above the logs. On a participant profile with no
+  matching logs, press Enter on Clear filters. Check that the unfiltered logs
+  return and Filters has focus.
 - For creation and registration changes, use a uniquely named contest in your
   branch tenant. Verify allowed languages and activities, dates and privacy;
   exercise invalid input, save, reload and visibility from another identity.

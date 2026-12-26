@@ -26,16 +26,18 @@ export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChang
   const hydrated = useHydrated()
   if (hydrated) {
     return (
-      <FilterMenu
-        ref={menu}
-        selection={selection}
-        sections={sections}
-        onChange={(id, values) => onChange({ [id]: [...values] })}
-        onClear={() => onChange(noFilters)}
-        resultLabel={resultLabel}
-        onOpenChange={onOpenChange}
-        loading={loading}
-      />
+      <span className="contents" data-keeps-focus>
+        <FilterMenu
+          ref={menu}
+          selection={selection}
+          sections={sections}
+          onChange={(id, values) => onChange({ [id]: [...values] })}
+          onClear={() => onChange(noFilters)}
+          resultLabel={resultLabel}
+          onOpenChange={onOpenChange}
+          loading={loading}
+        />
+      </span>
     )
   }
 

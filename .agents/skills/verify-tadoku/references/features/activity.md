@@ -96,7 +96,11 @@ For an account opened on 2 January, check that December logs have a year
 tab and count towards Get started on home. `home.spec.ts` supplies those dates.
 Select activity, language and tag, change periods and reload. Check the URL,
 filtered calendar, monthly bars on desktop, annual bars and filter sheet on
-mobile. Check a missing tag and clear filters. Each breakdown ignores its own
+mobile. In a long Tag section, press Enter on Show all. Focus stays on the last
+previously visible value. Press Enter on Clear and check focus moves to the
+first checked value. ArrowDown in the menu or Tab in the sheet reaches the next
+value after each action. With a missing tag, press Enter on Clear filters and
+check focus returns to Filters. Each breakdown ignores its own
 filter and a log counts toward every one of its tags. Values the other filters
 rule out stay in place, disabled at 0; no value moves when one is chosen. Contest history stays
 on individual years and keeps the viewer’s usual visibility. With more than 50

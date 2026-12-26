@@ -144,20 +144,16 @@ func runTests(m *testing.M) (code int) {
 	scoringEnabledHandler = sharedRouter{next: scoringRouter}
 
 	jwt.TimeFunc = fixtureTime
-	if code = m.Run(); code != 0 {
-		return code
-	}
+	code = m.Run()
 	// Test safety: parallel scenarios run after every serial reset, so the final relationships show whether one wrote
-	// the production baseline.
-	if err := checkProductionBaseline(ctx, api.db.Pool); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+	// the production baseline. A failing run is checked too: a failed test can also have changed shared state.
+	for _, err := range []error{checkProductionBaseline(ctx, api.db.Pool), leftoverSharedState(ctx)} {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			code = max(code, 1)
+		}
 	}
-	if err := leftoverSharedState(ctx); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	return 0
+	return code
 }
 
 type suite struct {

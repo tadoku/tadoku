@@ -78,8 +78,8 @@ The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
 `frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-layout.spec.ts`,
 `frontend/apps/webv3/e2e/logging-tags.spec.ts`, `frontend/apps/webv3/e2e/logging-edit.spec.ts`,
 `frontend/apps/webv3/e2e/logging-contests.spec.ts`, `frontend/apps/webv3/e2e/logging-session.spec.ts`,
-`frontend/apps/webv3/e2e/profile.spec.ts`, `frontend/apps/webv3/e2e/current-link.spec.ts` and
-`frontend/apps/webv3/e2e/exports.spec.ts`
+`frontend/apps/webv3/e2e/profile.spec.ts`, `frontend/apps/webv3/e2e/current-link.spec.ts`,
+`frontend/apps/webv3/e2e/activity-colours.spec.ts` and `frontend/apps/webv3/e2e/exports.spec.ts`
 cover these journeys; run them with the logging fixture environment and Lab CA
 trust. Their delay and abort cases intercept only the browser transport; name
 that boundary in evidence.
@@ -109,6 +109,10 @@ On Dev Reader’s Home and yearly Profile, Tab into Daily activity. Focus starts
 the latest logged day. Use the arrows to cross gaps in date order, Tab out and
 Shift+Tab back, then press Enter to open that date’s logs. Check that the
 accessibility tree skips unlogged days and keeps zero-point logs.
+
+For a learner with Listening and Writing in one month, the two parts of that
+month's bar under All time should differ in lightness in the light and the dark
+theme, not only in hue.
 
 Open All time beside the years, or use `/profile/<id>/statistics/all`. Compare
 the score, logs, active days and best day with `/immersion/users/<id>/summary`

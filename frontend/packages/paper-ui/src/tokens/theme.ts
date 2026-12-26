@@ -111,7 +111,8 @@ const color = {
   /** Violet is left out: it is the link and action colour, and an activity must not read as a link. */
   'activity-reading': 'var(--color-chart-3)',
   'activity-listening': 'var(--color-chart-7)',
-  'activity-writing': 'var(--color-chart-8)',
+  /** Not chart-8: its rose and Listening's teal are equally light, so their bars read as one without the hue. */
+  'activity-writing': themed(p.rose[800], p.rose[150]),
   'activity-speaking': 'var(--color-chart-2)',
   'activity-study': 'var(--color-chart-4)',
   'activity-other': 'var(--color-muted)',

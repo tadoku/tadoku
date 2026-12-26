@@ -206,6 +206,10 @@ cat >"$STUB/deploy-bin/kubectl" <<EOF
 base=sha256:$(printf '%064d' 2)
 [[ ! -e $STUB/dev-up ]] || base=\$(<$STUB/settles-on)
 "$STUB/verify-bin/kubectl" "\$@" | sed "s/$candidate/\$base/"
+if [[ -f "$STUB/fail-read" && " \$* " == *" get \$(<"$STUB/fail-read") "* ]]; then
+  rm "$STUB/fail-read"
+  exit 1
+fi
 EOF
 cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
@@ -220,15 +224,24 @@ cat >"$STUB/deploy-bin/curl" <<'EOF'
 printf 'x-dev-backend: frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local\r\nx-dev-selected: r1\r\n'
 EOF
 chmod +x "$STUB/deploy-bin/kubectl" "$STUB/deploy-bin/dev" "$STUB/deploy-bin/curl"
+ln -s "$(type -P true)" "$STUB/deploy-bin/sleep"
 deploy() {
-  rm -f "$STUB/dev-up"
+  rm -f "$STUB/dev-up" "$STUB/fail-read"
+  if [[ -n ${2:-} ]]; then echo "$2" >"$STUB/fail-read"; fi
   echo "$1" >"$STUB/settles-on"
-  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=0 \
+  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=${3:-0} \
     "$tool" deploy "$candidate" "$(mktemp -d "$STUB/evidence.XXXX")"
 }
 check "deploy starts the branch before the base settles" prints "The development base runs $candidate" deploy "$candidate"
 check "deploy refuses a base that settles on another image" says "never settled on $candidate" \
   deploy "sha256:$(printf '%064d' 3)"
+
+for resource in deployment pods; do
+  check "deploy rejects valid JSON from a failed $resource read" says "never settled on $candidate: unreadable" \
+    deploy "$candidate" "$resource"
+  check "deploy retries a failed $resource read" prints "Waiting for the development base" \
+    deploy "$candidate" "$resource" 30
+done
 
 if ((failures)); then
   echo "$failures webv3-release-gate checks failed" >&2

@@ -3,6 +3,10 @@ name: build-frontend-webv3
 on:
   workflow_dispatch:
     inputs:
+      shadow:
+        description: Measure the shared development gate (dry run only)
+        type: boolean
+        default: false
       rebuild:
         description: Build the current main revision for an automatic release handoff (requires dry_run off)
         type: boolean
@@ -39,6 +43,9 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
       - ".github/actions/webv3-dev-cli/action.yml"
+      - ".github/actions/webv3-gate-setup/action.yml"
+      - ".github/actions/webv3-configuration/action.yml"
+      - "scripts/dev/webv3-gate/**"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
@@ -64,13 +71,16 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
       - ".github/actions/webv3-dev-cli/action.yml"
+      - ".github/actions/webv3-gate-setup/action.yml"
+      - ".github/actions/webv3-configuration/action.yml"
+      - "scripts/dev/webv3-gate/**"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
 
 concurrency:
   # A recheck must never replace a pending build. Both use the same tag lock below.
-  group: webv3-${{ github.workflow }}-${{ github.ref }}${{ github.event_name != 'pull_request' && (github.run_attempt != '1' || (github.event_name == 'workflow_dispatch' && !(inputs.rebuild && !inputs.dry_run && !inputs.force_failure))) && '-recheck' || '' }}
+  group: webv3-${{ inputs.shadow && github.run_id || '' }}${{ github.workflow }}-${{ github.ref }}${{ github.event_name != 'pull_request' && (github.run_attempt != '1' || (github.event_name == 'workflow_dispatch' && !(inputs.rebuild && !inputs.dry_run && !inputs.force_failure))) && '-recheck' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -79,7 +89,6 @@ permissions:
 jobs:
   check:
     name: webv3 / container journeys
-    # PRs build locally. Main checks the published digest alongside the gate.
     needs: publish
     if: ${{ !cancelled() && needs.publish.outputs.mode != 'handoff' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
     uses: ./.github/workflows/build-frontend-webv3-called-check.yaml
@@ -95,7 +104,7 @@ jobs:
   publish:
     name: webv3 / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    concurrency: webv3-release-tags
+    concurrency: webv3-release-tags${{ inputs.shadow && github.run_id || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -112,9 +121,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REBUILD: ${{ inputs.rebuild }}
+          SHADOW: ${{ inputs.shadow }}
           DRY_RUN: ${{ inputs.dry_run }}
           FORCED: ${{ inputs.force_failure }}
         run: |
+          if [[ $SHADOW == true && ( $DRY_RUN != true || $REBUILD == true ) ]]; then
+            echo "::error::Shadow runs require dry_run without rebuild."
+            exit 1
+          fi
           if [[ $REBUILD == true && ( $DRY_RUN != false || $FORCED == true ) ]]; then
             echo "::error::A rebuild cannot be a dry run or force a failure."
             exit 1
@@ -124,7 +138,7 @@ jobs:
             exit 0
           fi
           git fetch --no-tags --depth=1 origin refs/heads/main
-          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend scripts/webv3-release-gate.sh .github/actions/webv3-dev-cli '.github/workflows/build-frontend-webv3*.yaml'; then
+          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend scripts/webv3-release-gate.sh scripts/dev/webv3-gate '.github/actions/webv3-*' '.github/workflows/build-frontend-webv3*.yaml'; then
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
             status=$?
@@ -188,8 +202,72 @@ jobs:
             echo "- Digest: \`${DIGEST}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  prepare-shadow:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.shadow && inputs.dry_run && !inputs.rebuild
+    needs: publish
+    runs-on: tadoku-release-gate
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      pin: ${{ steps.prepare.outputs.pin }}
+    env: &shadow-env
+      BAZELISK_HOME: /home/runner/bazelisk
+      CANDIDATE: ${{ needs.publish.outputs.digest }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      GATE_FORCE_FAILURE: ${{ inputs.force_failure }}
+      NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/lab-root-ca.crt
+    steps:
+      - name: Checkout for prepare-shadow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/webv3-gate-setup
+      - run: scripts/dev/webv3-gate/setup.sh prepare
+      - run: node scripts/dev/webv3-gate/gate-lease.mjs acquire
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
+      - id: prepare
+        run: scripts/dev/webv3-gate/shadow.sh prepare
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: webv3-shadow-${{ github.run_attempt }}-prepare
+          path: ${{ runner.temp }}/shadow
+          retention-days: 14
+
+  shadow:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.shadow && inputs.dry_run && !inputs.rebuild
+    needs: [publish, prepare-shadow]
+    runs-on: tadoku-release-gate
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [1, 2, 3]
+    env: *shadow-env
+    steps:
+      - name: Checkout for shadow
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/webv3-gate-setup
+      - run: scripts/dev/webv3-gate/setup.sh test
+      - run: scripts/dev/webv3-gate/shadow.sh test
+        env:
+          PIN: ${{ needs.prepare-shadow.outputs.pin }}
+          PAIR: ${{ matrix.pair }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: webv3-shadow-${{ github.run_attempt }}-${{ matrix.pair }}
+          path: ${{ runner.temp }}/shadow
+          retention-days: 14
+
   gate:
-    if: needs.publish.outputs.mode != 'handoff'
+    if: needs.publish.outputs.mode != 'handoff' && !inputs.shadow
     name: webv3 / release gate ${{ matrix.shard }}
     strategy:
       fail-fast: false
@@ -211,68 +289,15 @@ jobs:
       GATE_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
       NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/lab-root-ca.crt
     steps:
-      - name: Require the gate's configuration
-        env:
-          KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
-          FIXTURES: /run/secrets/tadoku-release-gate/fixtures.env
-        run: |
-          if [[ $GATE_FORCE_FAILURE == true && $DRY_RUN != true ]]; then
-            echo "::error::force_failure runs only with dry_run."
-            exit 1
-          fi
-          for file in "$KUBECONFIG" "$FIXTURES"; do
-            test -s "$file" || { echo "::error::The runner has no $file; it is not a configured tadoku-release-gate runner."; exit 1; }
-          done
-          test -s "$NODE_EXTRA_CA_CERTS" || { echo "::error::The runner has no Lab CA at $NODE_EXTRA_CA_CERTS."; exit 1; }
-          identity="$(kubectl --context homelab-talos-prod auth whoami -o jsonpath='{.status.userInfo.username}')"
-          if [[ $identity != system:serviceaccount:* ]]; then
-            echo "::error::The runner's kubeconfig authenticates as '$identity', not a ServiceAccount."
-            exit 1
-          fi
-          echo "Cluster identity: $identity"
-          echo "EVIDENCE=$RUNNER_TEMP/webv3-release-gate" >>"$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Notify Image Updater
+      - uses: ./.github/actions/webv3-configuration
         env:
           MODE: ${{ needs.publish.outputs.mode }}
-        run: |
-          timeout 6 /home/runner/externals/node24/bin/node frontend/scripts/notify-webv3-image.mjs ||
-            echo "::warning::Image notice unavailable. The updater still polls."
-      # dev-cli derives the route from the owner and the local branch name and refuses a detached HEAD.
-      - name: Name the gate's branch
-        run: |
-          git switch -C "webv3-gate-${GATE_SHARD%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null
-          # dev up reads untracked files. Ignore the temporary config tsup
-          # writes while building Paper so it cannot select a frontend overlay.
-          echo '/frontend/packages/paper-ui/tsup.config.bundled_*.mjs' >> "$(git rev-parse --git-path info/exclude)"
       - uses: ./.github/actions/webv3-dev-cli
-      # The gate image includes Bazelisk. Only gate runners share this node's
-      # downloads. Each job keeps its own output tree and reads main's actions.
-      - name: Read the private Bazel cache for branch images
-        run: |
-          cat >> "$HOME/.bazelrc" <<EOF
-          common --repository_cache=$BAZELISK_HOME/repositories
-          common --remote_cache=https://bazel-cache.lab
-          common --tls_certificate=/usr/local/share/ca-certificates/lab-root-ca.crt
-          common --remote_timeout=5s
-          common --remote_retries=1
-          common --remote_upload_local_results=false
-          EOF
-      # Avoid uploading the 136 MB pnpm store over homelab uplink after tests pass (adds 5+ min before promote).
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      # Installs itself with npm, which this runner's image has only once setup-node ran.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10.34.10
-          run_install: false
-      - name: Require that the runner trusts the Lab CA
-        run: scripts/webv3-release-gate.sh preflight
+      - uses: ./.github/actions/webv3-gate-setup
       - name: Deploy the gate's branch while preparing the browser tests
         id: deploy
         timeout-minutes: 35
@@ -327,8 +352,6 @@ jobs:
           else
             scripts/webv3-release-gate.sh down "$EVIDENCE"
           fi
-      # The evidence directory holds no kubeconfig. The HTML report records typed values, so the test command refuses
-      # any identity but the development fixtures.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.deploy.outcome != 'skipped'
         with:
@@ -339,10 +362,8 @@ jobs:
   promote:
     name: webv3 / promote to prod
     needs: [publish, check, heap, gate]
-    # Runs after every result so a dry run reports a blocked release too, but never in a cancelled run. Only container
-    # journeys, a heap check and a gate that all passed on the published digest move prod, only while that digest is
-    # still latest, and they move it to that digest without rebuilding.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.publish.result == 'success' && needs.publish.outputs.mode != 'handoff' }}
+    # Report blocked releases, but never promote from a shadow run.
+    if: ${{ !cancelled() && !inputs.shadow && github.ref == 'refs/heads/main' && needs.publish.result == 'success' && needs.publish.outputs.mode != 'handoff' }}
     concurrency: webv3-release-tags
     runs-on: ubuntu-latest
     timeout-minutes: 10

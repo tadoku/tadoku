@@ -78,6 +78,8 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
     tags: ['edited', 'e2e'],
   })
   await expect(estimate(page)).toHaveText(expected)
+  // A screen reader announces the label with the number, not the changed number alone.
+  await expect(page.getByText(/^Estimated score:/)).toHaveAttribute('aria-atomic', 'true')
   await page.screenshot({ path: testInfo.outputPath('edit-form.png'), fullPage: true })
 
   let saves = 0

@@ -16,18 +16,19 @@ import (
 // TestOAuthInterop signs in with golang.org/x/oauth2, unmodified and configured only from the RFC 8414 metadata
 // document: a server app by redirect and an app without a secret through the code page. Each exchanges its code,
 // calls /api/v1, refreshes, revokes and then reads the standard error the library parses. The server app then signs
-// in again with the library's device flow.
+// in again with the library's device flow. The server app uses the secret its owner was shown: the one from creating
+// the app, then a regenerated one for the device flow.
 func TestOAuthInterop(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user := g.user(true), g.user(true)
 	ownerCookie, userCookie := g.signIn(owner), g.signIn(user)
-	g.account("server app", "POST", "/api/internal/identity/oauth/apps", ownerCookie,
+	_, createdBot := g.account("server app", "POST", "/api/internal/identity/oauth/apps", ownerCookie,
 		`{"name":"Bot","scopes":["profile:read"],"server":true,"redirect_uris":["`+botRedirect+`"]}`, 201)
 	g.account("app without a secret", "POST", "/api/internal/identity/oauth/apps", ownerCookie,
 		`{"name":"CLI","scopes":["profile:read"],"server":false,"redirect_uris":[]}`, 201)
 	botID, bot := g.clientID("Bot")
 	_, cli := g.clientID("CLI")
-	setSecret(t, botID)
+	botSecret := clientSecret(t, createdBot)
 
 	browser := &http.Client{Timeout: 3 * time.Second, Transport: branchTransport{g.proxyURL}}
 	ctx := context.WithValue(t.Context(), oauth2.HTTPClient, browser)
@@ -51,7 +52,7 @@ func TestOAuthInterop(t *testing.T) {
 		name, clientID, secret, redirect string
 		style                            oauth2.AuthStyle
 	}{
-		{"server app by redirect", bot, knownSecret, botRedirect, oauth2.AuthStyleAutoDetect},
+		{"server app by redirect", bot, botSecret, botRedirect, oauth2.AuthStyleAutoDetect},
 		{"app without a secret on the code page", cli, "", gatewayCodePage, oauth2.AuthStyleInParams},
 	} {
 		config := &oauth2.Config{
@@ -112,14 +113,17 @@ func TestOAuthInterop(t *testing.T) {
 		}
 	}
 
+	_, regenerated := g.account("regenerate the secret", "POST",
+		"/api/internal/identity/oauth/apps/"+botID+"/secret", ownerCookie, "", 200)
+	botSecret = clientSecret(t, regenerated)
 	device := &oauth2.Config{
 		ClientID:     bot,
-		ClientSecret: knownSecret,
+		ClientSecret: botSecret,
 		Endpoint: oauth2.Endpoint{DeviceAuthURL: metadata.DeviceAuthorizationEndpoint, TokenURL: metadata.TokenEndpoint,
 			AuthStyle: oauth2.AuthStyleInHeader},
 		Scopes: []string{"profile:read"},
 	}
-	started, err := device.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", knownSecret))
+	started, err := device.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", botSecret))
 	if err != nil {
 		t.Fatalf("device authorization: %v", err)
 	}
@@ -130,6 +134,18 @@ func TestOAuthInterop(t *testing.T) {
 		t.Fatalf("device token: %v", err)
 	}
 	me(t, g, "device sign-in: access token", oauth2.NewClient(ctx, oauth2.StaticTokenSource(token)), 200)
+}
+
+// clientSecret reads the client secret an app answer shows its owner.
+func clientSecret(t *testing.T, answer string) string {
+	t.Helper()
+	var app struct {
+		ClientSecret string `json:"client_secret"`
+	}
+	if err := json.Unmarshal([]byte(answer), &app); err != nil || app.ClientSecret == "" {
+		t.Fatalf("app answer %s has no client secret: %v", answer, err)
+	}
+	return app.ClientSecret
 }
 
 // me calls GET /api/v1/me with client and wants status.

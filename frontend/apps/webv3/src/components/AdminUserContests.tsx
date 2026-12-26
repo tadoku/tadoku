@@ -10,7 +10,7 @@ import {
   type ParticipatingContest,
   type UserContestFilter,
 } from '../lib/admin-users'
-import { countLabel, numberFormat } from '../lib/format'
+import { countLabel, numberFormat, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
 import { UserTabFilters } from './AdminUserFilters'
@@ -104,7 +104,7 @@ function ContestTitle({ contest, tagged }: { contest: ParticipatingContest | Org
   )
 }
 
-const score = ({ standing }: ParticipatingContest) => (standing ? numberFormat.format(standing.score) : '—')
+const score = ({ standing }: ParticipatingContest) => (standing ? scoreFormat.format(standing.score) : '—')
 const rank = ({ standing }: ParticipatingContest) => (standing ? `${standing.tie ? '=' : ''}${standing.rank}` : '—')
 const dates = (contest: OrganizedContest) => `${contest.start} – ${contest.end}`
 

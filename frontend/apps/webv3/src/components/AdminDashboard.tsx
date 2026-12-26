@@ -3,7 +3,7 @@ import { getRouteApi } from '@tanstack/react-router'
 import type { ImmersionLeaderboard } from 'api-client'
 import { PageHeader, SectionHeading, StatGrid, Surface, listRows } from 'paper-ui'
 import { userCountQuery } from '../lib/admin-users'
-import { formatPeriod, numberFormat } from '../lib/format'
+import { formatPeriod, numberFormat, scoreFormat } from '../lib/format'
 import { homeBoardQuery } from '../lib/home'
 import { latestBoardQuery, standingsQuery } from '../lib/leaderboard'
 
@@ -29,7 +29,7 @@ export function AdminDashboard() {
           { label: 'Accounts', value: users?.ok ? numberFormat.format(users.data) : 'Unavailable' },
           { label: 'Round participants', value: standings ? numberFormat.format(standings.total_size) : '–' },
           { label: 'Round languages', value: summary ? numberFormat.format(summary.language_count) : '–' },
-          { label: 'Round score', value: summary ? numberFormat.format(summary.total_score) : '–' },
+          { label: 'Round score', value: summary ? scoreFormat.format(summary.total_score) : '–' },
         ]}
       />
       <div className="grid grid-cols-halves items-start gap-6 max-lg:grid-cols-single">
@@ -63,7 +63,7 @@ function TopFive({ standings }: { standings: ImmersionLeaderboard | null }) {
         <li key={entry.user_id} className={rows.item({ class: 'flex gap-inline' })}>
           <span className="text-muted tabular-nums">{entry.rank}.</span>
           <span className="flex-1">{entry.user_display_name}</span>
-          <span className="tabular-nums">{numberFormat.format(entry.score)}</span>
+          <span className="tabular-nums">{scoreFormat.format(entry.score)}</span>
         </li>
       ))}
     </ol>

@@ -38,6 +38,9 @@ administrators get neither of those two.
   changed API code. Check real administrator access: Dev Reader gets the
   not-found page on `/admin` paths, an anonymous visitor is sent to login, and
   neither gains management rights through a visible button.
+- Check that the Dashboard's Round score, both leaderboards and the scores on
+  a user's Contests tab show one decimal place even for whole scores. Check
+  both the table and stacked rows. Counts and ranks stay whole.
 - Content: create an owned draft with a unique slug/title, preview, edit, save
   and reload. Check the editor's split at 1920px and tabs at 1440px, and the
   list and editor as separate pages at phone width, and that leaving unsaved

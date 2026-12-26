@@ -24,6 +24,7 @@ async function expectRevealed(scope: Locator, description: string) {
   const text = scope.getByText(description, { exact: true })
   await expect(text).not.toHaveAttribute('aria-hidden', 'true')
   await expect(text).toHaveCSS('filter', 'none')
+  await expect(text, 'the reader can select it').toHaveCSS('user-select', 'text')
 }
 
 test.beforeEach(() => {

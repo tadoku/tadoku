@@ -7,6 +7,10 @@ export const documentClassName = [
   '[:where(&,&_*,&_::before,&_::after)]:box-border',
   '[:where(&_:is(button,input,select,textarea))]:text-inherit',
   '[:where(&_:is(button,input,select,textarea))]:[font:inherit]',
+  '[:where(&_:is(a,button,summary,label,input,select,textarea,[role=button],[role=option],[role^=menuitem]))]:touch-manipulation',
+  '[:where(&_:is(button,summary,[role=button]))]:select-none',
+  // Keep the iOS selection menu for copyable text such as a revealed spoiler.
+  '[:where(&_:is(button,summary,[role=button],a.select-none):not(.select-text))]:[-webkit-touch-callout:none]',
   '[:where(&_:is(img,svg))]:max-w-full',
   '[:where(&_[hidden])]:hidden!',
   '[:where(&_a)]:underline-offset-link',

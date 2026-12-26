@@ -23,7 +23,7 @@ export function Spoiler({ children, label, badge, className }: SpoilerProps) {
     <button
       type="button"
       className={cn(
-        "paper-spoiler relative m-0 cursor-pointer border-0 bg-transparent p-0 text-start text-inherit",
+        "paper-spoiler relative m-0 cursor-pointer select-text border-0 bg-transparent p-0 text-start text-inherit",
         focusRing(),
         className,
       )}

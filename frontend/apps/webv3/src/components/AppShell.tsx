@@ -142,6 +142,9 @@ function AccountActions({ viewer }: { viewer: Viewer | undefined }) {
 /** The signed-in account's links and logout, for the foot of a narrow navigation menu. */
 export function MobileAccount({ viewer, closeMenu }: { viewer: SignedIn; closeMenu: () => void }) {
   const links = useAccountLinks(viewer)
+  const currentPath = useRouterState({ select: state => state.location.pathname })
+  // A destination is current on the pages under it too, as the links above this section are.
+  const current = (href: string) => currentPath === href || currentPath.startsWith(`${href}/`)
   return (
     <section className="mt-3 border-t border-rule-subtle pt-3" aria-label={`${viewer.displayName} account`}>
       <p className="mb-1 mt-0 flex items-center gap-2 px-field-x text-sm font-semibold text-muted wrap-anywhere">
@@ -150,7 +153,13 @@ export function MobileAccount({ viewer, closeMenu }: { viewer: SignedIn; closeMe
       </p>
       {links.map(link => (
         <Fragment key={link.id}>
-          {renderLink({ href: link.href, className: navbarStyles({ contained: true }).mobileLink(), onClick: closeMenu, children: link.label })}
+          {renderLink({
+            href: link.href,
+            className: navbarStyles({ contained: true }).mobileLink(),
+            'aria-current': current(link.href) ? 'page' : undefined,
+            onClick: closeMenu,
+            children: link.label,
+          })}
         </Fragment>
       ))}
       <Button type="submit" form={logoutFormId} variant="ghost" className={navbarStyles({ contained: true }).mobileLink({ className: 'w-full justify-start' })}>Log out</Button>

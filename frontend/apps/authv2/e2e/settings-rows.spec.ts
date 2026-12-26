@@ -126,6 +126,8 @@ for (const javaScriptEnabled of [true, false]) {
           } else {
             const change = row.getByRole('link', { name: `Change ${name.toLowerCase()}`, exact: true })
             await expectTarget(change, url.pathname, { edit: editor, ...kept })
+            // Its query can be part of this page's, as with another row's failed save: it still isn't this page.
+            await expect(change).not.toHaveAttribute('aria-current')
           }
 
           const problem = open ? state.open?.problem : undefined

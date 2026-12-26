@@ -87,23 +87,7 @@ func TestWebv3GateScope(t *testing.T) {
 	})
 
 	t.Run("worker", func(t *testing.T) {
-		bin, err := runfiles.Rlocation("tadoku/services/tadoku-api/cmd/tadoku-worker/tadoku-worker_/tadoku-worker")
-		if err != nil {
-			t.Fatal(err)
-		}
-		db := api.db.AppPool.Config().ConnConfig
-		cmd := exec.CommandContext(t.Context(), bin)
-		cmd.Env = []string{
-			"WORKER_BRANCH=webv3-gate",
-			"WORKER_EMAIL_RENDERER_URL=http://127.0.0.1:8080",
-			"WORKER_POSTGRES_HOST=" + db.Host,
-			fmt.Sprintf("WORKER_POSTGRES_PORT=%d", db.Port),
-			"WORKER_POSTGRES_DATABASE=" + db.Database,
-			"WORKER_POSTGRES_USER=" + db.User,
-			"WORKER_POSTGRES_PASSWORD=" + db.Password,
-			"WORKER_POSTGRES_SSLMODE=disable",
-		}
-		startServiceBinary(t, cmd, "WORKER")
+		startWorkerBinary(t, "http://127.0.0.1:8080", "WORKER_BRANCH=webv3-gate")
 
 		for i := 1; i <= 6; i++ {
 			key := fmt.Sprintf("tadoku/webv3-gate-%08d", i)
@@ -113,7 +97,7 @@ func TestWebv3GateScope(t *testing.T) {
 		}
 
 		var completed, untouched int
-		err = api.db.Pool.QueryRow(t.Context(), `select
+		err := api.db.Pool.QueryRow(t.Context(), `select
 			count(*) filter (where state = 'completed'),
 			count(*) filter (where state = 'pending' and tenant in ('tadoku/prod', 'tadoku/webv3-gate-00000007'))
 			from jobs
@@ -122,6 +106,26 @@ func TestWebv3GateScope(t *testing.T) {
 			t.Fatalf("completed=%d untouched=%d error=%v", completed, untouched, err)
 		}
 	})
+}
+
+func startWorkerBinary(t *testing.T, rendererURL string, extra ...string) {
+	t.Helper()
+	bin, err := runfiles.Rlocation("tadoku/services/tadoku-api/cmd/tadoku-worker/tadoku-worker_/tadoku-worker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db := api.db.AppPool.Config().ConnConfig
+	cmd := exec.CommandContext(t.Context(), bin)
+	cmd.Env = append([]string{
+		"WORKER_EMAIL_RENDERER_URL=" + rendererURL,
+		"WORKER_POSTGRES_HOST=" + db.Host,
+		fmt.Sprintf("WORKER_POSTGRES_PORT=%d", db.Port),
+		"WORKER_POSTGRES_DATABASE=" + db.Database,
+		"WORKER_POSTGRES_USER=" + db.User,
+		"WORKER_POSTGRES_PASSWORD=" + db.Password,
+		"WORKER_POSTGRES_SSLMODE=disable",
+	}, extra...)
+	startServiceBinary(t, cmd, "WORKER")
 }
 
 func checkProxyAdmin(t *testing.T, base string, want int) {

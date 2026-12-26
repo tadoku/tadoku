@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/pem"
 	"fmt"
 	"io"
 	"log/slog"
@@ -12,6 +13,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -31,6 +34,7 @@ import (
 
 type emailSMTP struct {
 	listener net.Listener
+	certDER  []byte
 	config   smtpinfra.Config
 	mu       sync.Mutex
 	messages []string
@@ -56,7 +60,7 @@ func emailSMTPServer(t *testing.T, reject bool) *emailSMTP {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fixture := &emailSMTP{listener: listener, reject: reject, config: smtpinfra.Config{
+	fixture := &emailSMTP{listener: listener, certDER: parsed.Raw, reject: reject, config: smtpinfra.Config{
 		Address: listener.Addr().String(), Username: "fixture", Password: postgresconfig.NewSecret("fixture"),
 		Sender:    "no-reply@tadoku.app",
 		SourceARN: "arn:source", FromARN: "arn:from", ReturnPathARN: "arn:return", Timeout: time.Second,
@@ -131,6 +135,59 @@ func (s *emailSMTP) serve(conn net.Conn, cert tls.Certificate) {
 		default:
 			_ = peer.PrintfLine("500 unexpected command")
 		}
+	}
+}
+
+func TestWorkerBinarySendsProductionEmail(t *testing.T) {
+	serialtest.Require(t, "a worker outside a scenario")
+	api.reset(t, "")
+	fixture := emailSMTPServer(t, false)
+	renderer := emailRendererServer(t)
+	certFile := filepath.Join(t.TempDir(), "smtp.pem")
+	cert := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: fixture.certDER})
+	if err := os.WriteFile(certFile, cert, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := tenant.WithKey(t.Context(), tenant.Production())
+	service := emailService()
+	id := writeEmail(t, ctx, service, recoveryMail())
+
+	startWorkerBinary(
+		t,
+		renderer.url,
+		"WORKER_EMAIL_ENABLED=true",
+		"WORKER_EMAIL_ADDRESS="+fixture.config.Address,
+		"WORKER_EMAIL_USERNAME="+fixture.config.Username,
+		"WORKER_EMAIL_PASSWORD="+fixture.config.Password.Reveal(),
+		"WORKER_EMAIL_SOURCE_ARN="+fixture.config.SourceARN,
+		"WORKER_EMAIL_FROM_ARN="+fixture.config.FromARN,
+		"WORKER_EMAIL_RETURN_PATH_ARN="+fixture.config.ReturnPathARN,
+		"SSL_CERT_FILE="+certFile,
+	)
+	if failed := waitForWorker(t, api, tenant.Production().String()); failed != 0 {
+		t.Fatalf("worker failed %d jobs", failed)
+	}
+
+	delivery := findEmail(t, ctx, service, id).Delivery
+	sent, ok := delivery.(email.Sent)
+	if !ok || sent.ProviderMessageID != "fixture-message-id" {
+		t.Errorf("delivery=%T %+v, want sent with the SMTP fixture's message ID", delivery, delivery)
+	}
+	fixture.mu.Lock()
+	defer fixture.mu.Unlock()
+	if len(fixture.messages) != 1 {
+		t.Fatalf("SMTP received %d messages, want one recovery email", len(fixture.messages))
+	}
+	headers, err := textproto.NewReader(bufio.NewReader(strings.NewReader(fixture.messages[0]))).ReadMIMEHeader()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := headers.Get("Message-ID"), fmt.Sprintf("<%s@tadoku.app>", id); got != want {
+		t.Errorf("Message-ID=%q want %q", got, want)
+	}
+	if got, want := headers.Get("Subject"), "Rendered account.recovery"; got != want {
+		t.Errorf("Subject=%q want %q", got, want)
 	}
 }
 

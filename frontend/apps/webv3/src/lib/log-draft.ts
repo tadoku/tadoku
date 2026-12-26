@@ -26,17 +26,13 @@ const minutesRule = z.number({ error: 'Enter minutes.' })
   .refine(minutes => Math.round(minutes * 60) > 0, 'Enter at least one second.')
   .refine(minutes => secondsRule.safeParse(Math.round(minutes * 60)).success, 'Enter less than 35,791,394.125 minutes.')
 
-// The API counts description characters as Unicode code points.
+// The API counts Unicode code points in descriptions and normalized tags.
 const descriptionRule = z.string()
   .refine(description => [...description].length <= 255, 'Use a description of at most 255 characters.')
 
-// The API counts each normalized tag's UTF-8 bytes, then the distinct tags.
 export const tagRule = z.string()
   .min(1)
-  .refine(
-    tag => new TextEncoder().encode(tag).length <= 50,
-    'Use shorter tags. A tag allows 50 bytes, and most non-Latin characters take 2 to 4 bytes.',
-  )
+  .refine(tag => [...tag].length <= 50, 'Use at most 50 characters per tag.')
 const tagsRule = z.array(tagRule).max(10, 'Use at most 10 different tags.')
 
 /**

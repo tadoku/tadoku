@@ -48,7 +48,6 @@ export function DeleteAccount({ search }: { readonly search: AccountSearch }) {
       </div>
       <form.AppForm>
         <form.Form {...formProps} className="grid min-w-0 gap-5">
-          <FormProblem problem={problem} />
           <ReturnTo value={next} />
           <form.AppField name="email" validators={{ onChange: ({ value }) => value.trim() ? undefined : 'Type your email address.' }}>
             {field => (
@@ -76,6 +75,7 @@ export function DeleteAccount({ search }: { readonly search: AccountSearch }) {
               Delete my account
             </Button>
           </div>
+          <FormProblem problem={problem} />
         </form.Form>
       </form.AppForm>
     </CardPage>

@@ -18,7 +18,7 @@ pool. The build job builds the full target set with `bazel build`, then runs its
 tests with `bazel test --nobuild_tests_only`, so that compiling with an empty cache
 doesn't take CPU and memory from tests with short deadlines. The tests use disposable services (with PostgreSQL
 mounted on `tmpfs` and durability disabled); Bazel runs
-up to eight actions, tests included, at once. Development-only images listed in
+up to eight build actions or four tests at once on these runners. Development-only images listed in
 `tools/ci/dev_image_targets` are excluded from the main test target set and built
 at the end of the job only on non-PR runs or when dev-image inputs change, avoiding
 a second runner slot per pull request. Test results are cached until their inputs or the job's service

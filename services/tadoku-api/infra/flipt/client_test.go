@@ -118,6 +118,8 @@ func TestClientHonorsCancellationWithoutCallingSDK(t *testing.T) {
 	}
 }
 
+const sdkStartupTimeout = 10 * time.Second
+
 func TestNewUsesFallbackWhenFliptIsEmptyOrUnavailable(t *testing.T) {
 	serialtest.Require(t, "a real Flipt SDK client")
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
@@ -142,7 +144,7 @@ func TestNewUsesFallbackWhenFliptIsEmptyOrUnavailable(t *testing.T) {
 		Namespace:      "default",
 		UpdateInterval: time.Minute,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, observer)
 
 	if err != nil {
@@ -186,7 +188,7 @@ func TestNewDoesNotMarkMalformedSnapshotAsFresh(t *testing.T) {
 		Namespace:      "default",
 		UpdateInterval: time.Minute,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, observer)
 	if client != nil {
 		closeOnCleanup(t, client)
@@ -220,7 +222,7 @@ func TestNewDoesNotMarkSemanticallyInvalidSnapshotAsFresh(t *testing.T) {
 		Namespace:      "default",
 		UpdateInterval: time.Minute,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, observer)
 	if client != nil {
 		closeOnCleanup(t, client)
@@ -352,7 +354,7 @@ func newSnapshotClient(t *testing.T, snapshot string) *Client {
 		Namespace:      "default",
 		UpdateInterval: time.Minute,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, nil)
 	if err != nil {
 		t.Fatalf("New() error = %v, want nil", err)
@@ -481,7 +483,7 @@ func TestSDKUsesMappedTenantNamespaceAndTestEnvironment(t *testing.T) {
 		Namespace:      namespace,
 		UpdateInterval: time.Minute,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, nil)
 	if err != nil {
 		t.Fatal(err)

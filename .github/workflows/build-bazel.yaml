@@ -153,7 +153,7 @@ jobs:
         if: runner.environment == 'self-hosted'
         env:
           UPLOAD_RESULTS: ${{ github.event_name != 'pull_request' }}
-        # Size the JVM for a runner instead of every CPU on its node. The build and tests still use eight jobs.
+        # Keep eight build jobs, but limit tests to four so cold runs leave CPU for checks with short deadlines.
         # Test results stay cached until the service containers or their PostgreSQL settings change.
         run: |
           services="$(sed -n -e '/^    services:/,/^    steps:/p' -e '/^      - name: Disable PostgreSQL durability$/,/pg_reload_conf/p' \
@@ -172,7 +172,7 @@ jobs:
           common --remote_upload_local_results=$UPLOAD_RESULTS
           build --jobs=8
           build --local_resources=cpu=8
-          test --local_test_jobs=8
+          test --local_test_jobs=4
           test --remote_download_outputs=minimal
           test --remote_download_regex=.*test[.](xml|log)$
           build --test_env=TADOKU_TEST_SERVICES=$services

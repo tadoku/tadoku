@@ -20,7 +20,7 @@
 // ops-94   Teardown checks out main and cannot write packages.
 // ops-95   The reconciler has no schedule, never runs dev cleanup, passes --owner gh to dev and switches only to
 //          pr-$pr branches.
-// ops-145  Only Webv3's gate job, on main and checking out its own commit, runs on tadoku-release-gate.
+// ops-145  Only Webv3's gate and shadow jobs, on main and checking out its own commit, runs on tadoku-release-gate.
 // ops-150  Every job declares its token permissions; only the jobs below write packages or publish images.
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -29,6 +29,7 @@ import { checkPrBranch } from './workflowpolicy_prbranch.mjs'
 
 const YAML = createRequire(import.meta.url)('../../frontend/node_modules/yaml')
 
+const gateJobs = new Set(['gate', 'prepare-shadow', 'shadow'].map(name => 'build-frontend-webv3.yaml ' + name))
 const PACKAGE_WRITERS = new Set([
   'build-bazel.yaml build',
   'release-bazel.yaml release',
@@ -114,7 +115,7 @@ for (const [file, wf] of Object.entries(workflows)) {
     const environment = typeof job.environment === 'string' ? job.environment : job.environment?.name
     if (environment === 'prod-branch' && !PROD_BRANCH_JOBS.has(where)) fail(where, 'ops-92', 'only the deploy, teardown and reconcile jobs may use environment prod-branch')
     if (runsOn.includes('tadoku-prod-branch') && !PROD_BRANCH_JOBS.has(where)) fail(where, 'ops-92', 'only the deploy, teardown and reconcile jobs may run on tadoku-prod-branch')
-    if (runsOn.includes('tadoku-release-gate') && where !== 'build-frontend-webv3.yaml gate') fail(where, 'ops-145', "only build-frontend-webv3.yaml's gate job may run on tadoku-release-gate")
+    if (runsOn.includes('tadoku-release-gate') && !gateJobs.has(where)) fail(where, 'ops-145', 'only Webv3 gates can run here')
     const called = /^\.\/\.github\/workflows\/(pr-branch-called-[^/]+)$/.exec(job.uses ?? '')
     if (called && file !== 'pr-branch.yaml') fail(where, 'ops-92', `only pr-branch.yaml may call ${called[1]}`)
     for (const [index, step] of steps(job).entries()) {
@@ -264,14 +265,18 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 checkPrBranch({ workflows, prTarget, fail, text, triggers, jobs, steps, writesPackages, PROD_BRANCH_JOBS })
 
 // ops-145
-{
-  const wf = workflows['build-frontend-webv3.yaml']
-  if (wf?.jobs?.gate && (!mainOnly(wf, 'gate') || triggers(wf).includes('pull_request_target'))) {
-    fail('build-frontend-webv3.yaml gate', 'ops-145', `run only on main: needs a job whose if has ${MAIN}, with no status function`)
+for (const where of gateJobs) {
+  const [file, name] = where.split(' ')
+  const wf = workflows[file]
+  const job = wf?.jobs?.[name]
+  if (!job) continue
+  if (!mainOnly(wf, name) || prTarget.has(file)) fail(where, 'ops-145', 'gate jobs require main')
+  if (steps(job).some(s => /^actions\/checkout@/.test(s.uses ?? '') && s.with?.ref !== undefined && !/^\$\{\{\s*github\.sha\s*\}\}$/.test(s.with.ref))) {
+    fail(where, 'ops-145', "check out the workflow's own commit")
   }
-  const own = (ref) => ref === undefined || /^\$\{\{\s*github\.sha\s*\}\}$/.test(ref)
-  if (steps(wf?.jobs?.gate ?? {}).some((st) => /^actions\/checkout@/.test(st.uses ?? '') && !own(st.with?.ref))) {
-    fail('build-frontend-webv3.yaml gate', 'ops-145', "check out the workflow's own commit: no ref, or ref: ${{ github.sha }}")
+  if (name !== 'gate' && (job['continue-on-error'] || /\b(always|cancelled|failure)\s*\(/i.test(job.if) ||
+      ![MAIN, "github.event_name == 'workflow_dispatch'", 'inputs.shadow', 'inputs.dry_run', '!inputs.rebuild'].every(term => requires(job.if, term)))) {
+    fail(where, 'ops-145', 'shadow jobs require a dry dispatch without rebuild')
   }
 }
 

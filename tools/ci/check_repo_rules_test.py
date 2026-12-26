@@ -130,6 +130,8 @@ CASES = [
      'LABEL = ":extra"\nTAGS = ["race"]\n\ngo_test(\n    name = "logs_test",\n    tags = TAGS,\n    deps = [":base", LABEL],\n)\n'}, ""),
     ("fail", "clock variable on a one-line declaration",
      {f"{TLA}/Jobs.tla": "---- MODULE Jobs ----\nVARIABLES state, clock\n\nInit == TRUE\n====\n"}, "clock"),
+    ("fail", "pnpm version drift in a composite action", {".github/actions/setup/action.yml":
+        "runs:\n  using: composite\n  steps:\n    - uses: pnpm/action-setup@v6\n      with:\n        version: 9.0.0\n"}, "pnpm"),
     ("fail", "pnpm version drift in a setup step with a name and id", {".github/workflows/x.yaml": WORKFLOW.replace(
         "# v4\n", "# v4\n        name: Install pnpm\n        id: pnpm\n").replace("10.10.0", "9.0.0")},
      "pnpm"),

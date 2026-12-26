@@ -1,0 +1,30 @@
+name: Prepare the Webv3 gate runner
+description: Configure read-only Bazel caching, Node, pnpm and browser trust.
+runs:
+  using: composite
+  steps:
+    # The gate image includes Bazelisk. Only gate runners share this node's
+    # downloads. Each job keeps its own output tree and reads main's actions.
+    - name: Read the private Bazel cache for branch images
+      shell: bash
+      run: |
+        cat >> "$HOME/.bazelrc" <<EOF
+        common --repository_cache=$BAZELISK_HOME/repositories
+        common --remote_cache=https://bazel-cache.lab
+        common --tls_certificate=/usr/local/share/ca-certificates/lab-root-ca.crt
+        common --remote_timeout=5s
+        common --remote_retries=1
+        common --remote_upload_local_results=false
+        EOF
+    # Avoid uploading the 136 MB pnpm store over homelab uplink after tests pass (adds 5+ min before promote).
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+    # Installs itself with npm, which this runner's image has only once setup-node ran.
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        version: 10.34.10
+        run_install: false
+    - name: Require that the runner trusts the Lab CA
+      shell: bash
+      run: scripts/webv3-release-gate.sh preflight

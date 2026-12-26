@@ -45,7 +45,14 @@ if [[ " $* " == *" --list "* ]]; then
 fi
 echo "$*" >"$STUB/args"
 mkdir -p "$PLAYWRIGHT_OUTPUT_DIR"
-cp "$STUB/report.json" "$PLAYWRIGHT_OUTPUT_DIR/results.json"
+if [[ -n ${GATE_PLAN_SHA:-} ]]; then
+  # Run every project of every file the command actually assigned us.
+  last=${!#}
+  jq --rawfile files "${last#--test-list=}" '.suites[].specs |= map(select(.file as $f | $files | split("\n") | index($f)))' \
+    "$STUB/list.json" >"$PLAYWRIGHT_OUTPUT_DIR/results.json"
+else
+  cp "$STUB/report.json" "$PLAYWRIGHT_OUTPUT_DIR/results.json"
+fi
 EOF
 chmod +x "$STUB/bin/pnpm"
 report() {
@@ -91,6 +98,31 @@ rm "$STUB/list.json"
 check "discovery failure stops the gate" says 'could not list' gate GATE_SHARD=2/3 "$tool" test "$evidence"
 echo '{"suites":[]}' >"$STUB/list.json"
 check "empty discovery fails the gate" says 'No test files' gate GATE_SHARD=2/3 "$tool" test "$evidence"
+# Drive the six real selectors against one discovered suite and combine
+# what the stand-in executed. Cover both browsers and unknown files.
+jq -n '{suites: [{specs: [range(18) as $i | {file: ("new-" + ($i|tostring) + ".spec.ts"),
+  id: ("id-" + ($i|tostring)), tests: [{projectName:"chromium", status:"expected"},
+  {projectName:"webkit", status:"expected"}]}]}]}' >"$STUB/list.json"
+# Only one process per runner may start Vite in the shared checkout.
+jq '.suites[0].specs += (["outages", "home", "admin-languages", "long-content", "home-history"] |
+  map({file:(. + ".spec.ts"), id:., tests:[{projectName:"chromium",status:"expected"}]}))' \
+  "$STUB/list.json" >"$STUB/with-vite.json"
+mv "$STUB/with-vite.json" "$STUB/list.json"
+gate "$tool" discover >"$STUB/discovered.json"
+plan=$(sha256sum "$STUB/discovered.json" | cut -d' ' -f1)
+for slot in {1..6}; do
+  check "shadow slot $slot" gate GATE_PLAN_SHA="$plan" GATE_SHARD="$slot/6" "$tool" test "$evidence"
+  mv "$evidence/ran.json" "$STUB/ran-$slot.json"
+done
+check "paired processes never both start Vite" jq -es \
+  'add | all(.[0] | test("^(outages|home|admin-languages|long-content|home-history)\\.spec") | not)' \
+  "$STUB"/ran-{2,4,6}.json
+jq -s 'add | sort' "$STUB"/ran-*.json >"$STUB/combined.json"
+check "all projects exactly once" diff -u "$STUB/discovered.json" "$STUB/combined.json"
+jq '.suites[0].specs |= .[1:]' "$STUB/list.json" >"$STUB/changed.json"
+mv "$STUB/changed.json" "$STUB/list.json"
+check "changed discovery stops the shadow gate" says 'Discovery differs' gate GATE_PLAN_SHA="$plan" GATE_SHARD=1/6 "$tool" test "$evidence"
+
 report passed
 for shard in 0/3 4/3 2/0 bad; do
   check "reject invalid shard $shard" not_run says "Invalid GATE_SHARD" gate GATE_SHARD="$shard" "$tool" test "$evidence"

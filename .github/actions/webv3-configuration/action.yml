@@ -1,0 +1,40 @@
+name: Validate the branch gate runner
+description: Check the runner identity, fixtures, trust store and dry-run inputs.
+runs:
+  using: composite
+  steps:
+    - name: Require the gate's configuration
+      env:
+        KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
+        FIXTURES: /run/secrets/tadoku-release-gate/fixtures.env
+      shell: bash
+      run: |
+        if [[ $GATE_FORCE_FAILURE == true && $DRY_RUN != true ]]; then
+          echo "::error::force_failure runs only with dry_run."
+          exit 1
+        fi
+        for file in "$KUBECONFIG" "$FIXTURES"; do
+          test -s "$file" || { echo "::error::The runner has no $file; it is not a configured tadoku-release-gate runner."; exit 1; }
+        done
+        test -s "$NODE_EXTRA_CA_CERTS" || { echo "::error::The runner has no Lab CA at $NODE_EXTRA_CA_CERTS."; exit 1; }
+        identity="$(kubectl --context homelab-talos-prod auth whoami -o jsonpath='{.status.userInfo.username}')"
+        if [[ $identity != system:serviceaccount:* ]]; then
+          echo "::error::The runner's kubeconfig authenticates as '$identity', not a ServiceAccount."
+          exit 1
+        fi
+        echo "Cluster identity: $identity"
+        echo "EVIDENCE=$RUNNER_TEMP/webv3-release-gate" >>"$GITHUB_ENV"
+    - name: Notify Image Updater
+      shell: bash
+      run: |
+        timeout 6 /home/runner/externals/node24/bin/node frontend/scripts/notify-webv3-image.mjs ||
+          echo "::warning::Image notice unavailable. The updater still polls."
+    # dev-cli derives the route from the owner and the local branch name and refuses a detached HEAD.
+    - name: Name the gate's branch
+      shell: bash
+      run: |
+        git switch -C "webv3-gate-${GATE_SHARD%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+        git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null
+        # dev up reads untracked files. Ignore the temporary config tsup
+        # writes while building Paper so it cannot select a frontend overlay.
+        echo '/frontend/packages/paper-ui/tsup.config.bundled_*.mjs' >> "$(git rev-parse --git-path info/exclude)"

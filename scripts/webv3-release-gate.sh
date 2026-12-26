@@ -136,8 +136,20 @@ cases() {
     | if all(.[][]; type == "string" and length > 0) then sort else error("Incomplete Playwright test identity") end'
 }
 
+forced=$root/frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts
+force_failure() {
+  printf '%s\n' "import { expect, test } from '@playwright/test'" "" \
+    "test('the release gate dry run fails on purpose', () => {" \
+    "  expect('a forced failure').toBe('a passing suite')" "})" >"$forced"
+}
+
+discover() {
+  (cd "$root/frontend" && timeout 120 pnpm --silent --filter webv3 test:e2e --list --reporter=json) |
+    cases
+}
+
 test_suite() {
-  local evidence forced=$root/frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts code=0 summary
+  local evidence code=0 summary
   local -a args=()
   evidence=$(realpath "$1")
   if [[ -v GATE_SHARD ]]; then
@@ -158,20 +170,22 @@ test_suite() {
   set +a
 
   if [[ ${GATE_FORCE_FAILURE:-false} == true ]]; then
-    printf '%s\n' "import { expect, test } from '@playwright/test'" "" \
-      "test('the release gate dry run fails on purpose', () => {" \
-      "  expect('a forced failure').toBe('a passing suite')" "})" >"$forced"
+    force_failure
     trap 'rm -f "$forced"' EXIT
   fi
   if [[ -v GATE_SHARD ]]; then
-    # Contiguous shards put almost all of the slow admin journeys on one
-    # tenant. Deal sorted files round-robin and keep each file together.
-    (cd "$root/frontend" && timeout 120 pnpm --silent --filter webv3 test:e2e --list --reporter=json) |
-      cases >"$evidence/discovered.json" || fail "Playwright could not list the suite for shard $GATE_SHARD."
-    jq --argjson index "${GATE_SHARD%/*}" --argjson count "${GATE_SHARD#*/}" '
-      (map(.[0]) | unique | to_entries | map(select(.key % $count == $index - 1) | .value)) as $files
-      | map(select(.[0] as $file | $files | index($file)))
-    ' "$evidence/discovered.json" >"$evidence/expected.json"
+    discover >"$evidence/discovered.json" || fail "Playwright could not list the suite for shard $GATE_SHARD."
+    if [[ -n ${GATE_PLAN_SHA:-} ]]; then
+      [[ ${GATE_SHARD#*/} == 6 && $(sha256sum "$evidence/discovered.json" | cut -d' ' -f1) == "$GATE_PLAN_SHA" ]] ||
+        fail "Discovery differs from the six-tenant gate plan."
+      node "$root/scripts/dev/webv3-gate/assign.mjs" "${GATE_SHARD%/*}" <"$evidence/discovered.json" >"$evidence/expected.json"
+    else
+      # Deal sorted files round-robin for the branch gate.
+      jq --argjson index "${GATE_SHARD%/*}" --argjson count "${GATE_SHARD#*/}" '
+        (map(.[0]) | unique | to_entries | map(select(.key % $count == $index - 1) | .value)) as $files
+        | map(select(.[0] as $file | $files | index($file)))
+      ' "$evidence/discovered.json" >"$evidence/expected.json"
+    fi
     jq -er 'map(.[0]) | unique[]' "$evidence/expected.json" >"$evidence/files.txt" ||
       fail "No test files for shard $GATE_SHARD."
     args=("--test-list=$evidence/files.txt")
@@ -274,6 +288,8 @@ case ${1:-} in
   -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" ;;
   preflight) preflight ;;
   deploy) deploy "$2" "$3" ;;
+  discover) discover ;;
+  force-failure) force_failure ;;
   test) test_suite "$2" ;;
   verify) verify "$2" "$3" ;;
   handoff) handoff "$2" ;;

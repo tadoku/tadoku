@@ -1,5 +1,5 @@
 // Release, publishing and setup rules of tools/ci/workflowpolicy.mjs, each seeded into a copy of the real workflows.
-// Run: node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
+import './workflowpolicy_shadow.test.mjs'
 import test from 'node:test'
 import { fails, passes, policy, workflow } from './workflowpolicy_fixture.mjs'
 import assert from 'node:assert/strict'

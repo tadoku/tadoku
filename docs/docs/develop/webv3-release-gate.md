@@ -106,3 +106,26 @@ the browser processes.
 5. Once all jobs have stopped using the gate, the owning attempt runs
    `node gate-lease.mjs release`. If a runner disappears, leave the Lease
    in place. The next run compares its resource version before takeover.
+
+### Run a shadow check
+
+On main, dispatch `build-frontend-webv3.yaml` with `shadow=true`,
+`dry_run=true` and `rebuild=false`. The run reads the current candidate.
+It cannot tag production. Normal pushes and rechecks still use the branch gate.
+
+The preparation job pins the candidate, resets the six tenants and checks
+each session cookie against all six API hosts. It publishes the identity
+of the running workloads and a hash of Playwright's case list. The three
+browser jobs each run two single-worker processes on distinct tenants.
+Each process must discover the same cases and run exactly its assigned
+files and projects. Files stay together. The assignment uses the median
+duration per file from nine release runs and gives new files six seconds
+until the next measurement. Specs importing the fault server run only in
+odd slots so two Vite servers never write to the same checkout.
+
+Inspect the `webv3-shadow` artifacts for the pin, the discovered and executed
+cases and the reports. With `force_failure=true`, one slot must fail the
+added spec. All other slots must finish. A shadow run leaves its Lease
+in place until GitHub records the attempt as completed. The next attempt
+checks that result before it takes ownership. To repeat a measurement,
+dispatch a fresh run so all six slots start with a fresh seed.

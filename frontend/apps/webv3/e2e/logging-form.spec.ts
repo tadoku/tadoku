@@ -77,6 +77,27 @@ test('tags are chips with the viewer\'s own tags and usage counts suggested by t
   expect((await record(readerContext, second)).tags).toEqual([tag])
 })
 
+test('Add stays highlighted when tag suggestions arrive before Enter', async ({ newcomer }) => {
+  const page = await newcomer.context.newPage()
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route(url => url.pathname.includes('/_serverFn/') && url.search.includes('query'), async route => {
+    await pending
+    await route.continue()
+  })
+  await openForm(page)
+  const input = tagsInput(page)
+  await input.fill('pod')
+  await input.press('ArrowUp')
+  const add = page.getByRole('option', { name: 'Add “pod”' })
+  await expect(input).toHaveAttribute('aria-activedescendant', (await add.getAttribute('id'))!)
+  release()
+  await expect(page.getByRole('option', { name: 'podcast' })).toBeVisible()
+  await expect(input).toHaveAttribute('aria-activedescendant', (await add.getAttribute('id'))!)
+  await input.press('Enter')
+  await expect(chip(page, 'pod')).toBeVisible()
+})
+
 test('the tag sidebar toggles tags, stops at ten and follows the activity, beside or below the form', async ({ readerContext }, testInfo) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const page = await readerContext.newPage()

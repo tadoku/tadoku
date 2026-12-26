@@ -20,19 +20,19 @@ export function ErrorView({ error }: ErrorComponentProps) {
   // oxlint-disable-next-line paper/no-effect -- Report a committed route error to browser telemetry.
   useEffect(() => reportClientError('route', error), [error])
 
-  async function retry() {
+  async function retry(button: Element) {
     const href = router.state.location.href
     // The title can stay the same, so clear the previous announcement before reloading.
     document.getElementById(routeAnnouncerId)?.replaceChildren()
     await router.invalidate()
-    if (router.state.location.href === href) scheduleArrival()
+    if (router.state.location.href === href) scheduleArrival(button)
   }
 
   return (
     <EmptyState
       headingLevel={1}
       title="This page couldn’t load"
-      actions={<Button onClick={retry}>Try again</Button>}
+      actions={<Button onClick={event => void retry(event.currentTarget)}>Try again</Button>}
     />
   )
 }

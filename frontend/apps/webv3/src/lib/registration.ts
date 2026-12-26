@@ -91,8 +91,8 @@ export function useSaveRegistration() {
   return async (save: RegistrationSave): Promise<RegistrationResult> => {
     const { contestId, viewerId } = save
     return settleMutation(queryClient, putRegistration({ data: save }), {
-      // Read again now, so the contest page the form returns to shows the saved registration.
-      refetchNow: [contestRegistrations(contestId)],
+      // The contest page and the log submission form both need the saved languages on their first render.
+      refetchNow: [contestRegistrations(contestId), logKeys.ownerRegistrations(viewerId, viewerId)],
       // Dropping a language detaches its logs, which can move points on any board and change other participants' ranks.
       refetch: [
         leaderboardKeys.standings,
@@ -104,7 +104,6 @@ export function useSaveRegistration() {
         contestKeys.list({ kind: 'joined' }),
         profileKeys.statistics(viewerId),
         logKeys.options(viewerId),
-        logKeys.ownerRegistrations(viewerId, viewerId),
       ],
     })
   }

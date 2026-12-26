@@ -6,11 +6,14 @@ import {
   amountInput,
   api,
   branch,
+  contestStepUrl,
   expect,
   joinedContest,
   logDescription,
   openForm,
   reader,
+  saveButton,
+  savedLogId,
   test,
   webv3,
 } from './logging-fixtures'
@@ -101,6 +104,40 @@ test('owner submits a saved log to a contest, sees it after reload, then removes
   expect(await submissions(readerContext, id)).toEqual([])
   await page.reload()
   await expect(page.getByText('Saved to your personal record only.')).toBeVisible()
+})
+
+test('returning after adding the log language preselects the newly eligible contest', async ({ learner, adminContext }, testInfo) => {
+  test.skip(!admin.email, 'Set the development organizer identity')
+  const contest = await joinedContest(adminContext, learner.context)
+  const page = await learner.context.newPage()
+  await openForm(page)
+  await page.getByLabel('Language', { exact: true }).selectOption('spa')
+  await page.getByLabel('Activity', { exact: true }).selectOption({ label: 'Reading' })
+  await amountInput(page).fill('7')
+  await saveButton(page).click()
+  await expect(page).toHaveURL(contestStepUrl)
+  const id = savedLogId(page)
+  const choice = page.getByRole('checkbox', { name: contest.title })
+  await expect(choice).toBeDisabled()
+
+  const step = await page.evaluate(() => history.length)
+  await page.getByRole('link', { name: 'Update your registration' }).click()
+  await page.getByRole('navigation', { name: 'Contest collections' }).getByRole('link', { name: 'Joined' }).click()
+  await page.getByRole('link', { name: contest.title }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Update registration' }).click()
+  await page.getByRole('combobox', { name: 'Languages' }).fill('Span')
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
+  await page.getByRole('button', { name: 'Update registration' }).click()
+  await expect(page).toHaveURL(`${webv3}/contests/${contest.id}/leaderboard/1`)
+
+  await page.evaluate(index => history.go(index - history.length), step)
+  await expect(page).toHaveURL(contestStepUrl)
+  await expect(choice).toBeEnabled()
+  await page.screenshot({ path: testInfo.outputPath('updated-registration.png') })
+  await expect(choice).toBeChecked()
+  await saveSubmissions(page).click()
+  await expect(page).toHaveURL(`${webv3}/logs/${id}`)
+  expect(await submissions(learner.context, id)).toMatchObject([{ registration_id: contest.registrationId }])
 })
 
 test('another learner cannot manage the log\'s contests', async ({ page, readerContext, adminContext }) => {

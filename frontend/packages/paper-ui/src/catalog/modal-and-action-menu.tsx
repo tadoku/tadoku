@@ -312,7 +312,7 @@ export const modalAndActionMenuDocuments = [
   {
     "name": "label",
     "type": "string",
-    "description": "Visible trigger name identifying which object the actions affect.",
+    "description": "The trigger's accessible name. The default button shows it as text unless `iconOnly` is set. A custom `trigger` supplies its own content.",
     "required": true
   },
   {

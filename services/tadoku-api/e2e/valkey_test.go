@@ -56,7 +56,8 @@ func newLeaderboardValkeyFixture(ctx context.Context) (_ *leaderboardValkeyFixtu
 	result := client.Do(ctx, client.B().Set().Key(leaderboardValkeyLeaseKey).Value(token).Nx().Build())
 	if result.Error() != nil {
 		if errors.Is(result.Error(), valkeygo.Nil) {
-			return nil, fmt.Errorf("test Valkey DB %d is already leased", database)
+			return nil, fmt.Errorf("test Valkey DB %d is already leased "+
+				"(after an interrupted run, restart with: eval \"$(tools/test-services.sh up)\")", database)
 		}
 		return nil, fmt.Errorf("lease test Valkey DB %d: %w", database, result.Error())
 	}
@@ -75,7 +76,8 @@ func newLeaderboardValkeyFixture(ctx context.Context) (_ *leaderboardValkeyFixtu
 		return nil, fmt.Errorf("inspect test leaderboard keys: %w", err)
 	}
 	if len(keys) != 0 {
-		return nil, fmt.Errorf("test Valkey DB %d contains leaderboard keys; refusing to overwrite them", database)
+		return nil, fmt.Errorf("test Valkey DB %d contains leaderboard keys; refusing to overwrite them "+
+			"(after an interrupted run, restart with: eval \"$(tools/test-services.sh up)\")", database)
 	}
 
 	complete = true

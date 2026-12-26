@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import {
+  accountId,
   addTags,
   admin,
   amountInput,
@@ -141,6 +142,37 @@ test('text limits follow the API: description characters, tag bytes and normaliz
   const record = await (await readerContext.request.get(`${api}/immersion/logs/${id}`)).json()
   expect(record.description).toBe(description)
   expect([...record.tags].sort()).toEqual(['book', 'fiction', 'i'.repeat(17), 'οσ'].sort())
+})
+
+test('activity titles use the log language for non-Latin letters only', async ({ page, readerContext }) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const suffix = Date.now()
+  const titles = [
+    { code: 'jpn', text: `Book 日本語 ${suffix}`, lang: 'ja' },
+    { code: 'ara', text: `كتاب ${suffix}`, lang: 'ar' },
+    { code: 'jpn', text: `Café ☕ ${suffix}`, lang: 'en' },
+  ]
+  for (const { code, text } of titles) {
+    const response = await readerContext.request.post(`${api}/immersion/logs`, {
+      data: { language_code: code, activity_id: 1, unit_key: 'pages', amount: 1, description: text, tags: [] },
+    })
+    expect(response.status()).toBe(200)
+  }
+
+  await page.goto(`/profile/${await accountId(readerContext)}/updates/1`)
+  const activity = page.getByRole('list', { name: 'Activity', exact: true })
+  for (const { text, lang } of titles) {
+    const link = activity.getByRole('link', { name: text, exact: true })
+    await expect(link).toBeVisible()
+    const title = activity.getByText(text, { exact: true })
+    expect(await title.evaluate(element => element.closest('[lang]')?.getAttribute('lang'))).toBe(lang)
+    if (lang !== 'en') {
+      await expect(title).toHaveCSS('unicode-bidi', 'isolate')
+      if (lang === 'ar') await expect(title).toHaveCSS('direction', 'rtl')
+    }
+  }
+  await activity.getByRole('link', { name: titles[0].text }).click()
+  await expect(logDescription(page).getByText(titles[0].text)).toHaveAttribute('lang', 'ja')
 })
 
 test('a description keeps its line breaks on the log\'s page, NSFW ones too once revealed', async ({ page, readerContext }) => {

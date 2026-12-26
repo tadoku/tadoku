@@ -8,6 +8,7 @@ import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
 import { ActivityName } from './ActivityName'
 import { LogDescription } from './LogDescription'
+import { logText } from './log-text'
 import { LogTags } from './LogEntries'
 import { AppLink, renderLink } from './router-link'
 
@@ -82,6 +83,7 @@ function LogList({ rows }: { rows: Row[] }) {
 
 function LogRow({ log }: { log: UserLog }) {
   const links = useLinks()
+  const name = log.nsfwDescription || log.descriptionCode === null ? log.name : logText(log.name, log.descriptionCode)
 
   return (
     <li className={cn('grid grid-cols-content-end items-start gap-x-4 py-3', log.deleted && 'text-muted')}>
@@ -91,8 +93,8 @@ function LogRow({ log }: { log: UserLog }) {
           <span>Logged <time dateTime={log.createdAt}>{utcMinute(log.createdAt)}</time></span>
         </p>
         {log.deleted
-          ? <span className="font-semibold leading-150 wrap-anywhere">{log.name}</span>
-          : <Link className={entryLink({ clamp: true })} to="/logs/$logId" params={{ logId: log.id }}>{log.name}</Link>}
+          ? <span className="font-semibold leading-150 wrap-anywhere">{name}</span>
+          : <Link className={entryLink({ clamp: true })} to="/logs/$logId" params={{ logId: log.id }}>{name}</Link>}
         <p className={metaLine({ className: 'flex flex-wrap gap-x-3' })}>
           <span className="whitespace-nowrap">{log.language}</span>
           <ActivityName activity={log.activity} />
@@ -101,7 +103,7 @@ function LogRow({ log }: { log: UserLog }) {
         <LogTags tags={log.tags} />
         {log.nsfwDescription ? (
           <p className="mb-0 mt-2.5 max-w-measure-note text-sm leading-170 wrap-anywhere">
-            <LogDescription log={{ tags: log.tags, description: log.nsfwDescription }} />
+            <LogDescription log={{ tags: log.tags, language: { code: log.descriptionCode }, description: log.nsfwDescription }} />
           </p>
         ) : null}
         {log.contests.length ? (

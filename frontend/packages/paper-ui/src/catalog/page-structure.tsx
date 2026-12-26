@@ -59,7 +59,7 @@ export const pageStructureDocuments = [
         { name: "lead", type: "ReactNode", description: "One or two sentences that explain the page." },
         { name: "status", type: "ReactNode", description: "StatusTags beside the title, outside its accessible name." },
         { name: "actions", type: "ReactNode", description: "Page-level links or buttons at the end of the title row." },
-        { name: "backLink", type: "{ href: string; label: string }", description: "The destination the reader most likely came from. A label wider than the header is cut to one line." },
+        { name: "backLink", type: '{ href: string; label: string; lang?: string; dir?: "auto" }', description: "The destination the reader most likely came from. A label wider than the header is cut to one line." },
         { name: "renderLink", type: "NavigationLinkRenderer", defaultValue: "native <a>", description: "Renders the back link with the application router; forward `className` and children." },
         { name: "children", type: "ReactNode", description: "Supporting content after the lead, such as a step indicator." },
       ],

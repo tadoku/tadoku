@@ -12,6 +12,8 @@
 - Read a blog post and a CMS page, reload and navigate back. Test missing slugs or
   empty lists in an owned branch fixture when affected; an API error must never
   render as content.
+- In the Guide's Ebooks example, check that こころ has `lang="ja"` and
+  the surrounding paragraph still inherits English.
 - For announcement changes, verify visibility, style and destination for the
   relevant active or inactive window using an owned fixture; absence alone does
   not prove a renderer bug. For publication changes, follow the

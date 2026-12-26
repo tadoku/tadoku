@@ -8,6 +8,7 @@ import { activityPageSize } from '../lib/profile'
 import { ActivityName } from './ActivityName'
 import { Avatar } from './Avatar'
 import { LogDescription } from './LogDescription'
+import { logText } from './log-text'
 import { AppLink, renderLink } from './router-link'
 /** A page of logs, newest first, each opening its detail page, with its count, pagination and empty states. */
 export function LogEntries({ logs, total, page, pageHref, empty, showParticipant = false, actions }: {
@@ -96,7 +97,7 @@ function Entry({ log, showParticipant, actions, firstOfDay }: {
       <div className={entries.body()}>
         {participant ? <p className="mb-0.5 mt-0 text-sm font-semibold">{participant}</p> : null}
         <Link className={entryLink({ clamp: true, className: `profile-entry-title ${participant ? 'font-regular' : ''}` })} to="/logs/$logId" params={{ logId: log.id }}>
-          {logName(log)}
+          {log.description && !isNsfw(log) ? logText(log.description, log.language.code) : logName(log)}
         </Link>
         <p className={metaLine({ className: 'profile-entry-meta flex flex-wrap gap-x-3' })}>
           {meta.map((part, index) => <span key={index} className="whitespace-nowrap">{part}</span>)}

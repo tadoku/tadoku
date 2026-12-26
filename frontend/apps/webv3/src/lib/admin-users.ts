@@ -45,6 +45,8 @@ export interface UserLog {
   /** What its link reads: the description, or its language and activity when it has none or is NSFW. */
   name: string
   language: string
+  /** Only the learner’s description takes this language, never a generated activity label. */
+  descriptionCode: string | null
   activity: { id: number; name: string }
   /** The amount in its unit and the duration, such as `12 pages · 30 min`. */
   amount: string

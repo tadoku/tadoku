@@ -6,8 +6,9 @@ import { z } from '../../../lib/zod'
 import { DraftOwnerGate } from '../../../components/DraftOwnerGate'
 import { PendingView } from '../../../components/StatusViews'
 import { LogDescription } from '../../../components/LogDescription'
+import { logBackLink } from '../../../components/log-text'
 import { useLinks } from '../../../lib/links'
-import { formatTracking, logName, pointsUnit, scoreFormat, utcToday } from '../../../lib/format'
+import { formatTracking, pointsUnit, scoreFormat, utcToday } from '../../../lib/format'
 import { contestChoices } from '../../../lib/log-draft'
 import {
   draftLogQuery,
@@ -155,7 +156,7 @@ function ContestsForm({ log, registrations, viewerId }: {
     <div>
       <PageHeader
         title="Submit to contests"
-        backLink={{ href: `/logs/${log.id}`, label: logName(log) }}
+        backLink={logBackLink(log)}
       />
       <Surface className="max-w-record p-record-inset wrap-anywhere">
         <LogSummary log={log} owner={owner} />

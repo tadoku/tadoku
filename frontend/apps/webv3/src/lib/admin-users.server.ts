@@ -92,6 +92,7 @@ export async function readUserLogs(id: string, page: number): Promise<Read<UserL
         id: log.id,
         name: logName(log),
         language: log.language.name,
+        descriptionCode: log.description ? log.language.code : null,
         activity: { id: log.activity.id, name: log.activity.name },
         amount: formatTracking(log),
         tags: log.tags,

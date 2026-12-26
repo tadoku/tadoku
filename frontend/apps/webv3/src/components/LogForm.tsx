@@ -16,7 +16,7 @@ import {
   usesDuration,
   type LogDraft,
 } from '../lib/log-draft'
-import { logName, scoreFormat } from '../lib/format'
+import { scoreFormat } from '../lib/format'
 import { adoptStoredChoices, readLastLogged } from '../lib/log-preferences'
 import { useDebouncedValue } from '../lib/debounced-value'
 import { useLinks } from '../lib/links'
@@ -30,6 +30,7 @@ import {
   type SaveLogFailure,
 } from '../lib/logs'
 import { useLoginUrl } from '../lib/session'
+import { logBackLink } from './log-text'
 import { TagsSidebar, maxTags } from './TagsSidebar'
 /** A new activity, or a change to a saved one, whose activity and contest submissions stay fixed. */
 export type LogFormTarget = { kind: 'new'; amount?: number } | { kind: 'edit'; log: ImmersionLog }
@@ -83,7 +84,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
         <PageHeader
           title="Edit log"
           lead={`${editing.language.name} · ${editing.activity.name}`}
-          backLink={{ href: `/logs/${editing.id}`, label: logName(editing) }}
+          backLink={logBackLink(editing)}
         />
       ) : (
         <PageHeader title="Log activity" />

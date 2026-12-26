@@ -15,6 +15,7 @@ export const Route = createFileRoute('/oauth/authorize')({
     if (authorization.status === 'redirect') throw redirect({ href: authorization.location })
     return { authorization, query }
   },
+  head: () => ({ meta: [{ title: 'Connect an app · Tadoku' }] }),
   component: RouteComponent,
 })
 

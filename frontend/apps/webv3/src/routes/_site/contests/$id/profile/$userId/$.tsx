@@ -10,7 +10,7 @@ import { contestsHref } from '../../../../../../lib/contests'
 import { contestEntryQuery, pageNumber } from '../../../../../../lib/leaderboard'
 import { viewerQueryOptions } from '../../../../../../lib/session'
 import { pageUnavailable } from '../../../../../../lib/page-status'
-import { noindex, sharingMeta } from '../../../../../../lib/page-meta'
+import { noindex, pagedTitle, sharingMeta } from '../../../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/contests/$id/profile/$userId/$')({
   // Unknown or malformed filter values are dropped here, so the address and the API only ever see valid ones.
@@ -42,11 +42,11 @@ export const Route = createFileRoute('/_site/contests/$id/profile/$userId/$')({
       private: contest.private,
     }
   },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [...sharingMeta(loaderData.name, loaderData.description), ...(loaderData.private ? [noindex] : [])]
-      : [{ title: 'Contest profile · Tadoku' }],
-  }),
+  head: ({ loaderData, params }) => {
+    if (!loaderData) return { meta: [{ title: 'Contest profile · Tadoku' }] }
+    const title = pagedTitle(loaderData.name, pageNumber(params._splat))
+    return { meta: [...sharingMeta(loaderData.name, loaderData.description, title), ...(loaderData.private ? [noindex] : [])] }
+  },
   notFoundComponent: () => (
     <EmptyState
       headingLevel={1}

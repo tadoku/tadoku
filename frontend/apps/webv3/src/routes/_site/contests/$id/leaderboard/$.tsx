@@ -6,7 +6,7 @@ import { contestBoardQuery, pageNumber, standingsQuery } from '../../../../../li
 import { contestLanguagesQuery, registrationQuery } from '../../../../../lib/registration'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
-import { contestDescription, noindex, sharingMeta } from '../../../../../lib/page-meta'
+import { contestDescription, noindex, pagedTitle, sharingMeta } from '../../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/contests/$id/leaderboard/$')({
   // Unknown or malformed filter values are dropped here, so the address and the API only ever see valid ones.
@@ -37,14 +37,12 @@ export const Route = createFileRoute('/_site/contests/$id/leaderboard/$')({
     return { title: contest.title, description: contestDescription(contest), private: contest.private, filtered: filterCount(filters) > 0 }
   },
   // A private contest is open to anyone with its URL, but stays out of search results, as do filtered boards.
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [
-        ...sharingMeta(loaderData.filtered ? `${loaderData.title} (filtered)` : loaderData.title, loaderData.description),
-        ...(loaderData.private || loaderData.filtered ? [noindex] : []),
-      ]
-      : [{ title: 'Contest · Tadoku' }],
-  }),
+  head: ({ loaderData, params }) => {
+    if (!loaderData) return { meta: [{ title: 'Contest · Tadoku' }] }
+    const name = loaderData.filtered ? `${loaderData.title} (filtered)` : loaderData.title
+    const title = pagedTitle(name, pageNumber(params._splat))
+    return { meta: [...sharingMeta(name, loaderData.description, title), ...(loaderData.private || loaderData.filtered ? [noindex] : [])] }
+  },
   notFoundComponent: ContestNotFound,
   component: function ContestRoute() {
     const { id, _splat: page } = Route.useParams()

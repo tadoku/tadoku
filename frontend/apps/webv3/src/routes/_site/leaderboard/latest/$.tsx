@@ -27,7 +27,7 @@ export const Route = createFileRoute('/_site/leaderboard/latest/$')({
     ])
     return { filtered: filterCount(filters) > 0 }
   },
-  head: ({ loaderData }) => ({ meta: boardMeta('Latest leaderboard', loaderData?.filtered) }),
+  head: ({ loaderData, params }) => ({ meta: boardMeta('Latest leaderboard', pageNumber(params._splat), loaderData?.filtered) }),
   component: function LatestRoute() {
     const { _splat: page } = Route.useParams()
     return <LatestLeaderboard page={pageNumber(page)} filters={Route.useSearch()} />

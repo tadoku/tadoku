@@ -28,7 +28,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: ({ loaderData, matches }) => {
     const canonical = loaderData && `${loaderData.webUrl}${matches[matches.length - 1]?.pathname ?? '/'}`
     return {
-      meta: canonical ? [{ property: 'og:site_name', content: 'Tadoku' }, { property: 'og:url', content: canonical }] : [],
+      meta: [
+        { title: 'Tadoku' },
+        ...(canonical ? [{ property: 'og:site_name', content: 'Tadoku' }, { property: 'og:url', content: canonical }] : []),
+      ],
       links: [
         ...(canonical ? [{ rel: 'canonical', href: canonical }] : []),
         // `public/favicon.svg` switches its fill with the visitor's appearance; the PNG and `/favicon.ico` are for browsers

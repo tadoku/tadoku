@@ -12,6 +12,7 @@ export const Route = createFileRoute('/oauth/code')({
     if (page.status === 'hidden') throw notFound()
     return { handOff: page.status === 'ready' ? page.data : null, readAt: Date.now() }
   },
+  head: () => ({ meta: [{ title: 'Connect an app · Tadoku' }] }),
   component: RouteComponent,
 })
 

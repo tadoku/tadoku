@@ -10,6 +10,7 @@ export const Route = createFileRoute('/oauth/error')({
   loader: async () => {
     if ((await getSignInPage()).status === 'hidden') throw notFound()
   },
+  head: () => ({ meta: [{ title: 'Connect an app · Tadoku' }] }),
   component: RouteComponent,
 })
 

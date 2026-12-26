@@ -59,12 +59,15 @@ test('optional page segments, pages past the end and page links follow the API',
   const data = await board(request, '/immersion/leaderboard/global')
 
   await page.goto('/leaderboard/all-time')
+  await hydrated(page)
+  await expect(page).toHaveTitle('All time leaderboard · Tadoku')
   await expectRows(page, data.entries, statistics())
   await expectTotal(page, data)
 
   if (data.total_size > 50) {
     await page.getByRole('navigation', { name: 'Standings pages' }).getByRole('link', { name: 'Next page' }).click()
     await expect(page).toHaveURL(/\/leaderboard\/all-time\/2$/)
+    await expect(page).toHaveTitle('All time leaderboard · page 2 · Tadoku')
     const second = await board(request, '/immersion/leaderboard/global', 2)
     await expectRows(page, second.entries, statistics())
     await expectTotal(page, second, 2)

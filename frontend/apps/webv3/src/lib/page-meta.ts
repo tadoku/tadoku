@@ -61,7 +61,11 @@ export function contestDescription(contest: { title: string; description?: strin
   return markdownDescription(contest.description ?? '', fallback)
 }
 
+export function pagedTitle(name: string, page: number) {
+  return page > 1 ? `${name} · page ${page} · Tadoku` : `${name} · Tadoku`
+}
+
 /** A leaderboard's title; a filtered board says so, so tabs and shared links do too, and stays out of search results. */
-export const boardMeta = (name: string, filtered = false) => filtered
-  ? [{ title: `${name} (filtered) · Tadoku` }, noindex]
-  : [{ title: `${name} · Tadoku` }]
+export const boardMeta = (name: string, page: number, filtered = false) => filtered
+  ? [{ title: pagedTitle(`${name} (filtered)`, page) }, noindex]
+  : [{ title: pagedTitle(name, page) }]

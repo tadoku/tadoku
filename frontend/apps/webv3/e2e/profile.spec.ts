@@ -276,8 +276,10 @@ test('personal logs count across periods and filters survive switching years and
   await page.getByRole('button', { name: 'Clear all' }).click()
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
   await page.goto(`${path}/all?tag=missing`)
-  await page.getByRole('link', { name: 'Clear filters' }).click()
+  await hydrated(page)
+  await page.getByRole('link', { name: 'Clear filters' }).press('Enter')
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeFocused()
 })
 
 test('Score by tag shows six of ten tags, then all ten in place, and a language with two tags lists both', async ({ learner, page }) => {
@@ -306,3 +308,38 @@ test('Score by tag shows six of ten tags, then all ten in place, and a language 
   expect(korean.map(tag => tag.tag).sort()).toEqual(['kor', 'podcast'])
   await expectTagList(page, korean)
 })
+
+for (const phone of [false, true]) {
+  test(`Filters keeps keyboard focus after Show all and Clear in the ${phone ? 'sheet' : 'menu'}`, async ({ learner, page }) => {
+    for (const tags of [['a', 'b', 'c'], ['d', 'e', 'f'], ['g', 'h', 'i']]) {
+      const response = await learner.context.request.post(`${api}/immersion/logs`, {
+        data: { language_code: 'jpn', activity_id: 2, duration_seconds: 600, tags, registration_ids: [] },
+      })
+      expect(response.status()).toBe(200)
+    }
+    if (phone) await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/profile/${learner.id}/statistics/all?tag=b`)
+    await hydrated(page)
+    await page.getByRole('button', { name: /^Filters/ }).press('Enter')
+    const popup = page.getByRole(phone ? 'dialog' : 'menu')
+    await opened(popup)
+    const group = popup.getByRole('group', { name: 'Tag' })
+    const values = group.getByRole(phone ? 'checkbox' : 'menuitemcheckbox')
+    const action = phone ? 'button' : 'menuitem'
+    const visible = phone ? 8 : 6
+    await expect(values).toHaveCount(visible)
+    await group.getByRole(action, { name: 'Show all 9' }).press('Enter')
+    await expect(values).toHaveCount(9)
+    await expect(values.nth(visible - 1)).toBeFocused()
+    await page.keyboard.press(phone ? 'Tab' : 'ArrowDown')
+    await expect(values.nth(visible)).toBeFocused()
+
+    const selected = group.getByRole(phone ? 'checkbox' : 'menuitemcheckbox', { name: /^b/ })
+    await expect(selected).toBeChecked()
+    await group.getByRole(action, { name: 'Clear Tag' }).press('Enter')
+    await expect(selected).not.toBeChecked()
+    await expect(selected).toBeFocused()
+    await page.keyboard.press(phone ? 'Tab' : 'ArrowDown')
+    await expect(values.nth(2)).toBeFocused()
+  })
+}

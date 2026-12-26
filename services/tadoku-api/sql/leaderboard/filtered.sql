@@ -5,7 +5,7 @@ with filters as not materialized (
     sqlc.narg('activity_ids')::smallint[] as activity_ids,
     sqlc.narg('tags')::text[] as tags
 ), scores as (
-  select contest_logs.user_id, sum(coalesce(contest_logs.computed_score, contest_logs.score)) as score
+  select contest_logs.user_id, sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) as score
   from contest_logs
   cross join filters
   where contest_logs.contest_id = sqlc.arg('contest_id')
@@ -15,7 +15,7 @@ with filters as not materialized (
     and (filters.tags is null or contest_logs.tags && filters.tags)
   group by contest_logs.user_id
 )
-select contest_registrations.user_id, coalesce(scores.score, 0)::real as score
+select contest_registrations.user_id, coalesce(scores.score, 0)::float8 as score
 from contest_registrations
 inner join users on users.id = contest_registrations.user_id
 inner join scores on scores.user_id = contest_registrations.user_id
@@ -82,9 +82,9 @@ with filters as not materialized (
     sqlc.narg('activity_ids')::smallint[] as activity_ids,
     sqlc.narg('tags')::text[] as tags
 )
-select scores.user_id, scores.score::real as score
+select scores.user_id, scores.score::float8 as score
 from (
-  select logs.user_id, sum(coalesce(logs.computed_score, logs.score)) as score
+  select logs.user_id, sum(coalesce(logs.computed_score, logs.score)::float8) as score
   from logs
   cross join filters
   where logs.eligible_official_leaderboard = true
@@ -94,7 +94,7 @@ from (
     and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
     and (filters.tags is null or logs.tags && filters.tags)
   group by logs.user_id
-  having sum(coalesce(logs.computed_score, logs.score)) > 0
+  having sum(coalesce(logs.computed_score, logs.score)::float8) > 0
 ) scores
 inner join users on users.id = scores.user_id
   and users.deleted_at is null;
@@ -106,9 +106,9 @@ with filters as not materialized (
     sqlc.narg('activity_ids')::smallint[] as activity_ids,
     sqlc.narg('tags')::text[] as tags
 )
-select scores.user_id, scores.score::real as score
+select scores.user_id, scores.score::float8 as score
 from (
-  select logs.user_id, sum(coalesce(logs.computed_score, logs.score)) as score
+  select logs.user_id, sum(coalesce(logs.computed_score, logs.score)::float8) as score
   from logs
   cross join filters
   where logs.eligible_official_leaderboard = true
@@ -117,7 +117,7 @@ from (
     and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
     and (filters.tags is null or logs.tags && filters.tags)
   group by logs.user_id
-  having sum(coalesce(logs.computed_score, logs.score)) > 0
+  having sum(coalesce(logs.computed_score, logs.score)::float8) > 0
 ) scores
 inner join users on users.id = scores.user_id
   and users.deleted_at is null;

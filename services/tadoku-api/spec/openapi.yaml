@@ -5737,6 +5737,7 @@ components:
         score:
           type: number
           format: float
+          x-go-type: float64
         is_tie:
           type: boolean
     ImmersionLeaderboardFacets:
@@ -6762,6 +6763,7 @@ components:
             score:
               type: number
               format: float
+              x-go-type: float64
             rank:
               type: integer
             is_tie:

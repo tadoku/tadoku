@@ -162,7 +162,7 @@ type Entry struct {
 	Rank            int
 	UserID          uuid.UUID
 	UserDisplayName string
-	Score           float32
+	Score           float64
 	IsTie           bool
 }
 

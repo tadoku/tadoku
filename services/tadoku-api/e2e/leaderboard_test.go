@@ -21,11 +21,12 @@ func TestImmersionFetchLeaderboardGlobal(t *testing.T) {
 		want        int
 		cache       string
 	}{
-		{description: []string{"cache", "miss"}, want: http.StatusOK, cache: "miss"},
+		{description: []string{"cache", "miss"}, want: http.StatusOK, cache: "miss_then_previous_format"},
 		{description: []string{"cache", "miss", "past", "end"}, want: http.StatusOK, cache: "miss"},
 		{description: []string{"cache", "hit"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"language", "filtered"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"activity", "filtered"}, want: http.StatusOK, cache: "hit"},
+		{description: []string{"rounded", "totals"}, want: http.StatusOK},
 		{description: []string{"empty", "language"}, want: http.StatusOK, cache: "miss"},
 		{description: []string{"tie", "page", "boundary"}, want: http.StatusOK, cache: "hit_tie"},
 		{description: []string{"tie", "first", "page"}, want: http.StatusOK, cache: "hit_tie"},
@@ -195,7 +196,20 @@ func runLeaderboardCase(t *testing.T, name string, want int, cache, cacheKey str
 			seedLeaderboardCache(t, tenantKey, cacheKey, cache)
 		}
 		s.runCase(t, dir, want, fixtureInstant, impl)
-		if cache == "miss" || cache == "miss_then_hit" {
+		if cache == "miss_then_previous_format" {
+			client := leaderboardValkey.client
+			key := "tenant:" + tenantKey + ":" + cacheKey + ":last_updated"
+			marker, err := client.Do(t.Context(), client.B().Get().Key(key).Build()).ToString()
+			if err != nil {
+				t.Fatal(err)
+			}
+			previous := strings.TrimSuffix(marker, ":4dp")
+			if err := client.Do(t.Context(), client.B().Set().Key(key).Value(previous).Build()).Error(); err != nil {
+				t.Fatal(err)
+			}
+			s.checkCase(t, dir, want, impl)
+		}
+		if cache == "miss" || cache == "miss_then_hit" || cache == "miss_then_previous_format" {
 			verifyRebuiltLeaderboardCache(t, tenantKey, cacheKey)
 		}
 		if cache == "miss_then_hit" || cache == "miss_then_miss" {
@@ -232,7 +246,7 @@ func seedLeaderboardCache(t *testing.T, tenantKey, cacheKey, cache string) {
 	version := strconv.FormatInt(leaderboardVersion(t, tenantKey, board), 10)
 	marker := client.B().Set().
 		Key(key + ":last_updated").
-		Value("version:" + version + ":" + strconv.FormatInt(size, 10)).
+		Value("version:" + version + ":" + strconv.FormatInt(size, 10) + ":4dp").
 		Build()
 	if err := client.Do(t.Context(), marker).Error(); err != nil {
 		t.Fatal(err)
@@ -260,7 +274,7 @@ func verifyRebuiltLeaderboardCache(t *testing.T, tenantKey, key string) {
 	cacheKey := "tenant:" + tenantKey + ":" + key
 	client := leaderboardValkey.client
 	marker, err := client.Do(t.Context(), client.B().Get().Key(cacheKey+":last_updated").Build()).ToString()
-	if err != nil || marker == "" {
+	if err != nil || !strings.HasSuffix(marker, ":4dp") {
 		t.Fatalf("leaderboard rebuild marker = %q, err = %v", marker, err)
 	}
 	entries, err := client.Do(

@@ -428,8 +428,8 @@ ChangesInsideOwnWindow ==
         pc[p] # "done" /\ pc'[p] = "done" =>
             Changed \subseteq seen[p] \/ (p = "deleter" /\ deleted /\ attached' \subseteq attached)]_vars
 
-\* The official leaderboard counts a live log of a live user exactly when the
-\* log is attached to an official contest.
+\* Official boards count a live user's live log exactly when attached to an official
+\* contest. They round only after summing eligible logs.
 EligibilityMatches ==
     Visible /\ user # "deleted" => eligible = (attached \cap Official # {})
 ====

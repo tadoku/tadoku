@@ -1784,7 +1784,7 @@ type ImmersionLeaderboardActivityFacet struct {
 type ImmersionLeaderboardEntry struct {
 	IsTie bool    `json:"is_tie"`
 	Rank  int     `json:"rank"`
-	Score float32 `json:"score"`
+	Score float64 `json:"score"`
 
 	// UserDisplayName Example: john
 	UserDisplayName string             `json:"user_display_name"`
@@ -2447,7 +2447,7 @@ type ProfileUserParticipatingContest struct {
 type ProfileUserContestStanding struct {
 	IsTie bool    `json:"is_tie"`
 	Rank  int     `json:"rank"`
-	Score float32 `json:"score"`
+	Score float64 `json:"score"`
 }
 
 // ProfileUserParticipatingContests defines model for ProfileUserParticipatingContests.

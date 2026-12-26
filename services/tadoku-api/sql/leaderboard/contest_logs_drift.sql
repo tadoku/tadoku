@@ -1,5 +1,5 @@
--- Lists each contest_logs row whose copies drifted from its log, with what drifted; no rows means no drift. Boards and
--- contest views read these copies instead of the log. It reads ids only.
+-- Reports stale contest_logs copies and logs whose tags differ from log_tags. Logs outside contests have a null
+-- contest_id. No rows means no drift. The report includes only ids and the fields that drifted.
 --
 -- Run it after every deploy that touches a log write path, and whenever in doubt, in a read-only session. Row
 -- security limits the application role to one tenant, so check every tenant as the table owner or another role that
@@ -17,9 +17,9 @@ with window_bound as (
   select current_setting('tadoku.drift_as_of')::date as earliest_unfinished_contest_end
 ), compared as (
   select
-    contest_logs.tenant,
+    coalesce(contest_logs.tenant, logs.tenant) as tenant,
     contest_logs.contest_id,
-    contest_logs.log_id,
+    coalesce(contest_logs.log_id, logs.id) as log_id,
     array_remove(array[
       case
         when logs.id is null then 'missing log'
@@ -27,6 +27,7 @@ with window_bound as (
       case
         when (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.log_deleted_at)
           is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.deleted_at)
+          and contest_logs.log_id is not null
           then 'owner, language, activity or deletion'
       end,
       case
@@ -44,7 +45,8 @@ with window_bound as (
           then 'running contest tags'
       end,
       case
-        when logs.frozen_at is not null
+        when contest_logs.log_id is not null
+          and logs.frozen_at is not null
           and contest_logs.tags is distinct from '{}'
           then 'deleted account tags'
       end
@@ -52,7 +54,7 @@ with window_bound as (
   from contest_logs
   inner join contests on contests.tenant = contest_logs.tenant
     and contests.id = contest_logs.contest_id
-  left join logs on logs.tenant = contest_logs.tenant
+  full join logs on logs.tenant = contest_logs.tenant
     and logs.id = contest_logs.log_id
   cross join window_bound
 )

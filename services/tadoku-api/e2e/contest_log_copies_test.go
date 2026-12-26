@@ -316,6 +316,7 @@ func copyWrite(kind string, node map[string]any) (copyWriter, []string, bool) {
 const (
 	copiesRunningContest = "f0000000-0000-4000-8000-0000000000d1"
 	copiesEndedContest   = "f0000000-0000-4000-8000-0000000000d2"
+	copiesUnattachedLog  = "d0000000-0000-4000-8000-0000000000d4"
 	copiesUser2Log       = "d0000000-0000-4000-8000-0000000000d3"
 	copiesUser2          = "44444444-4444-4444-8444-444444444444"
 )
@@ -344,7 +345,7 @@ var contestLogCopyWrites = []struct {
 		path: "/immersion/logs/d0000000-0000-4000-8000-0000000000d1",
 		body: `{"duration_seconds":900,"tags":["podcast","anime"]}`}}},
 	{name: "attach", requests: []copyRequest{{as: user, method: http.MethodPut,
-		path: "/immersion/logs/d0000000-0000-4000-8000-0000000000d4/contest-registrations",
+		path: "/immersion/logs/" + copiesUnattachedLog + "/contest-registrations",
 		body: `{"registration_ids":["e0000000-0000-4000-8000-0000000000d1"]}`}}},
 	{name: "detach", requests: []copyRequest{{as: user, method: http.MethodPut,
 		path: "/immersion/logs/d0000000-0000-4000-8000-0000000000d1/contest-registrations",
@@ -398,16 +399,43 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	newCopyScenario := func(t *testing.T) *fixtureScenario {
+		t.Helper()
+		s := newFixtureScenario(t)
+		s.seedFixtures(t, map[string][]string{primaryRole: {"testdata/ContestLogCopies/setup.sql"}}, nil,
+			[]string{filepath.Join(journeysDir, "relationships.json")})
+		s.clock.Set(fixtureInstant)
+		if rows := contestLogDrift(t, s, string(drift)); rows != "[]" {
+			t.Fatalf("the fixture already drifts: %s", rows)
+		}
+		return s
+	}
+
+	t.Run("unattached_tag_drift", func(t *testing.T) {
+		t.Parallel()
+		s := newCopyScenario(t)
+		tenant := s.tenant(t, primaryRole).String()
+
+		tag, err := api.db.Pool.Exec(t.Context(), `update logs set tags = '{stale}' where tenant = $1 and id = $2`,
+			tenant, copiesUnattachedLog)
+		if err != nil || tag.RowsAffected() != 1 {
+			t.Fatalf("introduce tag drift on the unattached log: %v, %v", tag, err)
+		}
+
+		want := fmt.Sprintf(
+			`[{"tenant":%q,"contest_id":null,"log_id":%q,"drifted":["log tags"]}]`,
+			tenant,
+			copiesUnattachedLog,
+		)
+		if got := contestLogDrift(t, s, string(drift)); got != want {
+			t.Errorf("drift outside contests: got %s, want %s", got, want)
+		}
+	})
+
 	for _, write := range contestLogCopyWrites {
 		t.Run(write.name, func(t *testing.T) {
 			t.Parallel()
-			s := newFixtureScenario(t)
-			s.seedFixtures(t, map[string][]string{primaryRole: {"testdata/ContestLogCopies/setup.sql"}}, nil,
-				[]string{filepath.Join(journeysDir, "relationships.json")})
-			s.clock.Set(fixtureInstant)
-			if rows := contestLogDrift(t, s, string(drift)); rows != "[]" {
-				t.Fatalf("the fixture already drifts: %s", rows)
-			}
+			s := newCopyScenario(t)
 			before := endedContestLogs(t, s)
 
 			handler := api.handler

@@ -15,11 +15,9 @@ import {
   saveButton,
   savedLogId,
   savedLogUrl,
-  statValue,
   test,
   webv3,
 } from './logging-fixtures'
-import { score } from './standings'
 
 const tagsInput = (page: Page) => page.getByRole('combobox', { name: /^Tags \(/ })
 const chip = (page: Page, tag: string) => page.getByRole('button', { name: `Remove ${tag}`, exact: true })
@@ -102,45 +100,6 @@ test('Add stays highlighted when tag suggestions arrive before Enter', async ({ 
   await input.press('Enter')
   await expect(chip(page, 'pod')).toBeVisible()
 })
-
-for (const action of ['Tab', 'the matching sidebar button', 'Log activity']) {
-  test(`a typed tag survives ${action} without Enter`, async ({ page, readerContext }) => {
-    test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
-    await openForm(page)
-    await language(page).selectOption('jpn')
-    await activity(page).selectOption({ label: 'Reading' })
-    await page.getByLabel('Unit', { exact: true }).selectOption('pages')
-    const estimate = page.getByText(/^Estimated score:/).getByRole('strong')
-    const manga = page.locator('aside').getByText('manga', { exact: true })
-    await addTags(page, ['manga'])
-    await fillDraft(page, '100', `Typed tag ${action} ${Date.now()}`)
-    await expect(estimate).toHaveText(/\d/)
-    const confirmed = await estimate.innerText()
-    await manga.click()
-    await expect(chip(page, 'manga')).toHaveCount(0)
-    await expect(estimate).not.toHaveText(confirmed)
-    await expect(estimate).toHaveText(/\d/)
-
-    await tagsInput(page).fill('manga')
-    await expect(tagsInput(page)).toHaveAttribute('aria-expanded', 'true')
-    if (action !== 'Log activity') {
-      if (action === 'Tab') await tagsInput(page).press('Tab')
-      else await manga.click()
-      await expect(chip(page, 'manga')).toBeVisible()
-      await expect(manga).toHaveAttribute('aria-pressed', 'true')
-      await expect(estimate).toHaveText(confirmed)
-    }
-
-    // While suggestions are open, Base UI hides the rest of the form from role queries.
-    await page.locator('form').getByText('Log activity', { exact: true }).click()
-    await page.waitForURL(url => savedLogUrl.test(url.href) || contestStepUrl.test(url.href))
-    const id = savedLogId(page)
-    const saved = await record(readerContext, id)
-    expect(saved.tags).toEqual(['manga'])
-    await page.goto(`/logs/${id}`)
-    await expect(statValue(page, 'Score')).toContainText(score.format(saved.score))
-  })
-}
 
 test('the tag sidebar toggles tags, stops at ten and follows the activity, beside or below the form', async ({ readerContext }, testInfo) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')

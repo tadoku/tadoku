@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { createContest, createLog, filterQuery, register, type Contest, type Filters } from './contest-profile'
+import { createContest, createLog, filterQuery, register, submitLog, type Contest, type Filters } from './contest-profile'
 import { accountId, admin, api, expect, reader, test as base, webv3 } from './logging-fixtures'
 import { apiJson, type Board } from './standings'
 
@@ -9,7 +9,7 @@ interface Facets { languages: { code: string; participants: number }[]; activiti
 
 /**
  * A contest Dev Admin creates once per worker. Dev Reader and Dev Admin tie on one podcast listening log each; Dev Reader
- * also reads manga, so they lead overall, and Dev Admin reads a book.
+ * also reads manga, so they lead overall, and Dev Admin reads a book. The official boards have a score this year too.
  */
 export const test = base.extend<{ seeded: Seeded }, { seededBoard: Seeded | undefined }>({
   seededBoard: [async ({ browser, readerCookies, adminCookies }, provide) => {
@@ -24,6 +24,26 @@ export const test = base.extend<{ seeded: Seeded }, { seededBoard: Seeded | unde
     await createLog(readerContext, readerRegistration, { language: 'kor', activity: 1, pages: 30, tags: ['manga'] }, 'webv3-board-1')
     await createLog(adminContext, adminRegistration, { language: 'jpn', activity: 2, minutes: 20, tags: ['podcast'] }, 'webv3-board-2')
     await createLog(adminContext, adminRegistration, { language: 'jpn', activity: 1, pages: 10, tags: ['book'] }, 'webv3-board-3')
+    // The yearly and all-time boards count official rounds only. When the tenant has no such score this year, Dev
+    // Reader gets one in a round that started last year, which is never the latest official round other journeys read.
+    const year = new Date().getUTCFullYear()
+    if (!(await filteredBoard(readerContext.request, `/immersion/leaderboard/yearly/${year}`)).total_size) {
+      const official = await adminContext.request.post(`${api}/immersion/contests`, {
+        data: {
+          title: `Webv3 official board ${randomUUID().slice(0, 8)}`,
+          description: 'Created by the Webv3 leaderboard filter journeys.',
+          contest_start: `${year - 1}-01-01`,
+          contest_end: `${year + 1}-12-31`,
+          registration_end: `${year + 1}-12-31`,
+          private: false,
+          official: true,
+          language_code_allow_list: [],
+          activity_type_id_allow_list: [1, 2],
+        },
+      })
+      expect(official.ok(), `official contest creation answered ${official.status()}`).toBeTruthy()
+      await submitLog(readerContext, (await official.json() as { id: string }).id, 'webv3-official-board')
+    }
     const [readerId, adminId] = await Promise.all([accountId(readerContext), accountId(adminContext)])
     await Promise.all([readerContext.close(), adminContext.close()])
     await provide({ contest, readerId, adminId })

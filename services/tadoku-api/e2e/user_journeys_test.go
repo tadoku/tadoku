@@ -343,6 +343,7 @@ func TestContestRegistrationDetachJourney(t *testing.T) {
 			want:    http.StatusOK,
 		},
 		{verify: "logs_detached"},
+		{verify: "eligibility"},
 	})
 }
 

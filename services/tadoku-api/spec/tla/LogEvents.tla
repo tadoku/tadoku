@@ -227,7 +227,7 @@ Delete ==
 \* attached, detaches the attached ones in contests unfinished at the same time
 \* that were not picked, and stops when there is nothing to do.
 \* UpdateContestRegistrations: lockMutableLog, DetachContestLog and
-\* CreateContestLog, then recomputeOfficialEligibility, which runs
+\* CreateContestLog, then RecomputeOfficialEligibility, which runs
 \* SetLogOfficialEligibility.
 AttachSelect ==
     /\ pc["attach"] = "select"
@@ -261,7 +261,7 @@ Attach ==
 
 \* DetachContestLog: FindLog before the transaction, then LockUser, the audit
 \* event and the time. ModerateDetach takes no log lock and checks neither
-\* deleted_at nor frozen_at: DetachContestLog, recomputeOfficialEligibility, and
+\* deleted_at nor frozen_at: DetachContestLog, RecomputeOfficialEligibility, and
 \* the diff of the views. It may detach any contest, finished or not.
 ModerateCommit ==
     /\ pc["moderate"] = "commit"
@@ -281,11 +281,10 @@ Moderate ==
     \/ Now("moderate", "now", "commit")
     \/ ModerateCommit
 
-\* UpsertContestRegistration reads the time after LockUser. UpsertRegistration
-\* refuses a finished contest; dropping the log's language runs
-\* DetachContestLogsForLanguages, which skips soft-deleted logs and publishes a
-\* withdrawn event per detached log, then RecomputeOfficialEligibility on the
-\* detached logs.
+\* UpsertContestRegistration reads the time after LockUser and refuses finished
+\* contests. DetachContestLogsForLanguages skips soft-deleted logs.
+\* RecomputeOfficialEligibility updates the detached logs in one batch.
+\* Each detached log gets a withdrawn event.
 RegisterCommit ==
     /\ pc["register"] = "commit"
     /\ \E c \in registered :

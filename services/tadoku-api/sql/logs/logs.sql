@@ -453,17 +453,20 @@ where log_id = sqlc.arg('log_id')
   and contest_id = sqlc.arg('contest_id');
 
 -- name: ListAttachedContestOfficialFlags :many
-select contests.official
+select contest_logs.log_id, contests.official
 from contest_logs
 inner join contests on contests.id = contest_logs.contest_id
-where contest_logs.log_id = sqlc.arg('log_id');
+where contest_logs.log_id = any(sqlc.arg('log_ids')::uuid[]);
 
 -- name: SetLogOfficialEligibility :exec
 update logs
 set
-  eligible_official_leaderboard = sqlc.arg('eligible_official_leaderboard'),
+  eligible_official_leaderboard = changes.eligible,
   updated_at = sqlc.arg('updated_at')
-where id = sqlc.arg('log_id');
+from (
+  select unnest(sqlc.arg('log_ids')::uuid[]), unnest(sqlc.arg('eligible')::boolean[])
+) as changes (log_id, eligible)
+where logs.id = changes.log_id;
 
 -- name: ListAttachedContests :many
 select contest_logs.contest_id, contests.contest_end

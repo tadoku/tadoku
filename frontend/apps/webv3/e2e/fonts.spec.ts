@@ -13,7 +13,7 @@ const places = (page: Page) => page.locator('h1, header a, main nav a, footer a'
     return { text: element.textContent!.trim(), x, y, width, height }
   }))
 
-for (const width of [390, 1280]) {
+for (const width of [320, 390, 402, 1280]) {
   test(`text keeps its place when the web fonts arrive at ${width}px`, async ({ page }, testInfo) => {
     test.skip(!webv3, 'Set WEBV3_BASE_URL')
     let arrive = () => {}
@@ -36,6 +36,12 @@ for (const width of [390, 1280]) {
     const after = await places(page)
     await testInfo.attach('places', { body: JSON.stringify({ before, after }, null, 2), contentType: 'application/json' })
 
+    for (const positions of [before, after]) {
+      const login = positions.find(place => place.text === 'Log in')!
+      const signup = positions.find(place => place.text === 'Sign up')!
+      expect(login.y, 'account links share one row').toBeCloseTo(signup.y, 0)
+      expect(login.x + login.width).toBeLessThan(signup.x)
+    }
     expect(after.map(place => place.text)).toEqual(before.map(place => place.text))
     // A resized local font matches the average width, not each word's, so texts shift a little sideways but never down.
     const moved = after.flatMap((place, index) => {

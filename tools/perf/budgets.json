@@ -40,7 +40,7 @@
   },
   "sql": {
     "floor": 0.02,
-    "cases": "tools/perf/sql/cases-{scale}x.json"
+    "cases": "tools/perf/sql/cases.json"
   },
   "web": {
     "bundle": {

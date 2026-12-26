@@ -25,22 +25,26 @@ export async function sql({ root, out, budgets, baseline, scale }) {
     const output = join(out, `sql-${name}.json`)
     run(binary, ['--root', climbRoot, 'baseline', '--name', `qc_t${scale}`, '--cases', cases, '--batches', `${BATCHES}`,
       '--output', output, ...extra], climbRoot, false)
-    // A case that stopped early is written with partial or no samples; only complete cases count. A baseline
+    // Keep comparison errors for the report, but discard partial timings. A baseline
     // checkout older than raw in-run probes reports batch_noise instead, so its runs have no host check.
     const samples = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : []
-    return samples.filter(s => s.baseline_ms?.length === BATCHES && (s.in_run_probe_ms ?? s.batch_noise)?.length === BATCHES)
+    return samples.filter(s => s.error ||
+      (s.baseline_ms?.length === BATCHES && (s.in_run_probe_ms ?? s.batch_noise)?.length === BATCHES))
   }
   // A/A on the baseline, then baseline against this checkout.
   const aa = climb('aa', [])
   // Without any A/A case every measure is inconclusive, so the A/B run would only spend time.
-  const ab = baseline ? (aa.length ? climb('ab', ['--candidate-root', root]) : []) : null
+  const ab = baseline ? (aa.some(s => !s.error) ? climb('ab', ['--candidate-root', root]) : []) : null
 
   const measures = JSON.parse(readFileSync(cases, 'utf8')).map(({ query, name }) => {
     const find = samples => samples?.find(s => s.query === query && s.case === name)
     const runs = [find(aa), find(ab)].filter(Boolean)
+    const measure = { id: 'B1', name: `${query} ${name}`, unit: 'ms' }
+    const reason = runs.find(s => s.error)?.error
+    if (reason) return { ...measure, verdict: 'inconclusive', reason }
     const pairs = s => s && { baseline: s.baseline_ms, candidate: s.candidate_ms,
       ...(s.in_run_probe_ms ? { probe: s.in_run_probe_ms } : {}) }
-    return { id: 'B1', name: `${query} ${name}`, unit: 'ms',
+    return { ...measure,
       ...verdict({ kind: 'timed', floor, aa: pairs(find(aa)), ab: pairs(find(ab)), finished: runs.length === (ab ? 2 : 1),
         probes: runs.map(s => ({ baseline: s.probe_ms[0], candidate: s.probe_ms[1] })) }) }
   })

@@ -20,25 +20,32 @@ export function Spoiler({ children, label, badge, className }: SpoilerProps) {
   const visible = revealed || hovered;
 
   return (
-    <button
-      type="button"
-      className={cn(
-        "paper-spoiler relative m-0 cursor-pointer select-text border-0 bg-transparent p-0 text-start text-inherit",
-        focusRing(),
-        className,
-      )}
-      aria-label={`${revealed ? "Hide" : "Reveal"} ${label}`}
-      aria-expanded={visible}
-      aria-describedby={visible ? id : undefined}
+    <span
+      className={cn("paper-spoiler relative inline-block text-start", className)}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setHovered(true);
       }}
       onPointerLeave={() => setHovered(false)}
-      onClick={() => setRevealed(!revealed)}
     >
-      <span id={id} aria-hidden={!visible} className={cn("pointer-events-none", !visible && "select-none blur-spoiler")}>
+      <button
+        id={id}
+        type="button"
+        className={cn("absolute inset-0 m-0 size-full cursor-pointer select-text border-0 bg-transparent p-0", focusRing())}
+        aria-label={`${revealed ? "Hide" : "Reveal"} ${label}`}
+        aria-expanded={visible}
+        onClick={() => setRevealed(!revealed)}
+      />
+      {/* Once revealed, the label lets readers drag to select and forwards a click to the button. */}
+      <label
+        htmlFor={id}
+        aria-hidden={!visible}
+        className={cn(
+          revealed ? "relative cursor-pointer" : "pointer-events-none",
+          visible ? "select-text" : "select-none blur-spoiler",
+        )}
+      >
         {children}
-      </span>
+      </label>
       {visible ? null : (
         <span
           aria-hidden="true"
@@ -47,6 +54,6 @@ export function Spoiler({ children, label, badge, className }: SpoilerProps) {
           {badge}
         </span>
       )}
-    </button>
+    </span>
   );
 }

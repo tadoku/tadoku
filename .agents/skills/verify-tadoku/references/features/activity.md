@@ -29,6 +29,10 @@ leaderboard values; don't edit seed logs or another run's records.
    the same log in Profile → Activity, including its tag chips, and the
    applicable Overview year, and compare a fresh API read. The detail shows
    the UTC date alone, even when the API includes a time. Inspect real API errors.
+   For a log tagged `nsfw`, use harmless sample text. Check that the accessibility
+   tree omits it until reveal, shows it as text beside the Hide button after
+   Enter, and omits it again after Space. In Activity, click to reveal it, drag
+   to select the whole description, then click again and move away to hide it.
 3. If editing is affected, edit that log and verify the detail and profile again.
    For Reading and Writing, create a log through the API with only a duration.
    Detail should omit Amount. Edit the description with Amount blank, check

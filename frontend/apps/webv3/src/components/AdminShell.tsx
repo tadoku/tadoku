@@ -7,11 +7,12 @@ import { appsQuery } from '../lib/admin-apps'
 import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
 import { initialSidebarCollapsed, storeSidebarCollapsed } from '../lib/admin-sidebar'
+import { routeAnnouncerId } from '../lib/arrival'
 import { useDebouncedValue } from '../lib/debounced-value'
 import { viewerQueryOptions } from '../lib/session'
 import type { FileRoutesByFullPath } from '../routeTree.gen'
 import { AccountMenu, LogoutForm } from './AccountMenu'
-import { HeaderBrand, MobileAccount, routeAnnouncerId } from './AppShell'
+import { HeaderBrand, MobileAccount } from './AppShell'
 import { renderExactLink, renderLink } from './router-link'
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)

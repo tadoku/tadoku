@@ -24,6 +24,16 @@
   [admin journey](admin.md) and check the public result against the same API.
 - Don't use CMS copy edits as a source-sync demonstration.
 
+## Retrying a failed page
+
+From Home, interrupt the Blog read in the browser and follow Blog. Tab to
+**Try again** and press Enter while the read still fails, then restore it and
+retry. Each time, the address stays the same, focus moves to the resulting
+heading and the live region announces the title again, even if it is unchanged.
+If you open the phone menu while a retry is still loading, focus stays in the
+menu, the menu stays open and the title is still announced.
+See `frontend/apps/webv3/e2e/navigation.spec.ts`.
+
 ## Webv3 member path
 
 Generate its link with `dev url --owner <owner> --host next.tadoku.lab '/'`.

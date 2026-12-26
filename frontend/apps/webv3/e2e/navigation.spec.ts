@@ -17,6 +17,20 @@ async function expectArrival(page: Page) {
   await expect(page.getByRole('status').filter({ hasText: await page.title() })).toHaveCount(1)
 }
 
+/** Every text the route announcer gets from now on; the same title announced twice counts twice. */
+async function announcements(page: Page) {
+  return page.getByRole('status').filter({ hasText: await page.title() }).evaluateHandle(status => {
+    const titles: string[] = []
+    new MutationObserver(() => {
+      if (status.textContent) titles.push(status.textContent)
+    }).observe(status, { childList: true, characterData: true, subtree: true })
+    return titles
+  })
+}
+
+/** Only the Blog request has input (the page number), so the shell's reads keep working while Blog fails. */
+const blogRead = (url: URL) => url.pathname.startsWith('/_serverFn/') && url.search.includes('data')
+
 test('home → contest → profile → leaderboard navigates without loading a new document', async ({ page }) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')
   await page.goto('/')
@@ -46,6 +60,70 @@ test('a client navigation focuses and announces the new page, and the first load
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Leaderboard', exact: true }).first().click()
   await expect(page).toHaveURL(/\/leaderboard\/latest\/1$/)
   await expectArrival(page)
+})
+
+test('Try again focuses and announces both another failure and recovery at the same address', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.goto('/')
+  await hydrated(page)
+
+  await page.route(blogRead, route => route.abort('failed'))
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Blog', exact: true }).first().press('Enter')
+  const error = 'This page couldn’t load'
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText(error)
+  await expectArrival(page)
+
+  // The title can stay the same. Its previous announcement alone must not satisfy the check.
+  const announced = await announcements(page)
+  const expected: string[] = []
+  for (const result of [error, 'Blog']) {
+    if (result === 'Blog') await page.unroute(blogRead)
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(heading).toHaveText(result)
+    await expectArrival(page)
+    await expect(page).toHaveURL(/\/blog\/1$/)
+    expected.push(await page.title())
+    await expect.poll(() => announced.jsonValue()).toEqual(expected)
+  }
+})
+
+test('a slow retry announces the result and leaves focus in the phone menu opened meanwhile', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/')
+  await hydrated(page)
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  const trigger = navigation.getByRole('button', { name: /^(Open|Close) menu$/ })
+
+  await page.route(blogRead, route => route.abort('failed'))
+  await trigger.press('Enter')
+  await navigation.getByRole('link', { name: 'Blog', exact: true }).press('Enter')
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('This page couldn’t load')
+  await expectArrival(page)
+  const announced = await announcements(page)
+
+  // Hold the retry's read until the menu is open.
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.unroute(blogRead)
+  await page.route(blogRead, async route => {
+    await held
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'Try again' }).press('Enter')
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  release()
+
+  await expect(heading).toHaveText('Blog')
+  // The announcement follows the focus decision, so focus is final once it arrives.
+  await expect.poll(() => announced.jsonValue()).toEqual([await page.title()])
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(navigation.locator(':focus')).toHaveCount(1)
 })
 
 test('Back closes the phone menu when the router focuses the page heading', async ({ page }) => {

@@ -109,6 +109,28 @@ test('while a filter change loads, the board shows no rows ranked under other fi
   await expect(filtersButton(page)).toBeFocused()
 })
 
+test('Filters shows keyboard focus on menu values and the sheet’s Clear button', async ({ page, seeded }) => {
+  const focusRing = /^rgb\(.+\) solid 2px$/
+  await page.goto(`/contests/${seeded.contest.id}/leaderboard/1?language=jpn`)
+  await hydrated(page)
+  await filtersButton(page).press('Enter')
+  const japanese = menuValue(page, 'Japanese')
+  await expect(japanese).toBeChecked()
+  await page.getByRole('menuitem', { name: 'Clear Language' }).press('ArrowDown')
+  await expect(japanese).toBeFocused()
+  await expect.soft(japanese).toHaveCSS('outline', focusRing)
+  await expect.soft(japanese).toHaveCSS('outline-offset', '-2px')
+  await page.keyboard.press('Escape')
+  await expect(filtersButton(page)).toBeFocused()
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await filtersButton(page).press('Enter')
+  const clear = sheet(page).getByRole('button', { name: 'Clear Language' })
+  await sheet(page).getByRole('checkbox', { name: /^Japanese/ }).press('Shift+Tab')
+  await expect(clear).toBeFocused()
+  await expect(clear).toHaveCSS('outline', focusRing)
+})
+
 test('the Filters menu removes one tag, clears a section and clears everything from the keyboard', async ({ page, request, seeded }, testInfo) => {
   const { contest } = seeded
   const profile = (query: string) => (userId: string) => `/contests/${contest.id}/profile/${userId}/1${query}`

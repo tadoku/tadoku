@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { serverFunctionId } from '../apps/webv3/server-function-id.mjs'
+import { checkPageBudgets } from './smoke-webv3-budget.mjs'
 import { apiPort, checkLanguageShapes, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
 
 const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
@@ -232,6 +233,7 @@ try {
   const assets = [...html.matchAll(/(?:src|href)="([^" ]+\.(?:js|css)(?:\?[^" ]*)?)"/g)]
   assert(assets.length > 0, 'SSR has no built assets')
   for (const [, asset] of assets) assert((await fetch(new URL(asset, base), { signal: AbortSignal.timeout(5_000) })).ok, `Asset missing: ${asset}`)
+  await checkPageBudgets(base, artifacts)
   const runPlaywright = (extraArgs, outputDir) => new Promise((resolve, reject) => {
     const child = spawn('pnpm', ['--filter', 'webv3', 'test:e2e', '--workers=4', ...extraArgs], {
       stdio: 'inherit', env: { ...process.env, WEBV3_BASE_URL: base,

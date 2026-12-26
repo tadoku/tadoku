@@ -45,7 +45,7 @@ const tagsRule = z.array(tagRule).max(10, 'Use at most 10 different tags.')
 export const newLogSchema = z.object({
   viewerId: z.guid(),
   idempotencyKey: z.guid(),
-  languageCode: z.string().length(3),
+  languageCode: languageRule,
   activityId: z.int().positive(),
   measure: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('amount'), amount: amountRule, unitKey: unitRule, seconds: secondsRule.optional() }),

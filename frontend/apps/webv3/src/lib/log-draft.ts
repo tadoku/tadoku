@@ -9,6 +9,7 @@ export type LogDraft = {
   languageCode: string
   activityId: string
   amount: number
+  amountOptional: boolean
   unitKey: string
   minutes: number
   description: string
@@ -89,7 +90,7 @@ export function logDraftSchema(options: LogOptions) {
     }
 
     check('languageCode', languageRule, draft.languageCode)
-    if (isTimed(options, draft.activityId)) {
+    if (usesDuration(draft, isTimed(options, draft.activityId))) {
       check('minutes', minutesRule, draft.minutes)
     } else {
       check('amount', amountRule, draft.amount)
@@ -122,6 +123,7 @@ export function firstDraft(options: LogOptions, amount = Number.NaN, last?: Last
     languageCode,
     activityId,
     amount: remembered && timed ? Number.NaN : amount,
+    amountOptional: false,
     unitKey: timed ? '' : unitFor(options, languageCode, activityId),
     minutes: Number.NaN,
     description: '',
@@ -143,11 +145,13 @@ export function draftFromLog(options: LogOptions, log: ImmersionLog): LogDraft {
   const activityId = String(log.activity.id)
   const timed = isTimed(options, activityId)
   const seconds = log.duration_seconds ?? (timed ? log.amount * 60 : undefined)
+  const amountOptional = !log.unit_key && log.duration_seconds !== undefined
 
   return {
     languageCode,
     activityId,
-    amount: timed ? Number.NaN : log.amount,
+    amount: timed || amountOptional ? Number.NaN : log.amount,
+    amountOptional,
     unitKey: (timed ? undefined : log.unit_key) ?? unitsFor(options, languageCode, activityId)[0]?.unit_key ?? '',
     minutes: seconds === undefined ? Number.NaN : seconds / 60,
     description: log.description ?? '',
@@ -177,11 +181,16 @@ export function toScorePreview(draft: LogDraft, options: LogOptions): ScorePrevi
   return {
     languageCode: draft.languageCode,
     activityId: Number(draft.activityId),
-    measure: isTimed(options, draft.activityId)
+    measure: usesDuration(draft, isTimed(options, draft.activityId))
       ? { kind: 'duration', seconds }
       : { kind: 'amount', amount: draft.amount, unitKey: draft.unitKey, ...(Number.isNaN(seconds) ? {} : { seconds }) },
     tags: parseTags(draft.tags),
   }
+}
+
+/** A saved time-only Reading or Writing log keeps its duration measure until the editor supplies an amount. */
+export function usesDuration(draft: LogDraft, timed: boolean) {
+  return timed || (draft.amountOptional && Number.isNaN(draft.amount))
 }
 
 export function isTimed(options: LogOptions, activityId: string) {

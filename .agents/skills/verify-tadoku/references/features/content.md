@@ -16,7 +16,11 @@
   the surrounding paragraph still inherits English.
 - For announcement changes, verify visibility, style and destination for the
   relevant active or inactive window using an owned fixture; absence alone does
-  not prove a renderer bug. For publication changes, follow the
+  not prove a renderer bug. Dismiss with Enter and check focus moves to the
+  next dismiss button, or the previous one at the end. Skip announcements
+  already dismissed in another tab. After dismissing the last announcement,
+  Tab from the main region into the page content.
+  For publication changes, follow the
   [admin journey](admin.md) and check the public result against the same API.
 - Don't use CMS copy edits as a source-sync demonstration.
 

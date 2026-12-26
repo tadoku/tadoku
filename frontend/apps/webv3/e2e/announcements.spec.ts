@@ -109,8 +109,17 @@ test('dismissing announcements in separate tabs keeps both dismissed after reloa
       await expect(tab.getByRole('status').filter({ hasText: run })).toHaveCount(2)
     }
 
-    await page.getByRole('status').filter({ hasText: first }).getByRole('button', { name: 'Dismiss announcement' }).click()
-    await other.getByRole('status').filter({ hasText: second }).getByRole('button', { name: 'Dismiss announcement' }).click()
+    for (const [tab, text] of [[page, first], [other, second]] as const) {
+      const banner = tab.getByRole('status').filter({ hasText: text })
+      const dismiss = banner.getByRole('button', { name: 'Dismiss announcement' })
+      await expect(dismiss).toBeEnabled()
+      await dismiss.press('Enter')
+      await expect(banner).toHaveCount(0)
+      const remaining = tab.getByRole('button', { name: 'Dismiss announcement' })
+      if (await remaining.count()) await expect(remaining.and(tab.locator(':focus'))).toHaveCount(1)
+      else await expect(tab.getByRole('main')).toBeFocused()
+    }
+    await expect(other.getByRole('status').filter({ hasText: run })).toHaveCount(0)
     await page.reload()
     await hydrated(page)
     await page.screenshot({ path: testInfo.outputPath('announcements-after-reload.png') })

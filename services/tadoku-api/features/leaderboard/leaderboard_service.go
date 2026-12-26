@@ -370,7 +370,7 @@ func buildEntries(board *page) []Entry {
 		entries[i] = Entry{
 			Rank:   rank,
 			UserID: item.userID,
-			Score:  float32(item.value),
+			Score:  item.value,
 		}
 	}
 

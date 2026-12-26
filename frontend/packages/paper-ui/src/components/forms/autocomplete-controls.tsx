@@ -9,6 +9,20 @@ import { combobox, control } from "./styles";
 const slots = combobox();
 const popupClassName = cn(surface({ tone: "overlay", elevation: "floating" }), slots.popup());
 
+const selectOnEnter: NonNullable<Combobox.Input.Props["onKeyDown"]> = event => {
+  if (event.key !== "Enter") return;
+  if (event.nativeEvent.isComposing || event.keyCode === 229) {
+    event.preventBaseUIHandler();
+    return;
+  }
+  const input = event.currentTarget;
+  if (!input.value) return;
+  event.preventDefault();
+  // Keep an unmatched search and don't let Enter toggle off an already chosen match.
+  const active = input.ownerDocument.getElementById(input.getAttribute("aria-activedescendant") ?? "");
+  if (!active || active.getAttribute("aria-selected") === "true") event.preventBaseUIHandler();
+};
+
 interface AutocompleteContract<Value> extends FieldContract {
   readonly options: readonly Value[];
   readonly format: (option: Value) => string;
@@ -98,6 +112,7 @@ export function AutocompleteInput<Value>({
   return (
     <FieldFrame id={id} label={label} hint={hint} required={required} error={error}>
       <Combobox.Root
+        autoHighlight
         items={options}
         filteredItems={filtered}
         value={selected}
@@ -117,6 +132,7 @@ export function AutocompleteInput<Value>({
           <Combobox.Input
             id={id}
             name={field.name}
+            onKeyDown={selectOnEnter}
             onBlur={field.handleBlur}
             aria-required={required || undefined}
             placeholder={placeholder}
@@ -175,6 +191,7 @@ export function AutocompleteMultiInput<Value>({
     <FieldFrame id={id} label={label} hint={hint} required={required} error={error}>
       <Combobox.Root
         multiple
+        autoHighlight
         items={options}
         filteredItems={filtered}
         value={values}
@@ -207,6 +224,7 @@ export function AutocompleteMultiInput<Value>({
           <Combobox.Input
             id={id}
             name={field.name}
+            onKeyDown={selectOnEnter}
             onBlur={field.handleBlur}
             aria-required={required || undefined}
             placeholder={atLimit ? "Maximum selections reached" : placeholder}

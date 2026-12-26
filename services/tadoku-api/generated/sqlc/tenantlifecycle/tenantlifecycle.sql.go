@@ -7,8 +7,6 @@ package tenantlifecycle
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const clearOverride = `-- name: ClearOverride :exec
@@ -50,28 +48,6 @@ delete from tenants where key = $1 and kind = 'test'
 func (q *Queries) DeleteTestTenant(ctx context.Context, key string) error {
 	_, err := q.db.Exec(ctx, deleteTestTenant, key)
 	return err
-}
-
-const gateHasActiveClaim = `-- name: GateHasActiveClaim :one
-select exists (
-  select 1
-  from jobs
-  where tenant = $1::text
-    and state = 'running'
-    and lease_expires_at > $2::timestamptz
-)::boolean as active
-`
-
-type GateHasActiveClaimParams struct {
-	Tenant string
-	Now    pgtype.Timestamptz
-}
-
-func (q *Queries) GateHasActiveClaim(ctx context.Context, arg GateHasActiveClaimParams) (bool, error) {
-	row := q.db.QueryRow(ctx, gateHasActiveClaim, arg.Tenant, arg.Now)
-	var active bool
-	err := row.Scan(&active)
-	return active, err
 }
 
 const hasWorkerOverride = `-- name: HasWorkerOverride :one

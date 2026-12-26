@@ -291,3 +291,13 @@ func (r *Repository) UnsupportedStats(ctx context.Context, known []jobs.Type) (U
 	}
 	return stats, nil
 }
+
+func (r *Repository) HasActiveClaim(ctx postgres.TxContext, key tenant.TestKey) (bool, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return false, err
+	}
+	return queries.New(executor).HasActiveClaim(ctx, queries.HasActiveClaimParams{
+		Tenant: key.String(), Now: postgres.Timestamptz(timex.Now(ctx)),
+	})
+}

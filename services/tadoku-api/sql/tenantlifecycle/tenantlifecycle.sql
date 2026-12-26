@@ -35,15 +35,6 @@ insert into tenant_overrides (tenant, component) values ($1, $2) on conflict do 
 -- name: ClearOverride :exec
 delete from tenant_overrides where tenant = $1 and component = $2;
 
--- name: GateHasActiveClaim :one
-select exists (
-  select 1
-  from jobs
-  where tenant = sqlc.arg('tenant')::text
-    and state = 'running'
-    and lease_expires_at > sqlc.arg('now')::timestamptz
-)::boolean as active;
-
 -- name: HasWorkerOverride :one
 select exists (
   select 1

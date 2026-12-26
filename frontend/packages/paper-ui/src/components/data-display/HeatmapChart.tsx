@@ -16,7 +16,7 @@ const heatmap = tv({
     cell: [
       "paper-heatmap__cell focus:stroke-ink focus:stroke-ring focus:outline-none hover:stroke-ink hover:stroke-ring",
       "group-focus/day:stroke-ink group-focus/day:stroke-ring group-hover/day:stroke-ink group-hover/day:stroke-ring",
-      "forced-colors:fill-forced-canvas forced-colors:stroke-forced-ink forced-colors:stroke-hairline",
+      "forced-colors:stroke-forced-ink forced-colors:stroke-hairline",
     ],
     link: "paper-heatmap__link group/day focus:outline-none",
   },

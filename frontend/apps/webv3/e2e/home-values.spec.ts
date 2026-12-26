@@ -66,7 +66,8 @@ test('a signed-in learner’s home shows their past 30 days, their board row and
   await expect(statValue(page, 'Streak')).toHaveText(days(streak).replace(' ', ''))
   await expect(statValue(page, 'Active days')).toHaveText(`${active}of 30`)
   const map = page.getByRole('group', { name: 'Daily activity for the past 13 weeks', exact: true })
-  await expect(map.locator(`a[href$="${today}"]`)).toHaveAccessibleName(`${points(byDate.get(today)!)} on ${dayLabel(today)}`)
+  const todayCell = map.getByRole('link', { name: `${points(byDate.get(today)!)} on ${dayLabel(today)}`, exact: true })
+  await expect(todayCell).toHaveAttribute('href', new RegExp(`${today}$`))
   // The map replaces the year calendar, which the profile keeps.
   await expect(page.getByRole('heading', { name: 'Daily activity', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Your profile', exact: true })).toHaveAttribute('href', `/profile/${userId}/statistics`)
@@ -81,6 +82,10 @@ test('a signed-in learner’s home shows their past 30 days, their board row and
   await expect(newest).toHaveCount(recent.logs.length)
   for (const [index, log] of recent.logs.entries()) await expect(newest.nth(index)).toHaveAttribute('href', `/logs/${log.id}`)
   await page.screenshot({ path: testInfo.outputPath('home-values.png'), fullPage: true })
+
+  const level = await todayCell.evaluate(cell => getComputedStyle(cell).backgroundColor)
+  await page.emulateMedia({ forcedColors: 'active' })
+  await expect(todayCell).toHaveCSS('background-color', level)
 })
 
 test('a new learner keeps the getting-going checklist until every step is done', async ({ learner, adminContext }, testInfo) => {

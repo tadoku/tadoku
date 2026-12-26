@@ -143,6 +143,23 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(region(page, 'Redirect URLs')).toContainText('https://bot.example.test/callback')
     })
 
+    if (javaScriptEnabled) test('Edit, Cancel, Back and Save changes move focus to the page heading', async ({ page }) => {
+      await detail(page, 1)
+      await page.getByRole('link', { name: 'Edit', exact: true }).press('Enter')
+      await expect(heading(page)).toHaveText('Edit Shiori')
+      await expect(heading(page)).toBeFocused()
+      await page.getByRole('link', { name: 'Cancel' }).press('Enter')
+      await expect(heading(page)).toHaveText('Shiori')
+      await expect(heading(page)).toBeFocused()
+      await page.goBack()
+      await expect(heading(page)).toHaveText('Edit Shiori')
+      await expect(heading(page)).toBeFocused()
+      await page.getByRole('checkbox', { name: 'logs:write' }).uncheck()
+      await page.getByRole('button', { name: 'Save changes' }).press('Enter')
+      await expect(page.getByRole('main')).toContainText('Changes saved.')
+      await expect(heading(page)).toBeFocused()
+    })
+
     test('Regenerate and Delete confirm on the app page and then act', async ({ page, browser }, testInfo) => {
       const errors = watchErrors(page)
       if (!javaScriptEnabled) {

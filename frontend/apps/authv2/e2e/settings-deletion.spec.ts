@@ -83,10 +83,11 @@ test('Settings links quietly to the delete page, and guests log in before it', a
   await expect(page).toHaveURL(deletePage)
   await expectDeletePage(page)
 
-  await page.getByRole('link', { name: 'Cancel', exact: true }).click()
-  await expectSettings(page)
-  expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
   await waitForHydration(page)
+  await page.getByRole('link', { name: 'Cancel', exact: true }).press('Enter')
+  await expectSettings(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeFocused()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
   expect(new URL(page.url()).searchParams.get('tab')).toBe('security')
   const settings = page.getByRole('main')
   const link = settings.getByRole('link', { name: 'Delete account', exact: true })
@@ -97,9 +98,10 @@ test('Settings links quietly to the delete page, and guests log in before it', a
   await expect(settings.getByRole('button', { name: /delete/i })).toHaveCount(0)
   await expect(page.locator('form[action="/actions/delete-account"]')).toHaveCount(0)
 
-  await link.click()
+  await link.press('Enter')
   await expect(page).toHaveURL(deletePage)
   await expectDeletePage(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Delete your account' })).toBeFocused()
 
   await page.goto(`/delete-account?return_to=${encodeURIComponent('https://evil.example/steal')}`)
   await expectDeletePage(page)

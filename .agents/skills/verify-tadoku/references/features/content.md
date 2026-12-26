@@ -34,3 +34,11 @@ Missing FAQ, About or Contact seed content does not mean the branch failed;
 start with a known seeded page. Home combines backend content and leaderboards,
 so API-only overlays must work with the base frontend, including server
 rendering. Reject accidental requests to production hosts.
+
+## Keyboard focus and fragment links
+
+At 320px and desktop widths, use **Skip to content** on the leaderboard and
+account registration page. The main region should start below the sticky header.
+Shift+Tab back through participants and form fields to check that focus stays
+visible. Follow a Guide section link and check that its heading clears both the
+header and the collapsed **On this page** menu.

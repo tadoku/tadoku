@@ -191,7 +191,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
 
   return (
     <section aria-labelledby="profile-contests">
-      <SectionHeading level={2} id="profile-contests" title="Contests" classNames={{ title: 'scroll-mt-20' }} />
+      <SectionHeading level={2} id="profile-contests" title="Contests" classNames={{ title: 'scroll-mt-5' }} />
       {!history.ok ? <p className="mb-0 mt-2 text-metadata leading-160 text-muted">Could not retrieve contests.</p> : history.data.contests.length ? (
         <ul className={rows.root()}>
           {history.data.contests.map(contest => (

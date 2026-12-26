@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -120,7 +122,7 @@ func (b *Bot) StartLink(ctx context.Context, discordID string) (*oauth2.DeviceAu
 // FinishLink polls until the user allows or denies the sign-in, then stores the connection and returns whom it
 // links. A user who links again replaces their connection.
 func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.DeviceAuthResponse) (User, error) {
-	token, err := b.oauth.DeviceAccessToken(b.context(ctx), started)
+	token, err := b.pollLink(ctx, started)
 	if err != nil {
 		return User{}, err
 	}
@@ -131,6 +133,50 @@ func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.
 	unlock, _ := b.lock(context.WithoutCancel(ctx), discordID)
 	defer unlock()
 	return user, b.store.save(ctx, discordID, user, token)
+}
+
+// DeviceAccessToken forgets slow_down when a transient error ends its loop. Exchange makes one request at a time,
+// so the longer interval stays with this code even across a rate limit, outage or dropped connection.
+func (b *Bot) pollLink(ctx context.Context, started *oauth2.DeviceAuthResponse) (*oauth2.Token, error) {
+	ctx, cancel := context.WithDeadline(b.context(ctx), started.Expiry)
+	defer cancel()
+	interval := time.Duration(started.Interval) * time.Second
+	if interval <= 0 {
+		interval = 5 * time.Second
+	}
+	var retryAfter time.Duration
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(max(interval, retryAfter)):
+		}
+		token, err := b.oauth.Exchange(ctx, "",
+			oauth2.SetAuthURLParam("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+			oauth2.SetAuthURLParam("device_code", started.DeviceCode))
+		if err == nil {
+			return token, nil
+		}
+
+		retryAfter = 0
+		refused, ok := errors.AsType[*oauth2.RetrieveError](err)
+		if !ok {
+			if failure, ok := errors.AsType[net.Error](err); ok && failure.Timeout() {
+				interval += 5 * time.Second
+			}
+			continue
+		}
+		status := refused.Response.StatusCode
+		switch {
+		case refused.ErrorCode == "slow_down":
+			interval += 5 * time.Second
+		case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:
+			seconds, _ := strconv.ParseInt(refused.Response.Header.Get("Retry-After"), 10, 32)
+			retryAfter = time.Duration(seconds) * time.Second
+		case refused.ErrorCode != "authorization_pending":
+			return nil, err
+		}
+	}
 }
 
 // Unlink revokes the user's connection at Tadoku and forgets it. It reports whether there was one.

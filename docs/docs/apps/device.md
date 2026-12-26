@@ -63,7 +63,11 @@ response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", 
 Shiori, Tadoku's Discord bot, links a Discord user with the device grant. For
 `/link` it asks for a code with `profile:read` and `logs:write`, replies
 privately with the verification address and user code, and polls with
-`DeviceAccessToken` until the user answers. It stores each user's tokens
-encrypted and lets `golang.org/x/oauth2` refresh them; `/unlink` revokes the
-refresh token. Its source is in
+`Config.Exchange` once per interval. If a connection drops or Tadoku returns
+429 or 5xx, Shiori keeps the code and the interval, including any increases
+from `slow_down`. It waits longer if `Retry-After` asks it to and stops when
+the code expires.
+
+Shiori stores each user's tokens encrypted and lets `golang.org/x/oauth2`
+refresh them. `/unlink` revokes the refresh token. Its source is in
 [`services/shiori`](https://github.com/tadoku/tadoku/tree/main/services/shiori).

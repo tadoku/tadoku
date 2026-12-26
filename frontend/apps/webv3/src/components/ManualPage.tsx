@@ -127,12 +127,15 @@ export function ManualPage() {
         <h4 id="units-reading">Reading</h4>
         <ManualTable id="units-reading" headers={['Language', 'Page', 'Page + two_column tag ¹', 'Page + comic or manga tag', 'Sentence', 'Character\u00a0²']} rows={[
           ['Japanese', '1', '1.6', '0.2', '0.05', '0.0025'],
-          ['Chinese', '1', 'N/A', '0.2', '0.05', '0.0025'],
-          ['Korean', '1', 'N/A', '0.2', '0.05', '0.0025'],
-          ['All other languages', '1', 'N/A', '0.2', '0.05', '0.0008333'],
+          ['Chinese', '1', '1', '0.2', '0.05', '0.0025'],
+          ['Korean', '1', '1', '0.2', '0.05', '0.0025'],
+          ['All other languages', '1', '1', '0.2', '0.05', '0.0008333'],
         ]} />
         <ol className="mb-6! mt-0! text-metadata leading-metadata text-muted">
-          <li>Only available for Japanese</li>
+          <li>
+            The two_column tag changes the score only for Japanese.
+            If you also add comic or manga, each page scores 0.2.
+          </li>
           <li>
             400 characters per page for Japanese, Chinese, and Korean. <br />
             1200 characters per page for all other languages.

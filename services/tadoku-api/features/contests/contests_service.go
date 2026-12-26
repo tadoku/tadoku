@@ -401,10 +401,6 @@ func hydrateContest(item *Contest) (*ContestView, error) {
 	if err != nil {
 		return nil, err
 	}
-	languages := make([]Language, 0, len(item.LanguageCodeAllowList))
-	for _, code := range item.LanguageCodeAllowList {
-		languages = append(languages, Language{Code: code})
-	}
 	return &ContestView{
 		ID:                   item.ID,
 		ContestStart:         item.ContestStart,
@@ -416,7 +412,7 @@ func hydrateContest(item *Contest) (*ContestView, error) {
 		OwnerUserDisplayName: item.OwnerUserDisplayName,
 		Official:             item.Official,
 		Private:              item.Private,
-		AllowedLanguages:     languages,
+		AllowedLanguages:     unnamedLanguages(item.LanguageCodeAllowList),
 		AllowedActivities:    activities,
 		CreatedAt:            item.CreatedAt,
 		UpdatedAt:            item.UpdatedAt,

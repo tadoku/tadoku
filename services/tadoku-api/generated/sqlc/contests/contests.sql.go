@@ -624,6 +624,7 @@ with matches as materialized (
     contest_registrations.user_id,
     contest_registrations.language_codes,
     users.display_name as user_display_name,
+    contests.language_code_allow_list,
     contests.activity_type_id_allow_list,
     contests.registration_end,
     contests.contest_start,
@@ -648,6 +649,7 @@ with matches as materialized (
     matches.user_id,
     matches.language_codes,
     matches.user_display_name,
+    matches.language_code_allow_list,
     matches.activity_type_id_allow_list,
     matches.registration_end,
     matches.contest_start,
@@ -677,6 +679,7 @@ select
   page.user_id,
   page.language_codes,
   page.user_display_name,
+  page.language_code_allow_list,
   page.activity_type_id_allow_list,
   page.registration_end,
   page.contest_start,
@@ -706,6 +709,7 @@ type ListMyContestRegistrationsRow struct {
 	UserID                  pgtype.UUID
 	LanguageCodes           []string
 	UserDisplayName         pgtype.Text
+	LanguageCodeAllowList   []string
 	ActivityTypeIDAllowList []int32
 	RegistrationEnd         pgtype.Date
 	ContestStart            pgtype.Date
@@ -739,6 +743,7 @@ func (q *Queries) ListMyContestRegistrations(ctx context.Context, arg ListMyCont
 			&i.UserID,
 			&i.LanguageCodes,
 			&i.UserDisplayName,
+			&i.LanguageCodeAllowList,
 			&i.ActivityTypeIDAllowList,
 			&i.RegistrationEnd,
 			&i.ContestStart,
@@ -768,6 +773,7 @@ select
   contest_registrations.user_id,
   contest_registrations.language_codes,
   users.display_name as user_display_name,
+  contests.language_code_allow_list,
   contests.activity_type_id_allow_list,
   contests.registration_end,
   contests.contest_start,
@@ -805,6 +811,7 @@ type ListOngoingContestRegistrationsRow struct {
 	UserID                  pgtype.UUID
 	LanguageCodes           []string
 	UserDisplayName         string
+	LanguageCodeAllowList   []string
 	ActivityTypeIDAllowList []int32
 	RegistrationEnd         pgtype.Date
 	ContestStart            pgtype.Date
@@ -837,6 +844,7 @@ func (q *Queries) ListOngoingContestRegistrations(ctx context.Context, arg ListO
 			&i.UserID,
 			&i.LanguageCodes,
 			&i.UserDisplayName,
+			&i.LanguageCodeAllowList,
 			&i.ActivityTypeIDAllowList,
 			&i.RegistrationEnd,
 			&i.ContestStart,
@@ -1081,6 +1089,7 @@ with matches as materialized (
     contest_registrations.language_codes,
     contest_registrations.created_at,
     users.display_name as user_display_name,
+    contests.language_code_allow_list,
     contests.activity_type_id_allow_list,
     contests.registration_end,
     contests.contest_start,
@@ -1107,6 +1116,7 @@ with matches as materialized (
     matches.language_codes,
     matches.created_at,
     matches.user_display_name,
+    matches.language_code_allow_list,
     matches.activity_type_id_allow_list,
     matches.registration_end,
     matches.contest_start,
@@ -1129,6 +1139,7 @@ select
   page.user_id,
   page.language_codes,
   page.user_display_name,
+  page.language_code_allow_list,
   page.activity_type_id_allow_list,
   page.registration_end,
   page.contest_start,
@@ -1157,6 +1168,7 @@ type ListYearlyContestRegistrationsRow struct {
 	UserID                  pgtype.UUID
 	LanguageCodes           []string
 	UserDisplayName         pgtype.Text
+	LanguageCodeAllowList   []string
 	ActivityTypeIDAllowList []int32
 	RegistrationEnd         pgtype.Date
 	ContestStart            pgtype.Date
@@ -1189,6 +1201,7 @@ func (q *Queries) ListYearlyContestRegistrations(ctx context.Context, arg ListYe
 			&i.UserID,
 			&i.LanguageCodes,
 			&i.UserDisplayName,
+			&i.LanguageCodeAllowList,
 			&i.ActivityTypeIDAllowList,
 			&i.RegistrationEnd,
 			&i.ContestStart,

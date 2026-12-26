@@ -9,7 +9,7 @@ test.beforeEach(() => {
 })
 
 interface Registration {
-  contest: { id: string; title: string; official: boolean; allowed_activities: { name: string }[] }
+  contest: { id: string; title: string; official: boolean; allowed_activities: { name: string }[]; allowed_languages: { name: string }[] | null }
 }
 
 /** The Joined page, counted from 1, that lists the registration matching `match`, if any. */
@@ -25,11 +25,14 @@ async function findRegistration(request: APIRequestContext, match: (registration
 }
 
 /**
- * Gives Dev Reader a registration in an official round of this journey's own, reused across runs. It started last
- * year, so it is never the latest official round other journeys read, and its registration stays open until next year.
+ * Gives Dev Reader a registration in a round of this journey's own, reused across runs. It started last year, so it is
+ * never the latest official round other journeys read, and its registration stays open until next year.
  */
-async function ensureJoinedOfficial(readerContext: BrowserContext, adminContext: BrowserContext) {
-  const title = 'Webv3 joined official check'
+async function ensureJoined(readerContext: BrowserContext, adminContext: BrowserContext, { title, official, languages }: {
+  title: string
+  official: boolean
+  languages: string[]
+}) {
   const joined = await findRegistration(readerContext.request, registration => registration.contest.title === title)
   if (joined) return joined
   const year = new Date().getUTCFullYear()
@@ -41,8 +44,8 @@ async function ensureJoinedOfficial(readerContext: BrowserContext, adminContext:
       contest_end: `${year + 1}-12-31`,
       registration_end: `${year + 1}-12-31`,
       private: false,
-      official: true,
-      language_code_allow_list: [],
+      official,
+      language_code_allow_list: languages,
       activity_type_id_allow_list: [1, 2],
     },
   })
@@ -55,7 +58,7 @@ async function ensureJoinedOfficial(readerContext: BrowserContext, adminContext:
 
 test('the Joined list names an official contest’s activities', async ({ readerContext, adminContext }, testInfo) => {
   test.skip(!reader.email || !reader.password || !admin.email || !admin.password, 'Set E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')
-  const { page: number, contest } = await ensureJoinedOfficial(readerContext, adminContext)
+  const { page: number, contest } = await ensureJoined(readerContext, adminContext, { title: 'Webv3 joined official check', official: true, languages: [] })
   expect(contest.official).toBe(true)
 
   const page = await readerContext.newPage()
@@ -63,4 +66,17 @@ test('the Joined list names an official contest’s activities', async ({ reader
   const row = contestRows(page).filter({ has: page.getByRole('heading', { name: contest.title, exact: true }) })
   await expect(row.getByText(contest.allowed_activities.map(activity => activity.name).join(', '), { exact: true })).toBeVisible()
   await row.screenshot({ path: testInfo.outputPath('joined-official-row.png') })
+})
+
+test('the Joined list names the languages a contest is restricted to', async ({ readerContext, adminContext }, testInfo) => {
+  test.skip(!reader.email || !reader.password || !admin.email || !admin.password, 'Set E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')
+  const { page: number, contest } = await ensureJoined(readerContext, adminContext, { title: 'Webv3 joined languages check', official: false, languages: ['jpn', 'kor'] })
+  const languages = (contest.allowed_languages ?? []).map(language => language.name).join(', ')
+  expect(languages, 'the registration names no languages').not.toBe('')
+
+  const page = await readerContext.newPage()
+  await page.goto(`/contests/joined/${number}`)
+  const row = contestRows(page).filter({ has: page.getByRole('heading', { name: contest.title, exact: true }) })
+  await expect(row.getByText(languages, { exact: true })).toBeVisible()
+  await row.screenshot({ path: testInfo.outputPath('joined-languages-row.png') })
 })

@@ -102,12 +102,26 @@ type Registration struct {
 	Contest   *ContestView
 }
 
-// NameLanguages gives a code missing from names an empty name.
+// NameLanguages names the registered languages and those the contest allows. It gives a code missing from names an
+// empty name.
 func (r *Registration) NameLanguages(names map[string]string) {
 	r.Languages = make([]Language, 0, len(r.LanguageCodes))
 	for _, code := range r.LanguageCodes {
 		r.Languages = append(r.Languages, Language{Code: code, Name: names[code]})
 	}
+	if r.Contest != nil {
+		for i := range r.Contest.AllowedLanguages {
+			r.Contest.AllowedLanguages[i].Name = names[r.Contest.AllowedLanguages[i].Code]
+		}
+	}
+}
+
+func unnamedLanguages(codes []string) []Language {
+	languages := make([]Language, 0, len(codes))
+	for _, code := range codes {
+		languages = append(languages, Language{Code: code})
+	}
+	return languages
 }
 
 func (r Registration) isEligibleForScoring(languageCode string, activityID int32) bool {

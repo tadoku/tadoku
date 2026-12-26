@@ -54,8 +54,7 @@ export async function readContests(scope: ContestListScope, page: number): Promi
 
 /**
  * Every contest the signed-in account registered for, newest contest first, as contest rows. The registrations carry
- * each contest's allowed activities with their names, so the rows name restrictions without another read; their
- * language lists are always empty, so rows name no language restriction.
+ * each contest's allowed languages and activities with their names, so the rows name restrictions without another read.
  */
 async function readJoinedContests(page: number): Promise<Read<ContestList>> {
   const result = await immersionContestListRegistrations({

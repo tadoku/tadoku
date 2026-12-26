@@ -98,7 +98,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
                 <ChoiceFields form={form} options={options} showLanguage={!editing || languageEditable(editing)} showActivity={!editing} />
                 <MeasureField form={form} timed={isTimed(options, activityId)} units={units} />
                 <form.AppField name="description">
-                  {field => <field.Input label="Description (optional)" placeholder="e.g. One Piece volume 45" />}
+                  {field => <field.TextArea label="Description (optional)" placeholder="e.g. One Piece volume 45" rows={4} />}
                 </form.AppField>
                 <TagsField form={form} viewerId={viewerId} />
                 <div className="empty:hidden lg:hidden">

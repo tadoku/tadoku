@@ -6,9 +6,11 @@ import {
   amountInput,
   api,
   branch,
+  chooseLogAction,
   contestStepUrl,
   createLog,
   expect,
+  fillDraft,
   hydrated,
   isSaveRequest,
   logDescription,
@@ -178,6 +180,47 @@ test('activity titles use the log language for non-Latin letters only', async ({
   await expect(logDescription(page).getByText(titles[0].text)).toHaveAttribute('lang', 'ja')
 })
 
+for (const width of [320, 390]) {
+  test(`long descriptions wrap on create and edit at ${width}px and keep line breaks`, async ({ readerContext }) => {
+    test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+    const page = await readerContext.newPage()
+    await page.setViewportSize({ width, height: 844 })
+    await openForm(page)
+    const note = page.getByLabel(/^Description/)
+    const firstLine = `Reading ${Date.now()} `.padEnd(253, 'x')
+    await fillDraft(page, '5', firstLine)
+    const overflow = () => note.evaluate(field => field.scrollWidth - field.clientWidth)
+    expect(await fitsViewport(page)).toBe(true)
+    expect(await overflow()).toBe(0)
+    await note.press('Enter')
+    await page.keyboard.insertText('📚')
+    const original = `${firstLine}\n📚`
+    await expect(note).toHaveValue(original)
+    const id = await createLog(page)
+    await expect.poll(() => logDescription(page).innerText()).toBe(original)
+
+    await chooseLogAction(page, 'Edit log')
+    await expect(note).toBeEditable()
+    await expect(note).toHaveValue(original)
+    expect(await overflow()).toBe(0)
+    expect(await fitsViewport(page)).toBe(true)
+    const save = page.getByRole('button', { name: 'Save', exact: true })
+    await note.fill(`${original}!`)
+    await save.click()
+    await expect(note).toBeFocused()
+    await expect(logFormAlert(page)).toContainText('255')
+
+    const edited = `${firstLine}\n📖`
+    await note.fill(edited)
+    await save.click()
+    await expect(page).toHaveURL(`${webv3}/logs/${id}`)
+    await page.reload()
+    await expect.poll(() => logDescription(page).innerText()).toBe(edited)
+    await chooseLogAction(page, 'Edit log')
+    await expect(note).toHaveValue(edited)
+  })
+}
+
 test('a description keeps its line breaks on the log\'s page, NSFW ones too once revealed', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const description = `first ${Date.now()}\nsecond\n\nthird`
@@ -239,10 +282,10 @@ test('transport failure keeps values and never navigates or claims success', asy
   await expect(page).toHaveURL(/\/logs\/new$/)
   await expect(saveButton(page)).toBeFocused()
   const retry = page.waitForRequest(isSaveRequest)
-  await page.getByLabel(/^Description/).press('Enter')
+  await amountInput(page).press('Enter')
   await retry
   await expect(saveButton(page)).toBeEnabled()
-  await expect(page.getByLabel(/^Description/)).toBeFocused()
+  await expect(amountInput(page)).toBeFocused()
 })
 
 for (const width of [390, 1280]) {

@@ -23,7 +23,10 @@ leaderboard values; don't edit seed logs or another run's records.
    Add two tags with Enter and refocus the field. Its accessible description
    should include both tags. Press Backspace twice in the empty input and check
    the live status for the remaining tag, then "None chosen".
-   Interrupt a save submitted with Enter from Log activity or Description.
+   At 320 and 390 px, check that a long Description wraps on create and edit.
+   Press Enter to add a line break. Save 255 code points including an emoji,
+   verify the lines after reload and check that a 256th character blocks saving.
+   Interrupt a save submitted with Enter from Log activity or Amount.
    Check that the draft and focus stay in place and Enter retries the save.
 2. Follow the result to the log details, confirm every field and reload. Check
    the same log in Profile → Activity, including its tag chips, and the

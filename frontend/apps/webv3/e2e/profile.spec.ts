@@ -22,6 +22,8 @@ import { apiJson } from './standings'
 
 const year = new Date().getUTCFullYear()
 const scoreFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const dayFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
+const barFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 1 })
 
 type Contest = { contest: { id: string; title: string; private: boolean } }
 
@@ -55,6 +57,8 @@ async function expectYear(page: Page, request: APIRequestContext, userId: string
     await expect(statValue(page, 'Score')).toContainText(scoreFormat.format(expected.summary.score))
     await expect(statValue(page, 'Logs')).toContainText(String(expected.summary.log_count))
     await expect(statValue(page, 'Active days')).toContainText(String(expected.summary.active_days))
+    await expect(statValue(page, 'Best day'))
+      .toHaveText(new RegExp(`^${scoreFormat.format(expected.summary.best_day!.score).replace('.', '\\.')}`))
     const languages = page.getByRole('region', { name: 'Score by language' })
     for (const score of expected.summary.languages) {
       await expect(languages.getByRole('listitem').filter({ hasText: score.name }))
@@ -76,7 +80,7 @@ test('an owner sees API totals, switches years and gets the export and day links
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const page = await readerContext.newPage()
   await openForm(page)
-  await fillDraft(page, '12', `webv3-profile-${Date.now()}`)
+  await fillDraft(page, '13', `webv3-profile-${Date.now()}`)
   await createLog(page)
   const userId = await accountId(readerContext)
 
@@ -96,7 +100,8 @@ test('an owner sees API totals, switches years and gets the export and day links
   await expect(page.getByRole('link', { name: 'Activity', exact: true })).toHaveAttribute('href', new RegExp(`/profile/${userId}/updates/1$`))
   const today = new Date().toISOString().slice(0, 10)
   const day = linkTo(page, `/profile/${userId}/updates/1?date=${today}`)
-  await expect(day).toHaveAttribute('aria-label', / points on /)
+  const score = current.summary.days.find(entry => entry.date === today)!.score
+  await expect(day).toHaveAttribute('aria-label', `${scoreFormat.format(score)} points on ${dayFormat.format(new Date(`${today}T00:00:00Z`))}`)
   await page.screenshot({ path: testInfo.outputPath('owner-current-year.png'), fullPage: true })
 
   // Year switching: the previous year, then back through the year tabs without a reload.
@@ -235,6 +240,10 @@ test('personal logs count across periods and filters survive switching years and
   const monthly = page.getByRole('group', { name: /Points per month/ }).locator('svg')
   await expect(monthly).toHaveCount(1)
   await expect(monthly).toBeVisible()
+  const stacked = ['Listening', 'Reading']
+    .map(name => `${name} ${barFormat.format(all.activities.find(activity => activity.name === name)!.score)}`)
+  await expect(page.getByRole('group', { name: /Points per month/ }).getByRole('img', { name: `(${stacked.join(', ')})` }))
+    .toHaveCount(1)
   await page.getByRole('button', { name: 'Filters' }).click()
   await expect(page.getByRole('menuitemcheckbox')).toHaveCount(8)
   await opened(page.getByRole('menu'))

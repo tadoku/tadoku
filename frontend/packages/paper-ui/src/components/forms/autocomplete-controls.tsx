@@ -252,6 +252,7 @@ export function TagsInput({
     if (next !== query) onQueryChange?.(next);
   };
   const [open, setOpen] = useState(false);
+  const [navigationOrder, setNavigationOrder] = useState<Map<string, number>>();
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
@@ -267,6 +268,19 @@ export function TagsInput({
     (!candidate || (match ? match(value, query) : tagKey(value).includes(tagKey(candidate))))
   ).slice(0, maxResults);
   const items = canCreate ? [...suggestions, candidate] : suggestions;
+  // Base UI tracks the highlight by index. Keep each surviving row in its slot
+  // and fill gaps from removed suggestions before appending new matches.
+  if (navigationOrder) {
+    const pinned = new Map<number, string>();
+    const incoming: string[] = [];
+    for (const tag of items) {
+      const index = navigationOrder.get(tagKey(tag));
+      if (index !== undefined && index < items.length) pinned.set(index, tag);
+      else incoming.push(tag);
+    }
+    let next = 0;
+    for (const index of items.keys()) items[index] = pinned.get(index) ?? incoming[next++];
+  }
 
   return (
     <FieldFrame id={id} label={label} hint={hint} required={required} error={error}>
@@ -278,6 +292,9 @@ export function TagsInput({
         inputValue={query}
         open={open && !atLimit}
         onOpenChange={setOpen}
+        onItemHighlighted={value => {
+          setNavigationOrder(value === undefined ? undefined : new Map(items.map((tag, index) => [tagKey(tag), index])));
+        }}
         onValueChange={(value, details) => {
           if (details.reason === "escape-key") details.cancel();
           else if (maxSelections === undefined || value.length <= maxSelections || value.length < values.length) {

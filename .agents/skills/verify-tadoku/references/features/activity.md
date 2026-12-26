@@ -15,6 +15,8 @@ leaderboard values; don't edit seed logs or another run's records.
 1. Create an owned log with a unique description, language and activity. Exercise
    the applicable amount/unit or time fields, tags and contest selection. Check
    invalid or missing input before a successful submission.
+   In Tags, type `pod` and press ArrowUp before suggestions load. When `podcast`
+   appears, Add “pod” stays highlighted and Enter creates the `pod` chip.
    Add two tags with Enter and refocus the field. Its accessible description
    should include both tags. Press Backspace twice in the empty input and check
    the live status for the remaining tag, then "None chosen".

@@ -157,6 +157,21 @@ describe("TagsInput creation and selection", () => {
 });
 
 describe("TagsInput remote suggestions", () => {
+  it("keeps Add highlighted when a refresh replaces the suggestion above it", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TagsForm options={["presentation"]} />);
+    const input = screen.getByRole("combobox", { name: "Tags" });
+    await user.type(input, "p{ArrowUp}");
+    const add = screen.getByRole("option", { name: "Add “p”" });
+    expect(input).toHaveAttribute("aria-activedescendant", add.id);
+
+    rerender(<TagsForm options={["podcast", "paper"]} />);
+    expect(screen.getByRole("option", { name: "podcast" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "presentation" })).not.toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId("tags")).toHaveTextContent('["p"]');
+  });
+
   it("reports each query change, including the reset after a tag is added", async () => {
     const user = userEvent.setup();
     const queries: string[] = [];

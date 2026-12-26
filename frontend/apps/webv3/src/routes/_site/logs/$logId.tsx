@@ -201,7 +201,7 @@ function measure(log: ImmersionLog) {
   if (!log.duration_seconds) return [amount]
 
   const duration = { label: 'Duration', value: formatDuration(log.duration_seconds) }
-  return log.activity.input_type === 'time_primary' ? [duration] : [amount, duration]
+  return log.activity.input_type === 'time_primary' || !log.unit_key ? [duration] : [amount, duration]
 }
 
 /** An amount log's amount times its modifier, for example `12 pages × 1.5 modifier`. */

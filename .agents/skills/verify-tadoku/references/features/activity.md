@@ -25,6 +25,11 @@ leaderboard values; don't edit seed logs or another run's records.
    applicable Overview year, and compare a fresh API read. Inspect real API
    errors, not only toasts.
 3. If editing is affected, edit that log and verify the detail and profile again.
+   For Reading and Writing, create a log through the API with only a duration.
+   Detail should omit Amount. Edit the description with Amount blank, check
+   that zero minutes fails, then save with positive minutes. Reload and verify
+   the duration and absent unit through the API. New Reading logs still need
+   an amount even with minutes filled in.
    For contest submission, check the chosen contest's Activity and ranking after
    a reload; no fixed sleep or worker wait is needed.
 4. Open Delete log as the owner. Check that Keep log has focus and the dialog's

@@ -13,6 +13,7 @@ import {
   toScorePreview,
   unitFor,
   unitsFor,
+  usesDuration,
   type LogDraft,
 } from '../lib/log-draft'
 import { logName, scoreFormat } from '../lib/format'
@@ -172,10 +173,12 @@ const MeasureField = withPaperForm({
   defaultValues: {} as LogDraft,
   props: { timed: false, units: [] as Option[] },
   render: function MeasureField({ form, timed, units }) {
+    const amountOptional = useStore(form.store, state => state.values.amountOptional)
+    const timeRequired = useStore(form.store, state => usesDuration(state.values, timed))
     const timeSpent = (
       <form.AppField name="minutes">
         {field => (
-          <field.Input label={timed ? 'Time spent (minutes)' : 'Time spent (minutes, optional)'} required={timed} type="number" inputMode="decimal" step="any" min={0} />
+          <field.Input label={timeRequired ? 'Time spent (minutes)' : 'Time spent (minutes, optional)'} required={timeRequired} type="number" inputMode="decimal" step="any" min={0} />
         )}
       </form.AppField>
     )
@@ -189,8 +192,8 @@ const MeasureField = withPaperForm({
             <form.AppField name="amount">
               {field => (
                 <field.AmountWithUnit
-                  label="Amount"
-                  required
+                  label={amountOptional ? 'Amount (optional)' : 'Amount'}
+                  required={!amountOptional}
                   unitsLabel="Unit"
                   units={units.length ? units : [{ value: '', label: 'No units available' }]}
                   unitField={unitField}

@@ -183,11 +183,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
   const dates = Interval.fromDateTimes(start, end.endOf("day"))
     .splitBy({ day: 1 })
     .map((interval) => interval.start);
-  const weekCount = start.weeksInWeekYear + 1;
-  const columns: (CalendarCell | undefined)[][] = Array.from(
-    { length: weekCount },
-    () => Array.from({ length: 7 }),
-  );
+  const columns: (CalendarCell | undefined)[][] = [];
 
   const focusable: string[] = [];
   let columnIndex = 0;
@@ -198,7 +194,8 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
 
     const logged = values.has(isoDate);
     if (logged && (getHref || tooltips.has(isoDate))) focusable.push(isoDate);
-    columns[columnIndex][date.weekday - 1] = {
+    const column = (columns[columnIndex] ??= Array.from({ length: 7 }));
+    column[date.weekday - 1] = {
       date,
       value: values.get(isoDate) ?? 0,
       tooltip: tooltips.get(isoDate),
@@ -208,6 +205,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
   }
 
   const { moveFocus, dayProps } = useHeatmapFocus(focusable);
+  const weekCount = columns.length;
   let lastMonth = 0;
   const months = columns.map((column) => {
     const shouldRender = column

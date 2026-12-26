@@ -287,7 +287,8 @@ export function TagsInput({
   const knownTags = [...new Map(options.filter(value => value.trim()).map(value => [tagKey(value), value.trim()])).values()];
   const alreadySelected = values.some(value => tagKey(value) === tagKey(candidate));
   const existingTag = knownTags.find(value => tagKey(value) === tagKey(candidate));
-  const canCreate = Boolean(candidate) && !alreadySelected && !existingTag;
+  const typedTag = atLimit || alreadySelected ? "" : existingTag ?? candidate;
+  const canCreate = Boolean(typedTag) && !existingTag;
   const suggestions = knownTags.filter(value =>
     !values.some(selected => tagKey(selected) === tagKey(value)) &&
     (!candidate || (match ? match(value, query) : tagKey(value).includes(tagKey(candidate))))
@@ -316,7 +317,13 @@ export function TagsInput({
         value={values}
         inputValue={query}
         open={open && !atLimit}
-        onOpenChange={setOpen}
+        onOpenChange={(nextOpen, { reason }) => {
+          setOpen(nextOpen);
+          // Base UI clears the query as the popup closes, before a pointer press blurs the input.
+          if (!nextOpen && (reason === "outside-press" || reason === "focus-out") && !composing.current && typedTag) {
+            field.handleChange([...values, typedTag]);
+          }
+        }}
         onItemHighlighted={value => {
           setNavigationOrder(value === undefined ? undefined : new Map(items.map((tag, index) => [tagKey(tag), index])));
         }}
@@ -361,8 +368,8 @@ export function TagsInput({
               // Base UI owns highlighted-option selection; plain Enter adds the typed tag.
               if (event.currentTarget.getAttribute("aria-activedescendant")) return;
               event.preventBaseUIHandler();
-              if (candidate && !alreadySelected) {
-                field.handleChange([...values, existingTag ?? candidate]);
+              if (typedTag) {
+                field.handleChange([...values, typedTag]);
                 setQuery("");
                 setOpen(false);
               }

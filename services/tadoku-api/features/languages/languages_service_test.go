@@ -8,7 +8,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
-func TestLanguageParametersValidateByteLengths(t *testing.T) {
+func TestLanguageParametersValidateLengths(t *testing.T) {
 	t.Parallel()
 	for _, test := range []struct {
 		name      string
@@ -24,7 +24,8 @@ func TestLanguageParametersValidateByteLengths(t *testing.T) {
 		{name: "long code", code: strings.Repeat("x", 11), langName: "x", wantError: true},
 		{name: "long name", code: "x", langName: strings.Repeat("x", 101), wantError: true},
 		{name: "unicode code bytes", code: "日本語語", langName: "x", wantError: true},
-		{name: "unicode name bytes", code: "x", langName: strings.Repeat("語", 34), wantError: true},
+		{name: "unicode name at limit", code: "x", langName: strings.Repeat("語", 100)},
+		{name: "unicode name too long", code: "x", langName: strings.Repeat("語", 101), wantError: true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			createErr := languages.CreateLanguageParameters{Code: test.code, Name: test.langName}.Validate()

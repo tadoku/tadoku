@@ -1,6 +1,8 @@
 package languages
 
 import (
+	"unicode/utf8"
+
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
@@ -30,8 +32,8 @@ func (p languageParameters) Validate() error {
 	if len(p.Name) < 1 {
 		return errx.NewInvalidInputError("name is required")
 	}
-	if len(p.Name) > 100 {
-		return errx.NewInvalidInputError("name must be at most 100 bytes")
+	if utf8.RuneCountInString(p.Name) > 100 {
+		return errx.NewInvalidInputError("name must be at most 100 characters")
 	}
 	return nil
 }

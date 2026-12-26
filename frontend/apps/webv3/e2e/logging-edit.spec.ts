@@ -160,6 +160,7 @@ test('owner changes the language of a log submitted to no contest', async ({ pag
   await unit.selectOption('sentences')
   await language.selectOption(target)
   await expect(unit).toHaveValue('sentences')
+  await timeSpent(page).fill('30')
   await page.screenshot({ path: testInfo.outputPath('edit-language.png'), fullPage: true })
   await saveChanges(page).click()
   await expect(page).toHaveURL(`${webv3}/logs/${id}`)
@@ -168,6 +169,11 @@ test('owner changes the language of a log submitted to no contest', async ({ pag
   expect(after.language.code).toBe(target)
   expect(after).toMatchObject({ id, amount: before.amount, unit_key: 'sentences', activity: before.activity, description: before.description })
   await testInfo.attach('language-change', { body: JSON.stringify({ before, after }, null, 2), contentType: 'application/json' })
+
+  await page.goto(`/logs/${id}/edit`)
+  await expect(saveChanges(page)).toBeEnabled({ timeout: 15_000 })
+  await expect(unit).toHaveValue('sentences')
+  await expect(timeSpent(page)).toHaveValue('30')
 })
 
 test('a log submitted to a contest keeps its language: the edit form offers no language control', async ({ page, readerContext, adminContext }) => {

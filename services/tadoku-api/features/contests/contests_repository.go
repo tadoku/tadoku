@@ -148,11 +148,12 @@ func (r *ContestsRepository) ListYearlyRegistrations(
 	}
 
 	rows, err := queries.New(executor).ListYearlyContestRegistrations(ctx, queries.ListYearlyContestRegistrationsParams{
-		UserID:         postgres.UUID(parameters.UserID),
-		Year:           int32(parameters.Year),
-		IncludePrivate: parameters.includePrivate,
-		StartFrom:      parameters.Page.Offset32(),
-		PageSize:       int32(parameters.Page.Size()),
+		DeletedOrganizerName: deleteduser.OrganizerName,
+		UserID:               postgres.UUID(parameters.UserID),
+		Year:                 int32(parameters.Year),
+		IncludePrivate:       parameters.includePrivate,
+		StartFrom:            parameters.Page.Offset32(),
+		PageSize:             int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, 0, fmt.Errorf("list yearly contest registrations: %w", err)
@@ -180,6 +181,8 @@ func (r *ContestsRepository) ListYearlyRegistrations(
 			Official:                row.Official.Bool,
 			Title:                   row.Title.String,
 			Description:             row.Description,
+			OwnerUserID:             row.OwnerUserID,
+			OwnerUserDisplayName:    row.OwnerUserDisplayName.String,
 		}))
 	}
 

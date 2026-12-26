@@ -1097,7 +1097,8 @@ with matches as materialized (
     contests.private,
     contests.official,
     contests.title,
-    contests.description
+    contests.description,
+    contests.owner_user_id
   from contest_registrations
   inner join contests
     on contests.id = contest_registrations.contest_id
@@ -1124,11 +1125,18 @@ with matches as materialized (
     matches.private,
     matches.official,
     matches.title,
-    matches.description
+    matches.description,
+    matches.owner_user_id,
+    case
+      when owner_users.id is null or owner_users.deleted_at is not null then $4::varchar
+      else owner_users.display_name
+    end::varchar as owner_user_display_name
   from matches
+  left join users as owner_users
+    on owner_users.id = matches.owner_user_id
   order by matches.created_at asc, matches.id
-  limit $5
-  offset $4
+  limit $6
+  offset $5
 ), total as (
   select count(*) as total_size
   from matches
@@ -1148,6 +1156,8 @@ select
   page.official,
   page.title,
   page.description,
+  page.owner_user_id,
+  page.owner_user_display_name,
   total.total_size
 from total
 left join page on true
@@ -1155,11 +1165,12 @@ order by page.created_at asc, page.id
 `
 
 type ListYearlyContestRegistrationsParams struct {
-	UserID         pgtype.UUID
-	IncludePrivate bool
-	Year           int32
-	StartFrom      int32
-	PageSize       int32
+	UserID               pgtype.UUID
+	IncludePrivate       bool
+	Year                 int32
+	DeletedOrganizerName string
+	StartFrom            int32
+	PageSize             int32
 }
 
 type ListYearlyContestRegistrationsRow struct {
@@ -1177,6 +1188,8 @@ type ListYearlyContestRegistrationsRow struct {
 	Official                pgtype.Bool
 	Title                   pgtype.Text
 	Description             pgtype.Text
+	OwnerUserID             pgtype.UUID
+	OwnerUserDisplayName    pgtype.Text
 	TotalSize               int64
 }
 
@@ -1185,6 +1198,7 @@ func (q *Queries) ListYearlyContestRegistrations(ctx context.Context, arg ListYe
 		arg.UserID,
 		arg.IncludePrivate,
 		arg.Year,
+		arg.DeletedOrganizerName,
 		arg.StartFrom,
 		arg.PageSize,
 	)
@@ -1210,6 +1224,8 @@ func (q *Queries) ListYearlyContestRegistrations(ctx context.Context, arg ListYe
 			&i.Official,
 			&i.Title,
 			&i.Description,
+			&i.OwnerUserID,
+			&i.OwnerUserDisplayName,
 			&i.TotalSize,
 		); err != nil {
 			return nil, err

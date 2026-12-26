@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type {
   ImmersionProfileSummary,
@@ -8,7 +8,7 @@ import type {
 } from 'api-client'
 import { logFiltersSchema } from './contest-filters'
 import type { Read } from './result'
-import { perViewer } from './session'
+import { perViewer, viewerQueryOptions } from './session'
 import { z } from './zod'
 
 export const contestPageSize = 50
@@ -98,6 +98,15 @@ export const recentLogsQuery = (userId: string) => queryOptions({
   retry: false,
   staleTime: 30_000,
 })
+
+/**
+ * Reads the viewer and, on their own profile, their account's log total, so the server already knows whether there is
+ * anything to export. A failed read of the total fails no page.
+ */
+export async function prefetchOwnLogs(queryClient: QueryClient, profileId: string) {
+  const viewer = await queryClient.ensureQueryData(viewerQueryOptions())
+  if (viewer.status === 'signed-in' && viewer.userId === profileId) await queryClient.prefetchQuery(recentLogsQuery(profileId))
+}
 
 export const profileActivityQuery = (input: z.infer<typeof activityInput>) => queryOptions({
   queryKey: [...profileKeys.activity(input.userId), input.page, input.date],

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { accountId, activityEntries, api, branch, expect, linkTo, logDescription, logLinks, reader, test, webv3 } from './logging-fixtures'
+import { accountId, activityEntries, api, branch, expect, hydrated, linkTo, logDescription, logLinks, reader, test, webv3 } from './logging-fixtures'
 
 const pageSize = 25
 
@@ -172,6 +172,20 @@ test('a new account’s activity shows the empty state to its owner and to visit
   await expect(activityEntries(page)).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Update pages', exact: true })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('owner-empty.png'), fullPage: true })
+
+  // There is nothing to export yet, in the server's HTML as well as after hydration.
+  const exports = /^Download (CSV|JSON)$/
+  const html = await browser.newContext({ baseURL: webv3, javaScriptEnabled: false, storageState: await owner.storageState() })
+  const document = await html.newPage()
+  for (const path of [`/profile/${userId}/updates/1`, `/profile/${userId}/statistics`]) {
+    for (const view of [document, page]) {
+      await view.goto(path)
+      await expect(view.getByRole('heading', { level: 1, name: newcomer.name })).toBeVisible()
+      if (view === page) await hydrated(page)
+      await expect(view.getByRole('link', { name: exports }), path).toHaveCount(0)
+    }
+  }
+  await html.close()
 
   const visitor = await browser.newContext({ baseURL: webv3 })
   const anonymous = await visitor.newPage()

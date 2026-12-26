@@ -3,6 +3,9 @@ const dayMs = 86_400_000
 const daysBefore = (date: string, count: number) => new Date(Date.parse(`${date}T00:00:00Z`) - count * dayMs).toISOString().slice(0, 10)
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / dayMs)
 
+/** A log can be dated up to a week before signup, so include December for accounts opened in the first week of January. */
+export const firstPossibleLogYear = (createdAt: string) => new Date(Date.parse(createdAt) - 7 * dayMs).getUTCFullYear()
+
 /** How many weeks the signed-in home's activity map shows. */
 export const activityWeeks = 13
 

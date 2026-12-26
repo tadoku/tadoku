@@ -8,7 +8,7 @@ import {
 } from 'api-client'
 import type { HomeBoard, NextContestRead } from './home'
 import { readContestHistory } from './profile.server'
-import { clearedGettingGoing } from './recent-activity'
+import { clearedGettingGoing, firstPossibleLogYear } from './recent-activity'
 import { publicReadRequest, readAccount, sessionCookie, sessionRequest } from './session.server'
 
 /** The validated answer, or null when the API has nothing to show (404). */
@@ -52,7 +52,7 @@ const clearedCookie = (userId: string) => `home_cleared_${userId}`
 const clearedCookieMaxAge = 400 * 86_400
 
 /**
- * Whether the signed-in learner `userId` cleared Get started in any year since their account was created, read from
+ * Whether the signed-in learner `userId` cleared Get started in any year they could log for, read from
  * every year's activity. A yes is final, so it is remembered in a cookie for the account and later calls read nothing.
  * A read that fails counts as no activity, and any other account gets a no.
  */
@@ -66,7 +66,7 @@ export async function readGettingGoingCleared(userId: string): Promise<boolean> 
   const profile = await immersionProfileFindByUserId({ ...sessionRequest('immersionProfileFindByUserId'), path: { userId } })
   if (!profile?.data) return false
 
-  const first = new Date(profile.data.created_at).getUTCFullYear()
+  const first = firstPossibleLogYear(profile.data.created_at)
   const years = Array.from({ length: Math.max(0, new Date().getUTCFullYear() - first + 1) }, (_, index) => first + index)
   const activity = await Promise.all(years.map(year => immersionProfileYearlyActivityByUserId({
     ...sessionRequest('immersionProfileYearlyActivityByUserId'),

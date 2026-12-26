@@ -206,6 +206,8 @@ export function unitsFor(options: LogOptions, languageCode: string, activityId: 
   return units.filter(unit => unit.language_code === languageCode || (!unit.language_code && !specific.has(unit.unit_key)))
 }
 
+export const languageMismatch = 'Language not registered'
+
 /** An ongoing registration a saved log can be submitted to, or why it cannot. */
 export type ContestChoice =
   | { kind: 'eligible'; registration: Registration }
@@ -220,7 +222,7 @@ export function contestChoices(log: ImmersionLog, registrations: Registration[],
     const reason = !registration.contest.allowed_activities.some(activity => activity.id === log.activity.id)
       ? 'Activity not allowed'
       : !registration.languages.some(language => language.code === log.language.code)
-        ? 'Language not registered'
+        ? languageMismatch
         : registration.contest.contest_end < today ? 'Ended' : undefined
 
     return reason ? { kind: 'ineligible', registration, reason } : { kind: 'eligible', registration }

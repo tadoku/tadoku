@@ -4,7 +4,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { DescriptionList, EmptyState, entryLink, Modal, PageHeader, SectionHeading, StatGrid, Surface } from 'paper-ui'
 import { useState } from 'react'
 import { z } from '../../../lib/zod'
-import { formatAmount, formatDate, formatDuration, numberFormat, pointsUnit, scoreFormat } from '../../../lib/format'
+import { formatAmount, formatDate, formatDuration, logDay, numberFormat, pointsUnit, scoreFormat } from '../../../lib/format'
 import { useLinks } from '../../../lib/links'
 import { logQuery, useDeleteLog, type ImmersionLog, type LogFailure } from '../../../lib/logs'
 import { viewerQueryOptions } from '../../../lib/session'
@@ -82,7 +82,7 @@ function LogDetail() {
             stats={[
               ...measure(log),
               { label: 'Score', value: scoreFormat.format(log.score), unit: pointsUnit(log.score), detail: breakdown(log) },
-              { label: 'Logged', ...logged(log.created_at) },
+              { label: 'Logged', value: formatDate(logDay(log.created_at)) },
             ]}
           />
           {log.tags.length ? (
@@ -207,10 +207,4 @@ function measure(log: ImmersionLog) {
 /** An amount log's amount times its modifier, for example `12 pages × 1.5 modifier`. */
 function breakdown(log: ImmersionLog) {
   return log.unit_name ? `${formatAmount(log.amount, log.unit_name)} × ${log.modifier} modifier` : undefined
-}
-
-/** The UTC day and time a log was created, read from one instant, for example `9 Nov 2026` and `06:19 UTC`. */
-function logged(createdAt: string) {
-  const instant = new Date(createdAt).toISOString()
-  return { value: formatDate(instant.slice(0, 10)), detail: `${instant.slice(11, 16)} UTC` }
 }

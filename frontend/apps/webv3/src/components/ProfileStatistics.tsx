@@ -7,6 +7,7 @@ import { filterCount, filterSections, noFilters, toLogFilters, type ProfileFilte
 import { countLabel, formatDate, formatPeriod, numberFormat, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { contestPageSize, profileSummaryQuery, type ContestHistory, type ProfileStatistics as Statistics } from '../lib/profile'
+import { firstPossibleLogYear } from '../lib/recent-activity'
 import type { Read } from '../lib/result'
 import { stringifySearch } from '../lib/search'
 import { ActivityCalendar } from './ActivityCalendar'
@@ -111,7 +112,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
 function Periods({ statistics, year, filters }: { statistics: Found; year: Period; filters: ProfileFilters }) {
   const navigate = useNavigate()
   const hydrated = useHydrated()
-  const first = Number(statistics.profile.created_at.slice(0, 4))
+  const first = firstPossibleLogYear(statistics.profile.created_at)
   const current = Number(statistics.today.slice(0, 4))
   const years = Array.from({ length: current - first + 1 }, (_, index) => current - index)
   if (year !== 'all' && !years.includes(year)) years.push(year)

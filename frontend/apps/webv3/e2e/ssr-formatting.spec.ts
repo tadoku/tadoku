@@ -34,7 +34,7 @@ for (const locale of ['ja-JP', 'en-GB']) {
   })
 }
 
-test('a log\'s detail rounds its measure as the lists do and dates it from one UTC instant', async ({ page, readerContext }) => {
+test('a log\'s detail rounds its measure as the lists do and shows just its UTC date', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const description = `formatting-${Date.now()}`
   const created = await readerContext.request.post(`${api}/immersion/logs`, {
@@ -42,7 +42,7 @@ test('a log\'s detail rounds its measure as the lists do and dates it from one U
   })
   expect(created.ok()).toBe(true)
   const log = await created.json() as { id: string; user_id: string; created_at: string }
-  const instant = new Date(log.created_at).toISOString()
+  const date = new Date(log.created_at).toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
 
   await page.goto(`/profile/${log.user_id}/updates/1`)
   await expect(page.getByRole('listitem').filter({ hasText: description })).toContainText('2.3 pages · 1.7 min')
@@ -51,8 +51,7 @@ test('a log\'s detail rounds its measure as the lists do and dates it from one U
   const stats = page.getByRole('main')
   await expect(stats).toContainText('2.3 pages')
   await expect(stats).toContainText('1.7 min')
-  await expect(stats).toContainText(`${instant.slice(11, 16)} UTC`)
-  await expect(page.locator('time, dd').filter({ hasText: /\d{4}/ }).first()).toBeVisible()
+  await expect(statValue(page, 'Logged')).toHaveText(date)
 })
 
 test('a log\'s time spent shows whole hours and every minute, in the lists and on its page', async ({ page, returningLearner }) => {

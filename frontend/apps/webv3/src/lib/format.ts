@@ -10,6 +10,9 @@ export const numberLocale = 'en-US'
 export const numberFormat = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 1 })
 const amountPlural = new Intl.PluralRules(numberLocale, { maximumFractionDigits: 1 })
 
+/** A log's UTC date. The time in created_at can come from a later save. */
+export const logDay = (createdAt: string) => new Date(createdAt).toISOString().slice(0, 10)
+
 /** Today's UTC date, `YYYY-MM-DD`. Read it in a loader, never while rendering, so server and browser agree. */
 export const utcToday = () => new Date().toISOString().slice(0, 10)
 

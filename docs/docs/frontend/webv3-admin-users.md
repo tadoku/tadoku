@@ -46,7 +46,7 @@ so.
   closes the admin pages once the session isn't an administrator's. Narrower
   than the `panel` container each contest stacks as two lines.
 - **Logs** lists the user's logs, newest first, as one list at every width.
-  Each row shows the UTC minute it was logged; the log's name, as the public
+  Each row shows the log's UTC date and its name, as the public
   lists name it, linking to its page at `/logs/<id>`; its language, activity
   and amount; its tags; an NSFW log's description behind its spoiler; the
   contests it was submitted to, each linking to the contest, including

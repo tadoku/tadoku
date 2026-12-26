@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { EmptyState, Pagination, entryLink, entryList, listFooter, metaLine } from 'paper-ui'
 import type { ImmersionLog } from 'api-client'
-import { countLabel, formatDate, formatTracking, isNsfw, logName, numberFormat, pointsUnit, scoreFormat } from '../lib/format'
+import { countLabel, formatDate, formatTracking, isNsfw, logDay, logName, numberFormat, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { activityPageSize } from '../lib/profile'
 import { ActivityName } from './ActivityName'
@@ -46,7 +46,7 @@ export function LogEntries({ logs, total, page, pageHref, empty, showParticipant
             log={log}
             showParticipant={showParticipant}
             actions={actions?.(log)}
-            firstOfDay={index === 0 || logDay(logs[index - 1]) !== logDay(log)}
+            firstOfDay={index === 0 || logDay(logs[index - 1].created_at) !== logDay(log.created_at)}
           />
         ))}
       </ol>
@@ -63,8 +63,6 @@ export function LogEntries({ logs, total, page, pageHref, empty, showParticipant
 const entries = entryList()
 const footer = listFooter()
 
-const logDay = (log: ImmersionLog) => new Date(log.created_at).toISOString().slice(0, 10)
-
 /** A day's first entry shows its date; later entries that day keep it for assistive technology only. */
 function Entry({ log, showParticipant, actions, firstOfDay }: {
   log: ImmersionLog
@@ -72,7 +70,7 @@ function Entry({ log, showParticipant, actions, firstOfDay }: {
   actions: ReactNode
   firstOfDay: boolean
 }) {
-  const day = logDay(log)
+  const day = logDay(log.created_at)
   const links = useLinks()
   const tracking = formatTracking(log)
   const participant = showParticipant

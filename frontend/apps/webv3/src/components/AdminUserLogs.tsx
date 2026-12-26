@@ -3,7 +3,7 @@ import { Link, getRouteApi, useRouterState } from '@tanstack/react-router'
 import { Button, EmptyState, Flash, Pagination, SectionHeading, StatusTag, Surface, cn, entryLink, listFooter, metaLine } from 'paper-ui'
 import { Fragment } from 'react'
 import { userLogsPageSize, userLogsQuery, type UserLog } from '../lib/admin-users'
-import { countLabel, numberFormat, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
+import { countLabel, formatDate, logDay, numberFormat, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
 import { ActivityName } from './ActivityName'
@@ -84,13 +84,14 @@ function LogList({ rows }: { rows: Row[] }) {
 function LogRow({ log }: { log: UserLog }) {
   const links = useLinks()
   const name = log.nsfwDescription || log.descriptionCode === null ? log.name : logText(log.name, log.descriptionCode)
+  const day = logDay(log.createdAt)
 
   return (
     <li className={cn('grid grid-cols-content-end items-start gap-x-4 py-3', log.deleted && 'text-muted')}>
       <div className="min-w-0">
         <p className="m-0 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-metadata text-muted">
           {log.deleted ? <StatusTag>Deleted</StatusTag> : null}
-          <span>Logged <time dateTime={log.createdAt}>{utcMinute(log.createdAt)}</time></span>
+          <span>Logged <time dateTime={day}>{formatDate(day)}</time></span>
         </p>
         {log.deleted
           ? <span className="font-semibold leading-150 wrap-anywhere">{name}</span>

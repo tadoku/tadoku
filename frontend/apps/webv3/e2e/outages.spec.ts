@@ -60,17 +60,24 @@ test.describe('partial outages', () => {
 
   test('a section slower than the request deadline is marked and the page still answers in time', async ({ page }) => {
     const { userId, name } = await participant(page)
+    // Compile the profile before timing it, even when this test runs alone.
+    const url = `${server.url}/profile/${userId}/statistics/${year}`
+    await page.goto(url)
     const slow: Fault = { path: new RegExp(`^/immersion/users/${userId}/summary`), kind: 'slow', delayMs: 15_000 }
     inject(slow)
 
     const started = Date.now()
-    const response = await page.goto(`${server.url}/profile/${userId}/statistics/${year}`)
+    const response = await page.goto(url, { waitUntil: 'commit' })
     expect(response?.status()).toBe(200)
-    // The server's deadline for a request's upstream calls is 8 seconds; the section's answer would take 15.
+    // Time the complete HTML response separately from the browser's load event.
+    await response!.finished()
     expect(Date.now() - started).toBeLessThan(14_000)
+    expect(slow.hits, 'the server requested the slow summary').toBeGreaterThan(0)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
     await expect(page.getByText(summaryFailed)).toBeVisible()
     await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
+    expect(Date.now() - started).toBeLessThan(slow.delayMs)
+    await page.waitForLoadState('load')
   })
 
   const activeAnnouncements = /^\/content\/announcements\/tadoku\/active/

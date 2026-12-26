@@ -99,6 +99,13 @@ test('on a phone held sideways the whole signed-in menu can be reached', async (
     .getByRole('button', { name: 'Log out', exact: true })
   await logOutButton.scrollIntoViewIfNeeded()
   await expect(logOutButton).toBeInViewport({ ratio: 1 })
+
+  // At the menu's end another scroll must not move the page behind it. Scrolling back up shows both wheels were handled.
+  await logOutButton.hover()
+  await page.mouse.wheel(0, 200)
+  await page.mouse.wheel(0, -2000)
+  await expect(logOutButton).not.toBeInViewport()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
 test('a contrast theme distinguishes the active account action and tag suggestion', async ({ newcomer }) => {

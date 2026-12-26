@@ -139,11 +139,11 @@ export const segment = tv({
       true: {
         root: [
           "border-danger border-b-danger has-checked:border-danger has-focus-visible:border-danger",
-          "has-focus-visible:outline-danger-halo",
+          "has-focus-visible:outline-danger",
           "forced-colors:border-forced-mark",
         ],
       },
-      false: { root: "has-focus-visible:border-focus has-focus-visible:outline-focus-halo" },
+      false: { root: "has-focus-visible:border-focus has-focus-visible:outline-focus" },
     },
   },
   defaultVariants: { invalid: false },
@@ -166,8 +166,8 @@ export const radioCard = tv({
   },
   variants: {
     invalid: {
-      true: { root: "has-focus-visible:border-danger has-focus-visible:outline-danger-halo" },
-      false: { root: "has-focus-visible:border-focus has-focus-visible:outline-focus-halo" },
+      true: { root: "has-focus-visible:border-danger has-focus-visible:outline-danger" },
+      false: { root: "has-focus-visible:border-focus has-focus-visible:outline-focus" },
     },
   },
   defaultVariants: { invalid: false },
@@ -188,7 +188,10 @@ export const compoundField = tv({
       "paper-compound-field__unit h-compound-unit w-auto min-w-unit-select border-s border-rule",
       "forced-colors:border-s-forced-ink",
     ],
-    select: "h-full min-h-0 border-0 bg-transparent focus-visible:bg-neutral-hover focus-visible:outline-none",
+    select: [
+      "h-full min-h-0 border-0 bg-transparent focus-visible:bg-neutral-hover",
+      "focus-visible:outline-ring focus-visible:outline-focus focus-visible:-outline-offset-ring",
+    ],
   },
   variants: {
     invalid: {

@@ -44,8 +44,16 @@ export function Announcements() {
   const currentPath = useRouterState({ select: state => state.location.pathname })
   const [dismissed, setDismissed] = useState(readDismissed)
 
-  const dismiss = (id: string) => {
+  const dismiss = (id: string, button: HTMLButtonElement) => {
     const next = [...new Set([...dismissed, ...readDismissed(), id])]
+    // Another tab may already have dismissed the adjacent announcement.
+    const neighbor = (direction: 'nextElementSibling' | 'previousElementSibling') => {
+      let item = button.closest('[data-announcement]')?.[direction]
+      while (item && next.includes(item.getAttribute('data-announcement') ?? '')) item = item[direction]
+      return item?.querySelector('button')
+    }
+    const target = neighbor('nextElementSibling') ?? neighbor('previousElementSibling') ?? button.closest('main')
+    target?.focus()
     setDismissed(next)
     try {
       // Dismissals of announcements that have ended are forgotten here.
@@ -67,7 +75,13 @@ export function Announcements() {
           suppressHydrationWarning
           variant={announcement.tone}
           action={
-            <Button variant="ghost" aria-label="Dismiss announcement" title="Dismiss" disabled={!hydrated} onClick={() => dismiss(announcement.id)}>
+            <Button
+              variant="ghost"
+              aria-label="Dismiss announcement"
+              title="Dismiss"
+              disabled={!hydrated}
+              onClick={event => dismiss(announcement.id, event.currentTarget)}
+            >
               <XMarkIcon className={iconClassName()} aria-hidden="true" />
             </Button>
           }

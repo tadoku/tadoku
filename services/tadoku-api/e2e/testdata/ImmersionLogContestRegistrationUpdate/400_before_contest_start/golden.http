@@ -1,0 +1,4 @@
+>>> PUT /immersion/logs/d6000000-0000-4000-8000-000000000006/contest-registrations
+HTTP/1.1 400 Bad Request
+Content-Length: 0
+

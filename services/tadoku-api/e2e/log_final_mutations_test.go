@@ -21,6 +21,8 @@ func TestImmersionLogContestRegistrationUpdate(t *testing.T) {
 		{description: []string{"noop", "bypasses", "locks"}, want: http.StatusOK},
 		{description: []string{"detach", "existing", "tracking"}, want: http.StatusOK},
 		{description: []string{"admin", "nonowner"}, want: http.StatusOK},
+		{description: []string{"keeps", "earlier", "submission"}, want: http.StatusOK},
+		{description: []string{"before", "contest", "start"}, want: http.StatusBadRequest},
 		{description: []string{"grace", "boundary", "excluded"}, want: http.StatusBadRequest, at: time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC)},
 		{description: []string{"registration", "language"}, want: http.StatusBadRequest},
 		{description: []string{"registration", "activity"}, want: http.StatusBadRequest},

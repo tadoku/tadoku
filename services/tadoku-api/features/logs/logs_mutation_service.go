@@ -39,9 +39,15 @@ func (s *Service) PlanContestRegistrationUpdate(
 
 	toAttach := make([]logscore.Target, 0, len(targets))
 	for _, target := range targets {
-		if _, exists := current[target.RegistrationID]; !exists {
-			toAttach = append(toAttach, target)
+		if _, exists := current[target.RegistrationID]; exists {
+			continue
 		}
+		if !contestwindow.Started(target.ContestStart, log.CreatedAt) {
+			return nil, nil, errx.NewInvalidInputError(
+				"registration_ids must not include a contest that started after the log's day",
+			)
+		}
+		toAttach = append(toAttach, target)
 	}
 	toDetach := make([]uuid.UUID, 0)
 	for registrationID, reference := range current {

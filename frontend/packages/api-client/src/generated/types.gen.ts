@@ -2825,7 +2825,7 @@ export type ImmersionLogContestRegistrationUpdateData = {
 
 export type ImmersionLogContestRegistrationUpdateErrors = {
     /**
-     * invalid registration selection
+     * invalid registration selection, such as a contest that started after the log's UTC day
      */
     400: unknown;
     /**

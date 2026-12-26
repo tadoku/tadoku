@@ -233,7 +233,7 @@ func seedLeaderboardCache(t *testing.T, tenantKey, cacheKey, cache string) {
 	version := strconv.FormatInt(leaderboardVersion(t, tenantKey, board), 10)
 	marker := client.B().Set().
 		Key(key + ":last_updated").
-		Value("version:" + version + ":" + strconv.FormatInt(size, 10)).
+		Value("version:" + version + ":" + strconv.FormatInt(size, 10) + ":4dp").
 		Build()
 	if err := client.Do(t.Context(), marker).Error(); err != nil {
 		t.Fatal(err)

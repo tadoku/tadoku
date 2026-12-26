@@ -32,8 +32,10 @@
 \* Each reader is one process, serving one request at a time. A request reads
 \* the board's version (BoardVersion, one statement), then serves the board the
 \* process remembered for that version, or runs boardScript, which returns the
-\* board only when the ":last_updated" marker names that version and the set's
-\* size, and the process remembers it. Pages and contest entries are cut from
+\* board only when the ":last_updated" marker names that version, the set's
+\* size and the four-decimal score format. The model assumes one format.
+\* Earlier markers miss on read but still guard against an older publication.
+\* The process remembers the board. Pages and contest entries are cut from
 \* the board. Only the production tenant's boards are remembered, and its
 \* versions never go backwards. On a miss it loads the board (one statement
 \* that sees the writes committed when it starts; ContestEnd is folded into

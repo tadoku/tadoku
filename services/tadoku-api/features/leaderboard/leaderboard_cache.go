@@ -24,13 +24,13 @@ redis.call('DEL', KEYS[2], KEYS[1])
 for i = 2, #ARGV, 2000 do
   redis.call('ZADD', KEYS[1], unpack(ARGV, i, math.min(i + 1999, #ARGV)))
 end
-redis.call('SET', KEYS[2], 'version:' .. ARGV[1] .. ':' .. redis.call('ZCARD', KEYS[1]))
+redis.call('SET', KEYS[2], 'version:' .. ARGV[1] .. ':' .. redis.call('ZCARD', KEYS[1]) .. ':4dp')
 return 1
 `)
 
 var boardScript = valkeygo.NewLuaScript(`
 local size = redis.call('ZCARD', KEYS[1])
-if redis.call('GET', KEYS[2]) ~= 'version:' .. ARGV[1] .. ':' .. size then
+if redis.call('GET', KEYS[2]) ~= 'version:' .. ARGV[1] .. ':' .. size .. ':4dp' then
   return false
 end
 return redis.call('ZRANGE', KEYS[1], 0, -1, 'REV', 'WITHSCORES')
@@ -133,9 +133,9 @@ func (c *Cache) fetchMember(ctx context.Context, key string, version int64, user
 }
 
 // fetchBoard returns the scores of the board built from version in the cache's order, or reports a miss unless the
-// ":last_updated" marker names version and the sorted set's size, so a lost key is a miss. Callers must not modify the
-// scores. Production boards are remembered; test tenants always read Valkey, because deleting one and creating
-// it again restarts its versions.
+// ":last_updated" marker matches the version, set size and score format. Boards built before four-place rounding
+// miss even for ended contests. Callers must not modify the scores. Production boards are remembered.
+// Test tenants always read Valkey because recreating a tenant restarts its versions.
 func (c *Cache) fetchBoard(ctx context.Context, key string, version int64) ([]score, bool, error) {
 	tenantKey, _ := tenant.FromContext(ctx)
 	production := tenantKey == tenant.Production()

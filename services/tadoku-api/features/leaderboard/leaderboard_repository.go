@@ -48,7 +48,7 @@ func (r *Repository) contestScores(ctx context.Context, contestID uuid.UUID) ([]
 	if err != nil {
 		return nil, fmt.Errorf("fetch contest leaderboard: %w", err)
 	}
-	return scoresFromRows(rows, func(row queries.ContestLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.ContestLeaderboardRow) (pgtype.UUID, float64) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -67,7 +67,7 @@ func (r *Repository) filteredContestScores(ctx context.Context, contestID uuid.U
 	if err != nil {
 		return nil, fmt.Errorf("fetch filtered contest leaderboard: %w", err)
 	}
-	return scoresFromRows(rows, func(row queries.FilteredContestLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.FilteredContestLeaderboardRow) (pgtype.UUID, float64) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -98,7 +98,7 @@ func (r *Repository) yearlyScores(ctx context.Context, year int16) ([]score, err
 	if err != nil {
 		return nil, fmt.Errorf("fetch yearly leaderboard: %w", err)
 	}
-	return scoresFromRows(rows, func(row queries.YearlyLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.YearlyLeaderboardRow) (pgtype.UUID, float64) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -117,7 +117,7 @@ func (r *Repository) filteredYearlyScores(ctx context.Context, year int16, f fil
 	if err != nil {
 		return nil, fmt.Errorf("fetch filtered yearly leaderboard: %w", err)
 	}
-	return scoresFromRows(rows, func(row queries.FilteredYearlyLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.FilteredYearlyLeaderboardRow) (pgtype.UUID, float64) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -148,7 +148,7 @@ func (r *Repository) globalScores(ctx context.Context) ([]score, error) {
 	if err != nil {
 		return nil, fmt.Errorf("fetch global leaderboard: %w", err)
 	}
-	return scoresFromRows(rows, func(row queries.GlobalLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.GlobalLeaderboardRow) (pgtype.UUID, float64) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -166,7 +166,7 @@ func (r *Repository) filteredGlobalScores(ctx context.Context, f filter) ([]scor
 	if err != nil {
 		return nil, fmt.Errorf("fetch filtered global leaderboard: %w", err)
 	}
-	return scoresFromRows(rows, func(row queries.FilteredGlobalLeaderboardRow) (pgtype.UUID, float32) {
+	return scoresFromRows(rows, func(row queries.FilteredGlobalLeaderboardRow) (pgtype.UUID, float64) {
 		return row.UserID, row.Score
 	}), nil
 }
@@ -187,11 +187,11 @@ func (r *Repository) globalFacets(ctx context.Context, f filter) (*Facets, error
 	return facetsFromRows(rows, func(row queries.GlobalLeaderboardFacetsRow) facetRow { return facetRow(row) })
 }
 
-func scoresFromRows[Row any](rows []Row, read func(Row) (pgtype.UUID, float32)) []score {
+func scoresFromRows[Row any](rows []Row, read func(Row) (pgtype.UUID, float64)) []score {
 	result := make([]score, len(rows))
 	for i, row := range rows {
 		userID, value := read(row)
-		result[i] = score{userID: uuid.UUID(userID.Bytes), value: float64(value)}
+		result[i] = score{userID: uuid.UUID(userID.Bytes), value: value}
 	}
 	return result
 }

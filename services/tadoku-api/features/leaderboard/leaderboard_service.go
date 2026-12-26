@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"log/slog"
+	"math"
 	"slices"
 	"time"
 
@@ -226,13 +227,26 @@ func (s *Service) fetchCached(
 	return result(board, request), nil
 }
 
+// loadRoundedScores rounds each total once to four decimal places before caching or ranking.
+func loadRoundedScores(ctx context.Context, load func(context.Context) ([]score, error)) ([]score, error) {
+	scores, err := load(ctx)
+	if err != nil {
+		return nil, err
+	}
+	const scale = 10_000
+	for i := range scores {
+		scores[i].value = math.Round(scores[i].value*scale) / scale
+	}
+	return scores, nil
+}
+
 // fetchFiltered pages the scores load reads from Postgres; filtered boards are never cached.
 func (s *Service) fetchFiltered(
 	ctx context.Context,
 	request paging.Page,
 	load func(context.Context) ([]score, error),
 ) (*Leaderboard, error) {
-	scores, err := load(ctx)
+	scores, err := loadRoundedScores(ctx, load)
 	if err != nil {
 		return nil, err
 	}
@@ -262,7 +276,7 @@ func (s *Service) readBoard(
 	hit, exists, err := cached(ctx, key, version)
 	if err != nil {
 		slog.WarnContext(ctx, "leaderboard cache unavailable; falling back to Postgres", "board", b, "error", err)
-		scores, err := load(ctx)
+		scores, err := loadRoundedScores(ctx, load)
 		if err != nil {
 			return nil, err
 		}
@@ -274,7 +288,7 @@ func (s *Service) readBoard(
 		return hit, nil
 	}
 
-	scores, err := load(ctx)
+	scores, err := loadRoundedScores(ctx, load)
 	if err != nil {
 		return nil, err
 	}

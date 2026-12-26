@@ -33,7 +33,8 @@ done
 [[ $route =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || die "invalid route '$route'; see --help"
 [[ -n $url ]] || die "missing <api-url>; see --help"
 
-response=$(curl -sS -o /dev/null -D - "${cookies[@]}" "$url") || die "request failed: $url"
+# Bash 3.2 treats an empty array as unset under set -u.
+response=$(curl -sS -o /dev/null -D - ${cookies[@]+"${cookies[@]}"} "$url") || die "request failed: $url"
 header() { tr -d '\r' <<<"$response" | sed -n "s/^$1: *//Ip" | tail -n1; }
 selected=$(header x-dev-selected) backend=$(header x-dev-backend)
 echo "X-Dev-Selected: $selected"

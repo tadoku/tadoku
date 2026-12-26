@@ -4,4 +4,4 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6InRhZG9rdS10ZW5hbnQtZml4dHVyZS
 Content-Type: application/json
 Content-Length: 218
 
-{"contest_start":"2026-10-01","contest_end":"2026-10-31","registration_end":"2020-01-01","title":"Autumn reading","private":false,"official":false,"language_code_allow_list":["xxx"],"activity_type_id_allow_list":[1,2]}
+{"contest_start":"2026-10-01","contest_end":"2026-10-31","registration_end":"2026-09-30","title":"Autumn reading","private":false,"official":false,"language_code_allow_list":["xxx"],"activity_type_id_allow_list":[1,2]}

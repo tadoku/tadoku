@@ -27,6 +27,7 @@ func TestCreateContest(t *testing.T) {
 		{description: []string{"official", "language", "limit"}, want: http.StatusBadRequest},
 		{description: []string{"start", "after", "end"}, want: http.StatusBadRequest},
 		{description: []string{"member", "contest", "started", "yesterday"}, want: http.StatusBadRequest},
+		{description: []string{"member", "registration", "ended", "yesterday"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "activity"}, want: http.StatusBadRequest},
 		{description: []string{"missing", "language"}, want: http.StatusBadRequest},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestwindow"
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
@@ -276,6 +277,9 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 		}
 		if p.ContestEnd.Before(today) {
 			return errx.NewInvalidInputError("invalid contest ContestEnd: non-admin contests must not end in the past")
+		}
+		if !contestwindow.RegistrationOpen(p.RegistrationEnd, now) {
+			return errx.NewInvalidInputError("invalid contest RegistrationEnd: members must choose today or later")
 		}
 	}
 	return nil

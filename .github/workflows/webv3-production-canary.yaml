@@ -40,6 +40,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       journey: ${{ steps.journey.outcome }}
+      finished: ${{ steps.finished.outputs.seconds }}
     environment:
       name: production-canary
       deployment: false
@@ -94,6 +95,11 @@ jobs:
           E2E_READER_EMAIL: ${{ secrets.WEBV3_CANARY_EMAIL }}
           E2E_READER_PASSWORD: ${{ secrets.WEBV3_CANARY_PASSWORD }}
           PLAYWRIGHT_OUTPUT_DIR: ${{ runner.temp }}/webv3-canary
+      # The report job stamps the result with this time, not its own, so re-running only that job resends the same
+      # datapoint instead of adding a second result for one journey.
+      - id: finished
+        if: always()
+        run: echo "seconds=$(date +%s)" >>"$GITHUB_OUTPUT"
       # Failure screenshots only: the HTML report records typed values, including the password.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -118,12 +124,13 @@ jobs:
         if: needs.canary.outputs.journey == 'success' || needs.canary.outputs.journey == 'failure'
         env:
           JOURNEY: ${{ needs.canary.outputs.journey }}
+          FINISHED: ${{ needs.canary.outputs.finished }}
         run: |
           if test "$JOURNEY" = success; then value=1; else value=0; fi
-          seconds=$(date +%s)
+          echo "Journey finished at $FINISHED"
           jq --null-input --compact-output \
-            --arg nanos "${seconds}000000000" \
-            --argjson seconds "$seconds" \
+            --arg nanos "${FINISHED}000000000" \
+            --argjson seconds "$FINISHED" \
             --argjson value "$value" \
             '{resourceMetrics: [{
               resource: {attributes: [

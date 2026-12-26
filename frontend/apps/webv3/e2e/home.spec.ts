@@ -97,6 +97,18 @@ test('the retired local goal page is not found', async ({ page }) => {
   expect((await page.goto('/plan'))?.status()).toBe(404)
 })
 
+test('a missing asset returns a short plain-text 404 that cannot be cached', async ({ request }) => {
+  const response = await request.get('/assets/missing.js')
+  expect(response.status()).toBe(404)
+  expect(response.headers()['content-type']).toContain('text/plain')
+  expect(response.headers()['cache-control']).toBe('no-store')
+  expect(await response.text()).toBe('Not Found\n')
+
+  const page = await request.get('/assets')
+  expect(page.status()).toBe(404)
+  expect(page.headers()['content-type']).toContain('text/html')
+})
+
 test('returns a useful not-found page for an unknown route', async ({ page }) => {
   const response = await page.goto('/this-route-does-not-exist')
   expect(response?.status()).toBe(404)

@@ -37,6 +37,13 @@ Don't assert fixed scores, timestamps, registration windows or ordering against
 a previously used database; discover the actual values. Record starting values
 and create uniquely named records when testing writes. Re-seeding is not a reset.
 
+## Static assets on Webv3 and Authv2
+
+Request `/assets/missing.js` on each host. Expect a short `text/plain` 404 with
+`Cache-Control: no-store`. The bare `/assets` path should still show the HTML
+404 page. In each built app, check that a script and stylesheet linked by the
+page load with status 200 and immutable caching.
+
 ## Sweep and maintenance
 
 For broad application changes, cover anonymous home/content → real login/return →

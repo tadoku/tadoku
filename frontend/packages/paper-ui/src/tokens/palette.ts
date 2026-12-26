@@ -71,8 +71,11 @@ export const palette = {
     600: '#4b6662',
   },
   rose: {
+    /** 150 and 800 are Writing's steps: lighter and darker than teal's, which Listening has. */
+    150: '#e7d0d5',
     300: '#c58e9b',
     600: '#83565d',
+    800: '#5e2f39',
   },
   /** Leaderboard podium medals. */
   gold: { 100: '#f3e2a6', 300: '#f2d77c', 800: '#4d3f12', 900: '#5c4300' },

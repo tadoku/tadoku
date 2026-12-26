@@ -7,8 +7,9 @@ import { admin, api, branch, expect, test, webv3 } from './logging-fixtures'
 
 const refusal = 'Every tenant shares the language list, so only an administrator in production can change it. Nothing changed.'
 
+// The local Vite server can still be compiling the language form after its HTML is visible.
 const adminHydrated = (page: Page) =>
-  expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 15_000 })
+  expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 30_000 })
 
 async function proveBranch(context: BrowserContext) {
   // Writes go to this branch's tenant only.

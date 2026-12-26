@@ -9,6 +9,9 @@ on:
       publish:
         type: boolean
         default: false
+      runner:
+        type: string
+        required: true
       revision:
         type: string
         required: true
@@ -75,7 +78,7 @@ concurrency:
 jobs:
   build:
     name: Build Tadoku
-    # ARC admits at most five tadoku-ci runners and each run takes at most one; excess jobs queue.
+    # Main releases and benchmarks specify a runner. Fork PRs stay on GitHub-hosted runners.
     runs-on: ${{ inputs.runner || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'tadoku-ci' || 'ubuntu-latest') }}
     outputs:
       migration-findings: ${{ steps.migration-safety.outcome == 'failure' }}

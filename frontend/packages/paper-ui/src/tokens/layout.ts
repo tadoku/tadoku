@@ -89,6 +89,8 @@ export const layoutHeight = {
   'admin-sidebar': 'calc(100dvh - var(--spacing-admin-header))',
   /** The phone menu under an application frame's sticky header: the rest of the visible screen. */
   'mobile-menu': 'calc(100dvh - var(--spacing-admin-header) - var(--spacing-safe-bottom))',
+  /** The Guide's contents list under its sticky offset: the rest of the visible screen. */
+  'guide-list': 'calc(100dvh - var(--spacing-guide-menu) - var(--spacing-safe-bottom))',
   code: '32rem',
   'metadata-line': 'var(--leading-metadata)',
   card: '11rem',

@@ -173,6 +173,28 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
   await context.close()
 })
 
+test('the Guide’s On this page list reaches every link on a short screen', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/pages/manual')
+  await hydrated(page)
+  // Read on first, so the list is stuck under the header when it opens.
+  await page.getByRole('heading', { level: 2, name: 'Submitting updates' }).scrollIntoViewIfNeeded()
+  const list = page.getByRole('group').filter({ hasText: 'On this page' })
+  await list.getByText('On this page', { exact: true }).click()
+  const links = list.getByRole('link')
+  await expect(links).not.toHaveCount(0)
+  // The open list takes the rest of the screen, no more and not a sliver of it.
+  await expect.poll(async () => {
+    const box = await list.boundingBox()
+    return Math.round(box!.y + box!.height)
+  }).toBe(360)
+  for (const link of await links.all()) {
+    await link.focus()
+    await expect(link).toBeInViewport({ ratio: 1 })
+  }
+  await page.screenshot({ path: testInfo.outputPath('guide-list-640x360.png') })
+})
+
 test('a CMS page shows the API content after sanitizing it, and unknown or missing slugs are not found', async ({ page, request }, testInfo) => {
   const cms = await apiJson<{ title: string; html: string }>(request, `/content/pages/tadoku/${seededPage}`)
   const response = await page.goto(`/pages/${seededPage}`)

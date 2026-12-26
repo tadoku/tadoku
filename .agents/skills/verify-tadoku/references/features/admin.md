@@ -45,6 +45,8 @@ administrators get neither of those two.
   confirm the corresponding [public page/post](content.md) in that branch.
   Pages use HTML content; posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.
+  Submit a new post with a duplicate slug using Enter on Save draft. Check
+  that the slug error appears and Save draft has focus.
 - Announcements: verify title/body/style/link and start/end window, reload the
   edit form, then observe the matching public display. Use owned records only.
 - Languages: search by name/code, check no-match and clear, open a language and

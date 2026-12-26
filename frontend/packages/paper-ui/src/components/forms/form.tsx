@@ -1,6 +1,7 @@
 import { createFormHook } from '@tanstack/react-form'
 export { useStore } from '@tanstack/react-form'
 import type { FormHTMLAttributes } from 'react'
+import { rememberFocus } from '../../foundations/focus'
 import { fieldContext, formContext, useFormContext } from './field'
 import { Input } from './Input'
 import { Checkbox, Select, TextArea } from './controls'
@@ -16,10 +17,12 @@ function Form({ children, ...props }: Omit<FormHTMLAttributes<HTMLFormElement>, 
     // TanStack Form starts another submission while one is running, so a repeated submit would repeat the operation.
     if (form.state.isSubmitting) return
     const element = event.currentTarget
+    const restoreFocus = rememberFocus(element.ownerDocument)
     await form.handleSubmit()
     if (!form.state.isValid) {
       element.querySelector<HTMLElement>('input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"], [aria-invalid="true"] button:not(:disabled)')?.focus()
     }
+    restoreFocus()
   }}>{children}</form>
 }
 

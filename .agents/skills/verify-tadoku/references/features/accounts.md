@@ -11,6 +11,8 @@ context for each identity.
 - Follow Log in from a main-site deep link, sign in with a synthetic fixture,
   and verify the return URL, logged-in navigation and an authenticated API result.
   Reload: session and role-dependent controls should remain correct.
+- Interrupt a login request submitted with Enter on Log in. After the error
+  appears, check that Log in has focus and pressing Enter retries.
 - Open a branch contest's registration page anonymously with multiple query
   parameters: it answers 307 to login with the absolute URL, path and query
   included, in `return_to` (the server never receives a fragment). Open `/logs/new` anonymously with

@@ -1,6 +1,7 @@
 import { useBlocker } from '@tanstack/react-router'
 import { Modal } from 'paper-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   toFieldTime,
   useSaveContent,
@@ -74,7 +75,8 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
       return await run()
     } finally {
       held.current = false
-      setWriting(false)
+      // Enables the save buttons before the form gives focus back to the one that was pressed.
+      flushSync(() => setWriting(false))
     }
   }
   const write = (

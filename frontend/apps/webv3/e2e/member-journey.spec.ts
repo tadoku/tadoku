@@ -1,5 +1,5 @@
 import { captureFullPage } from './capture'
-import { admin, api, createLog, expect, fillDraft, joinedContest, saveButton, test, webv3 } from './logging-fixtures'
+import { admin, api, createLog, expect, fillDraft, hydrated, joinedContest, saveButton, test, webv3 } from './logging-fixtures'
 import { standingRows } from './standings'
 
 test('a member walks home, contest, standings, profile, logging and the saved log without leaving Webv3', async ({ learner, adminContext }, testInfo) => {
@@ -40,6 +40,7 @@ test('a member walks home, contest, standings, profile, logging and the saved lo
   await expect(page.locator('html')).toHaveAttribute('data-theme', other)
   await context.addCookies([{ name: 'tadoku-theme', value: 'system', url: origin }])
   await page.reload()
+  await hydrated(page)
 
   await page.getByRole('region', { name: 'Your contests', exact: true }).getByRole('link', { name: contestTitle, exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/contests/${contestId}/profile/${memberId}/1$`))

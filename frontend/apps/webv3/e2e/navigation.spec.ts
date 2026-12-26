@@ -48,6 +48,23 @@ test('a client navigation focuses and announces the new page, and the first load
   await expectArrival(page)
 })
 
+test('Back closes the phone menu when the router focuses the page heading', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/')
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+  const trigger = navigation.getByRole('button', { name: /^(Open|Close) menu$/ })
+  await trigger.press('Enter')
+  await navigation.getByRole('link', { name: 'Blog', exact: true }).click()
+  await expect(page).toHaveURL(/\/blog\/1$/)
+  await expectArrival(page)
+
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await page.goBack()
+  await expectArrival(page)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+})
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 

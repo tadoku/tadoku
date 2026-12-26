@@ -137,6 +137,20 @@ test('preserves the dark theme and opens the blog through mobile navigation', as
   await page.screenshot({ path: testInfo.outputPath('blog-dark-mobile.png'), fullPage: true })
 })
 
+test('Tab past the last phone menu link closes the menu and keeps focus on the page', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/')
+  const navigation = page.getByRole('banner').getByRole('navigation')
+  const trigger = navigation.getByRole('button', { name: /^(Open|Close) menu$/ })
+  await trigger.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(navigation.getByRole('link', { name: 'Home', exact: true })).toBeFocused()
+
+  await navigation.getByRole('link', { name: 'Guide', exact: true }).press('Tab')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('main').locator(':focus')).toBeVisible()
+})
+
 test('offers the mobile menu as a link before hydration', async ({ browser }, testInfo) => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 900 } })
   const page = await context.newPage()

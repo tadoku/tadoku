@@ -11,7 +11,7 @@ const filterMenu = tv({
   slots: {
     root: "paper-filter-menu inline-flex",
     trigger: "paper-filter-menu__trigger",
-    selected: "bg-action-soft border-action not-disabled:hover:border-action data-popup-open:border-action",
+    selected: "bg-action-soft border-action not-disabled:not-aria-disabled:hover:border-action data-popup-open:border-action",
     positioner: "paper-filter-menu__positioner z-menu outline-none",
     // The scroll padding keeps a focused value clear of the pinned footer.
     popup: [

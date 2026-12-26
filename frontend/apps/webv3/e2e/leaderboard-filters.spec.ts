@@ -232,6 +232,32 @@ test('without JavaScript the Filters form removes a filter from the board', asyn
   await context.close()
 })
 
+test('Clear all keeps its width while pressed in the filter sheet', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/leaderboard/all-time?tag=nothing-${randomUUID().slice(0, 8)}`)
+  await hydrated(page)
+  const trigger = filtersButton(page)
+  const selectedBorder = await trigger.evaluate(button => getComputedStyle(button).borderTopColor)
+  await trigger.hover()
+  await trigger.evaluate(button => Promise.all(button.getAnimations().map(animation => animation.finished)))
+  await expect(trigger).toHaveCSS('border-top-color', selectedBorder)
+  await trigger.click()
+  const clear = sheet(page).getByRole('button', { name: 'Clear all' })
+  const width = () => clear.evaluate(async button => {
+    await Promise.all(button.getAnimations().map(animation => animation.finished))
+    return button.getBoundingClientRect().width
+  })
+  await clear.hover()
+  const resting = await width()
+  await page.mouse.down()
+  const pressed = await width()
+  await sheet(page).screenshot({ path: testInfo.outputPath('clear-pressed.png') })
+  await page.mouse.up()
+  expect(pressed).toBe(resting)
+  await expect(sheet(page)).toHaveCount(0)
+  await expect(filtersButton(page)).toHaveText('Filters')
+})
+
 test('a filter nothing matches offers Clear filters, which restores the unfiltered contest board', async ({ page, request, seeded }) => {
   const { contest } = seeded
   const whole = await filteredBoard(request, contestBoard(contest.id))

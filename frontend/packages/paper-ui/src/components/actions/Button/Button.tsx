@@ -31,8 +31,8 @@ export const button = tv({
       "px-button-x pt-button-top pb-button-bottom text-button font-semibold leading-none text-center no-underline",
       "rounded-none border border-b-edge border-button-shade bg-action text-on-action",
       "cursor-pointer transition-feedback duration-quick ease-out",
-      "not-disabled:hover:bg-action-hover not-disabled:active:bg-action-active",
-      "not-disabled:active:scale-press",
+      "not-disabled:not-aria-disabled:hover:bg-action-hover not-disabled:not-aria-disabled:active:bg-action-active",
+      "not-disabled:not-aria-disabled:active:scale-press",
       "disabled:cursor-default disabled:bg-disabled disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-disabled aria-disabled:text-muted",
     ],
     icon: "paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full",
@@ -49,16 +49,16 @@ export const button = tv({
       outline: {
         base: [
           "paper-button--outline border-button-edge bg-raised text-ink disabled:bg-transparent aria-disabled:bg-transparent",
-          "not-disabled:hover:border-button-edge-hover not-disabled:hover:bg-neutral-hover",
-          "not-disabled:active:border-button-edge-hover not-disabled:active:bg-neutral-hover",
+          "not-disabled:not-aria-disabled:hover:border-button-edge-hover not-disabled:not-aria-disabled:hover:bg-neutral-hover",
+          "not-disabled:not-aria-disabled:active:border-button-edge-hover not-disabled:not-aria-disabled:active:bg-neutral-hover",
           "data-popup-open:border-button-edge-hover data-popup-open:bg-neutral-hover",
         ],
       },
       ghost: {
         base: [
           "paper-button--ghost border-transparent bg-transparent text-ink disabled:bg-transparent aria-disabled:bg-transparent",
-          "not-disabled:hover:border-transparent not-disabled:hover:bg-neutral-hover not-disabled:hover:text-ink",
-          "not-disabled:active:border-transparent not-disabled:active:bg-neutral-hover not-disabled:active:text-ink",
+          "not-disabled:not-aria-disabled:hover:border-transparent not-disabled:not-aria-disabled:hover:bg-neutral-hover not-disabled:not-aria-disabled:hover:text-ink",
+          "not-disabled:not-aria-disabled:active:border-transparent not-disabled:not-aria-disabled:active:bg-neutral-hover not-disabled:not-aria-disabled:active:text-ink",
           "data-popup-open:border-transparent data-popup-open:bg-neutral-hover data-popup-open:text-ink",
         ],
       },
@@ -66,20 +66,21 @@ export const button = tv({
         base: [
           "paper-button--link min-h-auto p-0 border-0 bg-transparent text-link underline underline-offset-link",
           "disabled:bg-transparent aria-disabled:bg-transparent",
-          "not-disabled:hover:bg-transparent not-disabled:active:bg-transparent",
+          "not-disabled:not-aria-disabled:hover:bg-transparent not-disabled:not-aria-disabled:active:bg-transparent",
+          "not-disabled:not-aria-disabled:active:scale-none",
         ],
       },
       destructive: {
         base: [
           "paper-button--destructive bg-destructive text-on-destructive",
-          "not-disabled:hover:bg-destructive-hover not-disabled:active:bg-destructive-hover",
+          "not-disabled:not-aria-disabled:hover:bg-destructive-hover not-disabled:not-aria-disabled:active:bg-destructive-hover",
         ],
       },
       "destructive-ghost": {
         base: [
           "paper-button--destructive-ghost border-transparent bg-transparent text-danger",
-          "not-disabled:hover:border-transparent not-disabled:hover:bg-destructive-soft",
-          "not-disabled:active:border-transparent not-disabled:active:bg-destructive-soft",
+          "not-disabled:not-aria-disabled:hover:border-transparent not-disabled:not-aria-disabled:hover:bg-destructive-soft",
+          "not-disabled:not-aria-disabled:active:border-transparent not-disabled:not-aria-disabled:active:bg-destructive-soft",
         ],
       },
     },

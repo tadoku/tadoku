@@ -1,10 +1,9 @@
 import { focusRing } from "../../foundations/recipes";
 import { cn, tv } from "../../foundations/variants";
+import { useEdgeFade } from "../edge-fade";
 import {
-  useEffect,
   useId,
   useRef,
-  useState,
   type HTMLAttributes,
   type Key,
   type ReactNode,
@@ -77,14 +76,6 @@ const alignments = {
   end: "paper-table__cell--end text-end",
 } as const;
 
-/** The mask for each pair of hidden edges, start then end; a right-to-left table hides its start on the right. */
-const fades = {
-  "false-false": "",
-  "true-false": "[mask-image:var(--effect-table-fade-left)] rtl:[mask-image:var(--effect-table-fade-right)]",
-  "false-true": "[mask-image:var(--effect-table-fade-right)] rtl:[mask-image:var(--effect-table-fade-left)]",
-  "true-true": "[mask-image:var(--effect-table-fade-both)]",
-} as const;
-
 const rowHeaderClassName = "paper-table__row-header font-semibold";
 const linkedRowHeaderClassName = "paper-table__row-header font-semibold [&_a]:after:absolute [&_a]:after:inset-0";
 
@@ -114,37 +105,16 @@ export function Table<Row>({
   const captionId = `paper-table-caption-${reactId.replace(/:/gu, "")}`;
   const slots = table({ captionVisibility, linkedRows });
   const regionRef = useRef<HTMLDivElement>(null);
-  const [overflow, setOverflow] = useState({ start: false, end: false });
-
-  // oxlint-disable-next-line paper/no-effect -- Fade only the edges that hide columns, as the table scrolls or resizes; cleanup removes the listener and observer.
-  useEffect(() => {
-    const region = regionRef.current;
-    if (!region) return;
-    const measure = () => {
-      const scrolled = Math.abs(region.scrollLeft);
-      const start = scrolled > 1;
-      const end = region.scrollWidth - region.clientWidth - scrolled > 1;
-      setOverflow((current) => current.start === start && current.end === end ? current : { start, end });
-    };
-    measure();
-    region.addEventListener("scroll", measure, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
-    observer?.observe(region);
-    if (region.firstElementChild) observer?.observe(region.firstElementChild);
-    return () => {
-      region.removeEventListener("scroll", measure);
-      observer?.disconnect();
-    };
-  }, []);
+  const fade = useEdgeFade(regionRef);
 
   return (
     <div
       {...regionProps}
       ref={regionRef}
-      className={cn(slots.region(), "paper-focus-ring", focusRing(), fades[`${overflow.start}-${overflow.end}`], className)}
+      className={cn(slots.region(), "paper-focus-ring", focusRing(), fade.className, className)}
       style={style}
-      data-overflow-start={overflow.start}
-      data-overflow-end={overflow.end}
+      data-overflow-start={fade.start}
+      data-overflow-end={fade.end}
       role="region"
       aria-labelledby={captionId}
       tabIndex={0}

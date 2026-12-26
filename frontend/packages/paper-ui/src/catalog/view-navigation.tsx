@@ -146,7 +146,7 @@ export const viewNavigationSpecs: readonly NavigationDocSpec[] = [
     choose: "Use [VerticalTabbar](component.vertical-tabbar) when vertical space and labels fit better; use native [in-page tabs](component.tabs) only for panels that do not navigate.",
     anatomy: "A named navigation landmark, native list, linked destinations, and a straight current-route lower rail.",
     variants: "Horizontal linked navigation supports current, default, disabled, icon-bearing, and overflow states.",
-    states: "The current lower rail stays distinct from keyboard focus. Below the available width the list scrolls horizontally; Tab brings offscreen links into view. Density changes target height, not the number of destinations.",
+    states: "The current lower rail stays distinct from keyboard focus. Below the available width the list scrolls horizontally and fades the edge that hides more; Tab brings offscreen links into view. Density changes target height, not the number of destinations.",
     behavior: "Links remain in normal Tab order and activate with native link behavior; horizontal overflow remains touch and keyboard scrollable.",
     content: "Use short parallel view labels and keep the number of peer destinations small.",
     accessibility: "Use navigation and `aria-current` rather than tablist/tab roles because activation changes route."

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useEdgeFade } from "../edge-fade";
 import {
   disabledLinkClick,
   linkIsCurrent,
@@ -31,6 +32,7 @@ function TabbarList({
 }: TabbarProps & { readonly orientation: "horizontal" | "vertical" }) {
   const slots = tabbar({ orientation });
   const listRef = useRef<HTMLUListElement>(null);
+  const fade = useEdgeFade(listRef, links.map((link) => link.id).join());
   const currentId = links.find((link) => linkIsCurrent(link, currentPath))?.id;
   // oxlint-disable-next-line paper/no-effect -- Keep the active tab visible as the DOM resizes; cleanup disconnects ResizeObserver.
   useEffect(() => {
@@ -41,8 +43,10 @@ function TabbarList({
       if (!current) return;
       const viewport = list.getBoundingClientRect();
       const destination = current.getBoundingClientRect();
-      if (destination.left < viewport.left) list.scrollLeft += destination.left - viewport.left;
-      else if (destination.right > viewport.right) list.scrollLeft += destination.right - viewport.right;
+      // Clear of the fade over an edge that hides more tabs; the list's own end stops the scroll where there are none.
+      const inset = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
+      if (destination.left < viewport.left + inset) list.scrollLeft += destination.left - viewport.left - inset;
+      else if (destination.right > viewport.right - inset) list.scrollLeft += destination.right - viewport.right + inset;
     };
     revealCurrent();
     if (typeof ResizeObserver === "undefined") return;
@@ -52,7 +56,14 @@ function TabbarList({
   }, [currentId, orientation]);
 
   return (
-    <ul ref={listRef} className={slots.list({ className: classNames?.list })}>
+    <ul
+      ref={listRef}
+      className={slots.list({ className: [orientation === "horizontal" && fade.className, classNames?.list] })}
+      // A browser may leave a tab that is partly scrolled out where it is when Tab reaches it; bring it clear of the fade.
+      onFocus={(event) => {
+        if (orientation === "horizontal" && event.target.matches(":focus-visible")) event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      }}
+    >
       {links.map((link) => {
         const current = linkIsCurrent(link, currentPath);
         return (

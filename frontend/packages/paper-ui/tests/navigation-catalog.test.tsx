@@ -273,6 +273,33 @@ describe("router-neutral navigation", () => {
     }
   });
 
+  it("fades the end once a tab added later no longer fits, and keeps the current tab clear of the fade", () => {
+    const measure = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const list = this.classList.contains("paper-tabbar__list");
+      const entries = this.getAttribute("href") === "/entries";
+      return { left: list || entries ? 0 : 240, right: list ? 200 : entries ? 100 : 360 } as DOMRect;
+    });
+    try {
+      const entries = { id: "entries", label: "Entries", href: "/entries" };
+      const links = [entries, { id: "stats", label: "Statistics", href: "/stats" }];
+      const { rerender } = render(<Tabbar links={[entries]} currentPath="/entries" />);
+      const list = screen.getByRole("list");
+      const endFade = "[mask-image:var(--effect-edge-fade-right)]";
+      expect(list).not.toHaveClass(endFade);
+
+      Object.defineProperty(list, "clientWidth", { configurable: true, value: 200 });
+      Object.defineProperty(list, "scrollWidth", { configurable: true, value: 360 });
+      rerender(<Tabbar links={links} currentPath="/entries" />);
+      expect(list).toHaveClass(endFade);
+
+      list.style.scrollPaddingLeft = "24px";
+      rerender(<Tabbar links={links} currentPath="/stats" />);
+      expect(list.scrollLeft).toBe(184);
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it("paginates with callbacks and disables unavailable edge controls", async () => {
     const user = userEvent.setup();
     const onPageChange = vi.fn();

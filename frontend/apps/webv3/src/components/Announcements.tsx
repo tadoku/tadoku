@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ScriptOnce, useHydrated, useRouterState } from '@tanstack/react-router'
+import { rootRouteId, ScriptOnce, useHydrated, useLoaderData, useRouterState } from '@tanstack/react-router'
 import { Button, Flash, useToast } from 'paper-ui'
 import { XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
@@ -30,11 +30,6 @@ const hideDismissed = `try {
   for (const item of list.children) item.hidden = dismissed.includes(item.dataset.announcement)
   list.hidden = [...list.children].every(item => item.hidden)
 } catch {}`
-
-/** The path of a page on this site or elsewhere, the same on the server and in the browser. */
-function pathOf(href: string) {
-  try { return new URL(href, 'https://site.invalid').pathname } catch { return href }
-}
 
 /** The CMS's running announcements, each until this browser dismisses it. */
 export function Announcements() {
@@ -98,6 +93,9 @@ export function Announcements() {
 }
 
 function LearnMore({ href, currentPath }: { href: string | undefined; currentPath: string }) {
-  if (!href || pathOf(href) === currentPath) return null
+  const { pageUrl } = useLoaderData({ from: rootRouteId })
+  if (!href || !URL.canParse(href, pageUrl)) return null
+  const target = new URL(href, pageUrl)
+  if (target.origin === new URL(pageUrl).origin && target.pathname === currentPath) return null
   return <a className="text-link hover:text-link-hover" href={href}>Learn more</a>
 }

@@ -133,7 +133,9 @@ test('an announcement links only to an HTTPS or same-site page, and its images l
   test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
   const run = Date.now().toString(36)
   const cases = [
-    { content: `HTTPS link ${run}`, href: 'https://example.com/tadoku', learnMore: true },
+    { content: `External page ${run}`, href: 'https://example.com/blog/1', learnMore: true },
+    { content: `Current page ${run}`, href: '/blog/1', learnMore: false },
+    { content: `Current page by URL ${run}`, href: `${webv3}/blog/1`, learnMore: false },
     { content: `Same-site link ${run}`, href: '/pages/manual', learnMore: true },
     { content: `Plain HTTP link ${run}`, href: 'http://example.com/tadoku', learnMore: false },
     { content: `Image ${run} ![Fixture image](https://example.com/announcement.png)`, href: null, learnMore: false },

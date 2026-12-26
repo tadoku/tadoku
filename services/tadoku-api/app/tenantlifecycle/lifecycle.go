@@ -28,13 +28,21 @@ func NewApplication(pool *pgxpool.Pool, cache *leaderboard.Cache, flipt *fliptma
 }
 
 func (app *Application) Provision(ctx context.Context, key tenant.TestKey, features []fliptmanagement.Resource) error {
-	return app.exclusive(ctx, key, func() error { return app.provision(ctx, key, features) })
+	return app.exclusive(ctx, key, func() error { return app.provision(ctx, key, features, false) })
 }
 
-func (app *Application) provision(ctx context.Context, key tenant.TestKey, features []fliptmanagement.Resource) error {
+func (app *Application) provision(
+	ctx context.Context, key tenant.TestKey, features []fliptmanagement.Resource, isolateWorker bool,
+) error {
 	if err := app.registry(ctx, key, true, func(ctx postgres.TxContext, q *queries.Queries) error {
 		if err := q.InsertTestTenant(ctx, key.String()); err != nil {
 			return err
+		}
+		if isolateWorker {
+			err := q.SetOverride(ctx, queries.SetOverrideParams{Tenant: key.String(), Component: jobqueue.WorkerComponent})
+			if err != nil {
+				return err
+			}
 		}
 		if err := q.CopyProductionPlatformScoring(ctx, key.String()); err != nil {
 			return fmt.Errorf("copy production platform scoring: %w", err)

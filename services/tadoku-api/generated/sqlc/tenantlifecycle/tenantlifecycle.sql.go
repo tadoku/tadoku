@@ -50,6 +50,38 @@ func (q *Queries) DeleteTestTenant(ctx context.Context, key string) error {
 	return err
 }
 
+const gateHasActiveClaim = `-- name: GateHasActiveClaim :one
+select exists (
+  select 1
+  from jobs
+  where tenant = $1::text
+    and state = 'running'
+    and lease_expires_at > clock_timestamp()
+)::boolean as active
+`
+
+func (q *Queries) GateHasActiveClaim(ctx context.Context, tenant string) (bool, error) {
+	row := q.db.QueryRow(ctx, gateHasActiveClaim, tenant)
+	var active bool
+	err := row.Scan(&active)
+	return active, err
+}
+
+const hasWorkerOverride = `-- name: HasWorkerOverride :one
+select exists (
+  select 1
+  from tenant_overrides
+  where tenant = $1::text and component = 'tadoku-worker'
+)::boolean as isolated
+`
+
+func (q *Queries) HasWorkerOverride(ctx context.Context, tenant string) (bool, error) {
+	row := q.db.QueryRow(ctx, hasWorkerOverride, tenant)
+	var isolated bool
+	err := row.Scan(&isolated)
+	return isolated, err
+}
+
 const insertTestTenant = `-- name: InsertTestTenant :exec
 insert into tenants (key, kind) values ($1, 'test') on conflict do nothing
 `

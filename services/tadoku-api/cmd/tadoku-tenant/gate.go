@@ -2,20 +2,31 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"strings"
 
+	"github.com/kelseyhightower/envconfig"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
 // checkGateEnvironment checks both database clients, one for lifecycle commands and
 // one for the SQL fixtures. Both must use the same development database.
 func checkGateEnvironment() error {
+	cfg := struct {
+		Production bool `envconfig:"production" default:"true"`
+	}{}
+	if err := envconfig.Process("TENANT", &cfg); err != nil {
+		return err
+	}
+	if cfg.Production {
+		return errors.New("gate reset is unavailable in production")
+	}
+
 	const host = "tadoku-dev-db.tdk-dev-data"
 	for name, want := range map[string]string{
-		"TENANT_PRODUCTION":           "false",
 		"TENANT_POSTGRES_HOST":        host,
 		"TENANT_POSTGRES_DATABASE":    "tadoku",
 		"PGHOST":                      host,

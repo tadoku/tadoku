@@ -67,7 +67,7 @@ segments: []
 	const first = "tadoku/webv3-gate-00000001"
 	const outside = "tadoku/webv3-gate-00000007"
 	for _, key := range []string{first, outside} {
-		if _, err := db.Pool.Exec(ctx, "insert into tenants(key,kind) values ($1,'test')", key); err != nil {
+		if _, err := db.Pool.Exec(ctx, "insert into tenants (key, kind) values ($1, 'test')", key); err != nil {
 			t.Fatal(err)
 		}
 		seedEveryTenantTable(t, db, key)
@@ -82,7 +82,7 @@ segments: []
 
 	interrupted := errors.New("seed interrupted")
 	seed := func(ctx context.Context, key tenant.TestKey) error {
-		const enqueue = "insert into jobs (tenant, task_type, payload) values ($1,'fixture.gate.v1','{}')"
+		const enqueue = "insert into jobs (tenant, task_type, payload) values ($1, 'fixture.gate.v1', '{}')"
 		_, err := db.Pool.Exec(ctx, enqueue, key.String())
 		return err
 	}
@@ -100,11 +100,13 @@ segments: []
 	}
 
 	var count int
-	err = db.Pool.QueryRow(ctx, `select count(*) from tenants t
-		where t.key ~ '^tadoku/webv3-gate-0000000[1-6]$' and kind='test'
-		and (select count(*) from jobs j where j.tenant=t.key) = 1
-		and exists(select from jobs j where j.tenant=t.key and task_type='fixture.gate.v1')
-		and exists(select from tenant_overrides o where o.tenant=t.key and component='tadoku-worker')`).Scan(&count)
+	err = db.Pool.QueryRow(ctx, `select count(*)
+		from tenants t
+		where t.key ~ '^tadoku/webv3-gate-0000000[1-6]$'
+		  and kind = 'test'
+		  and (select count(*) from jobs j where j.tenant = t.key) = 1
+		  and exists (select from jobs j where j.tenant = t.key and task_type = 'fixture.gate.v1')
+		  and exists (select from tenant_overrides where tenant = t.key and component = 'tadoku-worker')`).Scan(&count)
 	if err != nil || count != 6 {
 		t.Fatalf("clean seeded tenants with isolated jobs: %d, err=%v", count, err)
 	}
@@ -129,8 +131,10 @@ func assertGateDrain(
 	t.Helper()
 	ctx := t.Context()
 	const first = "tadoku/webv3-gate-00000001"
-	tag, err := db.Pool.Exec(ctx, `update jobs set state='running', attempts=1, claim_token=gen_random_uuid(),
-		lease_expires_at=now()+interval '5 minutes' where tenant=$1`, first)
+	tag, err := db.Pool.Exec(ctx, `update jobs
+		set state = 'running', attempts = 1, claim_token = gen_random_uuid(),
+		    lease_expires_at = now() + interval '5 minutes'
+		where tenant = $1`, first)
 	if err != nil || tag.RowsAffected() != 1 {
 		t.Fatalf("claim fixture: %v, %v", tag, err)
 	}

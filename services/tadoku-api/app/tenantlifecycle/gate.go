@@ -10,6 +10,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/fliptmanagement"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 // ResetWebv3Gate runs with the gate API and worker stopped. Only success for the
@@ -69,7 +70,9 @@ func (app *Application) requireIdleGate(ctx context.Context, key tenant.TestKey)
 			return errors.New("refusing to reset tenant without a dedicated worker")
 		}
 
-		active, err := q.GateHasActiveClaim(ctx, key.String())
+		active, err := q.GateHasActiveClaim(ctx, queries.GateHasActiveClaimParams{
+			Tenant: key.String(), Now: postgres.Timestamptz(timex.Now(ctx)),
+		})
 		if err != nil {
 			return err
 		}

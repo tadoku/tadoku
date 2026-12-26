@@ -64,7 +64,7 @@ while not directory.joinpath("release").exists():
     if time.monotonic() > deadline: raise SystemExit("action release timeout")
     time.sleep(.05)
 out.write_text(json.dumps({key: os.environ.get(key) for key in
-    ("GH_TOKEN", "NEW_PROVIDER_SECRET", "TADOKU_TEST_POSTGRES_URL")}))
+    ("GH_TOKEN", "NEW_PROVIDER_SECRET", "TADOKU_TEST_POSTGRES_URL", "CI")}))
 directory.joinpath("finished").write_text(str(time.monotonic()))
 '''
 

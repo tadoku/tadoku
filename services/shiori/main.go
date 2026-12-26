@@ -344,7 +344,6 @@ func addLog(
 
 func commandDraft(interaction *discordgo.Interaction) bot.Draft {
 	var draft bot.Draft
-	unit := ""
 	for _, option := range interaction.ApplicationCommandData().Options {
 		switch option.Name {
 		case "language":
@@ -354,14 +353,13 @@ func commandDraft(interaction *discordgo.Interaction) bot.Draft {
 		case "amount":
 			draft.Amount = strconv.FormatFloat(option.FloatValue(), 'g', -1, 64)
 		case "unit":
-			unit = option.StringValue()
+			draft.Unit = option.StringValue()
 		case "minutes":
 			draft.Minutes = strconv.FormatInt(option.IntValue(), 10)
 		case "description":
 			draft.Description = option.StringValue()
 		}
 	}
-	draft.Amount = strings.TrimSpace(draft.Amount + " " + unit)
 	return draft
 }
 

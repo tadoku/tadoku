@@ -62,7 +62,7 @@ func TestShiori(t *testing.T) {
 			fmt.Sprintf(`{"user_code":%q,"allow":%t}`, started.UserCode, allow), 204)
 		return shiori.FinishLink(t.Context(), discordID, started)
 	}
-	entry := bot.Draft{Language: "japanese", Activity: "READING", Amount: "3 pages", Description: "Shiori"}
+	entry := bot.Draft{Language: "japanese", Activity: "READING", Amount: "3", Unit: "pages", Description: "Shiori"}
 	logAs := func(name, discordID string, entry bot.Draft, want uuid.UUID) bot.Log {
 		t.Helper()
 		saved, _, err := shiori.Log(t.Context(), discordID, entry)
@@ -139,6 +139,16 @@ func TestShiori(t *testing.T) {
 	if repeat.Language.Code != "jpn" || repeat.Activity.ID != 1 || repeat.Unit == nil || repeat.Unit.Key != "pages" ||
 		*repeat.Amount != 7 {
 		t.Fatalf("alice#1: log with only an amount saved %+v, want 7 pages of Japanese reading", repeat)
+	}
+	for _, amount := range []string{"", "1 200", "1,200", "1,5"} {
+		want := "Enter the amount as a number like 1200 or 1.5."
+		if amount == "" {
+			want = "Add an amount for the unit."
+		}
+		_, fix, err := shiori.Log(t.Context(), "alice#1", bot.Draft{Amount: amount, Unit: "pages"})
+		if !errors.Is(err, bot.Problem(want)) || fix.Amount != amount || fix.Unit != "pages" {
+			t.Fatalf("amount %q in pages: Fix got %+v, err %v, want original fields and %q", amount, fix, err, want)
+		}
 	}
 	wantProblem("alice#1: unit that doesn't fit the last activity", "alice#1",
 		bot.Draft{Activity: "Listening", Amount: "7"}, "Add a unit to the amount.")

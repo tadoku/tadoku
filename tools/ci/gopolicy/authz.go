@@ -10,7 +10,6 @@ import (
 const featureIdentity = "github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 
 var identityReadOnlyNames = map[string]bool{
-	"Reader":       true,
 	"ReadService":  true,
 	"Account":      true,
 	"AccountPage":  true,
@@ -65,7 +64,7 @@ func analyzeAuthz(rel string, file *ast.File) []finding {
 					pos:  node.Pos(),
 					rule: "identity-mutation-holder",
 					message: "features and infra use only identity's read-only handles and values " +
-						"(identity.Reader, identity.ReadService from identity.NewReader, Account, Email, ...); " +
+						"(identity.ReadService from identity.NewReader, Account, Email, ...); " +
 						"read access never authorizes identity provider mutations",
 				})
 			}

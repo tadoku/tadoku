@@ -2,9 +2,10 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test as base, type Browser, type BrowserContext, type Cookie, type Page, type Request } from '@playwright/test'
+import { expect, test as base, type Browser, type BrowserContext, type Cookie, type Locator, type Page, type Request } from '@playwright/test'
 import { serverFunctionId } from '../server-function-id.mjs'
 import { env } from './env'
+import { waitForLoginForm } from './login-form'
 
 export const webv3 = env.webv3
 export const api = env.api
@@ -33,11 +34,8 @@ export const viewerRead = (url: string) => [
     .toString('base64url'),
 ].some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
 
-/** Submits authv2's login form once the page has hydrated, when React has attached its props to the Email field. */
-export async function authenticate(page: Page, account = reader) {
-  const email = page.getByLabel('Email')
-  await expect.poll(() => email.evaluate(input => Object.keys(input).some(key => key.startsWith('__reactProps'))), { timeout: 15_000 })
-    .toBe(true)
+export async function authenticate(page: Page, account = reader, link?: Locator) {
+  const email = await waitForLoginForm(page, link)
   await email.fill(account.email!)
   await page.getByLabel('Password').fill(account.password!)
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
@@ -47,8 +45,7 @@ export async function authenticate(page: Page, account = reader) {
 export async function signIn(page: Page, account = reader) {
   await page.goto('/logs/new')
   await hydrated(page)
-  await page.getByRole('link', { name: 'Log in', exact: true }).first().click()
-  await authenticate(page, account)
+  await authenticate(page, account, page.getByRole('link', { name: 'Log in', exact: true }).first())
   await page.waitForURL(`${webv3}/logs/new`)
   await expect(saveButton(page)).toBeEnabled({ timeout: 15_000 })
 }

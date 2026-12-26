@@ -61,6 +61,13 @@ and an unbreakable name don't break the layout.
   Check that both personal logs remain. Before a contest starts, activate
   a published scoring version. Check the toast, focus on that version's
   heading and the **Active** tag after reload.
+- As an organizer, open **Remove** on Activity and a participant's contest
+  profile. The button's accessible name includes the log. The dialog names the
+  log and learner. Check a long title at 320px and a hidden description, which
+  uses the language and activity instead. Cancel and verify the log remains.
+  As an administrator before the contest starts, check that **Publish** and
+  **Activate** name the version in each button's accessible name and dialog
+  title. Cancel and check that the version's status stays the same.
 - For scoring and leaderboard changes, create a qualifying log through the
   [activity journey](activity.md), submit it to the contest, and verify the
   participant score, contest score and profile agree after a reload. Contrast a

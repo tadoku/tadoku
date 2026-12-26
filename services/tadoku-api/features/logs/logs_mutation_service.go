@@ -86,7 +86,7 @@ func (s *Service) UpdateContestRegistrations(
 			return MutationResult{}, err
 		}
 	}
-	if err := s.recomputeOfficialEligibility(ctx, logID, now); err != nil {
+	if err := s.RecomputeOfficialEligibility(ctx, []uuid.UUID{logID}, now); err != nil {
 		return MutationResult{}, err
 	}
 
@@ -108,24 +108,21 @@ func (s *Service) lockMutableLog(ctx context.Context, logID uuid.UUID) (owner uu
 	return locked.UserID, nil
 }
 
-// RecomputeOfficialEligibility must run in the transaction that detached the logs from their contests. Nothing
-// recomputes eligible_official_leaderboard in bulk: a stale value is corrected only when the log's contest
-// attachments next change.
+// RecomputeOfficialEligibility must run in the transaction that changed the logs' contest attachments.
 func (s *Service) RecomputeOfficialEligibility(ctx context.Context, logIDs []uuid.UUID, now time.Time) error {
-	for _, logID := range logIDs {
-		if err := s.recomputeOfficialEligibility(ctx, logID, now); err != nil {
-			return err
-		}
+	if len(logIDs) == 0 {
+		return nil
 	}
-	return nil
-}
 
-func (s *Service) recomputeOfficialEligibility(ctx context.Context, logID uuid.UUID, now time.Time) error {
-	official, err := s.logs.AttachedContestOfficialFlags(ctx, logID)
+	flags, err := s.logs.AttachedContestOfficialFlags(ctx, logIDs)
 	if err != nil {
 		return err
 	}
-	return s.logs.SetOfficialEligibility(ctx, logID, logscore.EligibleOfficial(official), now)
+	eligibility := make(map[uuid.UUID]bool, len(logIDs))
+	for _, id := range logIDs {
+		eligibility[id] = logscore.EligibleOfficial(flags[id])
+	}
+	return s.logs.SetOfficialEligibility(ctx, eligibility, now)
 }
 
 func (s *Service) Delete(ctx context.Context, logID uuid.UUID, now time.Time) (MutationResult, error) {
@@ -174,7 +171,7 @@ func (s *Service) ModerateDetach(
 	if err := s.logs.DetachContest(ctx, logID, contestID); err != nil {
 		return MutationResult{}, err
 	}
-	if err := s.recomputeOfficialEligibility(ctx, logID, now); err != nil {
+	if err := s.RecomputeOfficialEligibility(ctx, []uuid.UUID{logID}, now); err != nil {
 		return MutationResult{}, err
 	}
 

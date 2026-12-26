@@ -626,25 +626,30 @@ func (q *Queries) ListActiveLogsForUserAfter(ctx context.Context, arg ListActive
 }
 
 const listAttachedContestOfficialFlags = `-- name: ListAttachedContestOfficialFlags :many
-select contests.official
+select contest_logs.log_id, contests.official
 from contest_logs
 inner join contests on contests.id = contest_logs.contest_id
-where contest_logs.log_id = $1
+where contest_logs.log_id = any($1::uuid[])
 `
 
-func (q *Queries) ListAttachedContestOfficialFlags(ctx context.Context, logID pgtype.UUID) ([]bool, error) {
-	rows, err := q.db.Query(ctx, listAttachedContestOfficialFlags, logID)
+type ListAttachedContestOfficialFlagsRow struct {
+	LogID    pgtype.UUID
+	Official bool
+}
+
+func (q *Queries) ListAttachedContestOfficialFlags(ctx context.Context, logIds []pgtype.UUID) ([]ListAttachedContestOfficialFlagsRow, error) {
+	rows, err := q.db.Query(ctx, listAttachedContestOfficialFlags, logIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []bool{}
+	items := []ListAttachedContestOfficialFlagsRow{}
 	for rows.Next() {
-		var official bool
-		if err := rows.Scan(&official); err != nil {
+		var i ListAttachedContestOfficialFlagsRow
+		if err := rows.Scan(&i.LogID, &i.Official); err != nil {
 			return nil, err
 		}
-		items = append(items, official)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1158,19 +1163,22 @@ func (q *Queries) ReleaseLogIdempotencyKey(ctx context.Context, id pgtype.UUID) 
 const setLogOfficialEligibility = `-- name: SetLogOfficialEligibility :exec
 update logs
 set
-  eligible_official_leaderboard = $1,
-  updated_at = $2
-where id = $3
+  eligible_official_leaderboard = changes.eligible,
+  updated_at = $1
+from (
+  select unnest($2::uuid[]), unnest($3::boolean[])
+) as changes (log_id, eligible)
+where logs.id = changes.log_id
 `
 
 type SetLogOfficialEligibilityParams struct {
-	EligibleOfficialLeaderboard bool
-	UpdatedAt                   pgtype.Timestamp
-	LogID                       pgtype.UUID
+	UpdatedAt pgtype.Timestamp
+	LogIds    []pgtype.UUID
+	Eligible  []bool
 }
 
 func (q *Queries) SetLogOfficialEligibility(ctx context.Context, arg SetLogOfficialEligibilityParams) error {
-	_, err := q.db.Exec(ctx, setLogOfficialEligibility, arg.EligibleOfficialLeaderboard, arg.UpdatedAt, arg.LogID)
+	_, err := q.db.Exec(ctx, setLogOfficialEligibility, arg.UpdatedAt, arg.LogIds, arg.Eligible)
 	return err
 }
 

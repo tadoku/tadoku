@@ -3,4 +3,4 @@ HTTP/1.1 200 OK
 Content-Length: 59
 Content-Type: application/json; charset=UTF-8
 
-{"language_count":2,"participant_count":2,"total_score":3}
+{"language_count":2,"participant_count":2,"total_score":5}

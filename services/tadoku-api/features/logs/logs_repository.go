@@ -283,19 +283,35 @@ func (r *LogsRepository) DetachContest(ctx context.Context, logID, contestID uui
 	})
 }
 
-func (r *LogsRepository) AttachedContestOfficialFlags(ctx context.Context, logID uuid.UUID) ([]bool, error) {
+func (r *LogsRepository) AttachedContestOfficialFlags(
+	ctx context.Context,
+	logIDs []uuid.UUID,
+) (map[uuid.UUID][]bool, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
 	}
 
-	return queries.New(executor).ListAttachedContestOfficialFlags(ctx, postgres.UUID(logID))
+	ids := make([]pgtype.UUID, len(logIDs))
+	for i, id := range logIDs {
+		ids[i] = postgres.UUID(id)
+	}
+	rows, err := queries.New(executor).ListAttachedContestOfficialFlags(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	flags := make(map[uuid.UUID][]bool, len(logIDs))
+	for _, row := range rows {
+		id := uuid.UUID(row.LogID.Bytes)
+		flags[id] = append(flags[id], row.Official)
+	}
+	return flags, nil
 }
 
 func (r *LogsRepository) SetOfficialEligibility(
 	ctx context.Context,
-	logID uuid.UUID,
-	eligible bool,
+	eligibility map[uuid.UUID]bool,
 	now time.Time,
 ) error {
 	executor, err := postgres.Executor(ctx, r.db)
@@ -303,11 +319,12 @@ func (r *LogsRepository) SetOfficialEligibility(
 		return err
 	}
 
-	return queries.New(executor).SetLogOfficialEligibility(ctx, queries.SetLogOfficialEligibilityParams{
-		LogID:                       postgres.UUID(logID),
-		EligibleOfficialLeaderboard: eligible,
-		UpdatedAt:                   postgres.Timestamp(now),
-	})
+	params := queries.SetLogOfficialEligibilityParams{UpdatedAt: postgres.Timestamp(now)}
+	for id, eligible := range eligibility {
+		params.LogIds = append(params.LogIds, postgres.UUID(id))
+		params.Eligible = append(params.Eligible, eligible)
+	}
+	return queries.New(executor).SetLogOfficialEligibility(ctx, params)
 }
 
 func (r *LogsRepository) AttachedContests(ctx context.Context, logID uuid.UUID) ([]attachedContest, error) {

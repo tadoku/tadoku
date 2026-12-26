@@ -30,6 +30,8 @@ insert into scoring_rules (id,rule_set_id,priority,stackable,activity_id,score_s
  ('dddddddd-dddd-4ddd-8ddd-000000000001','cccccccc-cccc-4ccc-8ccc-000000000001',20,false,1,'amount',4),
  ('dddddddd-dddd-4ddd-8ddd-000000000002','cccccccc-cccc-4ccc-8ccc-000000000002',10,false,1,'amount',5),
  ('dddddddd-dddd-4ddd-8ddd-000000000003','cccccccc-cccc-4ccc-8ccc-000000000003',10,false,1,'amount',6);
+insert into scoring_rules (id,rule_set_id,priority,stackable,activity_id,tag,score_source,rate) values
+ ('dddddddd-dddd-4ddd-8ddd-000000000004','cccccccc-cccc-4ccc-8ccc-000000000001',10,true,1,'manga','amount',3);
 update contests set scoring_rule_set_id='cccccccc-cccc-4ccc-8ccc-000000000001' where id='f0000000-0000-4000-8000-000000000001';
 update contests set scoring_rule_set_id='cccccccc-cccc-4ccc-8ccc-000000000003' where id='f0000000-0000-4000-8000-000000000002';
 update contests set scoring_rule_set_id='cccccccc-cccc-4ccc-8ccc-000000000004' where id='f0000000-0000-4000-8000-000000000003';
@@ -62,6 +64,7 @@ insert into logs (id,user_id,language_code,log_activity_id,unit_key,amount,modif
  ('d3000000-0000-4000-8000-000000000003','11111111-1111-4111-8111-111111111111','eng',1,null,null,null,60,1,null,null,null,null,false,'missing tracking no-op','2026-09-01','2026-09-01'),
  ('d4000000-0000-4000-8000-000000000004','11111111-1111-4111-8111-111111111111','eng',1,null,null,null,60,1,null,null,null,null,false,'missing tracking detach','2026-09-01','2026-09-01'),
  ('d5000000-0000-4000-8000-000000000005','11111111-1111-4111-8111-111111111111','eng',5,null,null,null,600,17,'aaaaaaaa-aaaa-4aaa-8aaa-000000000001','{bbbbbbbb-bbbb-4bbb-8bbb-000000000003}','{1.7}','duration_minutes',false,'duration baseline','2026-09-01','2026-09-01');
+insert into log_tags(log_id,user_id,tag) values ('d2000000-0000-4000-8000-000000000002','11111111-1111-4111-8111-111111111111','manga');
 insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
 select v.contest_id::uuid, v.log_id::uuid, v.duration_seconds::integer, v.computed_score::real,
   logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at

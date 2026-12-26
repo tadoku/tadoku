@@ -30,6 +30,8 @@ insert into scoring_rules (id,rule_set_id,priority,stackable,activity_id,score_s
  ('dddddddd-dddd-4ddd-8ddd-000000000001','cccccccc-cccc-4ccc-8ccc-000000000001',20,false,1,'amount',4),
  ('dddddddd-dddd-4ddd-8ddd-000000000002','cccccccc-cccc-4ccc-8ccc-000000000002',10,false,1,'amount',5),
  ('dddddddd-dddd-4ddd-8ddd-000000000003','cccccccc-cccc-4ccc-8ccc-000000000003',10,false,1,'amount',6);
+insert into scoring_rules (id,rule_set_id,priority,stackable,activity_id,tag,score_source,rate) values
+ ('dddddddd-dddd-4ddd-8ddd-000000000004','cccccccc-cccc-4ccc-8ccc-000000000001',10,true,1,'manga','amount',3);
 update contests set scoring_rule_set_id='cccccccc-cccc-4ccc-8ccc-000000000001' where id='f0000000-0000-4000-8000-000000000001';
 update contests set scoring_rule_set_id='cccccccc-cccc-4ccc-8ccc-000000000003' where id='f0000000-0000-4000-8000-000000000002';
 update contests set scoring_rule_set_id='cccccccc-cccc-4ccc-8ccc-000000000004' where id='f0000000-0000-4000-8000-000000000003';

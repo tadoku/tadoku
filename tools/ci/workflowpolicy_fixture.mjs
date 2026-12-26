@@ -1,4 +1,4 @@
-// Runs tools/ci/workflowpolicy.mjs on a copy of .github/workflows with seeded changes, for the two
+// Runs tools/ci/workflowpolicy.mjs on a copy of .github/workflows with seeded changes, for the
 // workflowpolicy*.test.mjs files.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

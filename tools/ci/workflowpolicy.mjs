@@ -265,7 +265,7 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
 
 checkPrBranch({ workflows, prTarget, fail, text, triggers, jobs, steps, writesPackages, PROD_BRANCH_JOBS })
 
-checkBuildPaths({ workflows, fail, jobs, steps, script, mainOnlyIf })
+checkBuildPaths({ workflows, fail, jobs, steps, script, requires, mainOnlyIf })
 
 // ops-145
 {

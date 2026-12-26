@@ -19,7 +19,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -352,12 +351,6 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 		return p
 	}
 
-	proxyPort, apiPort := port(), port()
-	serve := config["serve"].(map[string]any)
-	serve["proxy"].(map[string]any)["port"] = proxyPort
-	serve["proxy"].(map[string]any)["host"] = "127.0.0.1"
-	serve["api"] = map[string]any{"host": "127.0.0.1", "port": apiPort}
-
 	authenticators := config["authenticators"].(map[string]any)
 	cookieSession := authenticators["cookie_session"].(map[string]any)["config"].(map[string]any)
 	callbackURL, err := url.Parse(cookieSession["check_session_url"].(string))
@@ -373,7 +366,6 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 		}
 		bearerToken["check_session_url"] = backend + tokenURL.RequestURI()
 	}
-	serve["prometheus"] = map[string]any{"host": "127.0.0.1", "port": port()}
 
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -426,74 +418,29 @@ func startEmailGateway(t *testing.T, backend string, cookie *string) (string, st
 
 	config["access_rules"].(map[string]any)["repositories"] = []string{"file://" + rulesPath}
 	configPath := filepath.Join(configDir, "oathkeeper.json")
-	write(configPath, config)
-	rewrittenOnlyAddressesAndKeys(t, configRaw, configPath, rulesRaw, rulesPath, upstreams)
+	binaryPath := resolve(binary)
+	serve := config["serve"].(map[string]any)
+	proxy := serve["proxy"].(map[string]any)
+	proxy["host"] = "127.0.0.1"
 
-	command := exec.CommandContext(
-		t.Context(), resolve(binary), "serve", "--sqa-opt-out", "--config", configPath,
-	)
+	for retries := 0; ; retries++ {
+		proxyPort, apiPort := port(), port()
+		proxy["port"] = proxyPort
+		serve["api"] = map[string]any{"host": "127.0.0.1", "port": apiPort}
+		serve["prometheus"] = map[string]any{"host": "127.0.0.1", "port": port()}
+		write(configPath, config)
+		rewrittenOnlyAddressesAndKeys(t, configRaw, configPath, rulesRaw, rulesPath, upstreams)
 
-	command.Env = []string{
-		"PATH=" + os.Getenv("PATH"),
-		"GOMAXPROCS=2",
-		`AUTHENTICATORS_COOKIE_SESSION_CONFIG_ADDITIONAL_HEADERS={"Authorization":"Bearer ` + callbackToken + `"}`,
-		`AUTHENTICATORS_BEARER_TOKEN_CONFIG_ADDITIONAL_HEADERS={"X-Callback-Authorization":"Bearer ` +
-			callbackToken + `"}`,
-	}
-
-	logs := new(bytes.Buffer)
-	command.Stdout = logs
-	command.Stderr = logs
-	if err := command.Start(); err != nil {
-		t.Fatal(err)
-	}
-
-	done := make(chan struct{})
-	go func() { _ = command.Wait(); close(done) }()
-
-	t.Cleanup(func() {
-		command.Process.Signal(os.Interrupt)
-
-		select {
-		case <-done:
-		case <-time.After(3 * time.Second):
-			command.Process.Kill()
-			<-done
-		}
-
-		if strings.Contains(logs.String(), "tdk_at_") || strings.Contains(logs.String(), "tdk_oat_") ||
-			strings.Contains(logs.String(), "tdk_ort_") || strings.Contains(logs.String(), "tdk_secret_") ||
-			(*cookie != "" && strings.Contains(logs.String(), *cookie)) ||
-			strings.Contains(logs.String(), callbackToken) {
-			t.Error("Oathkeeper logs exposed token or session cookie material")
-		}
-	})
-
-	proxyURL := "http://" + net.JoinHostPort("127.0.0.1", fmt.Sprint(proxyPort))
-	apiURL := "http://" + net.JoinHostPort("127.0.0.1", fmt.Sprint(apiPort))
-
-	client := &http.Client{Timeout: time.Second}
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		response, err := client.Get(apiURL + "/health/ready")
+		apiURL := "http://" + net.JoinHostPort("127.0.0.1", fmt.Sprint(apiPort))
+		err := startOathkeeper(t, binaryPath, configPath, apiURL, cookie)
 		if err == nil {
-			response.Body.Close()
-			if response.StatusCode == 200 {
-				return proxyURL, apiURL + "/.well-known/jwks.json"
-			}
+			proxyURL := "http://" + net.JoinHostPort("127.0.0.1", fmt.Sprint(proxyPort))
+			return proxyURL, apiURL + "/.well-known/jwks.json"
 		}
-
-		select {
-		case <-done:
-			t.Fatalf("Oathkeeper exited before ready: %s", logs.String())
-		default:
+		if retries == 3 || !strings.Contains(err.Error(), "address already in use") {
+			t.Fatal(err)
 		}
-
-		time.Sleep(25 * time.Millisecond)
 	}
-
-	t.Fatal("Oathkeeper readiness timed out")
-	return "", ""
 }
 
 // rewrittenOnlyAddressesAndKeys fails when the local gateway files differ from the rendered ones outside listener and

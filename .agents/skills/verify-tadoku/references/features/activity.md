@@ -22,7 +22,9 @@ leaderboard values; don't edit seed logs or another run's records.
 3. If editing is affected, edit that log and verify the detail and profile again.
    For contest submission, check the chosen contest's Activity and ranking after
    a reload; no fixed sleep or worker wait is needed.
-4. Test owner, another user and anonymous access for the changed action. Delete
+4. Open Delete log as the owner. Check that Keep log has focus and the dialog's
+   accessible description includes the warning that deletion can't be undone.
+   Test another user and anonymous access for the changed action. Delete
    only this run's log through the supported UI and verify its removal from the
    relevant lists and scores; otherwise record retained IDs.
 5. For export changes, download both formats from your own profile and compare

@@ -122,14 +122,14 @@ STEPS = {
     "verify-bazel-wrapper.yaml verify: Verify image publication authentication @8dd0f429": ["tools/ci/check_bazel_publish.py"],
     "verify-ci-tools.yaml verify: Install locked YAML parser dependencies @ec5cf318": [
         "pnpm install --frozen-lockfile --ignore-scripts"],
-    "verify-ci-tools.yaml verify: Run CI tool and policy self-tests @e3cee2d4": [
+    "verify-ci-tools.yaml verify: Run CI tool and policy self-tests @62ee87e7": [
         "tools/ci/check_dev_cli_version_test.sh", "tools/ci/check_repo_rules_test.py",
         "tools/ci/check_fixture_tokens_test.py", "node --test tools/ci/commands.test.mjs",
         "node --test tools/perf/verdict.test.mjs",
         "python3 tools/ci/configcontract/self_check.py", "scripts/generate-feature-flags_test.sh",
         "tools/ci/check_migration_edits_test.sh", "tools/ci/check_pr_body_test.py",
         "tools/review/review_test.py",
-        "node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs",
+        "node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_paths.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs",
         "tools/ci/check_pr_diff_test.sh", "tools/ci/check_pr_diff_edit_test.sh",
         "tools/check_test.sh", "tools/check_parity_test.py",
         "tools/ci/check_file_sizes_test.sh", "tools/ci/summarize_test_failures_test.py",

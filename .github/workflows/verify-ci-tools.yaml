@@ -55,7 +55,7 @@ jobs:
           suites() {
             cat <<'SUITES'
           tools/ci/check_pr_diff_test.sh
-          node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
+          node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_paths.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
           tools/check_parity_test.py
           tools/ci/check_pr_body_test.py
           tools/ci/check_dev_cli_version_test.sh

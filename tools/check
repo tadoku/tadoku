@@ -122,7 +122,7 @@ if has '^tools/bazel(_test\.sh)?$|^\.bazelversion$|^tools/ci/[^/]+\.py$|^tools/c
   run python3 tools/ci/check_bazel_publish.py --evidence-dir '"$(mktemp -d)/evidence"'
 fi
 if has '^tools/|^\.github/|^scripts/(generate-feature-flags|webv3-release-gate)|^frontend/(package\.json|pnpm-lock\.yaml)$'; then
-  run node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
+  run node --test tools/ci/workflowpolicy.test.mjs tools/ci/workflowpolicy_paths.test.mjs tools/ci/workflowpolicy_prbranch.test.mjs
 fi
 if has '^\.github/|^tools/ci/(actionlint\.sh|workflowpolicy)|^scripts/webv3-release-gate'; then
   run tools/ci/actionlint.sh

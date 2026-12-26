@@ -200,6 +200,8 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   // An empty selection is refused before anything is sent.
   await page.getByRole('button', { name: 'Register' }).click()
   await expect(page.getByText('Select at least one language.')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Languages' }).press('ArrowDown')
+  await expect(page.getByRole('option', { name: 'Vietnamese', exact: true })).toBeVisible()
   await chooseLanguage(page, 'Japanese')
   await page.getByRole('button', { name: 'Register' }).click()
   await expect(page).toHaveURL(new RegExp(`${contestPath(contest.id)}$`))

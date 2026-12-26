@@ -173,8 +173,10 @@ for (const javaScriptEnabled of [true, false]) {
         state.refuse = { status: 403, body: { code: 'banned_account', message: 'banned' } }
         await page.getByRole('button', { name: 'Create app' }).click()
         await expect(page.getByRole('alert')).toHaveText('Your account is banned, so you can’t connect or create apps. Nothing changed.')
-        await page.getByRole('button', { name: 'Create app' }).click()
+        await page.getByRole('button', { name: 'Create app' }).press('Enter')
         await expect(heading(page)).toHaveText('Shiori Two')
+        // The app's details replace the form and its focused button without a navigation.
+        await expect(heading(page)).toBeFocused()
         expect(state.writes.map(write => write.body)).toEqual([sent, sent, sent])
       } else {
         const native = await nativePage(browser, testInfo)

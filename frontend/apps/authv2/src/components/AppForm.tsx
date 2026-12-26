@@ -2,8 +2,9 @@ import { Link, useRouter } from '@tanstack/react-router'
 import type { IdentityOAuthApp, IdentityOAuthAppCreated, IdentityOAuthScope } from 'api-client'
 import { Button, Surface, buttonClassName, useStore } from 'paper-ui'
 import { CheckIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAccountForm } from '../lib/account-form'
+import { focusPageHeading } from '../lib/focus'
 import { appNameProblem, scopeFields } from '../lib/identity'
 import { appsHref, nativeError, scopeAccess, useLoginAgain, type AppSearch } from '../lib/oauth'
 import { FormProblem } from './AccountForm'
@@ -70,6 +71,10 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
   const router = useRouter()
   const hydrated = useHydrated()
   const [created, setCreated] = useState<IdentityOAuthAppCreated>()
+  // oxlint-disable-next-line paper/no-effect -- App details replace the form without a router navigation.
+  useEffect(() => {
+    if (created) focusPageHeading()
+  }, [created])
   const operation = app ? 'app-update' : 'app-create'
   const { form, formProps, fieldId, pending, problem } = useAccountForm({
     operation,

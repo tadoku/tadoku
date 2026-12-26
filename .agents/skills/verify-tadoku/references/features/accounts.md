@@ -89,6 +89,11 @@ run by hand. Disclose which upstreams used fixtures.
   contain all 32 characters without the space.
 - Log in with an allowed `return_to` and require that exact destination; a
   foreign one must never be rendered, carried or followed.
+- From Settings → Security, open Delete account with Enter, then use Cancel.
+  Each destination's main heading should have focus. Leave the address blank.
+- With Apps enabled, open Create app with Enter. Name should keep autofocus.
+  Create a disposable public app using "Runs on users’ devices". The new app's
+  heading should receive focus without a navigation.
 - In Settings → Apps, open Delete for a disposable app. Cancel should have
   focus and its accessible description should include every consequence.
 - Open Settings → Apps in two tabs with a disposable app connected. Remove

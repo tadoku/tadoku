@@ -78,6 +78,8 @@ real login coverage.
   Inspect labels, keyboard focus, pending states, errors and mobile containment.
 - Log in with an allowed `return_to` and require that exact destination; a
   foreign one must never be rendered, carried or followed.
+- In Settings → Apps, open Delete for a disposable app. Cancel should have
+  focus and its accessible description should include every consequence.
 - Delete a disposable account through Settings, once with JavaScript and once
   without, never Dev Admin or a fixture. With a branch API and worker, check the
   data effects as [Account deletion](../../../../../docs/docs/tadoku-api/account-deletion.md)

@@ -185,7 +185,9 @@ export function Modal({
               </Dialog.Close>
             </header>
             <div className={slots.content()}>
-              {children}
+              {footer.kind === "confirm" && !description ? (
+                <Dialog.Description render={<div />}>{children}</Dialog.Description>
+              ) : children}
               {failure ? <p className={slots.failure()} role="alert">{failure}</p> : null}
             </div>
             {footer.kind === "confirm" ? (

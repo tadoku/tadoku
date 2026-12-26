@@ -188,6 +188,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
                   required
                   maxSelections={3}
                   options={options}
+                  maxResults={options.length}
                   format={language => language.name}
                   getId={language => language.code}
                   placeholder="Add a language"

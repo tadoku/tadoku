@@ -8,8 +8,6 @@ import { useLinks } from '../lib/links'
 import type { LogFailure } from '../lib/logs'
 import { useLoginUrl } from '../lib/session'
 import { renderLink } from './router-link'
-const searchable = (name: string, query: string) =>
-  name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(query.toLowerCase())
 
 /**
  * The contest form for the account that started the draft, which the server refuses to create for any other account.
@@ -93,7 +91,7 @@ export function ContestForm({ options, viewerId, today, admin }: {
                       label="Allowed languages"
                       placeholder="All languages"
                       options={options.languages}
-                      match={(language, query) => searchable(language.name, query)}
+                      maxResults={options.languages.length}
                       getId={language => language.code}
                       format={language => language.name}
                     />
@@ -105,7 +103,6 @@ export function ContestForm({ options, viewerId, today, admin }: {
                       label="Allowed activities"
                       required
                       options={options.activities}
-                      match={(activity, query) => searchable(activity.name, query)}
                       getId={activity => String(activity.id)}
                       format={activity => activity.name}
                     />

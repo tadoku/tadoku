@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { api, expect, hydrated, test, webv3 } from './logging-fixtures'
 
 test.beforeEach(() => {
@@ -26,25 +27,36 @@ test('the Guide’s On this page list reaches every link on a short screen', asy
   await page.screenshot({ path: testInfo.outputPath('guide-list-640x360.png') })
 })
 
-test('scrolling on the Guide’s On this page list moves the page once the list has no more to scroll', async ({ page }) => {
+const scrolled = (page: Page) => page.evaluate(() => scrollY)
+
+test('scrolling on the Guide’s closed On this page list moves the page', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/pages/manual')
+  await hydrated(page)
+  await page.getByRole('group').filter({ hasText: 'On this page' }).hover()
+  // Announcements above the heading can make the hover itself scroll the page.
+  const start = await scrolled(page)
+  await page.mouse.wheel(0, 40)
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(start)
+})
+
+test('scrolling on the Guide’s open On this page list moves the page once the list has no more to scroll', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await page.goto('/pages/manual')
   await hydrated(page)
   const list = page.getByRole('group').filter({ hasText: 'On this page' })
-  await list.hover()
-  await page.mouse.wheel(0, 40)
-  // The whole wheel step, so none of it is left to run after the page goes back to the top.
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(40)
-  await page.evaluate(() => scrollTo(0, 0))
-  // Opened at the top of the page, the list starts lower down and runs past the screen.
+  // Opened before it sticks under the header, the list starts lower down and runs past the screen.
   await list.getByText('On this page', { exact: true }).click()
+  await expect.poll(async () => {
+    const box = await list.boundingBox()
+    return box && box.y + box.height
+  }).toBeGreaterThan(360)
   const last = list.getByRole('link').last()
-  await expect(last).not.toBeInViewport({ ratio: 1 })
   // The pointer is still on the summary. Hovering the whole list would scroll the page to fit it first.
-  expect(await page.evaluate(() => scrollY)).toBe(0)
+  const start = await scrolled(page)
   await expect(async () => {
     await page.mouse.wheel(0, 120)
     await expect(last).toBeInViewport({ ratio: 1, timeout: 250 })
   }).toPass()
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  expect(await scrolled(page)).toBeGreaterThan(start)
 })

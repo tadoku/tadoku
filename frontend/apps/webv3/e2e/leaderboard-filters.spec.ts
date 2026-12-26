@@ -147,10 +147,11 @@ test('the Filters menu removes one tag, clears a section and clears everything f
   await filtersButton(page).focus()
   await page.keyboard.press('Enter')
   for (const name of ['Japanese', 'podcast', 'book']) await expect(menuValue(page, name)).toBeChecked()
+  // Selected values appear before the rest of the filter options finish loading.
+  await expect.poll(() => page.getByRole('menu').evaluate(menu => menu.scrollHeight - menu.clientHeight)).toBeGreaterThan(0)
   // Clear all is in view though the menu is too tall for the window, and covers no value reached by keyboard.
   const clearAll = page.getByRole('menuitem', { name: 'Clear all' })
   await expect(clearAll).toBeInViewport({ ratio: 1 })
-  expect(await page.getByRole('menu').evaluate(menu => menu.scrollHeight - menu.clientHeight)).toBeGreaterThan(0)
   await page.screenshot({ path: testInfo.outputPath('menu-desktop.png') })
   const values = await page.getByRole('menuitemcheckbox').count()
   for (let index = 0; index < values; index += 1) {

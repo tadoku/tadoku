@@ -64,6 +64,8 @@ export async function board({ root, out, budgets }) {
         enabled: true }]),
     },
   })
+  const valkey = pod.initContainers.find(container => container.name === 'valkey')
+  valkey.args.push('--slowlog-log-slower-than', '0', '--slowlog-max-len', '100000')
   writeFileSync(join(out, 'board-config.json'), JSON.stringify({ image, config }, null, 2))
 
   const run = await runInLab({

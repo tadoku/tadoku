@@ -20,6 +20,7 @@ func TestWebv3GateScope(t *testing.T) {
 		defer cancel()
 		api.resetDatabase(t, ctx, nil)
 	})
+
 	t.Run("API", func(t *testing.T) {
 		base := startAPI(t, "API_PRODUCTION=false", "API_BRANCH=webv3-gate", registrationLimitOff)
 		check := func(claim string, want int, branches ...string) {
@@ -37,6 +38,7 @@ func TestWebv3GateScope(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+
 			req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, base+"/identity/session", nil)
 			if err != nil {
 				t.Fatal(err)
@@ -54,10 +56,12 @@ func TestWebv3GateScope(t *testing.T) {
 				t.Errorf("claim %q, branches %v got %d, want %d", claim, branches, res.StatusCode, want)
 			}
 		}
+
 		for i := 1; i <= 6; i++ {
 			b := fmt.Sprintf("webv3-gate-%08d", i)
 			check("tadoku/"+b, http.StatusOK, b)
 		}
+
 		const first = "webv3-gate-00000001"
 		const second = "webv3-gate-00000002"
 		check("tadoku/"+first, http.StatusMisdirectedRequest)
@@ -66,6 +70,7 @@ func TestWebv3GateScope(t *testing.T) {
 		check("tadoku/prod", http.StatusMisdirectedRequest, "prod")
 		check("tadoku/webv3-gate-00000007", http.StatusMisdirectedRequest, "webv3-gate-00000007")
 	})
+
 	t.Run("production", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 		defer cancel()
@@ -74,6 +79,7 @@ func TestWebv3GateScope(t *testing.T) {
 			t.Fatalf("gate production guard: %v %s", err, output)
 		}
 	})
+
 	t.Run("worker", func(t *testing.T) {
 		bin, err := runfiles.Rlocation("tadoku/services/tadoku-api/cmd/tadoku-worker/tadoku-worker_/tadoku-worker")
 		if err != nil {
@@ -92,12 +98,14 @@ func TestWebv3GateScope(t *testing.T) {
 			"WORKER_POSTGRES_SSLMODE=disable",
 		}
 		startServiceBinary(t, cmd, "WORKER")
+
 		for i := 1; i <= 6; i++ {
 			key := fmt.Sprintf("tadoku/webv3-gate-%08d", i)
 			if failed := waitForWorker(t, api, key); failed != 0 {
 				t.Fatalf("%s failed %d jobs", key, failed)
 			}
 		}
+
 		var completed, untouched int
 		err = api.db.Pool.QueryRow(t.Context(), `select
 			count(*) filter (where state = 'completed'),

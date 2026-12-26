@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionContestView, ImmersionLanguage } from 'api-client'
 import { Button, buttonClassName, EmptyState, Flash, formFooter, PageHeader, Surface, typography, usePaperForm, useStore } from 'paper-ui'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { contestBoardQuery, contestPhase, readDay, type ContestPhase } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import {
@@ -175,6 +175,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
   const codes = new Set(selected.map(language => language.code))
   const removed = (previous ?? []).filter(language => !codes.has(language.code))
   const disabled = !hydrated || pending
+  const warningId = useId()
 
   return (
     <Surface className="max-w-record p-record-inset wrap-anywhere max-w-none">
@@ -197,7 +198,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
               )}
             </form.AppField>
             {removed.length > 0 ? (
-              <Flash variant="warning">
+              <Flash variant="warning" id={warningId}>
                 Removing {removed.map(language => language.name).join(', ')} will also remove any contest logs you’ve
                 submitted in {removed.length === 1 ? 'that language' : 'those languages'}.
               </Flash>
@@ -207,7 +208,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
           <div className={formFooter().root()}>
             <div className={formFooter().actions()}>
               <AppLink className={buttonClassName({ variant: 'ghost' })} href={links.contest(contest.id)}>Cancel</AppLink>
-              <Button type="submit" disabled={disabled}>{pending ? 'Saving…' : previous ? 'Update registration' : 'Register'}</Button>
+              <Button type="submit" disabled={disabled} aria-describedby={removed.length > 0 ? warningId : undefined}>{pending ? 'Saving…' : previous ? 'Update registration' : 'Register'}</Button>
             </div>
           </div>
         </form.Form>

@@ -4,11 +4,12 @@
 #   webv3-release-gate.sh deploy <sha256:digest> <evidence-dir>
 #   webv3-release-gate.sh test <evidence-dir>
 #   webv3-release-gate.sh verify <sha256:digest> <evidence-dir>
+#   webv3-release-gate.sh handoff <evidence-dir>  (CI only)
 #   webv3-release-gate.sh down <evidence-dir>
 #   webv3-release-gate.sh preflight
 #
 # Run from the repository root, on a local branch (not a detached HEAD) at the candidate's commit, with dev-cli
-# installed, the frontend dependencies installed and paper-ui built. deploy, verify and down use the
+# installed, the frontend dependencies installed and paper-ui built. deploy, verify, handoff and down use the
 # homelab-talos-prod context of KUBECONFIG or your default kubeconfig. test never uses the cluster and needs
 # E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD. The report records typed values
 # and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
@@ -242,15 +243,43 @@ preflight() {
   echo "The runner trusts the Lab CA in its NSS database and system bundle."
 }
 
+# A separate request survives dev-cli replacing its marker during cleanup.
+# Kubernetes removes the request when the marker disappears.
+handoff() {
+  local evidence=$1 route branch
+  local -a kube=(kubectl --context "$context" -n tdk-dev-routing)
+  use_cluster
+  route=$(sed -n 's/^ROUTE=//p' "$evidence/route.env")
+  branch="webv3-gate-${GATE_SHARD%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+  [[ $owner == gha && $(git branch --show-current) == "$branch" &&
+    $route =~ ^gha-webv3-gate-[0-9]+-[0-9]+-[a-f0-9]{8}$ ]] || fail "Expected this shard's gate branch."
+
+  "${kube[@]}" get configmap "lifecycle-dev-$route" -o json |
+    jq -e --arg route "$route" --arg branch "$branch" --arg sha "$GITHUB_SHA" '
+      .metadata as $m | $m.annotations as $a |
+      select($m.labels["dev-cli.io/lifecycle-marker"] == "true" and
+             $m.labels["dev-cli.io/route"] == $route and
+             $a["dev-cli.io/owner-original"] == "gha" and
+             $a["dev-cli.io/branch-original"] == $branch and
+             $a["dev-cli.io/source-revision"] == $sha and
+             ($m.uid | length) > 0) |
+      {apiVersion:"v1",kind:"ConfigMap",metadata:{
+        namespace:"tdk-dev-routing",name:("teardown-"+$route),
+        labels:{"devboard.io/gate-teardown":"true"},
+        ownerReferences:[{apiVersion:"v1",kind:"ConfigMap",name:$m.name,uid:$m.uid}]}}' |
+    "${kube[@]}" create -f - | tee "$evidence/teardown-request.log"
+}
+
 case ${1:-} in
   -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" ;;
   preflight) preflight ;;
   deploy) deploy "$2" "$3" ;;
   test) test_suite "$2" ;;
   verify) verify "$2" "$3" ;;
+  handoff) handoff "$2" ;;
   down)
     use_cluster
     dev down --owner "$owner" 2>&1 | tee "$2/dev-down.log"
     ;;
-  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|down <evidence-dir>, or preflight; see --help" ;;
+  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|handoff|down <evidence-dir>, or preflight; see --help" ;;
 esac

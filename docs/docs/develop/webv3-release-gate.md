@@ -60,3 +60,21 @@ namespaced, with no Secrets and no `pods/exec`. It can
 create branch ListenerSets and certificates in `tdk-dev-routing`; the platform
 admission policy protects the canonical routes and limits certificate requests
 to branch hostnames.
+
+## Branch cleanup
+
+After the suite and digest check, each shard asks Devboard to run
+`dev down --headless`. The request is a `teardown-<route>` ConfigMap in
+`tdk-dev-routing`, owned by this attempt's lifecycle marker. The gate records
+the request in `teardown-request.log` and can promote without waiting for the
+Job. A failed test still blocks promotion and requests cleanup.
+
+Devboard runs outside Actions. It checks every 15 seconds and retries when
+the Job has expired but the marker remains. If a runner disappears before
+handoff, Devboard picks up the branch after two hours. Keep the gate timeout
+below that. A failed deployment still runs `dev down` from the checkout
+because dev-cli may not have recorded the teardown hooks yet.
+
+Check the route on [Devboard](https://devboard.apps.lab) or inspect its Job
+in the `devboard-system` namespace on `homelab-talos-prod`. See the
+[Devboard runbook](https://github.com/antonve/homelab/blob/main/docs/runbooks/devboard.md#webv3-gate-cleanup).

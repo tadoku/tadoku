@@ -15,6 +15,8 @@ leaderboard values; don't edit seed logs or another run's records.
 1. Create an owned log with a unique description, language and activity. Exercise
    the applicable amount/unit or time fields, tags and contest selection. Check
    invalid or missing input before a successful submission.
+   Enter an amount and 30 minutes for Reading, then choose Writing: the amount
+   clears and the time stays. Choose Listening, which requires a time: it clears.
    A tag with 49 Japanese characters and one emoji should save and survive a
    description-only edit. Adding one more character should focus Tags on submit
    and leave the saved log unchanged.

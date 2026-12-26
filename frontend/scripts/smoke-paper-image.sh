@@ -2,23 +2,29 @@
 set -eu
 
 image_ref="$1"
-container_name="paper-smoke-$$"
+container_id=""
 headers_file="$(mktemp)"
 
 cleanup() {
-  docker stop "$container_name" >/dev/null 2>&1 || true
+  if [ -n "$container_id" ]; then
+    docker rm -f "$container_id" >/dev/null 2>&1 || true
+  fi
   rm -f "$headers_file"
 }
 trap cleanup EXIT INT TERM
 
-docker run --rm --name "$container_name" -d -p 127.0.0.1::8080 "$image_ref" >/dev/null
-port="$(docker port "$container_name" 8080/tcp | sed -n 's/.*://p' | head -n 1)"
+container_id="$(docker run -d -p 127.0.0.1::8080 "$image_ref")"
+port="$(docker port "$container_id" 8080/tcp | sed -n 's/.*://p' | head -n 1)"
+if [ -z "$port" ]; then
+  docker logs "$container_id"
+  exit 1
+fi
 
 attempt=0
 until curl --fail --silent "http://127.0.0.1:${port}/healthz" >/dev/null; do
   attempt=$((attempt + 1))
   if [ "$attempt" -ge 30 ]; then
-    docker logs "$container_name"
+    docker logs "$container_id"
     exit 1
   fi
   sleep 1

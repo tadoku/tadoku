@@ -49,6 +49,8 @@ export interface StackedBarChartDay {
 export interface StackedBarChartProps {
   /** One bar per interval. Supply values on the interval's first date. */
   readonly interval?: "day" | "month" | "year";
+  /** Render just this drawing when the parent hides the chart at the other breakpoint. */
+  readonly layout?: Geometry["name"];
   /** First ISO date of the range. */
   readonly start: string;
   /** Last ISO date of the range, inclusive. */
@@ -138,7 +140,7 @@ function DayTooltip({ slot, series, runningTotal }: {
 
 /**
  * Points per day across a date range, stacked by series, with an optional running-total line. It renders on the
- * server: a desktop and a phone drawing are both in the markup and the tablet breakpoint shows one. Each day is
+ * server. By default the tablet breakpoint switches between desktop and phone drawings. Each day is
  * named for assistive technology and shows a tooltip on hover, tap and focus. The days are one tab stop, which
  * starts at the latest day with points; the arrow keys, Home and End move between days.
  */
@@ -149,6 +151,7 @@ export function StackedBarChart({
   series,
   runningTotal = false,
   interval = "day",
+  layout,
   label,
   description,
 }: StackedBarChartProps) {
@@ -181,7 +184,7 @@ export function StackedBarChart({
 
   return (
     <div className={slots.root()} role="group" aria-label={label} aria-describedby={description ? descriptionId : undefined}>
-      {GEOMETRIES.map((geometry) => (
+      {GEOMETRIES.filter((geometry) => !layout || geometry.name === layout).map((geometry) => (
         <Drawing
           key={geometry.name}
           geometry={geometry}

@@ -166,6 +166,7 @@ function HistoryChart({ data, start, today }: { data: Summary; start?: string; t
         <SectionHeading level={3} title={label} classNames={{ title: 'font-display text-heading leading-section' }} />
         <StackedBarChart
           interval={interval}
+          layout={monthly ? 'desktop' : 'phone'}
           start={`${(start ?? data.months[0].date).slice(0, 4)}-01-01`}
           end={today}
           days={[...buckets].map(([date, values]) => ({ date, values }))}

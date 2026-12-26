@@ -203,6 +203,14 @@ it.each(["annual", "recent"])("tabs once through the %s map and moves between lo
 });
 
 describe("HeatmapChart", () => {
+  it.each([2026, 2012])("puts December 31 in the last week of %i", (year) => {
+    render(<HeatmapChart {...heatmapProps} year={year} data={[]} />);
+
+    const calendar = screen.getByRole("group", { name: `Daily activity for ${year}` });
+    const days = Array.from(calendar.querySelectorAll("rect"), (cell) => cell.dataset.date);
+    expect(days.slice(-7)).toContain(`${year}-12-31`);
+  });
+
   it("renders the requested year as the original month-by-weekday calendar", () => {
     const { container } = render(<HeatmapChart {...heatmapProps} />);
 

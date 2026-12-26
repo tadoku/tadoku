@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
@@ -177,6 +178,29 @@ async function expectLessToMoreLegend() {
   fireEvent.pointerLeave(swatches[3]);
   await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
 }
+
+it.each(["annual", "recent"])("tabs once through the %s map and moves between logged dates, including zero points", async (map) => {
+  const user = userEvent.setup();
+  // Sunday comes after Thursday in the recent map's markup, but before it in time.
+  const data = [heatmapProps.data[4], heatmapProps.data[0], heatmapProps.data[1]];
+  const props = { data, today: "2023-01-05", getHref: (date: string) => `/day/${date}` };
+  const { container } = render(<>
+    {map === "annual" ? <HeatmapChart {...props} id="year" year={2023} /> : <RecentHeatmap {...props} weeks={2} />}
+    <button>Next</button>
+  </>);
+
+  await user.tab();
+  expect(screen.getByLabelText(/300 points on January 5/)).toHaveFocus();
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByLabelText(/29.9 points on January 2/)).toHaveFocus();
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByLabelText(/^0 points on January 1/)).toHaveFocus();
+  await user.keyboard("{ArrowRight}");
+  expect(screen.getByLabelText(/29.9 points on January 2/)).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+  expect(container.querySelector('[data-date="2023-01-03"]')).toHaveAttribute("aria-hidden", "true");
+});
 
 describe("HeatmapChart", () => {
   it("renders the requested year as the original month-by-weekday calendar", () => {

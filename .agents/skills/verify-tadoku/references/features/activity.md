@@ -52,6 +52,11 @@ that boundary in evidence.
 
 ## Profile Overview
 
+On Dev Reader’s Home and yearly Profile, Tab into Daily activity. Focus starts on
+the latest logged day. Use the arrows to cross gaps in date order, Tab out and
+Shift+Tab back, then press Enter to open that date’s logs. Check that the
+accessibility tree skips unlogged days and keeps zero-point logs.
+
 Open All time beside the years, or use `/profile/<id>/statistics/all`. Compare
 the score, logs, active days and best day with `/immersion/users/<id>/summary`
 without a year and with `?year=<year>`. Include a personal log outside contests.

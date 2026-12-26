@@ -197,11 +197,17 @@ test('transport failure keeps values and never navigates or claims success', asy
   await page.getByLabel(/^Description/).fill('preserve my draft')
   await page.route('**/*', route => isSaveRequest(route.request()) ? route.abort() : route.continue())
 
-  await saveButton(page).click()
+  await saveButton(page).press('Enter')
   await expect(logFormAlert(page)).toContainText(/check your activity/i)
   await expect(amountInput(page)).toHaveValue('12')
   await expect(page.getByLabel(/^Description/)).toHaveValue('preserve my draft')
   await expect(page).toHaveURL(/\/logs\/new$/)
+  await expect(saveButton(page)).toBeFocused()
+  const retry = page.waitForRequest(isSaveRequest)
+  await page.getByLabel(/^Description/).press('Enter')
+  await retry
+  await expect(saveButton(page)).toBeEnabled()
+  await expect(page.getByLabel(/^Description/)).toBeFocused()
 })
 
 for (const width of [390, 1280]) {

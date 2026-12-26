@@ -155,7 +155,8 @@ test('a post is formatted, scheduled, its slug must be unique, and its old edit 
   await format.click()
   await expect(editor(page, /^Content/)).toContainText('- first')
   await expect(preview(page).getByRole('heading', { name: `Heading ${run}` })).toBeVisible()
-  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  const saveDraft = publishing(page).getByRole('button', { name: 'Save draft' })
+  await saveDraft.click()
   await expect(page).toHaveURL(/\/admin\/posts\/tadoku\/[0-9a-f-]{36}$/)
 
   // Scheduling asks for a time only once it is chosen, and needs one.
@@ -195,8 +196,9 @@ test('a post is formatted, scheduled, its slug must be unique, and its old edit 
   await expect(titleBox(page)).toHaveValue('')
   await titleBox(page).fill(`Webv3 post ${run}`)
   await typeContent(page, /^Content/, 'Another body')
-  await publishing(page).getByRole('button', { name: 'Save draft' }).click()
+  await saveDraft.press('Enter')
   await expect(page.getByRole('alert')).toHaveText('Another post in this namespace already uses this slug.')
+  await expect(saveDraft).toBeFocused()
 
   await page.goto(`${created}/edit`)
   await expect(page).toHaveURL(created)

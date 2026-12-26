@@ -14,7 +14,9 @@ leaderboard values; don't edit seed logs or another run's records.
 
 1. Create an owned log with a unique description, language and activity. Exercise
    the applicable amount/unit or time fields, tags and contest selection. Check
-   invalid or missing input before a successful submission.
+   invalid or missing input before a successful submission. Interrupt a save
+   submitted with Enter from Log activity or Description. Check that the draft
+   and focus stay in place and Enter retries the save.
 2. Follow the result to the log details, confirm every field and reload. Check
    the same log in Profile → Activity, including its tag chips, and the
    applicable Overview year, and compare a fresh API read. Inspect real API
@@ -24,6 +26,7 @@ leaderboard values; don't edit seed logs or another run's records.
    a reload; no fixed sleep or worker wait is needed.
 4. Open Delete log as the owner. Check that Keep log has focus and the dialog's
    accessible description includes the warning that deletion can't be undone.
+   Interrupt the deletion. Check that Delete log keeps focus and Enter retries.
    Test another user and anonymous access for the changed action. Delete
    only this run's log through the supported UI and verify its removal from the
    relevant lists and scores; otherwise record retained IDs.

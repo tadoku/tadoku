@@ -244,7 +244,13 @@ test('owner deletes a log after confirming, and its detail is gone', async ({ pa
   expect((await readRecord(readerContext, id)).status()).toBe(200)
 
   await chooseLogAction(page, 'Delete log')
-  await dialog.getByRole('button', { name: 'Delete log', exact: true }).click()
+  await page.route('**/*', route => isSaveRequest(route.request()) ? route.abort() : route.fallback())
+  const confirm = dialog.getByRole('button', { name: 'Delete log', exact: true })
+  await confirm.press('Enter')
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await expect(confirm).toBeFocused()
+  await page.unroute('**/*')
+  await page.keyboard.press('Enter')
   await page.waitForURL(new RegExp(`/profile/${userId}/statistics`), { waitUntil: 'commit' })
 
   expect((await readRecord(readerContext, id)).status()).toBe(404)

@@ -2,7 +2,7 @@ import { Menu } from "@base-ui/react/menu";
 import { forwardRef, useId, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FunnelIcon } from "@heroicons/react/24/outline";
 import { CheckIcon, ChevronDownIcon, iconClassName } from "../../../icons";
-import { motion, surface } from "../../../foundations/recipes";
+import { forcedHighlight, motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
 import { Drawer } from "../../overlays/Drawer/Drawer";
@@ -25,19 +25,21 @@ const filterMenu = tv({
       "paper-filter-menu__clear cursor-pointer border-0 bg-transparent p-0 text-fine font-semibold text-link",
       "underline underline-offset-link outline-none hover:text-link-hover",
       "data-highlighted:text-link-hover data-highlighted:decoration-hover",
+      ...forcedHighlight,
       "focus-visible:outline-ring focus-visible:outline-focus",
     ],
     item: [
       "paper-filter-menu__item flex min-h-control cursor-default select-none items-center gap-inline",
       "px-field-x py-1.5 text-ui outline-none data-highlighted:bg-action-soft data-disabled:opacity-faded",
+      ...forcedHighlight,
     ],
     box: [
       "paper-filter-menu__box grid size-check flex-none place-items-center border border-field-edge bg-field",
-      "text-on-action",
+      "text-on-action forced-colors:border-current forced-colors:bg-transparent forced-colors:text-inherit",
     ],
     boxChecked: "border-action bg-action",
     value: "paper-filter-menu__value min-w-0 flex-auto wrap-anywhere",
-    points: "paper-filter-menu__points flex-none text-sm tabular-nums text-muted",
+    points: "paper-filter-menu__points flex-none text-sm tabular-nums text-muted forced-colors:text-inherit",
     more: "paper-filter-menu__more text-sm font-semibold text-link",
     footer: [
       "paper-filter-menu__footer sticky bottom-0 -mt-px flex items-center justify-between gap-inline",

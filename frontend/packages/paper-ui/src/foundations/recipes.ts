@@ -66,6 +66,12 @@ export const focusRing = tv({
   base: 'focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',
 })
 
+/** Menus and comboboxes mark the active item even when focus stays on the input. */
+export const forcedHighlight = [
+  'forced-colors:data-highlighted:bg-forced-highlight forced-colors:data-highlighted:text-forced-on-highlight',
+  'forced-colors:data-highlighted:forced-color-adjust-none',
+]
+
 /**
  * An application's frame: a full-height column with a header band, a content column within the frame width and
  * the side gutter, and a container for full-bleed bands such as the footer. Pair the header with `Navbar contained`.

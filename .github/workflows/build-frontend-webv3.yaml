@@ -38,6 +38,7 @@ on:
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
+      - ".github/actions/webv3-dev-cli/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
@@ -62,6 +63,7 @@ on:
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"
+      - ".github/actions/webv3-dev-cli/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
@@ -122,7 +124,7 @@ jobs:
             exit 0
           fi
           git fetch --no-tags --depth=1 origin refs/heads/main
-          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend scripts/webv3-release-gate.sh '.github/workflows/build-frontend-webv3*.yaml'; then
+          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend scripts/webv3-release-gate.sh .github/actions/webv3-dev-cli '.github/workflows/build-frontend-webv3*.yaml'; then
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
             status=$?
@@ -247,14 +249,7 @@ jobs:
           # dev up reads untracked files. Ignore the temporary config tsup
           # writes while building Paper so it cannot select a frontend overlay.
           echo '/frontend/packages/paper-ui/tsup.config.bundled_*.mjs' >> "$(git rev-parse --git-path info/exclude)"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: stable
-          cache: false
-      - name: Install dev-cli
-        run: |
-          go install "github.com/antonve/dev-cli/cmd/dev@$(tr -d '[:space:]' <.dev/dev-cli-version)"
-          dev version
+      - uses: ./.github/actions/webv3-dev-cli
       # The gate image includes Bazelisk. Only gate runners share this node's
       # downloads. Each job keeps its own output tree and reads main's actions.
       - name: Read the private Bazel cache for branch images

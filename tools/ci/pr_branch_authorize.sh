@@ -126,9 +126,12 @@ eligible "$TRIGGERING_ACTOR" ||
 touched="$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" \
   --jq ".[] | [.filename, .previous_filename // empty] | any(startswith(\"$migrations\"))")" ||
   refuse "The changed files could not be listed."
-current="$(gh api "repos/$REPO/pulls/$PR" --jq '"\(.head.sha) \(.changed_files)"')" ||
+current="$(gh api "repos/$REPO/pulls/$PR" \
+  --jq '"\(.state) \(.head.sha) \(any(.labels[]; .name == "deploy")) \(.changed_files)"')" ||
   refuse "The pull request could not be read."
-read -r head_now changed <<<"$current"
+read -r state head_now labelled_now changed <<<"$current"
+[[ $state == open ]] || finish none "" "Superseded: the pull request is $state."
+[[ $labelled_now == true ]] || finish none "" "Superseded: the deploy label was removed."
 [[ $head_now == "$HEAD_SHA" ]] || finish none "" "Superseded: the head moved to $head_now."
 
 [[ $changed =~ ^[0-9]+$ ]] || refuse "The changed files could not be verified: no file count."

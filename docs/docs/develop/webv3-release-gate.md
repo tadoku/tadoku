@@ -78,3 +78,31 @@ because dev-cli may not have recorded the teardown hooks yet.
 Check the route on [Devboard](https://devboard.apps.lab) or inspect its Job
 in the `devboard-system` namespace on `homelab-talos-prod`. See the
 [Devboard runbook](https://github.com/antonve/homelab/blob/main/docs/runbooks/devboard.md#webv3-gate-cleanup).
+
+## Shared development gate
+
+The shared gate is experimental. The branch gate still decides promotion.
+The scripts in `scripts/dev/webv3-gate/` use only the Homelab Talos context.
+The caller must run on main with the repository's development gate identity,
+a checkout and a frozen frontend install. Run each command from the repository
+root, prefixing its path with `scripts/dev/webv3-gate/`. Keep the kubeconfig out of
+the browser processes.
+
+1. Set `CANDIDATE` to the Webv3 manifest digest and run `images.sh` with an
+   evidence directory. It builds the API, worker and tenant utility from
+   the checked-out revision and verifies each development registry digest.
+2. Run `node gate-lease.mjs acquire` with Actions read access. The Lease
+   records the workflow attempt, revision and candidate. A contender waits
+   for release or confirmation from GitHub that the previous attempt ended.
+   An unreadable owner or changed release input stops preparation.
+3. Run `node environment.cjs prepare` with the same directory. It stops the
+   previous gate processes, waits for their live Pods and any earlier reset Job,
+   then resets all six test tenants. A failed reset leaves the gate stopped.
+   The command records the ready Pods, container IDs and image digests in
+   `gate.json`. Pass the evidence directory unchanged to each test job.
+4. Run `node environment.cjs verify` with that directory before and after
+   testing. A replaced Pod, restarted container, changed digest, different
+   lease owner or missing replica invalidates the result.
+5. Once all jobs have stopped using the gate, the owning attempt runs
+   `node gate-lease.mjs release`. If a runner disappears, leave the Lease
+   in place. The next run compares its resource version before takeover.

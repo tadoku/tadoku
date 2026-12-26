@@ -46,6 +46,11 @@ from `frontend/apps/webv3/src/components/router-link.tsx`, which keep query and
 fragment and leave other origins as plain links. A link that must start a fresh
 document, such as a new draft for another account, stays plain.
 
+The router marks a link as the current page when the page's address is under the
+link's, or is the link's with a longer query. `renderLink` and `AppLink` turn
+that off; a typed `Link` to such an address, like Cancel on an edit page, takes
+`activeOptions={{ exact: true }}`.
+
 ### Avatars
 
 `frontend/apps/webv3/src/components/Avatar.tsx` falls back to initials with or

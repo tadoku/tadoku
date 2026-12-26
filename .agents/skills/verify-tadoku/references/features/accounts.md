@@ -95,7 +95,8 @@ run by hand. Disclose which upstreams used fixtures.
   Create a disposable public app using "Runs on users’ devices". The new app's
   heading should receive focus without a navigation.
 - On an app's page, open Edit with Enter, use Cancel, go Back, then save a
-  change. The page heading should have focus after each step.
+  change. The page heading should have focus after each step. On Edit, Cancel
+  and the back link should not be exposed as the current page.
 - In Settings → Apps, open Delete for a disposable app. Cancel should have
   focus and its accessible description should include every consequence.
 - Open Settings → Apps in two tabs with a disposable app connected. Remove

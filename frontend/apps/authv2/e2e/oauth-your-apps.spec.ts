@@ -110,6 +110,10 @@ for (const javaScriptEnabled of [true, false]) {
       await target.page.goto(`/apps/${id(1)}?view=edit`)
       if (javaScriptEnabled) await waitForHydration(page)
       await expect(target.page.getByRole('heading', { level: 1 })).toHaveText('Edit Shiori')
+      // Both lead to the app's page, this address without its query: neither is the current page.
+      for (const name of ['Shiori', 'Cancel']) {
+        await expect(target.page.getByRole('link', { name, exact: true })).not.toHaveAttribute('aria-current')
+      }
       await expect(target.page.getByRole('textbox', { name: /name/i })).toHaveCount(0)
       await expect(target.page.getByRole('radio')).toHaveCount(0)
       await expect(target.page.getByRole('main')).toContainText('Runs on your server')

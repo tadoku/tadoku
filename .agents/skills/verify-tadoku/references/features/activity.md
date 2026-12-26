@@ -49,6 +49,8 @@ leaderboard values; don't edit seed logs or another run's records.
    Enter, and omits it again after Space. In Activity, click to reveal it, drag
    to select the whole description, then click again and move away to hide it.
 3. If editing is affected, edit that log and verify the detail and profile again.
+   Cancel on the edit page and on the contest step, and "Show all activity" on
+   a profile day, should not be exposed as the current page.
    For Reading and Writing, create a log through the API with only a duration.
    Detail should omit Amount. Edit the description with Amount blank, check
    that zero minutes fails, then save with positive minutes. Reload and verify
@@ -74,7 +76,8 @@ The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
 `frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-layout.spec.ts`,
 `frontend/apps/webv3/e2e/logging-tags.spec.ts`, `frontend/apps/webv3/e2e/logging-edit.spec.ts`,
 `frontend/apps/webv3/e2e/logging-contests.spec.ts`, `frontend/apps/webv3/e2e/logging-session.spec.ts`,
-`frontend/apps/webv3/e2e/profile.spec.ts` and `frontend/apps/webv3/e2e/exports.spec.ts`
+`frontend/apps/webv3/e2e/profile.spec.ts`, `frontend/apps/webv3/e2e/current-link.spec.ts` and
+`frontend/apps/webv3/e2e/exports.spec.ts`
 cover these journeys; run them with the logging fixture environment and Lab CA
 trust. Their delay and abort cases intercept only the browser transport; name
 that boundary in evidence.

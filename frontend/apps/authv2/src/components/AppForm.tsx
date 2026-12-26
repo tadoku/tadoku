@@ -181,7 +181,7 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
             ) : <span />}
             <div className="ms-auto flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
               {app
-                ? <Link to="/apps/$id" params={{ id: app.id }} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
+                ? <Link to="/apps/$id" params={{ id: app.id }} activeOptions={{ exact: true }} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>
                 : <Link to="/settings" search={{ tab: 'apps' }} className={buttonClassName({ variant: 'ghost' })}>Cancel</Link>}
               <Button
                 type="submit"

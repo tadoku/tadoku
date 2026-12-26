@@ -93,7 +93,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
             variant="plain"
             headingLevel={3}
             title="No logs match these filters"
-            actions={<Link className={buttonClassName({ variant: 'outline' })} to={href(noFilters)} resetScroll={false} onClick={focusFilters}>Clear filters</Link>}
+            actions={<Link className={buttonClassName({ variant: 'outline' })} to={href(noFilters)} activeOptions={{ exact: true }} resetScroll={false} onClick={focusFilters}>Clear filters</Link>}
           />
         ) : (
           <>

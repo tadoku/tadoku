@@ -1,6 +1,7 @@
 import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { Button, EmptyState, buttonClassName } from 'paper-ui'
 import { useEffect } from 'react'
+import { routeAnnouncerId, scheduleArrival } from '../lib/arrival'
 import { reportClientError } from '../lib/client-errors'
 
 export function NotFoundView() {
@@ -18,11 +19,20 @@ export function ErrorView({ error }: ErrorComponentProps) {
   const router = useRouter()
   // oxlint-disable-next-line paper/no-effect -- Report a committed route error to browser telemetry.
   useEffect(() => reportClientError('route', error), [error])
+
+  async function retry() {
+    const href = router.state.location.href
+    // The title can stay the same, so clear the previous announcement before reloading.
+    document.getElementById(routeAnnouncerId)?.replaceChildren()
+    await router.invalidate()
+    if (router.state.location.href === href) scheduleArrival()
+  }
+
   return (
     <EmptyState
       headingLevel={1}
       title="This page couldn’t load"
-      actions={<Button onClick={() => void router.invalidate()}>Try again</Button>}
+      actions={<Button onClick={retry}>Try again</Button>}
     />
   )
 }

@@ -2,8 +2,8 @@ import { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
 import { getGlobalStartContext } from '@tanstack/react-start'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
-import { routeAnnouncerId } from './components/AppShell'
 import { ErrorView, PendingView } from './components/StatusViews'
+import { scheduleArrival } from './lib/arrival'
 import { parseSearch, stringifySearch } from './lib/search'
 import { resetReadsOnViewerChange } from './lib/session'
 import { routeTree } from './routeTree.gen'
@@ -39,8 +39,7 @@ export function getRouter() {
   }
   setupRouterSsrQueryIntegration({ router, queryClient })
   if (typeof document !== 'undefined') router.subscribe('onResolved', ({ fromLocation, pathChanged }) => {
-    // oxlint-disable-next-line paper/no-effect -- Defer focus and announcement until the resolved route has painted.
-    if (fromLocation && pathChanged) requestAnimationFrame(() => setTimeout(arrive))
+    if (fromLocation && pathChanged) scheduleArrival()
   })
   return router
 }
@@ -55,19 +54,6 @@ function cspNonce() {
   } catch {
     return undefined
   }
-}
-
-/**
- * After a client navigation, moves focus to the new page's title, or its main region without one, and announces the
- * page title, as a full page load would for keyboard and screen reader users. The first load keeps the browser's focus,
- * and so does a control inside `data-keeps-focus` that stays on the page, such as a leaderboard's Filters trigger.
- */
-function arrive() {
-  const target = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main')
-  if (target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
-  if (!document.activeElement?.closest('[data-keeps-focus]')) target?.focus({ preventScroll: true })
-  const announcer = document.getElementById(routeAnnouncerId)
-  if (announcer) announcer.textContent = document.title
 }
 
 declare module '@tanstack/react-router' {

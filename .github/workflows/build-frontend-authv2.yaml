@@ -175,7 +175,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           timeout 6 gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/build-frontend-authv2.yaml/dispatches" \
-            -f ref=main -F notice_only=true ||
+            -f ref=main -F 'inputs[notice_only]=true' ||
             echo "::warning::Could not dispatch the development notice. The updater still polls."
 
   notice:

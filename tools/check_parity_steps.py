@@ -67,7 +67,7 @@ STEPS = {
     "build-frontend-paper-styleguide.yaml static-image: Smoke production image @bff45deb": "ci-only: image build",
     "build-frontend-authv2.yaml current: Hand changed inputs to a fresh release on main @aa37a1e8": "ci-only: main only",
     "build-frontend-authv2.yaml publish: Hand changed inputs to a fresh release on main @aa37a1e8": "ci-only: main only",
-    "build-frontend-authv2.yaml publish: Dispatch the development notice @1a08e411": "ci-only: main only",
+    "build-frontend-authv2.yaml publish: Dispatch the development notice @2d7b0a89": "ci-only: main only",
     "build-frontend-authv2.yaml notice: Notify Image Updater @5c172677": "ci-only: main only",
     "build-frontend-paper-styleguide.yaml current: Hand changed inputs to a fresh release on main @fe26082f": "ci-only: main only",
     "build-frontend-paper-styleguide.yaml publish: Hand changed inputs to a fresh release on main @fe26082f": "ci-only: main only",

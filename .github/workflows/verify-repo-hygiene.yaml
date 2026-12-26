@@ -35,8 +35,6 @@ jobs:
 
       - name: Check migration shipping, edits and deployment order
         if: github.event_name == 'pull_request'
-        env:
-          MIGRATION_MOVE: ${{ contains(github.event.pull_request.labels.*.name, 'migration-move') }}
         run: |
           # HEAD is the PR merge commit; its first parent is the base branch tip.
           tools/ci/check_standalone_migrations.sh HEAD^1 HEAD

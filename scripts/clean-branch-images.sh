@@ -22,7 +22,7 @@ esac
 
 RETENTION_DAYS="${RETENTION_DAYS:-14}"
 QUIET_HOURS="${QUIET_HOURS:-24}"
-IMAGES=(tadoku-api tadoku-worker frontend-webv3 frontend-auth frontend-authv2 tenant)
+IMAGES=(tadoku-api tadoku-worker frontend-webv3 frontend-authv2 tenant)
 MANIFEST_TYPES="application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,\
 application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json"
 
@@ -42,7 +42,10 @@ for image in "${IMAGES[@]}"; do
   # Pushing a new tag onto an existing digest bumps only the package's updated_at, not the
   # version's, so an old version may back a live branch until the package has been quiet.
   settings="https://github.com/orgs/tadoku/packages/container/tadoku%2Fbranches%2F${image}/settings"
-  info="$(gh api "$package" --jq '.visibility + " " + .updated_at')"
+  if ! info="$(gh api "$package" --jq '.visibility + " " + .updated_at')"; then
+    errors+=("$image: cannot read package metadata, skipping it. Check that the package exists and GH_TOKEN can read it.")
+    continue
+  fi
   read -r visibility updated <<<"$info"
   if [[ "$visibility" != public ]]; then
     errors+=("tadoku/branches/${image} is ${visibility}: make it public under Danger Zone in ${settings}")
@@ -52,7 +55,10 @@ for image in "${IMAGES[@]}"; do
     continue
   fi
 
-  versions="$(gh api --paginate --slurp "$package/versions?per_page=100" | jq 'add | sort_by(.updated_at) | reverse')"
+  if ! versions="$(gh api --paginate --slurp "$package/versions?per_page=100" | jq 'add | sort_by(.updated_at) | reverse')"; then
+    errors+=("$image: cannot list versions, skipping this package. Check the API error above and retry.")
+    continue
+  fi
   keep="$(jq -r --arg cutoff "$cutoff" \
     '(map(select(.metadata.container.tags != [])) | .[0].name // empty), (.[] | select(.updated_at >= $cutoff) | .name)' \
     <<<"$versions" | sort -u)"

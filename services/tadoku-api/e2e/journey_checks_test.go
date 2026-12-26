@@ -14,16 +14,20 @@ import (
 
 const journeyProbeEnv = "TADOKU_E2E_JOURNEY_PROBE"
 
-// TestJourneyRunnerGuards runs each probe in a child test process, because the probe's journey must fail its own
-// process, not this test. The child gets no Bazel shard or XML report variables, so it runs the probe and leaves this
-// test's report alone.
+// TestJourneyRunnerGuards runs each probe in a child test process, because the probe must fail its own process, not
+// this test. The child gets no Bazel shard or XML report variables, so it runs the probe and leaves this test's
+// report alone.
 func TestJourneyRunnerGuards(t *testing.T) {
 	for _, probe := range []struct {
 		name string
-		want string
+		want []string
 	}{
-		{name: "TestProbeJourneyResetTwice", want: "a serial journey is reset once"},
-		{name: "TestProbeJourneyLeavesFault", want: "remove a fault afterReset installs in its cleanup"},
+		{name: "TestProbeJourneyResetTwice", want: []string{"a serial journey is reset once"}},
+		{name: "TestProbeJourneyLeavesFault", want: []string{"remove a fault afterReset installs in its cleanup"}},
+		{
+			name: "TestProbeFailureLeavesSharedState",
+			want: []string{"production baseline subjects hold []", "the Flipt fixture is unavailable"},
+		},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			command := exec.Command(os.Args[0], "-test.run=^"+probe.name+"$", "-test.v")
@@ -35,7 +39,8 @@ func TestJourneyRunnerGuards(t *testing.T) {
 				}
 			}
 			output, err := command.CombinedOutput()
-			if err == nil || !strings.Contains(string(output), probe.want) {
+			missing := func(want string) bool { return !strings.Contains(string(output), want) }
+			if err == nil || slices.ContainsFunc(probe.want, missing) {
 				t.Fatalf("probe error = %v, want a failure containing %q\n%s", err, probe.want, output)
 			}
 		})
@@ -68,6 +73,20 @@ func TestProbeJourneyLeavesFault(t *testing.T) {
 			t.Fatal(err)
 		}
 	}, nil, moderationAuditFailureSteps)
+}
+
+// TestProbeFailureLeavesSharedState fails after changing what each of the suite's final checks reads, so its process
+// must report both on top of the failure.
+func TestProbeFailureLeavesSharedState(t *testing.T) {
+	if os.Getenv(journeyProbeEnv) == "" {
+		return
+	}
+	serialtest.Require(t, "the production relationship baseline and a Flipt fault")
+	if _, err := api.db.Pool.Exec(t.Context(), "delete from permission_relationships"); err != nil {
+		t.Fatal(err)
+	}
+	flipt.SetUnavailable(true)
+	t.Fatal("probe failure")
 }
 
 func TestStepDirNames(t *testing.T) {

@@ -67,6 +67,9 @@ standalone() {
   repo=$(mktemp -d)
   git -C "$repo" init -q
   echo base >"$repo/README.md"
+  git -C "$repo" config diff.renames true
+  echo "create table b ();" >"$repo/create.sql"
+  echo "drop table b;" >"$repo/drop.sql"
   git -C "$repo" add -A
   git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -qm base
   (cd "$repo" && mkdir -p $dir && eval "$change")
@@ -79,6 +82,7 @@ standalone() {
 }
 
 standalone pass "untracked migration alone" "echo 'create table b ();' >$dir/0002_b.up.sql"
+standalone fail "files renamed into migrations" "git mv create.sql $dir/0001_b.up.sql && git mv drop.sql $dir/0001_b.down.sql"
 standalone fail "non-ASCII migration with another change" "echo 'create table b ();' >$dir/0002_café.up.sql; echo more >>README.md"
 standalone fail "untracked migration with another change" "echo 'create table b ();' >$dir/0002_b.up.sql; echo more >>README.md"
 

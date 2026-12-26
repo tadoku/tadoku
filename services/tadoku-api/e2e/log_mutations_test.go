@@ -29,6 +29,18 @@ func TestImmersionLogCreate(t *testing.T) {
 			want:                 http.StatusOK,
 			scoringEngineEnabled: true,
 		},
+		{description: []string{"authoritative", "dense", "listening"}, want: http.StatusOK, scoringEngineEnabled: true},
+		{description: []string{"authoritative", "dense", "speaking"}, want: http.StatusOK, scoringEngineEnabled: true},
+		{
+			description:          []string{"authoritative", "two", "column", "pages"},
+			want:                 http.StatusOK,
+			scoringEngineEnabled: true,
+		},
+		{
+			description:          []string{"authoritative", "manga", "over", "two", "column"},
+			want:                 http.StatusOK,
+			scoringEngineEnabled: true,
+		},
 		{description: []string{"registration", "within", "grace"}, want: http.StatusOK},
 		{description: []string{"authoritative", "missing", "platform"}, want: http.StatusNotFound, scoringEngineEnabled: true},
 		{description: []string{"invalid", "tags", "before", "registration"}, want: http.StatusBadRequest},

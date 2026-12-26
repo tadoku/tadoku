@@ -113,8 +113,8 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
                     {editing ? 'Save' : 'Log activity'}
                   </Button>
                   {editing
-                    ? <Link className="text-link hover:text-link-hover" to="/logs/$logId" params={{ logId: editing.id }}>Cancel</Link>
-                    : <Link className="text-link hover:text-link-hover" to="/">Cancel</Link>}
+                    ? <Link className="inline-flex items-center text-link hover:text-link-hover pointer-coarse:min-h-target" to="/logs/$logId" params={{ logId: editing.id }}>Cancel</Link>
+                    : <Link className="inline-flex items-center text-link hover:text-link-hover pointer-coarse:min-h-target" to="/">Cancel</Link>}
                 </div>
                 <ScoreEstimate form={form} options={options} />
               </div>

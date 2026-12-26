@@ -54,6 +54,13 @@ and an unbreakable name don't break the layout.
   Backspace to remove a language and choose a replacement. Check it after reload.
   Cover closed or ineligible registration only with an owned fixture, never by
   rewriting shared dates.
+- As an administrator, remove two test logs in succession from **Activity**
+  by keyboard. Dismiss the first toast. Each removal shows a new toast and
+  focuses Activity, even when the list empties. On a participant profile,
+  focus returns to **Logs**, or **Activity** if no logs match the filters.
+  Check that both personal logs remain. Before a contest starts, activate
+  a published scoring version. Check the toast, focus on that version's
+  heading and the **Active** tag after reload.
 - For scoring and leaderboard changes, create a qualifying log through the
   [activity journey](activity.md), submit it to the contest, and verify the
   participant score, contest score and profile agree after a reload. Contrast a

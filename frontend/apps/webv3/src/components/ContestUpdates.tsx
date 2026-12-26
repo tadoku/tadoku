@@ -8,6 +8,7 @@ import type { LogFilters } from '../lib/contest-filters'
 import type { LogFailure } from '../lib/logs'
 import { useLinks } from '../lib/links'
 import { useLoginUrl, viewerQueryOptions } from '../lib/session'
+import { useContestActionSuccess } from './contest-action'
 import { LogEntries } from './LogEntries'
 type Contest = ImmersionContestView & { id: string }
 
@@ -15,7 +16,7 @@ type Contest = ImmersionContestView & { id: string }
 export function ContestUpdates({ contest, page }: { contest: Contest; page: number }) {
   const links = useLinks()
   return (
-    <section className="mt-6" aria-label="Activity">
+    <section id="contest-activity" className="mt-6" aria-label="Activity">
       <ContestLogs contest={contest} page={page} pageHref={next => links.contestUpdates(contest.id, next)} showParticipant />
     </section>
   )
@@ -36,7 +37,7 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
 }) {
   const { data: viewer } = useQuery(viewerQueryOptions())
   const logs = useQuery(contestLogsQuery({ contestId: contest.id, userId, page, filters }))
-  const [removed, setRemoved] = useState(false)
+  const success = useContestActionSuccess()
   const moderatorId = viewer?.status === 'signed-in' && (viewer.role === 'admin' || viewer.userId === contest.owner_user_id)
     ? viewer.userId
     : undefined
@@ -55,21 +56,22 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
     )
   }
 
+  // An empty filtered profile hides its Logs section but keeps the Activity heading.
+  const targets = userId ? ['contest-profile-logs', 'contest-profile-activity'] : ['contest-activity']
+  const onRemoved = () => success('Log removed from contest.', ...targets)
+
   return (
-    <>
-      {removed ? <Flash variant="success" className="mb-4" role="status">Log removed from contest.</Flash> : null}
-      <LogEntries
-        logs={logs.data.data.logs}
-        total={logs.data.data.total_size}
-        page={page}
-        pageHref={pageHref}
-        showParticipant={showParticipant}
-        actions={moderatorId
-          ? log => <RemoveFromContest key={moderatorId} log={log} contestId={contest.id} viewerId={moderatorId} onRemoved={() => setRemoved(true)} />
-          : undefined}
-        empty={<EmptyState variant="plain" headingLevel={3} title="No activity yet" />}
-      />
-    </>
+    <LogEntries
+      logs={logs.data.data.logs}
+      total={logs.data.data.total_size}
+      page={page}
+      pageHref={pageHref}
+      showParticipant={showParticipant}
+      actions={moderatorId
+        ? log => <RemoveFromContest key={moderatorId} log={log} contestId={contest.id} viewerId={moderatorId} onRemoved={onRemoved} />
+        : undefined}
+      empty={<EmptyState variant="plain" headingLevel={3} title="No activity yet" />}
+    />
   )
 }
 

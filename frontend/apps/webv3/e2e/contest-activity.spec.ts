@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
-import { activityChart, contestLogs, createContest, expectSummary, fitsViewport, profilePath, profileSummary, submitLog, type Contest, type Logs, day } from './contest-profile'
+import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, register, submitLog, type Contest, type Logs, type NewLog, day } from './contest-profile'
 import { accountId, activityEntries, admin, api, expect, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score, standingRows } from './standings'
 
@@ -163,7 +163,9 @@ test('an administrator removes a log from a contest with a reason; a participant
   test.skip(!reader.email || !admin.email, 'Set both development fixture identities')
   const contest = await createContest(adminContext)
   const readerId = await accountId(readerContext)
-  const log = await submitLog(readerContext, contest.id, `webv3-moderation-${randomUUID().slice(0, 8)}`)
+  const registration = await register(readerContext, contest.id)
+  const listening: NewLog = { language: 'jpn', activity: 2, minutes: 10, tags: [] }
+  const log = await createLog(readerContext, registration, listening, `webv3-moderation-${randomUUID().slice(0, 8)}`)
 
   // The participant's contest profile shows the submitted log's score.
   const own = await readerContext.newPage()
@@ -204,14 +206,30 @@ test('an administrator removes a log from a contest with a reason; a participant
   await expect(dialog).toHaveCount(0)
   expect((await contestLogs(adminContext.request, contest.id)).total_size).toBe(1)
 
-  await removeButtons(page).click()
-  await dialog.getByLabel('Reason').fill('Duplicate entry from the Webv3 moderation journey')
-  await expect(dialog).toBeVisible()
-  await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'))
-  await page.screenshot({ path: testInfo.outputPath('moderation-dialog.png') })
-  await dialog.getByRole('button', { name: 'Yes, remove it' }).click()
-  await expect(page.getByText('Log removed from contest.')).toBeVisible()
-  await expect(dialog).toHaveCount(0)
+  await createLog(readerContext, registration, listening, 'Second listening session')
+  await page.reload()
+  await expect(removeButtons(page)).toHaveCount(2)
+  const notifications = page.getByRole('region', { name: 'Notifications' })
+  for (const remaining of [1, 0]) {
+    await expect(removeButtons(page).first()).toBeEnabled()
+    await removeButtons(page).first().press('Enter')
+    await dialog.getByLabel('Reason').fill('Duplicate entry from the Webv3 moderation journey')
+    await expect(dialog).toBeVisible()
+    if (remaining === 1) {
+      await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'))
+      await page.screenshot({ path: testInfo.outputPath('moderation-dialog.png') })
+    }
+    await dialog.getByRole('button', { name: 'Yes, remove it' }).press('Enter')
+    await expect(dialog).toHaveCount(0)
+    await expect(removeButtons(page)).toHaveCount(remaining)
+    await expect(page.getByRole('region', { name: 'Activity' })).toBeFocused()
+    const message = notifications.getByText('Log removed from contest.')
+    await expect(message).toBeVisible()
+    if (remaining === 1) {
+      await notifications.getByRole('button', { name: 'Dismiss notification' }).click()
+      await expect(message).toHaveCount(0)
+    }
+  }
   await expect(page.getByRole('heading', { name: 'No activity yet' })).toBeVisible()
   expect((await contestLogs(adminContext.request, contest.id)).total_size).toBe(0)
   await page.screenshot({ path: testInfo.outputPath('moderation-removed.png'), fullPage: true })

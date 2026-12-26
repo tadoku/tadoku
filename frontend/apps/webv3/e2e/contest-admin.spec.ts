@@ -255,6 +255,8 @@ test('an administrator drafts, publishes and activates a contest rule set', asyn
   await page.getByRole('dialog', { name: 'Activate this version?' }).getByRole('button', { name: 'Activate' }).click()
   await expect(versionTags(version)).toHaveText(['Published', 'Active'])
   await expect(version.getByRole('button')).toHaveCount(0)
+  await expect(version.getByRole('heading', { level: 3 })).toBeFocused()
+  await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Scoring version activated.')).toBeVisible()
   ;[draft] = await ruleSets(adminContext.request, `/immersion/contests/${contest.id}/scoring/rule-sets`)
   expect(draft).toMatchObject({ status: 'published', active: true })
 

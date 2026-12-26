@@ -96,7 +96,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
               <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0 p-record-inset" disabled={disabled}>
                 {/* An edit can't change the activity, nor the language once submitted to a contest; the header states them. */}
                 <ChoiceFields form={form} options={options} showLanguage={!editing || languageEditable(editing)} showActivity={!editing} />
-                <MeasureField form={form} timed={isTimed(options, activityId)} units={units} />
+                <MeasureField key={activityId} form={form} timed={isTimed(options, activityId)} units={units} />
                 <form.AppField name="description">
                   {field => <field.TextArea label="Description (optional)" placeholder="e.g. One Piece volume 45" rows={4} />}
                 </form.AppField>
@@ -176,10 +176,29 @@ const MeasureField = withPaperForm({
   render: function MeasureField({ form, timed, units }) {
     const amountOptional = useStore(form.store, state => state.values.amountOptional)
     const timeRequired = useStore(form.store, state => usesDuration(state.values, timed))
+    const invalidMinutes = useRef(false)
     const timeSpent = (
-      <form.AppField name="minutes">
+      <form.AppField
+        name="minutes"
+        validators={{ onSubmit: ({ value }) => Number.isNaN(value) && invalidMinutes.current ? 'Enter minutes.' : undefined }}
+      >
         {field => (
-          <field.Input label={timeRequired ? 'Time spent (minutes)' : 'Time spent (minutes, optional)'} required={timeRequired} type="number" inputMode="decimal" step="any" min={0} />
+          <field.Input
+            label={timeRequired ? 'Time spent (minutes)' : 'Time spent (minutes, optional)'}
+            required={timeRequired}
+            type="number"
+            inputMode="decimal"
+            onInput={({ currentTarget }) => {
+              // A browser can drop badInput on blur, before the form submits.
+              invalidMinutes.current = currentTarget.validity.badInput
+              // Clearing an invalid number leaves the DOM value at "", so React skips onChange.
+              if (currentTarget.value === '' && !invalidMinutes.current && field.state.meta.errorMap.onSubmit) {
+                void field.validate('change')
+              }
+            }}
+            step="any"
+            min={0}
+          />
         )}
       </form.AppField>
     )

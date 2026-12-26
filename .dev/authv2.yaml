@@ -1,5 +1,8 @@
 spec:
   automountServiceAccountToken: false
+  # Below the default, so a Pod that finds no room evicts a preview. The
+  # homelab repository defines the class.
+  priorityClassName: tadoku-dev-preview
   containers:
     - name: authv2
       workingDir: /app

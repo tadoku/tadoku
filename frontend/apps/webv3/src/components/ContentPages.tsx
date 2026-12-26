@@ -2,10 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { Button, EmptyState, PageHeader, Pagination, prose } from 'paper-ui'
 import { blogHref, blogPageSize, type BlogPage, type BlogPost, type CmsPage, type SanitizedHtml } from '../lib/content'
 import { countLabel, formatDate } from '../lib/format'
-import Markdown from './Markdown'
 import { renderLink } from './router-link'
+
 /** The publish date as a UTC day, so server and browser render the same text. */
-const published = (post: BlogPost) => formatDate(new Date(post.publishedAt).toISOString())
+export const published = (post: BlogPost) => formatDate(new Date(post.publishedAt).toISOString())
 
 /** A content read that failed or answered something unreadable; retrying reads it again. */
 export function ContentUnavailable({ query }: { query: { isFetching: boolean; refetch: () => Promise<unknown> } }) {
@@ -30,24 +30,6 @@ export function CmsPageArticle({ page }: { page: CmsPage }) {
     <article className="min-w-0 max-w-article">
       <PageHeader title={page.title} className="mb-8" />
       <div className={prose({ className: 'content-prose' })} dangerouslySetInnerHTML={{ __html: lazyImages(page.html) }} />
-    </article>
-  )
-}
-
-export function BlogPostArticle({ post }: { post: BlogPost }) {
-  return (
-    <article className="min-w-0 max-w-article">
-      <PageHeader
-        title={post.title}
-        className="mb-8"
-        classNames={{ lead: '[&_time]:text-metadata' }}
-        lead={<time dateTime={post.publishedAt}>{published(post)}</time>}
-        backLink={{ href: blogHref.list(), label: 'Blog' }}
-        renderLink={renderLink}
-      />
-      <div className={prose({ className: 'content-prose' })}>
-        <Markdown>{post.content}</Markdown>
-      </div>
     </article>
   )
 }

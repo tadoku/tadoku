@@ -59,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           isLoading={navigating}
           currentPath={currentPath}
           renderLink={renderLink}
-          actions={<div className="ms-4 flex min-w-0 items-center justify-end gap-3 max-md:flex-wrap max-md:max-w-account-label max-md:gap-1.5 max-md:text-fine"><AccountActions viewer={viewer} /></div>}
+          actions={<div className="flex min-w-0 items-center justify-end gap-3 sm:ms-4 max-md:flex-wrap max-md:max-w-account-label max-md:gap-1.5 max-md:text-fine"><AccountActions viewer={viewer} /></div>}
           // A long account name truncates further rather than squeezing the fixed-width brand.
           classNames={{ brand: 'shrink-0', actions: 'min-w-0' }}
           mobileFooter={viewer?.status === 'signed-in' ? closeMenu => <MobileAccount viewer={viewer} closeMenu={closeMenu} /> : undefined}
@@ -130,8 +130,8 @@ function AccountActions({ viewer }: { viewer: Viewer | undefined }) {
       return <span>Account service unavailable</span>
     case 'anonymous':
       return <>
-        <a href={login} className={buttonClassName({ variant: 'ghost' })}>Log in</a>
-        <a href={register} className={buttonClassName({ className: 'shrink-0 whitespace-nowrap' })}>Sign up</a>
+        <a href={login} className={buttonClassName({ variant: 'ghost', className: 'shrink-0 whitespace-nowrap max-sm:px-1.5' })}>Log in</a>
+        <a href={register} className={buttonClassName({ className: 'shrink-0 whitespace-nowrap max-sm:px-1.5' })}>Sign up</a>
       </>
     case 'signed-in':
       return <>

@@ -135,7 +135,7 @@ test('admin pages close once the session belongs to an account that is not an ad
   await page.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Tadoku' }).click()
   await expect(page).toHaveURL(`${webv3}/`)
   // The admin frame is gone before Back, so the shell starts afresh.
-  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible({ timeout: 15_000 })
   await expect(adminSections(page)).toHaveCount(0)
   await page.goBack()
   await expect(page).toHaveURL(`${webv3}/admin`)

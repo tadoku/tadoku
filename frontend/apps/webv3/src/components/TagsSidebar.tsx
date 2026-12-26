@@ -1,4 +1,5 @@
 import { useStore, withPaperForm } from 'paper-ui'
+import { useRef } from 'react'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
 type SuggestedTag = { tag: string; modifier?: true }
@@ -70,6 +71,7 @@ export const TagsSidebar = withPaperForm({
   props: { activityId: '', disabled: false, compact: false },
   render: function TagsSidebar({ form, activityId, disabled, compact }) {
     const tags = useStore(form.store, state => state.values.tags)
+    const adding = useRef<string | null>(null)
     const suggested = activityTags[activityId] ?? []
     if (!suggested.length) return null
 
@@ -95,7 +97,12 @@ export const TagsSidebar = withPaperForm({
               className="min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring disabled:cursor-default disabled:opacity-faded aria-pressed:text-muted aria-pressed:line-through"
               aria-pressed={selected.has(tag)}
               disabled={disabled || (!selected.has(tag) && atLimit)}
-              onClick={() => toggle(tag)}
+              onPointerDownCapture={() => { adding.current = selected.has(tag) ? null : tag }}
+              onClick={event => {
+                // Closing the tag popup on pointer-down can already add the tag this click meant to select.
+                if (event.detail > 0 && adding.current === tag && selected.has(tag)) return
+                toggle(tag)
+              }}
             >
               {tag}
             </button>

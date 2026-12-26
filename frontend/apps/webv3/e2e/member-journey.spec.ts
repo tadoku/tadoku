@@ -1,3 +1,4 @@
+import { captureFullPage } from './capture'
 import { admin, api, createLog, expect, fillDraft, joinedContest, saveButton, test, webv3 } from './logging-fixtures'
 import { standingRows } from './standings'
 
@@ -18,7 +19,7 @@ test('a member walks home, contest, standings, profile, logging and the saved lo
   page.on('framenavigated', frame => {
     if (frame === page.mainFrame()) visited.push(frame.url())
   })
-  const shot = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true })
+  const shot = (name: string) => captureFullPage(page, testInfo.outputPath(`${name}.png`))
 
   await page.goto('/')
   await expect(page.getByRole('button', { name: member, exact: true })).toBeVisible()

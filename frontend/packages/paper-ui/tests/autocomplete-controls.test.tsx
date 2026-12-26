@@ -61,7 +61,8 @@ describe("Base UI autocomplete controls", () => {
     render(<ValidatedAutocomplete />);
     await user.click(screen.getByRole("button", { name: "Save registration" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose an eligible contest language.");
-    expect(screen.getByRole("combobox", { name: "Contest language" })).toHaveAccessibleDescription("Choose an eligible contest language.");
+    expect(screen.getByRole("combobox", { name: "Contest language" }))
+      .toHaveAccessibleDescription(`Choose an eligible contest language.${multiple ? " Chosen: Japanese" : ""}`);
     expect(saved).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Use eligible selection" }));
     await user.click(screen.getByRole("button", { name: "Save registration" }));
@@ -126,6 +127,13 @@ describe("Base UI autocomplete controls", () => {
     expect(remove).not.toHaveTextContent("×");
     await user.click(remove);
     expect(screen.getByTestId("value")).toHaveTextContent("[]");
+    expect(screen.getAllByRole("status").map(status => status.textContent)).toContain("None chosen");
+
+    // Choosing without typing leaves the suggestions open, which hides the rest of the page from screen readers.
+    await user.click(input);
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(screen.getAllByRole("status").map(status => status.textContent)).toContain("Chosen: Japanese");
   });
 
   it("reuses multi-autocomplete semantics for tags", async () => {

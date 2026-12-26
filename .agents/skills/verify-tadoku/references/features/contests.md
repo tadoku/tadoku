@@ -42,6 +42,9 @@ and an unbreakable name don't break the layout.
   branch tenant. Verify allowed languages and activities, dates and privacy;
   exercise invalid input, save, reload and visibility from another identity.
   Register an eligible user and check the registration state and joined list.
+  On the contest and registration forms, check that the language field describes
+  the selected languages and its live status updates when you add or remove one,
+  including when suggestions stay open.
   Cover closed or ineligible registration only with an owned fixture, never by
   rewriting shared dates.
 - For scoring and leaderboard changes, create a qualifying log through the

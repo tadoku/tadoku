@@ -14,9 +14,12 @@ leaderboard values; don't edit seed logs or another run's records.
 
 1. Create an owned log with a unique description, language and activity. Exercise
    the applicable amount/unit or time fields, tags and contest selection. Check
-   invalid or missing input before a successful submission. Interrupt a save
-   submitted with Enter from Log activity or Description. Check that the draft
-   and focus stay in place and Enter retries the save.
+   invalid or missing input before a successful submission.
+   Add two tags with Enter and refocus the field. Its accessible description
+   should include both tags. Press Backspace twice in the empty input and check
+   the live status for the remaining tag, then "None chosen".
+   Interrupt a save submitted with Enter from Log activity or Description.
+   Check that the draft and focus stay in place and Enter retries the save.
 2. Follow the result to the log details, confirm every field and reload. Check
    the same log in Profile → Activity, including its tag chips, and the
    applicable Overview year, and compare a fresh API read. Inspect real API

@@ -106,4 +106,5 @@ jobs:
       DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
     with:
       publish: true
+      runner: tadoku-deploy
       revision: ${{ needs.current.outputs.revision }}

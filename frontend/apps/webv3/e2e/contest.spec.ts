@@ -18,7 +18,7 @@ const latest = (request: APIRequestContext) => apiJson<Contest>(request, '/immer
 const fitsViewport = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
 
 /** Creates a community contest in the selected tenant as Dev Admin, who may date it in the past. */
-async function createContest(context: BrowserContext, dates: Omit<Contest, 'id' | 'title'>): Promise<Contest> {
+async function createContest(context: BrowserContext, dates: Omit<Contest, 'id' | 'title'>, languages: string[] | null = null): Promise<Contest> {
   const title = `Webv3 registration check ${randomUUID().slice(0, 8)}`
   const response = await context.request.post(`${api}/immersion/contests`, {
     data: {
@@ -27,7 +27,7 @@ async function createContest(context: BrowserContext, dates: Omit<Contest, 'id' 
       ...dates,
       private: false,
       official: false,
-      language_code_allow_list: null,
+      language_code_allow_list: languages,
       activity_type_id_allow_list: [1, 2],
     },
   })
@@ -272,6 +272,24 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   const unknown = await page.goto(`/contests/${randomUUID()}/registration`)
   expect(unknown?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1, name: 'Contest not found' })).toBeVisible()
+})
+
+test('a contest limited to some languages offers only those when joining', async ({ page, readerContext, adminContext }, testInfo) => {
+  test.skip(!reader.email || !admin.email, 'Set both development fixture identities')
+  const contest = await createContest(adminContext, openDates(), ['jpn', 'spa'])
+
+  await page.goto(`/contests/${contest.id}/registration`)
+  await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled()
+  const languages = page.getByRole('combobox', { name: 'Languages' })
+  await languages.press('ArrowDown')
+  await expect(page.getByRole('option')).toHaveText(['Japanese', 'Spanish'])
+  await languages.fill('Kore')
+  await expect(page.getByText('No matching options.')).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('registration-limited-languages.png'), fullPage: true })
+  await chooseLanguage(page, 'Spanish')
+  await page.getByRole('button', { name: 'Register' }).click()
+  await expect(page).toHaveURL(new RegExp(`${contestPath(contest.id)}$`))
+  expect(await registeredLanguages(readerContext, contest.id)).toEqual(['Spanish'])
 })
 
 test('registration after the deadline is refused', async ({ page, readerContext, adminContext }, testInfo) => {

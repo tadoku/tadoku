@@ -45,6 +45,7 @@ STEPS = {
     "build-frontend-authv2.yaml check: Keep server configuration out of the browser bundle @fd1a4f77": [
         "node --test scripts/check-client-bundle.test.mjs",
         "check-client-bundle.mjs /app/public => apps/authv2/.output/public"],
+    "build-frontend-authv2.yaml check: Test account forms in Chromium on the built image @cb89bff4": "ci-only: image build",
     "build-frontend-paper-styleguide.yaml quality: pnpm install --frozen-lockfile --filter frontend --filter paper-styleguide... @ccb08ff1": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui typecheck @a3fa057e": [

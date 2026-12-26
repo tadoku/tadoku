@@ -63,9 +63,9 @@ to get around it.
 
 Read [Authv2](../../../../../docs/docs/frontend/authv2.md) and the
 [authv2 manual smoke](../../../../../frontend/apps/authv2/e2e/README.md), which
-covers the real-API journeys and the opt-in local fixtures. The smoke is run by
-hand, never in CI; disclose any fixture-substituted upstream instead of claiming
-real login coverage.
+covers the real-API journeys and the opt-in local fixtures. CI checks sign-up, recovery, Settings and
+account deletion on the built image with a stand-in API. The real-API journeys
+run by hand. Disclose which upstreams used fixtures.
 
 - Obtain the link with `dev url --owner <owner> --host account.tadoku.lab '/login'`
   and confirm the document's overlay `X-Dev-Backend` before claiming branch

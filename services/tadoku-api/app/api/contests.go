@@ -324,6 +324,9 @@ func (a *Application) nameRegistrationLanguages(ctx context.Context, list *Conte
 	codes := []string{}
 	for _, registration := range list.Registrations {
 		codes = append(codes, registration.LanguageCodes...)
+		for _, language := range registration.Contest.AllowedLanguages {
+			codes = append(codes, language.Code)
+		}
 	}
 
 	names, err := a.languages.LanguageNames(ctx, codes)

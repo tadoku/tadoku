@@ -133,9 +133,13 @@ func registrationResponse(registration *api.ContestRegistration) openapi.Immersi
 	}
 
 	contest := registration.Contest
+	allowedLanguages := make([]openapi.ImmersionLanguage, 0, len(contest.AllowedLanguages))
+	for _, language := range contest.AllowedLanguages {
+		allowedLanguages = append(allowedLanguages, openapi.ImmersionLanguage{Code: language.Code, Name: language.Name})
+	}
 	response.Contest = &openapi.ImmersionContestView{
 		AllowedActivities:    make([]openapi.ImmersionActivity, 0, len(contest.AllowedActivities)),
-		AllowedLanguages:     nullable.NewNullableWithValue([]openapi.ImmersionLanguage{}),
+		AllowedLanguages:     nullable.NewNullableWithValue(allowedLanguages),
 		ContestEnd:           openapiTypes.Date{Time: contest.ContestEnd},
 		ContestStart:         openapiTypes.Date{Time: contest.ContestStart},
 		Description:          contest.Description,

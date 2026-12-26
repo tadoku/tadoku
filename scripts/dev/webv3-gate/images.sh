@@ -13,12 +13,17 @@ declare -A targets=(
   [worker]=//services/tadoku-api/cmd/tadoku-worker:branch_push
   [tenant]=//.dev:tenant_push
 )
-bazel build "${bazel_args[@]}" "${targets[@]}"
+# Read the layouts directly, including when only top-level cache hits
+# are downloaded. Building the push executables alone is insufficient.
+declare -A images=(
+  [api]=//services/tadoku-api:image
+  [worker]=//services/tadoku-api/cmd/tadoku-worker:image
+  [tenant]=//.dev:tenant_image
+)
+bazel build "${bazel_args[@]}" "${targets[@]}" "${images[@]}"
 for component in api worker tenant; do
   target=${targets[$component]}
-  image=${target%:*}:image
-  [[ $component != tenant ]] || image=//.dev:tenant_image
-  path=$(bazel cquery "${bazel_args[@]}" --output=files "$image")
+  path=$(bazel cquery "${bazel_args[@]}" --output=files "${images[$component]}")
   digest=$(jq -er '.manifests | select(length == 1) | .[0].digest' "$path/index.json")
   [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
   repo=$registry/$prefix-$component

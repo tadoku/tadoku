@@ -43,6 +43,7 @@ async function waitFor(description, check, seconds) {
 
 function pods(namespace, match) {
   return kube(namespace, ['get', 'pods', '-l', match]).items
+    .filter(p => !['Succeeded', 'Failed'].includes(p.status?.phase))
 }
 
 async function reset() {
@@ -62,7 +63,10 @@ async function reset() {
   const created = kube(job.metadata.namespace, ['create', '-f', '-'], job)
   await waitFor('six fresh tenants', () => {
     const current = kube(job.metadata.namespace, ['get', 'job', job.metadata.name])
-    if (current.metadata.uid !== created.metadata.uid || current.status?.failed) throw new Error('Tenant reset failed or changed')
+    if (current.metadata.uid !== created.metadata.uid || current.status?.failed ||
+        current.status?.conditions?.some(c => c.type === 'Failed' && c.status === 'True')) {
+      throw new Error('Tenant reset failed or changed')
+    }
     return current.status?.conditions?.some(c => c.type === 'Complete' && c.status === 'True')
   }, 260)
 }
@@ -84,7 +88,6 @@ function snapshot(part) {
       !['replicas', 'readyReplicas', 'updatedReplicas', 'availableReplicas'].every(k => status[k] === count) ||
       !reference?.endsWith('@' + (base ? digest : image(part).split('@')[1]))) return null
   const running = pods(namespace, base ? 'app=frontend-webv3' : selector + '=' + part)
-    .filter(p => !['Succeeded', 'Failed'].includes(p.status.phase))
   if (running.length !== count) return null
   const instances = []
   for (const pod of running) {

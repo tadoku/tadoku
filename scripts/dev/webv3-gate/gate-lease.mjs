@@ -54,7 +54,7 @@ function completed(previous) {
 function checkSource() {
   execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', 'refs/heads/main'], { timeout: 30000 })
   execFileSync('git', ['diff', '--quiet', sha, 'FETCH_HEAD', '--', 'frontend', 'scripts/webv3-release-gate.sh',
-    'scripts/dev/webv3-gate', '.github/actions/webv3-dev-cli', '.github/workflows/build-frontend-webv3*.yaml'])
+    'scripts/dev/webv3-gate', '.github/actions/webv3-*', '.github/workflows/build-frontend-webv3*.yaml'])
 }
 
 async function acquire() {
@@ -75,7 +75,15 @@ async function acquire() {
       spec: { holderIdentity: holder },
     }
     // replace compares resourceVersion. Losing a race cannot admit a second owner.
-    kubectl([lease ? 'replace' : 'create', '-f', '-'], JSON.stringify(next))
+    try {
+      kubectl([lease ? 'replace' : 'create', '-f', '-'], JSON.stringify(next))
+    } catch (error) {
+      if (!/Error from server \((AlreadyExists|Conflict)\)/.test(error.stderr)) throw error
+      // A different attempt won after read(). Check that owner's status
+      // before trying again with the new resourceVersion.
+      await delay(500)
+      continue
+    }
     owned()
     console.log(`Acquired gate for ${holder} on ${sha} at ${digest}`)
     return

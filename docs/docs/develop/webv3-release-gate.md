@@ -84,7 +84,8 @@ in the `devboard-system` namespace on `homelab-talos-prod`. See the
 The shared gate is experimental. The branch gate still decides promotion.
 The scripts in `scripts/dev/webv3-gate/` use only the Homelab Talos context.
 The caller must run on main with the repository's development gate identity,
-a full checkout and a frozen frontend install. Keep the kubeconfig out of
+a checkout and a frozen frontend install. Run each command from the repository
+root, prefixing its path with `scripts/dev/webv3-gate/`. Keep the kubeconfig out of
 the browser processes.
 
 1. Set `CANDIDATE` to the Webv3 manifest digest and run `images.sh` with an
@@ -95,7 +96,7 @@ the browser processes.
    for release or confirmation from GitHub that the previous attempt ended.
    An unreadable owner or changed release input stops preparation.
 3. Run `node environment.cjs prepare` with the same directory. It stops the
-   previous gate processes, waits for their Pods and any earlier reset Job,
+   previous gate processes, waits for their live Pods and any earlier reset Job,
    then resets all six test tenants. A failed reset leaves the gate stopped.
    The command records the ready Pods, container IDs and image digests in
    `gate.json`. Pass the evidence directory unchanged to each test job.

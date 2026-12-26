@@ -61,8 +61,14 @@ deployable; add the API explicitly, which also selects its private worker:
 dev up --owner alice --service tadoku-api
 ```
 
-Inspect a retained branch database that fails closed with
-`scripts/dev/branch-db inventory <route>`; see its `--help` before deleting it.
+`dev up` skips migration versions the branch database has already applied,
+even if you edit the SQL. `dev down` keeps that database. To test the edit
+on a fresh database, run `dev down --owner alice`, switch to a new Git
+branch with your changes and run the command above.
+
+Inspect a retained branch database with `scripts/dev/branch-db inventory <route>`.
+See `scripts/dev/branch-db --help` and get explicit approval for that
+database before deleting it.
 
 After the migration merges and deploys to the shared base, rebase onto updated
 `main`, run `dev down --owner alice`, then `dev up --owner alice`.

@@ -12,7 +12,7 @@ const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
 Runs a Webv3 image against a synthetic GET-only API and retains a browser report, container log and result under
 PLAYWRIGHT_OUTPUT_DIR (default /tmp/tadoku-webv3-image). It proves container behavior only, not the real API,
 authentication, DNS, ingress or deployment. It needs Docker on Linux and Node 22, and removes only its own containers.
-build-frontend-webv3.yaml runs it on every Webv3 pull request. From frontend/:
+build-frontend-webv3.yaml runs it on Webv3 pull requests unless they are drafts. From frontend/:
 
   docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:check .
   pnpm --filter webv3 exec playwright install --with-deps chromium webkit

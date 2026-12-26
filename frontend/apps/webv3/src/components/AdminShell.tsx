@@ -16,10 +16,6 @@ import { renderExactLink, renderLink } from './router-link'
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
 
-/**
- * The admin sections, in sidebar order. `current` marks a section's link on every page under `section`, such as each
- * namespace of the CMS.
- */
 /** Sections laid out edge to edge as a list beside the selected item; see `AdminListDetail`. */
 const listDetailSections = ['/admin/users', '/admin/apps', '/admin/posts', '/admin/pages', '/admin/announcements', '/admin/languages']
 
@@ -28,8 +24,9 @@ type AdminArea = Exclude<AreaOf<keyof FileRoutesByFullPath>, ''>
 type AreaOf<Path> = Path extends `/admin/${infer Area}/${string}` ? Area : Path extends `/admin/${infer Area}` ? Area : never
 
 /**
- * The admin sections; `loading` puts a spinner in place of the current section's icon while its page loads. Applications
- * shows only with `apps`, while the oauth-apps flag is on for the administrator.
+ * The admin sections in sidebar order. `current` marks the active link across all pages in a section, including
+ * each CMS namespace. `loading` replaces its icon with a spinner while the page loads. Applications shows only
+ * with `apps`, while the oauth-apps flag is on for the administrator.
  */
 function adminSections(currentPath: string, loading: boolean, apps: boolean): SidebarSection[] {
   const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => {

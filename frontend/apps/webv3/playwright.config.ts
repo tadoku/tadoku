@@ -33,7 +33,7 @@ export default defineConfig({
       },
     },
     {
-      // Safari's engine, for the journeys a release and the production canary depend on and the browser error reports.
+      // Safari's engine, for release journeys and browser error reports.
       name: 'webkit',
       use: { browserName: 'webkit' },
       testMatch: /\/(release-journey|production-canary|client-errors)\.spec\.ts$/,

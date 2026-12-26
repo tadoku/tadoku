@@ -5,6 +5,7 @@ import { expectSettings, logIn, newPage, origins, readerEmail, readerPassword } 
 // The OAuth protocol endpoints on a branch tenant's account host, behind real routing, Oathkeeper and the API.
 // Failure modes: a protocol path that reaches authv2, which answers 404, instead of the API; an API that answers for
 // another tenant, so its issuer or verification page is on another host and codes and tokens don't match this branch.
+// Submitting twice must not tell the user nothing changed after the first submission connected the app.
 
 test('an app signs in on the account host with a device code', async ({ browser, request }, testInfo) => {
   const { authv2, main } = origins(testInfo)
@@ -39,8 +40,15 @@ test('an app signs in on the account host with a device code', async ({ browser,
   await page.goto(`${device.verification_uri}?user_code=${device.user_code}`)
   await expect(page.getByRole('main')).toContainText(device.user_code)
   await page.screenshot({ path: testInfo.outputPath('device-consent.png'), fullPage: true })
+  const second = await page.context().newPage()
+  await second.goto(page.url())
   await page.getByRole('button', { name: 'Allow' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`You’ve connected ${name}.`)
+
+  await second.getByRole('button', { name: 'Allow' }).click()
+  const alert = second.getByRole('alert')
+  await alert.screenshot({ path: testInfo.outputPath('device-used.png') })
+  await expect.soft(alert).toHaveText('This code has already been used. Trying again didn’t change the original decision.')
 
   const issued = await request.post('/oauth/token', {
     form: { client_id, grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code: device.device_code },

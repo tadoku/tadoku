@@ -39,7 +39,12 @@ function RouteComponent() {
   if (result) return <DeviceResult result={result} app={device.status === 'entry' ? device.app : undefined} />
   if (device.status === 'entry') {
     const problem = device.problem && deviceProblem(device.problem, device.wait)
-    return <DeviceEntry entered={user_code} problem={problem && (confirmedFailure(error) ? `Nothing changed. ${problem}` : problem)} />
+    if (!problem || !confirmedFailure(error)) return <DeviceEntry entered={user_code} problem={problem} />
+    if (error === 'device_code_used' || device.problem === 'device_code_used') {
+      const reason = device.problem === 'device_code_used' ? 'This code has already been used.' : problem
+      return <DeviceEntry entered={user_code} problem={`${reason} Trying again didn’t change the original decision.`} />
+    }
+    return <DeviceEntry entered={user_code} problem={`Nothing changed. ${problem}`} />
   }
   if (device.status !== 'consent') return <OAuthError code="unavailable" decided retry={`${origin}/device`} />
   const userCode = displayUserCode(user_code ?? '')

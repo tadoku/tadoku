@@ -222,6 +222,9 @@ test('a refused decision keeps the code: a stale session logs in again, others s
   await expect(main(native.page)).toContainText('Nothing changed. Too many attempts. Try again in 14 minutes.')
   await expect(native.page.getByLabel('Code')).toHaveValue('BCDF-GHJK')
 
+  await native.page.goto(`${withCode}&error=device_code_used`)
+  await expect(native.page.getByRole('alert')).toHaveText('Too many attempts. Try again in 14 minutes. Trying again didn’t change the original decision.')
+
   state.device = consentAnswer
   await native.page.goto(withCode)
   state.refuse = { status: 200, headers: { 'Content-Type': 'application/json' } }

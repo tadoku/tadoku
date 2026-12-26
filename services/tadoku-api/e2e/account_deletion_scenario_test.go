@@ -3,6 +3,7 @@ package e2e_test
 import (
 	"net/http"
 	"testing"
+	"time"
 )
 
 const deletionRole = "deletion"
@@ -43,6 +44,32 @@ func (s *scenario) runJobs(t *testing.T) (failed int) {
 	stop := s.startWorker(t, deletionRole)
 	defer stop()
 	return waitForWorker(t, api, s.tenant(t, deletionRole).String())
+}
+
+// waitForFailedDeletionAttempt waits until the reader's deletion job has failed one attempt and awaits its retry.
+func (s *scenario) waitForFailedDeletionAttempt(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var state string
+		var attempts int
+		err := api.db.Pool.QueryRow(t.Context(), `select state, attempts
+			from jobs
+			where tenant = $1
+			  and task_type = 'account.delete.v1'`,
+			s.tenant(t, deletionRole).String(),
+		).Scan(&state, &attempts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if state == "pending" && attempts == 1 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("deletion job is %s after %d attempts, want one failed attempt", state, attempts)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 // checkVerifyGolden runs directory's verify.sql bound to the deletion tenant, so row-level security confines every

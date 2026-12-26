@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
 
 const (
@@ -41,6 +43,52 @@ func TestAccountDeletionReplayedJobChangesNothing(t *testing.T) {
 		t.Errorf("worker failed %d jobs, want the replayed deletion to complete", failed)
 	}
 	s.checkVerifyGolden(t, "testdata/AccountDeletion/reader_deletion_replayed")
+}
+
+// The notice is the last write of the deletion, so its failure has to undo every write before it. The retry is made
+// due at once, because its backoff has jitter and the expected result holds the fixture instant.
+func TestAccountDeletionRetryAfterFailureRemovesEverything(t *testing.T) {
+	serialtest.Require(t, "a schema fault")
+	s := newDeletionScenario(t)
+	s.fileReaderDeletion(t)
+	failInserts(t, "emails")
+
+	stop := s.startWorker(t, deletionRole)
+	s.waitForFailedDeletionAttempt(t)
+	stop()
+	s.checkVerifyGolden(t, "testdata/AccountDeletion/first_attempt_failed")
+
+	if _, err := api.db.Pool.Exec(t.Context(), `alter table emails disable trigger fail_insert`); err != nil {
+		t.Fatal(err)
+	}
+	_, err := api.db.Pool.Exec(t.Context(), `update jobs
+		set next_attempt_at = created_at
+		where tenant = $1
+		  and state = 'pending'`, s.tenant(t, deletionRole).String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if failed := s.runJobs(t); failed != 0 {
+		t.Errorf("worker failed %d jobs, want the retried deletion to complete", failed)
+	}
+	s.checkVerifyGolden(t, "testdata/AccountDeletion/reader_deleted")
+}
+
+func TestAccountDeletionSkipsNoticeToAddressThatCannotReceiveMail(t *testing.T) {
+	t.Parallel()
+	s := newDeletionScenario(t)
+	s.fileReaderDeletion(t)
+	changed, err := api.db.Pool.Exec(t.Context(),
+		`update accounts set email = email || E'\n' where tenant = $1 and user_id = $2`,
+		s.tenant(t, deletionRole).String(), readerUserID)
+	if err != nil || changed.RowsAffected() != 1 {
+		t.Fatalf("store an address with a line break: rows=%d err=%v", changed.RowsAffected(), err)
+	}
+
+	if failed := s.runJobs(t); failed != 0 {
+		t.Errorf("worker failed %d jobs, want the deletion to complete without a notice", failed)
+	}
+	s.checkVerifyGolden(t, "testdata/AccountDeletion/unmailable_address")
 }
 
 func TestAccountDeletionFreesTheAddress(t *testing.T) {

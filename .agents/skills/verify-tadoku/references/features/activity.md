@@ -23,8 +23,8 @@ leaderboard values; don't edit seed logs or another run's records.
    Add two tags with Enter and refocus the field. Its accessible description
    should include both tags. Press Backspace twice in the empty input and check
    the live status for the remaining tag, then "None chosen".
-   At 1280 px, check that the title, form and tag sidebar sit together in the
-   middle of the page.
+   At 1280 and 900 px, check that the title and form, with the tag sidebar when
+   it is beside the form, sit together in the middle of the page.
    At 320 and 390 px, check that a long Description wraps on create and edit.
    Press Enter to add a line break. Save 255 code points including an emoji,
    verify the lines after reload and check that a 256th character blocks saving.
@@ -61,7 +61,8 @@ leaderboard values; don't edit seed logs or another run's records.
    Exports are native attachment downloads; inspect the file, not the page.
 
 The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
-`frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-edit.spec.ts`,
+`frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-layout.spec.ts`,
+`frontend/apps/webv3/e2e/logging-edit.spec.ts`,
 `frontend/apps/webv3/e2e/logging-contests.spec.ts`, `frontend/apps/webv3/e2e/logging-session.spec.ts`,
 `frontend/apps/webv3/e2e/profile.spec.ts` and `frontend/apps/webv3/e2e/exports.spec.ts`
 cover these journeys; run them with the logging fixture environment and Lab CA

@@ -120,12 +120,6 @@ test('the tag sidebar toggles tags, stops at ten and follows the activity, besid
   expect((await manga.boundingBox())!.width, 'choosing a tag keeps its width').toBe(restingWidth)
   await page.screenshot({ path: testInfo.outputPath('new-1280.png'), fullPage: true })
   expect(await fitsViewport(page)).toBe(true)
-  // The title, form and sidebar are centred as one block.
-  const form = (await page.locator('form', { has: saveButton(page) }).boundingBox())!
-  const beside = (await aside.boundingBox())!
-  const title = (await page.getByRole('heading', { level: 1, name: 'Log activity' }).boundingBox())!
-  expect(Math.abs(form.x - (1280 - beside.x - beside.width)), 'equal space on both sides').toBeLessThanOrEqual(1)
-  expect(Math.abs(title.x - form.x), 'the title starts where the form does').toBeLessThanOrEqual(1)
   await manga.click()
   await expect(chip(page, 'manga')).toHaveCount(0)
   await expect(manga).toHaveAttribute('aria-pressed', 'false')

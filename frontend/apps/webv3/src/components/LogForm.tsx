@@ -79,8 +79,8 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   const editing = target.kind === 'edit' ? target.log : null
 
   return (
-    // Two columns have a definite width, so the title, form and sidebar are centred as one block.
-    <div className="lg:mx-auto lg:w-fit">
+    // The title and form are centred as one block; from `lg` up it is as wide as the form and the sidebar beside it.
+    <div className="mx-auto max-w-panel lg:w-fit lg:max-w-none">
       {editing ? (
         <PageHeader
           title="Edit log"

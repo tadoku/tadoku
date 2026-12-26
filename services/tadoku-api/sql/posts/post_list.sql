@@ -9,9 +9,13 @@ with matches as materialized (
     and posts.namespace = sqlc.arg(namespace)
     and (sqlc.arg(include_drafts)::boolean or posts.published_at <= sqlc.arg(cutoff)::timestamp)
 ), page as (
-  select *
+  select *,
+         case
+           when sqlc.arg(include_drafts)::boolean then created_at
+           else published_at
+         end as sort_at
   from matches
-  order by created_at desc, id desc
+  order by sort_at desc, id desc
   limit sqlc.arg(result_limit)
   offset sqlc.arg(start_from)::bigint
 ), total as (
@@ -23,4 +27,4 @@ select page.id, page.namespace, page.slug, page.title, page.content,
        total.total_size
 from total
 left join page on true
-order by page.created_at desc, page.id desc;
+order by page.sort_at desc, page.id desc;

@@ -22,9 +22,13 @@ with matches as materialized (
     and posts.namespace = $1
     and ($2::boolean or posts.published_at <= $3::timestamp)
 ), page as (
-  select id, namespace, slug, title, content, published_at, created_at, updated_at
+  select id, namespace, slug, title, content, published_at, created_at, updated_at,
+         case
+           when $2::boolean then created_at
+           else published_at
+         end as sort_at
   from matches
-  order by created_at desc, id desc
+  order by sort_at desc, id desc
   limit $5
   offset $4::bigint
 ), total as (
@@ -36,7 +40,7 @@ select page.id, page.namespace, page.slug, page.title, page.content,
        total.total_size
 from total
 left join page on true
-order by page.created_at desc, page.id desc
+order by page.sort_at desc, page.id desc
 `
 
 type ListPostsParams struct {

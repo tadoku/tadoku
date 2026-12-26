@@ -1,4 +1,5 @@
 import { DateTime, Interval } from "luxon";
+import { useState, type KeyboardEvent } from "react";
 import { focusRing } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
@@ -132,6 +133,35 @@ export function HeatLegend({ tooltip, className }: {
   );
 }
 
+/** Both maps navigate in date order, even when the DOM groups days by weekday. */
+export function useHeatmapFocus(dates: readonly string[]) {
+  const [current, setCurrent] = useState<string>();
+  const active = current && dates.includes(current) ? current : dates[dates.length - 1];
+
+  function moveFocus(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const index = dates.indexOf(active);
+    const target = {
+      ArrowLeft: index - 1, ArrowUp: index - 1,
+      ArrowRight: index + 1, ArrowDown: index + 1,
+      Home: 0, End: dates.length - 1,
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    const date = dates[target];
+    if (date) event.currentTarget.querySelector<HTMLElement | SVGElement>(`[data-day="${date}"]`)?.focus();
+  }
+
+  return {
+    moveFocus,
+    dayProps: (date: string) => ({
+      "data-day": date,
+      tabIndex: date === active ? 0 : -1,
+      onFocusCapture: () => setCurrent(date),
+    }),
+  };
+}
+
 /**
  * Tadoku's compact annual activity calendar. The geometry and interaction
  * follow the original ui HeatmapChart so existing consumers can pass the
@@ -159,21 +189,25 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
     () => Array.from({ length: 7 }),
   );
 
+  const focusable: string[] = [];
   let columnIndex = 0;
   for (const date of dates) {
     if (date === null) continue;
     const isoDate = date.toISODate();
     if (isoDate === null) continue;
 
+    const logged = values.has(isoDate);
+    if (logged && (getHref || tooltips.has(isoDate))) focusable.push(isoDate);
     columns[columnIndex][date.weekday - 1] = {
       date,
       value: values.get(isoDate) ?? 0,
       tooltip: tooltips.get(isoDate),
-      logged: values.has(isoDate),
+      logged,
     };
     if (date.weekday === 7) columnIndex += 1;
   }
 
+  const { moveFocus, dayProps } = useHeatmapFocus(focusable);
   let lastMonth = 0;
   const months = columns.map((column) => {
     const shouldRender = column
@@ -229,6 +263,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
         role="group"
         aria-labelledby={titleId}
         data-year={year}
+        onKeyDown={moveFocus}
       >
         <title id={titleId}>Daily activity for {year}</title>
         {columns.map((column, columnPosition) =>
@@ -236,6 +271,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
             <Cell
               key={`${columnPosition}-${rowPosition}`}
               cell={cell}
+              dayProps={dayProps}
               targetProps={tooltip.targetProps}
               getHref={getHref}
               today={today}
@@ -253,7 +289,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
 
   if (scrolls) return chart;
   return (
-    <div className={focusRing({ className: slots.scroller() })} role="region" aria-labelledby={titleId} tabIndex={0}>
+    <div className={focusRing({ className: slots.scroller() })} role="region" aria-labelledby={titleId} tabIndex={focusable.length ? undefined : 0}>
       {chart}
     </div>
   );
@@ -261,6 +297,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
 
 function Cell({
   cell,
+  dayProps,
   targetProps,
   getHref,
   today,
@@ -268,6 +305,7 @@ function Cell({
   column,
 }: {
   readonly cell: CalendarCell | undefined;
+  readonly dayProps: ReturnType<typeof useHeatmapFocus>["dayProps"];
   readonly targetProps: ReturnType<typeof useChartTooltip<string>>["targetProps"];
   readonly getHref: ((date: string) => string) | undefined;
   readonly today: string | undefined;
@@ -282,7 +320,11 @@ function Cell({
   const href = cell?.logged && isoDate ? getHref?.(isoDate) : undefined;
   const future = Boolean(today && isoDate && isoDate > today);
   const label = cell ? (future ? `${isoDate}: not yet` : (cell.tooltip ?? `${isoDate}: ${cell.value}`)) : undefined;
-  const focusProps = { "aria-label": label, ...(tooltip ? targetProps(tooltip) : {}) };
+  const focusProps = {
+    "aria-label": label,
+    ...(tooltip ? targetProps(tooltip) : {}),
+    ...(isoDate && (href || tooltip) ? dayProps(isoDate) : {}),
+  };
 
   const shape = (
     <rect
@@ -297,9 +339,8 @@ function Cell({
       data-today={today && isoDate === today ? "" : undefined}
       data-date={isoDate}
       data-value={cell?.value}
-      aria-hidden={cell === undefined || href ? true : undefined}
+      aria-hidden={!cell?.logged || href ? true : undefined}
       role={cell && !href ? "graphics-symbol" : undefined}
-      tabIndex={tooltip && !href ? 0 : undefined}
       {...(href ? {} : focusProps)}
     />
   );

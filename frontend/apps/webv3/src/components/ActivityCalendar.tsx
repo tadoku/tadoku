@@ -66,7 +66,7 @@ function HeatmapScroll({ latest, labelledBy, children }: { latest: boolean; labe
     return () => scroller.removeEventListener('scroll', hideCoveredMonths)
   }, [latest])
   return (
-    <div ref={ref} className={focusRing({ className: 'max-w-full overflow-x-auto pb-3 pt-6' })} role="region" aria-labelledby={labelledBy} tabIndex={0}>
+    <div ref={ref} className={focusRing({ className: 'max-w-full overflow-x-auto pb-3 pt-6' })} role="region" aria-labelledby={labelledBy}>
       {children}
     </div>
   )

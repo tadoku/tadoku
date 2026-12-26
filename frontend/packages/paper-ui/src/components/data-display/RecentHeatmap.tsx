@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import { tv } from "../../foundations/variants";
 import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
-import { getCellDepth, HeatLegend, levelBackgrounds, type HeatmapChartDatum } from "./HeatmapChart";
+import { getCellDepth, HeatLegend, levelBackgrounds, useHeatmapFocus, type HeatmapChartDatum } from "./HeatmapChart";
 
 const recentHeatmap = tv({
   slots: {
@@ -38,6 +38,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
   const columns = Array.from({ length: weeks }, (_, week) =>
     Array.from({ length: 7 }, (_, day) => start.plus({ weeks: week, days: day }).toISODate()!),
   );
+  const { moveFocus, dayProps } = useHeatmapFocus(columns.flat().filter((date) => date <= today && values.has(date)));
   // A month is named over the week holding its first day, and the first week names its month unless a new one
   // starts within the next two weeks, where the labels would collide.
   const months = columns.map((column, index) => {
@@ -54,6 +55,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
       <div
         className={slots.root()}
         role="group"
+        onKeyDown={moveFocus}
         aria-label={`Daily activity for the past ${weeks} weeks`}
         style={{ gridTemplateColumns: `auto repeat(${weeks}, minmax(0, 1fr))` }}
       >
@@ -73,7 +75,9 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
             const label = datum?.tooltip ?? `No activity on ${DateTime.fromISO(date).toFormat("LLL d, yyyy", { locale: "en-US" })}`;
             const href = datum ? getHref?.(date) : undefined;
             const props = { className, "aria-label": label, "data-date": date, ...tooltip.targetProps(label) };
-            return href ? <a key={date} href={href} {...props} /> : <span key={date} role="img" {...props} />;
+            return href
+              ? <a key={date} href={href} {...props} {...dayProps(date)} />
+              : <span key={date} role="img" aria-hidden={!datum} {...props} />;
           }),
         ])}
       </div>

@@ -139,6 +139,15 @@ export interface AutocompleteMultiInputProps<Value> extends AutocompleteContract
   readonly maxSelections?: number;
 }
 
+function ChosenValues({ id, values }: { readonly id: string; readonly values: readonly string[] }) {
+  // Base UI keeps explicit aria-live regions accessible while suggestions are open.
+  return (
+    <p id={`${id}-chosen`} role="status" aria-live="polite" className="sr-only">
+      {values.length ? `Chosen: ${values.join(", ")}` : "None chosen"}
+    </p>
+  );
+}
+
 export function AutocompleteMultiInput<Value>({
   label,
   hint,
@@ -196,7 +205,7 @@ export function AutocompleteMultiInput<Value>({
             className={slots.chipInput()}
             disabled={disabled || atLimit}
             aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy(id, hint, error)}
+            aria-describedby={describedBy(id, hint, error, `${id}-chosen`)}
             ref={(node) => {
               if (node && node.ownerDocument.body !== portalContainer) setPortalContainer(node.ownerDocument.body);
             }}
@@ -207,6 +216,7 @@ export function AutocompleteMultiInput<Value>({
         </Combobox.Chips>
         <ComboboxPopup options={filtered} getId={getId} format={format} portalContainer={portalContainer} />
       </Combobox.Root>
+      <ChosenValues id={id} values={values.map(format)} />
     </FieldFrame>
   );
 }
@@ -319,7 +329,7 @@ export function TagsInput({
             disabled={disabled}
             readOnly={atLimit}
             aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy(id, hint, error)}
+            aria-describedby={describedBy(id, hint, error, `${id}-chosen`)}
             ref={node => {
               if (node && node.ownerDocument.body !== portalContainer) setPortalContainer(node.ownerDocument.body);
             }}
@@ -343,6 +353,7 @@ export function TagsInput({
           </Combobox.Positioner>
         </Combobox.Portal>
       </Combobox.Root>
+      <ChosenValues id={id} values={values} />
     </FieldFrame>
   );
 }

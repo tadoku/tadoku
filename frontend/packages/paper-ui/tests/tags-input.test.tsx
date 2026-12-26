@@ -32,7 +32,7 @@ describe("TagsInput creation and selection", () => {
     await user.type(screen.getByRole("combobox", { name: /Tags/ }), "book club{Enter}");
     expect(screen.queryByText("Entry saved")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save entry" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Entry saved");
+    await waitFor(() => expect(screen.getAllByRole("status").map(status => status.textContent)).toContain("Entry saved"));
     expect(screen.getByRole("button", { name: "Remove book club" })).toBeInTheDocument();
   });
 

@@ -45,7 +45,7 @@ export function Announcements() {
   const [dismissed, setDismissed] = useState(readDismissed)
 
   const dismiss = (id: string) => {
-    const next = [...dismissed, id]
+    const next = [...new Set([...dismissed, ...readDismissed(), id])]
     setDismissed(next)
     try {
       // Dismissals of announcements that have ended are forgotten here.

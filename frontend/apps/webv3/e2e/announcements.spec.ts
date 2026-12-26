@@ -92,6 +92,34 @@ test('an announcement shows from the first frame without moving the page, and a 
   }
 })
 
+test('dismissing announcements in separate tabs keeps both dismissed after reload', async ({ adminContext, page, context }, testInfo) => {
+  test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
+  const run = Date.now().toString(36)
+  const first = `Reading challenge ${run}`
+  const second = `Listening challenge ${run}`
+  const ids: string[] = []
+  try {
+    ids.push(await announce(adminContext, first))
+    ids.push(await announce(adminContext, second))
+    await openBlogWithAnnouncement(page, second)
+    const other = await context.newPage()
+    await other.goto('/blog/1')
+    for (const tab of [page, other]) {
+      await hydrated(tab)
+      await expect(tab.getByRole('status').filter({ hasText: run })).toHaveCount(2)
+    }
+
+    await page.getByRole('status').filter({ hasText: first }).getByRole('button', { name: 'Dismiss announcement' }).click()
+    await other.getByRole('status').filter({ hasText: second }).getByRole('button', { name: 'Dismiss announcement' }).click()
+    await page.reload()
+    await hydrated(page)
+    await page.screenshot({ path: testInfo.outputPath('announcements-after-reload.png') })
+    await expect(page.getByRole('status').filter({ hasText: run })).toHaveCount(0)
+  } finally {
+    for (const id of ids) await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
+  }
+})
+
 test('an announcement links only to an HTTPS or same-site page, and its images load lazily', async ({ adminContext, page }, testInfo) => {
   test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
   const run = Date.now().toString(36)

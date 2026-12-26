@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionProfileSummary as Summary } from 'api-client'
-import { ActionMenu, buttonClassName, EmptyState, entryLink, listRows, metaLine, Pagination, SectionHeading, StackedBarChart, StatGrid, StatusTag, Tabbar } from 'paper-ui'
+import { ActionMenu, buttonClassName, EmptyState, entryLink, listRows, metaLine, Pagination, SectionHeading, StackedBarChart, StatGrid, StatusTag, Tabbar, type FilterMenuHandle } from 'paper-ui'
+import { useRef } from 'react'
 import { activityColor, activityTone } from '../lib/activity'
 import { filterCount, filterSections, noFilters, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
 import { countLabel, formatDate, formatPeriod, numberFormat, scoreFormat } from '../lib/format'
@@ -30,6 +31,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
   const { profile, activity, contests, today } = statistics
   const links = useLinks()
   const navigate = useNavigate()
+  const menu = useRef<FilterMenuHandle>(null)
   const filtered = filterCount(filters) > 0
   const scope = { userId: profile.id, year }
   const summary = useQuery(profileSummaryQuery({ ...scope, filters: toLogFilters(filters) })).data
@@ -59,6 +61,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
         <div className="flex items-center justify-between gap-3 border-b border-rule px-5 max-tablet:px-2">
           <Periods statistics={statistics} year={year} filters={filters} />
           <ProfileFilterMenu
+            menu={menu}
             sections={sections}
             selection={labels}
             action={path}
@@ -72,7 +75,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
               variant="plain"
               headingLevel={3}
               title={filtered ? 'No logs match these filters' : year === 'all' ? 'No activity recorded' : `No activity recorded in ${year}`}
-              actions={filtered ? <AppLink className={buttonClassName({ variant: 'outline' })} href={path}>Clear filters</AppLink>
+              actions={filtered ? <AppLink className={buttonClassName({ variant: 'outline' })} href={path} onClick={() => menu.current?.focus()}>Clear filters</AppLink>
                 : owner ? <AppLink className={buttonClassName()} href={links.logs}>Log activity</AppLink> : null}
             />
           ) : (

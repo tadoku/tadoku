@@ -7,7 +7,7 @@ const days = (value: number) => `${value} ${value === 1 ? 'day' : 'days'}`
 const dayLabel = (date: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 const step = (page: Page, name: string) => page.getByRole('main').getByRole('listitem').filter({ hasText: name })
 
-test('a signed-in learner’s home shows their past 30 days, their board row and newest logs as the API reports them', async ({ page, readerContext }, testInfo) => {
+test('a signed-in learner’s home shows their past 30 days, their board row and newest logs as the API reports them', async ({ browser, page, readerContext }, testInfo) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const { request } = readerContext
   const year = new Date().getUTCFullYear()
@@ -45,17 +45,23 @@ test('a signed-in learner’s home shows their past 30 days, their board row and
   let streak = 0
   for (let back = byDate.get(today) ? 0 : 1; (byDate.get(daysAgo(back)) ?? 0) > 0; back++) streak++
 
-  // The values are rendered on the server, before any script runs.
-  const html = await (await request.get(`${webv3}/`)).text()
-  expect(html).toContain(`>${score.format(total)}<`)
+  // The unit is its own element beside the number.
+  const totalText = points(total).replace(' ', '')
+  const serverPage = await browser.newPage({ javaScriptEnabled: false, storageState: await readerContext.storageState() })
+  try {
+    await serverPage.goto('/')
+    const summary = serverPage.getByRole('region', { name: 'Past 30 days', exact: true })
+    await expect(summary.getByRole('paragraph').and(serverPage.getByText(totalText, { exact: true }))).toBeVisible()
+  } finally {
+    await serverPage.close()
+  }
 
   // Dev Reader is in a contest and has logged on two days in a row, so they see their activity map.
   const loggedDays = [...byDate].filter(([, value]) => value > 0).map(([date]) => Date.parse(date)).sort()
   expect(loggedDays.some((date, index) => index > 0 && date - loggedDays[index - 1] === 86_400_000), 'seeded consecutive days').toBe(true)
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Past 30 days')
-  // The unit is its own element beside the number.
-  await expect(page.getByRole('main').getByText(points(total).replace(' ', ''), { exact: true })).toBeVisible()
+  await expect(page.getByRole('main').getByText(totalText, { exact: true })).toBeVisible()
   await expect(statValue(page, 'Today')).toHaveText(points(byDate.get(today) ?? 0).replace(' ', ''))
   await expect(statValue(page, 'Streak')).toHaveText(days(streak).replace(' ', ''))
   await expect(statValue(page, 'Active days')).toHaveText(`${active}of 30`)

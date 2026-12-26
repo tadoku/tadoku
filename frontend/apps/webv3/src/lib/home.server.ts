@@ -74,9 +74,10 @@ export async function readGettingGoingCleared(userId: string): Promise<boolean> 
   }).then(({ data }) => data?.scores ?? [], () => [])))
   const scores = new Map(activity.flat().map(day => [day.date, day.score]))
 
-  // Contests only matter for two days in a row, so they are read only when the activity alone doesn't clear it.
+  // If even a contest spanning every date can't cover two active days in a row, skip the registration reads.
   const cleared = clearedGettingGoing(scores, [])
-    || (await readContests(userId, years).then(contests => clearedGettingGoing(scores, contests)))
+    || (clearedGettingGoing(scores, [{ contest_start: '0000-01-01', contest_end: '9999-12-31' }])
+      && clearedGettingGoing(scores, await readContests(userId, years)))
   if (cleared) {
     setCookie(clearedCookie(userId), '1', { maxAge: clearedCookieMaxAge, path: '/', sameSite: 'lax', secure: true, httpOnly: true })
   }

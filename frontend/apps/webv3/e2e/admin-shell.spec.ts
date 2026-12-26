@@ -112,7 +112,10 @@ test('an administrator gets the admin frame, with the sections and account in th
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits 390px').toBe(true)
   await expect(page.locator('header [aria-haspopup="menu"]')).toBeHidden()
   await page.getByRole('button', { name: 'Open menu', exact: true }).click()
-  await expect(adminSections(page).getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible()
+  const dashboard = header.getByRole('link', { name: 'Dashboard', exact: true })
+  await expect(dashboard).toBeVisible()
+  await expect(dashboard).toHaveCSS('touch-action', 'manipulation')
+  await expect(dashboard).toHaveCSS('user-select', 'none')
   const account = page.getByRole('region', { name: 'Dev Admin account' })
   await expect(account.getByRole('button', { name: 'Log out' })).toBeVisible()
   // Inside the admin, the account's links lead Home rather than to the admin.

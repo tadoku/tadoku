@@ -7,7 +7,7 @@ const mobileTrigger =
   "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink max-lg:grid";
 
 const barLink = [
-  "inline-flex min-h-control cursor-pointer items-center gap-inline border-0 bg-transparent px-field-x",
+  "inline-flex min-h-control cursor-pointer select-none items-center gap-inline border-0 bg-transparent px-field-x",
   "font-semibold text-ink no-underline aria-disabled:cursor-default aria-disabled:opacity-faded",
   "aria-[current=page]:shadow-current-bar",
 ];
@@ -79,7 +79,7 @@ export const sidebar = tv({
     titleText: "",
     list: "paper-sidebar__list m-0 grid list-none gap-1 p-0",
     link: [
-      "paper-sidebar__link group/link relative flex min-h-control items-center gap-inline pe-field-x ps-rail-inset",
+      "paper-sidebar__link group/link relative flex min-h-control select-none items-center gap-inline pe-field-x ps-rail-inset",
       "text-muted no-underline before:absolute before:inset-y-0 before:start-0 before:w-rail before:bg-transparent",
       "not-aria-disabled:not-aria-[current=page]:hover:bg-raised not-aria-disabled:hover:text-ink",
       "aria-[current=page]:bg-action-soft aria-[current=page]:text-ink",

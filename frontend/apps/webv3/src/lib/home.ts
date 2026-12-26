@@ -111,9 +111,10 @@ export const earlierActivityQuery = (userId: string, year: number) => queryOptio
     const history = []
     for (let first = year; needsEarlierActivity(scores, current.today, first); first--) {
       const earlier = await read(first - 1).catch(() => ({ status: 'unavailable' as const }))
-      if (earlier.status !== 'found' || !earlier.activity?.ok) break
-      const days = earlier.activity.data.scores
+      if (earlier.status !== 'found') break
+      const days = earlier.activity?.ok ? earlier.activity.data.scores : []
       history.unshift({ days, contests: earlier.contests })
+      if (!days.length) break
       for (const day of days) scores.set(day.date, day.score)
     }
     return history

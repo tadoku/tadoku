@@ -20,6 +20,11 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom', '@tanstack/react-query'],
   },
+  // Vite's startup scan misses these four, so a cold dev server bundled them while serving its first page and
+  // reloaded that page in the middle of hydration.
+  optimizeDeps: {
+    include: ['@tanstack/router-core', '@tanstack/router-core/isServer', '@tanstack/router-core/ssr/client', 'seroval'],
+  },
   ssr: {
     external: ['react', 'react-dom', 'react-dom/server', 'react/jsx-runtime'],
     // Keep generated validators bundled with api-client's pinned Zod runtime.

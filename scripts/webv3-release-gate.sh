@@ -59,8 +59,8 @@ use_cluster() {
 # has finished with every pod on the Deployment's digest.
 base_state() {
   local deployment pods
-  deployment="$(kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 -o json)"
-  pods="$(kubectl --context "$context" -n "$namespace" get pods -l app=frontend-webv3 -o json)"
+  deployment="$(kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 -o json)" || return 1
+  pods="$(kubectl --context "$context" -n "$namespace" get pods -l app=frontend-webv3 -o json)" || return 1
   jq -n --argjson deployment "$deployment" --argjson pods "$pods" '
     def digest: (capture("@(?<d>sha256:[0-9a-f]{64})$").d) // null;
     $deployment as $d | $d.spec.replicas as $replicas

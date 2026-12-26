@@ -54,7 +54,7 @@ const loading = tv({
 
 const toast = tv({
   slots: {
-    viewport: "paper-toast-viewport fixed bottom-4 end-4 z-toast flex w-toast flex-col gap-2 outline-none",
+    viewport: "paper-toast-viewport fixed bottom-toast-bottom end-toast-side z-toast flex w-toast flex-col gap-2 outline-none",
     root: [
       "paper-toast relative grid gap-3 p-3.5",
       motion({ enter: "slide" }),

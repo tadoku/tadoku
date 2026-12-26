@@ -9,8 +9,12 @@ export const layoutSpacing = {
   'entry-rule': 'calc(7rem + var(--spacing-6))',
   /** Webv3 home: the contest card's inner inset. */
   'ledger-inset': { base: '1.5rem', lg: '1.25rem', xs: '1rem' } satisfies Responsive,
-  /** The application frame's side gutter and its content's block padding. */
-  gutter: { base: '1.75rem', tablet: '1.25rem', sm: '1rem' } satisfies Responsive,
+  'safe-top': 'env(safe-area-inset-top, 0px)',
+  'safe-bottom': 'env(safe-area-inset-bottom, 0px)',
+  /** Keep the frame centred even when only one side has a cutout. */
+  'safe-side': 'max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))',
+  'frame-gutter': { base: '1.75rem', tablet: '1.25rem', sm: '1rem' } satisfies Responsive,
+  gutter: 'max(var(--spacing-frame-gutter), var(--spacing-safe-side))',
   'frame-top': { base: '3rem', tablet: '2rem', sm: '1.75rem' } satisfies Responsive,
   'frame-bottom': { base: '4rem', tablet: '3rem', sm: '2.5rem' } satisfies Responsive,
   /** The header's wordmark; the mark and their gap scale with it. */
@@ -20,13 +24,17 @@ export const layoutSpacing = {
   'brand-sample': { base: '8.875rem', tablet: '7.5rem', sm: '6.625rem', '2xs': '5.5rem' } satisfies Responsive,
   'brand-sample-mark': 'calc(var(--spacing-brand-sample) * 0.282)',
   'brand-gap': 'calc(var(--spacing-brand) * 0.056)',
-  'gutter-account': 'clamp(1rem, 4vw, 2rem)',
+  'gutter-account': 'max(clamp(1rem, 4vw, 2rem), var(--spacing-safe-side))',
   'main-top-account': 'clamp(2rem, 7vh, 4.5rem)',
   'card-pad': 'clamp(1.5rem, 6vw, 2.25rem)',
   /** The styleguide navbar: a comfortable control plus its rule, also inside compact regions. */
   'docs-navbar': '2.8125rem',
   /** An application or admin frame's header: a contained Navbar's control-high bar, its block padding and the band's bottom rule. */
-  'admin-header': 'calc(var(--spacing-control) + 1rem + 1px)',
+  'admin-header': 'calc(var(--spacing-safe-top) + var(--spacing-control) + 1rem + 1px)',
+  'wrapped-header': 'calc(var(--spacing-safe-top) + var(--spacing-28))',
+  'guide-menu': 'calc(var(--spacing-safe-top) + var(--spacing-16))',
+  'toast-side': 'calc(var(--spacing-safe-side) + var(--spacing-4))',
+  'toast-bottom': 'calc(var(--spacing-safe-bottom) + var(--spacing-4))',
   /** The admin sidebar collapsed to its icons, and the inset that centres an icon in it in both states. */
   'admin-rail': '4rem',
   'rail-icon': 'calc((var(--spacing-admin-rail) - var(--spacing-icon)) / 2)',
@@ -80,7 +88,7 @@ export const layoutHeight = {
   'docs-sidebar': 'calc(100dvh - var(--spacing-docs-navbar))',
   'admin-sidebar': 'calc(100dvh - var(--spacing-admin-header))',
   /** The phone menu under an application frame's sticky header: the rest of the visible screen. */
-  'mobile-menu': 'calc(100dvh - var(--spacing-admin-header))',
+  'mobile-menu': 'calc(100dvh - var(--spacing-admin-header) - var(--spacing-safe-bottom))',
   code: '32rem',
   'metadata-line': 'var(--leading-metadata)',
   card: '11rem',

@@ -52,3 +52,11 @@ account registration page. The main region should start below the sticky header.
 Shift+Tab back through participants and form fields to check that focus stays
 visible. Follow a Guide section link and check that its heading clears both the
 header and the collapsed **On this page** menu.
+
+## Display cutouts
+
+Run Webv3’s `e2e/safe-area.spec.ts` with both branch frontends and
+the logging fixture environment. Check the full-width header and Log in on both
+sites, the confirmation after saving a draft post, and Show logs in Profile →
+Overview → Filters. Chromium supplies simulated insets. On a phone, rotate with the sheet
+open and check that its controls clear the cutout and home indicator.

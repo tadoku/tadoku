@@ -94,7 +94,7 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await expect(form.getByText('Enter a name.')).toBeVisible()
 
   await form.getByRole('combobox', { name: 'Search ISO 639-3 languages' }).fill('Welsh')
-  await page.getByRole('option', { name: 'Welsh (cym)' }).click()
+  await page.getByRole('listbox', { name: 'Search ISO 639-3 languages' }).getByRole('option', { name: 'Welsh (cym)' }).click()
   await expect(form.getByRole('textbox', { name: 'Code (ISO 639-3)' })).toHaveValue('cym')
   await expect(form.getByRole('textbox', { name: 'Display name' })).toHaveValue('Welsh')
   await expect(form.getByText('Can’t be changed once added.')).toBeVisible()

@@ -127,7 +127,7 @@ test('an organizer gets each invalid field focused, then creates a contest and l
   await languages.fill('Chinese (Mandarin)')
   await expect(page.getByRole('option', { name: 'Chinese (Mandarin)', exact: true })).toBeVisible()
   await languages.fill('Japanese ')
-  await page.getByRole('option', { name: 'Japanese', exact: true }).click()
+  await page.getByRole('listbox', { name: 'Allowed languages' }).getByRole('option', { name: 'Japanese', exact: true }).click()
   await page.keyboard.press('Escape')
   await page.getByLabel('Only those with the link can sign up').check()
   await fitsWidth(page, '/contests/new form', testInfo.outputPath('new-form-390.png'))

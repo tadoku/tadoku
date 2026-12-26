@@ -35,11 +35,13 @@ function useFilteredOptions<Value>(
 }
 
 function ComboboxPopup<Value>({
+  labelId,
   options,
   getId,
   format,
   portalContainer,
 }: {
+  readonly labelId: string;
   readonly options: readonly Value[];
   readonly getId: (option: Value) => string;
   readonly format: (option: Value) => string;
@@ -50,7 +52,7 @@ function ComboboxPopup<Value>({
       <Combobox.Positioner className={slots.positioner()} sideOffset={4}>
         <Combobox.Popup className={popupClassName}>
           <Combobox.Empty className={slots.empty()}>No matching options.</Combobox.Empty>
-          <Combobox.List>
+          <Combobox.List aria-labelledby={labelId}>
             {options.map((option, index) => (
               <Combobox.Item
                 key={getId(option)}
@@ -129,7 +131,7 @@ export function AutocompleteInput<Value>({
             <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />
           </Combobox.Trigger>
         </div>
-        <ComboboxPopup options={filtered} getId={getId} format={format} portalContainer={portalContainer} />
+        <ComboboxPopup labelId={`${id}-label`} options={filtered} getId={getId} format={format} portalContainer={portalContainer} />
       </Combobox.Root>
     </FieldFrame>
   );
@@ -214,7 +216,7 @@ export function AutocompleteMultiInput<Value>({
             <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />
           </Combobox.Trigger>
         </Combobox.Chips>
-        <ComboboxPopup options={filtered} getId={getId} format={format} portalContainer={portalContainer} />
+        <ComboboxPopup labelId={`${id}-label`} options={filtered} getId={getId} format={format} portalContainer={portalContainer} />
       </Combobox.Root>
       <ChosenValues id={id} values={values.map(format)} />
     </FieldFrame>
@@ -342,7 +344,7 @@ export function TagsInput({
           <Combobox.Positioner anchor={chipsRef} align="start" className={slots.positioner()} sideOffset={4}>
             <Combobox.Popup className={popupClassName}>
               <Combobox.Empty className={slots.empty()}>{alreadySelected ? "This tag is already added." : "Type to add a tag."}</Combobox.Empty>
-              <Combobox.List>
+              <Combobox.List aria-labelledby={`${id}-label`}>
                 {items.map((value, index) => (
                   <Combobox.Item key={value} value={value} index={index} className={cn(slots.item(), slots.option())}>
                     {canCreate && value === candidate ? `Add “${value}”` : formatOption(value)}

@@ -90,6 +90,9 @@ run by hand. Disclose which upstreams used fixtures.
   access in each tab. Expect success in the first and a 404 in the second.
   The second tab should ask you to reload to check, as should a 503 in the
   Settings fixture. Reload and confirm the connection is gone.
+- With `oauth-apps` enabled, open the same pending device code in two tabs
+  at `/device`. Choose Allow in both. The first tab confirms the connection.
+  The second says that trying again didn’t change the original decision.
 - Delete a disposable account through Settings, once with JavaScript and once
   without, never Dev Admin or a fixture. With a branch API and worker, check the
   data effects as [Account deletion](../../../../../docs/docs/tadoku-api/account-deletion.md)

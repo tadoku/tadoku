@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContestView, ImmersionLeaderboard, ImmersionLeaderboardEntry, ImmersionLeaderboardFacets } from 'api-client'
 import { z } from './zod'
@@ -96,6 +96,10 @@ export const standingsQuery = (scope: StandingsScope, page: number, filters: Log
   staleTime: 30_000,
   retry: false,
 })
+
+/** Whether the page on screen shows this board, which then loads its other pages and filters in place. */
+export const boardOnScreen = (queryClient: QueryClient, scope: StandingsScope) =>
+  queryClient.getQueryCache().findAll({ queryKey: [...leaderboardKeys.standings, scope], type: 'active' }).length > 0
 
 /**
  * How many people each language, activity and tag would still match under the other filters; read when Filters opens.

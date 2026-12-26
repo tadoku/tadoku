@@ -1,8 +1,8 @@
-import { Tabbar, typography } from 'paper-ui'
+import { typography } from 'paper-ui'
 import { ArrowDownTrayIcon, iconClassName } from 'paper-ui/icons'
 import type { ImmersionUserProfile } from 'api-client'
 import { Avatar } from './Avatar'
-import { renderLink } from './router-link'
+import { PageTabs } from './PageTabs'
 import { useLinks } from '../lib/links'
 
 /** A profile's identity and its views. Only the profile's own account sees the export, which holds every log it has. */
@@ -30,9 +30,8 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
           </p>
         ) : null}
       </header>
-      <Tabbar
+      <PageTabs
         label="Profile views"
-        renderLink={renderLink}
         links={[
           { id: 'overview', label: 'Overview', href: overviewHref, current: view === 'overview' },
           { id: 'activity', label: 'Activity', href: links.profileUpdates(profile.id), current: view === 'activity' },

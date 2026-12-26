@@ -46,6 +46,12 @@ from `frontend/apps/webv3/src/components/router-link.tsx`, which keep query and
 fragment and leave other origins as plain links. A link that must start a fresh
 document, such as a new draft for another account, stays plain.
 
+A tab, period, page number or filter of the page on screen keeps it there, marked
+busy, until the next one is ready; a different page that loads slowly shows a
+skeleton. `pages` in `frontend/apps/webv3/src/router.tsx` lists which paths are one
+page. Such tabs use `PageTabs` and page numbers use `PageNumbers`, which mark the
+pressed one at once.
+
 ### Avatars
 
 `frontend/apps/webv3/src/components/Avatar.tsx` falls back to initials with or

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, hydrated, reader, test, webv3 } from './logging-fixtures'
+import { admin, expect, fillDraft, hydrated, joinedContest, openForm, reader, savedLogUrl, saveButton, test, webv3 } from './logging-fixtures'
 
 /** Every document request the page makes from now on; client navigation makes none. */
 function documentRequests(page: Page) {
@@ -46,6 +46,114 @@ test('a client navigation focuses and announces the new page, and the first load
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Leaderboard', exact: true }).first().click()
   await expect(page).toHaveURL(/\/leaderboard\/latest\/1$/)
   await expectArrival(page)
+})
+
+/**
+ * Slows every read the page makes from now on well past the skeleton's 400 ms, and lists the loading messages its main
+ * region shows meanwhile, however briefly.
+ */
+async function slowReads(page: Page) {
+  await page.route('**/_serverFn/**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 1_500))
+    await route.continue()
+  })
+  await page.evaluate(() => {
+    const seen = new Set<string>()
+    Object.assign(window, { loadingSeen: seen })
+    new MutationObserver(() => {
+      for (const status of document.querySelectorAll('main [role=status]')) {
+        if (status.textContent.startsWith('Loading')) seen.add(status.textContent)
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  })
+  return () => page.evaluate(() => [...(window as unknown as { loadingSeen: Set<string> }).loadingSeen])
+}
+
+/** Presses a tab and expects it marked at once, alone, and no loading message in the page's place before `next` shows. */
+async function switchTab(page: Page, loading: () => Promise<string[]>, tabs: string, tab: string, next: RegExp) {
+  const main = page.getByRole('main')
+  const list = main.getByRole('navigation', { name: tabs })
+  await list.getByRole('link', { name: tab, exact: true }).click()
+  await expect(main, `${tab} loads`).toHaveAttribute('aria-busy', 'true')
+  await expect(list.locator('[aria-current="page"]'), `${tab} is the marked tab while it loads`).toHaveText([tab], { timeout: 1_000 })
+  await settled(page)
+  expect(await loading(), `the page stays on screen until ${tab} is ready`).toEqual([])
+  await expect(page).toHaveURL(next)
+  await expect(list.locator('[aria-current="page"]')).toHaveText([tab])
+}
+
+test('leaderboard and contest list tabs and another year keep the page on screen until the next one is ready', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const year = new Date().getUTCFullYear()
+  await page.goto('/leaderboard/latest/1')
+  await hydrated(page)
+  let loading = await slowReads(page)
+  await switchTab(page, loading, 'Leaderboard period', 'All time', /\/leaderboard\/all-time\/1$/)
+  await switchTab(page, loading, 'Leaderboard period', 'Yearly', new RegExp(`/leaderboard/yearly/${year}/1$`))
+  await page.getByRole('link', { name: `Previous year, ${year - 1}` }).click()
+  await expect(page.getByRole('region', { name: `${year} official standings` }), 'the year on screen stays').toBeVisible()
+  await expect(page.getByRole('region', { name: `${year - 1} official standings` })).toBeVisible()
+  await settled(page)
+  expect(await loading(), 'the standings stay until the other year is ready').toEqual([])
+  // The stepper counts from the year asked for, so a second press before the first one loads goes one year further.
+  const previousYear = page.getByRole('link', { name: /^Previous year/ })
+  await previousYear.click()
+  await page.waitForTimeout(100)
+  await previousYear.click()
+  await expect(page.getByRole('region', { name: `${year - 3} official standings` })).toBeVisible({ timeout: 10_000 })
+  await expect(page).toHaveURL(new RegExp(`/leaderboard/yearly/${year - 3}/1$`))
+
+  await page.goto('/contests/official/1')
+  await hydrated(page)
+  loading = await slowReads(page)
+  await switchTab(page, loading, 'Contest collections', 'Community', /\/contests\/user-contests\/1$/)
+})
+
+test('contest and profile tabs and periods keep the page on screen until the next one is ready', async ({ page, readerContext, adminContext, learner }) => {
+  test.skip(!admin.email, 'Set development fixture credentials')
+  const contest = await joinedContest(adminContext, readerContext)
+  await page.goto(`/contests/${contest.id}/leaderboard/1`)
+  await hydrated(page)
+  let loading = await slowReads(page)
+  await switchTab(page, loading, 'Contest views', 'Activity', new RegExp(`/contests/${contest.id}/updates/1$`))
+
+  await page.goto(`/profile/${learner.id}/statistics`)
+  await hydrated(page)
+  loading = await slowReads(page)
+  await switchTab(page, loading, 'Statistics period', 'All time', /\/statistics\/all$/)
+  await switchTab(page, loading, 'Profile views', 'Activity', new RegExp(`/profile/${learner.id}/updates/1$`))
+
+  // On a phone the periods are a menu, whose button names the chosen one at once.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/profile/${learner.id}/statistics`)
+  await hydrated(page)
+  await slowReads(page)
+  await page.getByRole('main').getByRole('button', { name: String(new Date().getUTCFullYear()), exact: true }).click()
+  await page.getByRole('menuitem', { name: 'All time' }).click()
+  await expect(page.getByRole('main').getByRole('button', { name: 'All time', exact: true })).toBeVisible({ timeout: 1_000 })
+  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+})
+
+test('the activity form stays on screen until the saved log is ready', async ({ learner }) => {
+  const page = await learner.context.newPage()
+  await openForm(page)
+  await page.getByLabel('Language', { exact: true }).selectOption({ label: 'Japanese' })
+  await fillDraft(page, '10', 'Kept on screen')
+  const loading = await slowReads(page)
+  await saveButton(page).click()
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Log detail' })).toBeVisible({ timeout: 15_000 })
+  await expect(page).toHaveURL(savedLogUrl)
+  expect(await loading()).toEqual([])
+})
+
+test('a different page that loads slowly shows a skeleton', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.goto('/')
+  await hydrated(page)
+  const loading = await slowReads(page)
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Contests', exact: true }).first().click()
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Contests' })).toBeVisible()
+  expect(await loading()).toEqual(['Loading…'])
 })
 
 test.describe('without JavaScript', () => {

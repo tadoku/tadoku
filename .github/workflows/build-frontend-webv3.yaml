@@ -60,6 +60,8 @@ on:
       - "frontend/pnpm-workspace.yaml"
       - "frontend/pnpm-lock.yaml"
       - "frontend/.oxlintrc*.json"
+      - "frontend/scripts/check-client-bundle*.mjs"
+      - "frontend/packages/lint/**"
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate.sh"

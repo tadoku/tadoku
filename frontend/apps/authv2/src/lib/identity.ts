@@ -252,6 +252,7 @@ function describeApp(code: Code, operation: Operation, values: Record<string, st
     case 'unauthorized':
     case 'invalid_origin':
       return
+    case 'unavailable':
     case 'unconfirmed':
       return { message: messages.unconfirmed }
     default:

@@ -82,6 +82,10 @@ run by hand. Disclose which upstreams used fixtures.
   foreign one must never be rendered, carried or followed.
 - In Settings → Apps, open Delete for a disposable app. Cancel should have
   focus and its accessible description should include every consequence.
+- Open Settings → Apps in two tabs with a disposable app connected. Remove
+  access in each tab. Expect success in the first and a 404 in the second.
+  The second tab should ask you to reload to check, as should a 503 in the
+  Settings fixture. Reload and confirm the connection is gone.
 - Delete a disposable account through Settings, once with JavaScript and once
   without, never Dev Admin or a fixture. With a branch API and worker, check the
   data effects as [Account deletion](../../../../../docs/docs/tadoku-api/account-deletion.md)

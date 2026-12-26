@@ -188,9 +188,10 @@ test('an administrator removes a log from a contest with a reason; a participant
 
   await page.goto(updatesPath(contest.id))
   await expect(activityEntries(page)).toHaveCount(1)
-  await expect(removeButtons(page)).toHaveCount(1)
+  await expect(removeButtons(page)).toHaveAccessibleName(`Remove from contest: ${log.description}`)
   await removeButtons(page).click()
   const dialog = page.getByRole('dialog', { name: 'Remove log from contest' })
+  await expect(dialog).toHaveAccessibleDescription(`${log.description} by ${reader.name}`)
   // As in Paper's other dialogs, Cancel leads and the confirmation ends the actions row at the dialog's far edge.
   await expect(dialog).toBeVisible()
   await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'))

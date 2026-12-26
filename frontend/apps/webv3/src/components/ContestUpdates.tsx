@@ -5,6 +5,7 @@ import { Button, EmptyState, Flash, Modal, usePaperForm, useStore } from 'paper-
 import { useId, useState } from 'react'
 import { contestLogsQuery, detachSchema, useDetachLog } from '../lib/contest-activity'
 import type { LogFilters } from '../lib/contest-filters'
+import { logName } from '../lib/format'
 import type { LogFailure } from '../lib/logs'
 import { useLinks } from '../lib/links'
 import { useLoginUrl, viewerQueryOptions } from '../lib/session'
@@ -101,6 +102,7 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
   })
   const pending = useStore(form.store, state => state.isSubmitting)
   const formId = useId()
+  const name = logName(log)
 
   return (
     <Modal
@@ -109,7 +111,7 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
         // oxlint-disable-next-line paper/button-recipe -- A muted inline text action beside the row's metadata.
         <button
           type="button"
-          aria-label="Remove from contest"
+          aria-label={`Remove from contest: ${name}`}
           className="min-h-auto cursor-pointer border-0 bg-transparent p-0 text-sm font-regular text-muted no-underline hover:text-danger hover:underline focus-visible:text-danger disabled:cursor-default"
           disabled={!hydrated}
         >
@@ -117,6 +119,7 @@ function RemoveFromContest({ log, contestId, viewerId, onRemoved }: {
         </button>
       )}
       title="Remove log from contest"
+      description={`${name} by ${log.user_display_name || 'Unknown user'}`}
       open={open}
       onOpenChange={next => {
         if (pending) return

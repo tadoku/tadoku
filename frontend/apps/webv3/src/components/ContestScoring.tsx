@@ -127,7 +127,7 @@ function RuleSetVersion({ ruleSet, options, change }: {
         description={ruleSet.scope === 'platform' ? 'Platform defaults' : ruleSet.mode === 'replace'
           ? 'Replaces platform rules. Anything not covered scores zero.'
           : 'Overrides platform rules with a pinned fallback'}
-        actions={change && action ? <ConfirmChange change={{ ...change, action }} /> : null}
+        actions={change && action ? <ConfirmChange change={{ ...change, action }} version={ruleSet.version} /> : null}
       />
       {ruleSet.rules.length ? <RuleTables ruleSetId={ruleSet.id} rules={ruleSet.rules} options={options} /> : (
         <p>
@@ -219,26 +219,26 @@ function condition(rule: ImmersionScoringRule, options: ImmersionLogConfiguratio
 }
 
 const confirmations = {
-  publish: { label: 'Publish', pending: 'Publishing…', title: 'Publish this version?', body: 'Published rules can’t be changed.' },
+  publish: { label: 'Publish', pending: 'Publishing…', body: 'Published rules can’t be changed.' },
   activate: {
     label: 'Activate',
     pending: 'Activating…',
-    title: 'Activate this version?',
     body: 'This version will score new contest submissions.',
   },
 }
 
 /** Publishes or activates a version after confirmation. */
-function ConfirmChange({ change }: { change: RuleSetChange }) {
+function ConfirmChange({ change, version }: { change: RuleSetChange; version: number }) {
   const hydrated = useHydrated()
   const changeScoring = useChangeScoring()
   const success = useContestActionSuccess()
   const copy = confirmations[change.action]
+  const label = `${copy.label} version ${version}`
 
   return (
     <Modal
-      trigger={<Button variant={change.action === 'publish' ? 'outline' : 'default'} disabled={!hydrated}>{copy.label}</Button>}
-      title={copy.title}
+      trigger={<Button variant={change.action === 'publish' ? 'outline' : 'default'} disabled={!hydrated} aria-label={label}>{copy.label}</Button>}
+      title={`${label}?`}
       footer={{
         kind: 'confirm',
         label: copy.label,

@@ -180,9 +180,9 @@ STEPS = {
         "pnpm install --frozen-lockfile --ignore-scripts"],
     "verify-repo-hygiene.yaml verify: Lint workflows and check security and release policy @8d45f6ea": [
         "tools/ci/actionlint.sh", "node tools/ci/workflowpolicy.mjs"],
-    "verify-repo-hygiene.yaml verify: Check rendered development base static policies and Kubernetes schemas @fef28367": [
+    "verify-repo-hygiene.yaml verify: Check rendered development base static policies and Kubernetes schemas @b34f2502": [
         "node k8s/dev/base/e2e/static.cjs",
-        '"$kubeconform" -strict -summary -ignore-missing-schemas => kubeconform -strict -summary -ignore-missing-schemas'],
+        '"$kubeconform" -strict -summary -skip Backend,HTTPRoute,postgresql => kubeconform -strict -summary -skip Backend,HTTPRoute,postgresql'],
     "verify-sqlc.yaml verify: Regenerate sqlc code @ca0de794": ["./scripts/generate-sqlc.sh"],
     "verify-sqlc.yaml verify: Verify generated code is current @455a2bcc": [
         "git status --porcelain => unchanged ./scripts/generate-sqlc.sh"],

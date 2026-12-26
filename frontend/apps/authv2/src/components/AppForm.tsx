@@ -125,7 +125,6 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
     <AppsPage title={app ? `Edit ${app.name}` : 'Create app'} back={app ? { href: `/apps/${app.id}`, label: app.name } : { href: appsHref, label: 'Apps' }}>
       <form.AppForm>
         <form.Form {...formProps} className="grid min-w-0 gap-6">
-          <FormProblem problem={problem} />
           <Surface elevation="floating" className="grid p-0 *:border-rule *:p-5 *:[&+*]:border-t max-sm:*:p-4">
             {app ? <input type="hidden" name="id" value={app.id} /> : (
               <div>
@@ -189,6 +188,7 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
               </Button>
             </div>
           </div>
+          <FormProblem problem={problem} />
         </form.Form>
       </form.AppForm>
     </AppsPage>

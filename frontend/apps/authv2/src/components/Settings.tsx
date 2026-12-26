@@ -241,7 +241,6 @@ function DisplayNameForm({ account, next, error, reauthenticate }: EditorProps) 
   return (
     <form.AppForm>
       <form.Form {...formProps} className="grid min-w-0 gap-5">
-        <FormProblem problem={problem} reauthenticate={reauthenticate} />
         <ReturnTo value={next} />
         <form.AppField name="display_name" validators={{ onChange: ({ value }) => displayNameProblem(value) }}>
           {field => <field.Input id={fieldId('display_name')} label="Display name" autoComplete="nickname" required autoFocus />}
@@ -250,6 +249,7 @@ function DisplayNameForm({ account, next, error, reauthenticate }: EditorProps) 
           <Cancel tab="profile" next={next} />
           <Button type="submit" loading={pending} loadingLabel="Saving">Save display name</Button>
         </div>
+        <FormProblem problem={problem} reauthenticate={reauthenticate} />
       </form.Form>
     </form.AppForm>
   )
@@ -267,7 +267,6 @@ function EmailForm({ account, next, error, reauthenticate }: EditorProps) {
   return (
     <form.AppForm>
       <form.Form {...formProps} className="grid min-w-0 gap-5">
-        <FormProblem problem={problem} reauthenticate={reauthenticate} />
         <ReturnTo value={next} />
         <input type="hidden" name="current_email" value={account.email} />
         <form.AppField name="email" validators={{ onChange: ({ value }) => emailProblem(value) }}>
@@ -288,6 +287,7 @@ function EmailForm({ account, next, error, reauthenticate }: EditorProps) {
           <Cancel tab="security" next={next} />
           <Button type="submit" loading={pending} loadingLabel="Saving">Save email</Button>
         </div>
+        <FormProblem problem={problem} reauthenticate={reauthenticate} />
       </form.Form>
     </form.AppForm>
   )
@@ -305,7 +305,6 @@ function PasswordForm({ account, next, error, reauthenticate }: EditorProps) {
   return (
     <form.AppForm>
       <form.Form {...formProps} className="grid min-w-0 gap-5">
-        <FormProblem problem={problem} reauthenticate={reauthenticate} />
         <ReturnTo value={next} />
         <input type="email" name="username" autoComplete="username" value={account.email} hidden readOnly />
         <form.AppField name="password" validators={{ onChange: ({ value }) => passwordProblem(value) }}>
@@ -331,6 +330,7 @@ function PasswordForm({ account, next, error, reauthenticate }: EditorProps) {
             {next ? 'Save password and continue' : 'Save password'}
           </Button>
         </div>
+        <FormProblem problem={problem} reauthenticate={reauthenticate} />
       </form.Form>
     </form.AppForm>
   )

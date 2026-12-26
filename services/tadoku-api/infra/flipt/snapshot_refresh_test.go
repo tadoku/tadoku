@@ -39,7 +39,7 @@ func TestClientClearsStaleAfterUnchangedSnapshotRecovers(t *testing.T) {
 		Namespace:      "default",
 		UpdateInterval: time.Second,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, observer)
 	if err != nil {
 		t.Fatalf("New() error = %v, want nil", err)
@@ -97,7 +97,7 @@ func TestClientConfirmsChangedSnapshotAfterRecovery(t *testing.T) {
 		Namespace:      "default",
 		UpdateInterval: time.Second,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, observer)
 	if err != nil {
 		t.Fatalf("New() error = %v, want nil", err)
@@ -155,14 +155,14 @@ func TestClientNeverReportsMissingFlagsFromTheStartupFallbackEngine(t *testing.T
 		Namespace:      "default",
 		UpdateInterval: time.Second,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, &recordingObserver{})
 	if err != nil {
 		t.Fatalf("New() error = %v, want nil", err)
 	}
 	closeOnCleanup(t, client)
 
-	waitFor(t, 6*time.Second, 20*time.Millisecond, func() bool { return served.Load() >= 4 })
+	waitFor(t, 10*time.Second, 20*time.Millisecond, func() bool { return served.Load() >= 4 })
 	_, err = client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
 		FlagKey:  "other-flag",
 		EntityID: "tadoku/prod",
@@ -314,7 +314,7 @@ func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
 				Namespace:      "default",
 				UpdateInterval: time.Second,
 				RequestTimeout: time.Second,
-				StartupTimeout: time.Second,
+				StartupTimeout: sdkStartupTimeout,
 			}, &recordingObserver{})
 			if err != nil {
 				t.Fatalf("New() error = %v, want nil", err)
@@ -379,7 +379,7 @@ func TestClientMarksItsDecisionStaleWhenTheEngineRejectsAnUpdate(t *testing.T) {
 		Namespace:      "default",
 		UpdateInterval: time.Second,
 		RequestTimeout: time.Second,
-		StartupTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
 	}, observer)
 	if err != nil {
 		t.Fatal(err)

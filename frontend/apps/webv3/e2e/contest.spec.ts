@@ -284,7 +284,7 @@ test('a contest limited to some languages offers only those when joining', async
   await languages.press('ArrowDown')
   await expect(page.getByRole('option')).toHaveText(['Japanese', 'Spanish'])
   await languages.fill('Kore')
-  await expect(page.getByRole('option', { name: 'Korean', exact: true })).toHaveCount(0)
+  await expect(page.getByText('No matching options.')).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('registration-limited-languages.png'), fullPage: true })
   await chooseLanguage(page, 'Spanish')
   await page.getByRole('button', { name: 'Register' }).click()

@@ -39,8 +39,7 @@ test('login, exact return, SSR reload, foreign-origin refusal and logout invalid
   const destination = `${base}/pages/manual?source=next&note=reading%20%26%20listening#entry`
   await page.goto(destination)
   await expect.poll(async () => new URL((await page.getByRole('link', { name: 'Log in', exact: true }).getAttribute('href'))!).searchParams.get('return_to')).toBe(destination)
-  await page.getByRole('link', { name: 'Log in', exact: true }).click()
-  await authenticate(page, loginLearner)
+  await authenticate(page, loginLearner, page.getByRole('link', { name: 'Log in', exact: true }))
   await expect(page).toHaveURL(destination)
   await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
   await page.reload()
@@ -133,8 +132,7 @@ test('a contrast theme distinguishes the active account action and tag suggestio
 
 test('an expired session cookie renders anonymous', async ({ context, page, loginLearner }) => {
   await page.goto('/pages/manual')
-  await page.getByRole('link', { name: 'Log in', exact: true }).click()
-  await authenticate(page, loginLearner)
+  await authenticate(page, loginLearner, page.getByRole('link', { name: 'Log in', exact: true }))
   await expect(page.getByRole('button', { name: loginLearner.name, exact: true })).toBeVisible()
   const cookie = (await sessionCookie(context))!
   await context.addCookies([{ ...cookie, value: 'expired' }])
@@ -150,8 +148,7 @@ test('thirty interleaved requests isolate two identities and anonymous HTML', as
   try {
     const page = await learner.newPage()
     await page.goto(`${base}/pages/manual`)
-    await page.getByRole('link', { name: 'Log in', exact: true }).click()
-    await authenticate(page, loginLearner)
+    await authenticate(page, loginLearner, page.getByRole('link', { name: 'Log in', exact: true }))
     await expect(page).toHaveURL(`${base}/pages/manual`)
     await Promise.all(Array.from({ length: 30 }, async (_, index) => {
       const kind = index % 3

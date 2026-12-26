@@ -1,6 +1,7 @@
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { accountId, admin, api, expect, joinedContest, reader, test, webv3 } from './logging-fixtures'
 import { sessionChange } from './session-change'
+import { score } from './standings'
 
 interface ApiContest {
   id: string
@@ -56,7 +57,7 @@ test('the Contests tab lists the contests a user joined, with their standing, as
   const ours = joined.contests.find(item => item.id === contest.id)
   expect(ours, 'the API lists the joined contest').toBeTruthy()
   const standing = ours!.standing
-    ? [ours!.standing.score.toLocaleString('en', { maximumFractionDigits: 1 }), `${ours!.standing.is_tie ? '=' : ''}${ours!.standing.rank}`]
+    ? [score.format(ours!.standing.score), `${ours!.standing.is_tie ? '=' : ''}${ours!.standing.rank}`]
     : ['—', '—']
 
   // Wide enough for the table beside the users list and the inspector.

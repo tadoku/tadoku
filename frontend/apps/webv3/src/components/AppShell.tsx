@@ -7,6 +7,7 @@ import reversedWordmark from 'paper-ui/assets/brand/wordmark-reversed.svg?url'
 import { Fragment, useEffect, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { DiscordIcon, GitHubIcon, TwitterIcon } from './BrandIcons'
+import { routeAnnouncerId } from '../lib/arrival'
 import { useAccountUrls, viewerQueryOptions, type Viewer } from '../lib/session'
 import { useLinks } from '../lib/links'
 import { Announcements } from './Announcements'
@@ -26,9 +27,6 @@ export function HeaderBrand() {
     <img className="block h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
   </>
 }
-
-/** The live region `router.tsx` fills with the page title after each client navigation. */
-export const routeAnnouncerId = 'route-announcer'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { accountUrl } = useLoaderData({ from: rootRouteId })

@@ -48,6 +48,42 @@ test('a client navigation focuses and announces the new page, and the first load
   await expectArrival(page)
 })
 
+test('Try again focuses and announces both another failure and recovery at the same address', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.goto('/')
+  await hydrated(page)
+
+  // Only the Blog request has input (the page number). Keep the shell's reads working during retry.
+  const blogRead = (url: URL) => url.pathname.startsWith('/_serverFn/') && url.search.includes('data')
+  await page.route(blogRead, route => route.abort('failed'))
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Blog', exact: true }).first().press('Enter')
+  const error = 'This page couldn’t load'
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText(error)
+  await expectArrival(page)
+
+  // The title can stay the same. Its previous announcement alone must not satisfy the check.
+  const announcements = await page.getByRole('status').filter({ hasText: await page.title() }).evaluateHandle(status => {
+    const titles: string[] = []
+    new MutationObserver(() => {
+      if (status.textContent) titles.push(status.textContent)
+    }).observe(status, { childList: true, characterData: true, subtree: true })
+    return titles
+  })
+  const expected: string[] = []
+  for (const result of [error, 'Blog']) {
+    if (result === 'Blog') await page.unroute(blogRead)
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(heading).toHaveText(result)
+    await expectArrival(page)
+    await expect(page).toHaveURL(/\/blog\/1$/)
+    expected.push(await page.title())
+    await expect.poll(() => announcements.jsonValue()).toEqual(expected)
+  }
+})
+
 test('Back closes the phone menu when the router focuses the page heading', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await page.goto('/')

@@ -5,6 +5,10 @@
 - In a fresh anonymous context, open the homepage and follow the affected
   navigation link. Check loaded content and relevant API responses, not just the
   page shell. Exercise desktop and narrow viewports when layout changes.
+- At 640 × 360, open the phone menu with Enter. Tab past Guide as a guest or
+  Log out as Dev Reader. The menu closes and the next page control keeps
+  focus. Escape inside the menu returns focus to Open menu. Follow Blog,
+  reopen the menu and go Back. The menu closes and the home heading has focus.
 - Read a blog post and a CMS page, reload and navigate back. Test missing slugs or
   empty lists in an owned branch fixture when affected; an API error must never
   render as content.

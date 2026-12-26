@@ -5,6 +5,7 @@ metadata:
 spec:
   backoffLimit: 0
   activeDeadlineSeconds: 240
+  ttlSecondsAfterFinished: 60
   template:
     spec:
       automountServiceAccountToken: false

@@ -16,6 +16,7 @@ import {
   openForm,
   reader,
   saveButton,
+  logFormAlert,
   sessionCookie,
   logDescription,
   signIn,
@@ -39,7 +40,7 @@ test('expired session keeps draft, rejects save and recovers through authv2 logi
   await readerContext.addCookies([{ ...await sessionCookie(readerContext), value: 'expired' }])
 
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('Your session ended')
+  await expect(logFormAlert(page)).toContainText('Your session ended')
   await expectDraftKept(page, '4', description)
 
   const opened = readerContext.waitForEvent('page')
@@ -81,7 +82,7 @@ test('server function rejects foreign and absent Origin without creating activit
   })
 
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('could not confirm')
+  await expect(logFormAlert(page)).toContainText('could not confirm')
   expect(refused).toBe(2)
   expect(await logsDescribed(readerContext, await accountId(readerContext), description)).toHaveLength(0)
 })
@@ -119,8 +120,8 @@ test('saving again after a lost answer keeps one log', async ({ page, readerCont
   await loseNextSaveAnswer(page)
 
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('Saving again is safe')
-  await page.getByRole('alert').scrollIntoViewIfNeeded()
+  await expect(logFormAlert(page)).toContainText('Saving again is safe')
+  await logFormAlert(page).scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('lost-answer.png') })
   await expectDraftKept(page, '6', description)
   await expect(await activityDescribed(activity, owner, description)).toHaveCount(1)
@@ -145,13 +146,13 @@ test('a draft changed after a lost answer is not saved over the first save', asy
   await fillNewDraft(page, '6', description)
   await loseNextSaveAnswer(page)
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('Saving again is safe')
+  await expect(logFormAlert(page)).toContainText('Saving again is safe')
 
   await fillDraft(page, '7', description)
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('was already saved')
-  await expect(page.getByRole('alert')).toContainText('were not saved')
-  await page.getByRole('alert').scrollIntoViewIfNeeded()
+  await expect(logFormAlert(page)).toContainText('was already saved')
+  await expect(logFormAlert(page)).toContainText('were not saved')
+  await logFormAlert(page).scrollIntoViewIfNeeded()
   await page.screenshot({ path: testInfo.outputPath('already-saved.png') })
   await expectDraftKept(page, '7', description)
   const saved = await activityDescribed(await readerContext.newPage(), owner, description)
@@ -179,7 +180,7 @@ test('branch-only suspension rejects an open draft and renders the suspended acc
     expect(response.status()).toBe(200)
 
     await saveButton(page).click()
-    await expect(page.getByRole('alert')).toContainText('cannot save activity')
+    await expect(logFormAlert(page)).toContainText('cannot save activity')
     await expectDraftKept(page, '7', 'suspended draft stays here')
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Your account is suspended' })).toBeVisible()
@@ -214,7 +215,7 @@ test('a draft cannot be saved under an account switched in another tab', async (
 
   await page.bringToFront()
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('different account. Nothing was saved')
+  await expect(logFormAlert(page)).toContainText('different account. Nothing was saved')
   await expectDraftKept(page, '11', description)
   await expect(header(page).getByRole('button', { name: 'Dev Admin', exact: true })).toBeVisible()
   for (const userId of [learnerId, adminId]) {
@@ -271,7 +272,7 @@ for (const change of ['expiry', 'account switch']) {
     await expectDraftKept(page, '13', description)
     await saveButton(page).click()
     const refusal = change === 'expiry' ? 'Your session ended' : 'different account. Nothing was saved'
-    await expect(page.getByRole('alert')).toContainText(refusal)
+    await expect(logFormAlert(page)).toContainText(refusal)
     await expectDraftKept(page, '13', description)
     if (change === 'account switch') {
       await expect(header(page).getByRole('button', { name: 'Dev Admin', exact: true })).toBeVisible()

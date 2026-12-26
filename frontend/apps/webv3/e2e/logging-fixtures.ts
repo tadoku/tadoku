@@ -80,6 +80,10 @@ export const contestStepUrl = /\/logs\/[a-f0-9-]{36}\/contests\?preselect=1$/
 /** A save: the only POST the activity form sends, to its server function. */
 export const isSaveRequest = (request: Request) => request.method() === 'POST' && request.url().includes('_serverFn')
 
+/** A site announcement can also be an alert. Only the activity form reports this save. */
+export const logFormAlert = (page: Page) =>
+  page.locator('form').filter({ has: page.getByLabel(/^Description/) }).getByRole('alert')
+
 export const saveButton = (page: Page) => page.getByRole('button', { name: 'Log activity', exact: true })
 
 /** The links to `href`, by their destination, because a link's visible name often is the data the test reads. */

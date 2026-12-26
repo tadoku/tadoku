@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { admin, amountInput, api, branch, chooseLogAction, createLog, expect, hydrated, logActions, openForm, reader, sessionCookie, test, webv3 } from './logging-fixtures'
+import { admin, amountInput, api, branch, chooseLogAction, createLog, expect, hydrated, logActions, logFormAlert, openForm, reader, sessionCookie, test, webv3 } from './logging-fixtures'
 
 type Submission = { registration_id: string }
 
@@ -110,7 +110,7 @@ test('an administrator\'s edit of another learner\'s log is refused after the se
   // Another tab signs in as Dev Reader: the administrator's draft must not be saved under that session.
   await adminContext.addCookies([await sessionCookie(readerContext)])
   await saveChanges(moderator).click()
-  await expect(moderator.getByRole('alert')).toContainText('different account. Nothing was saved')
+  await expect(logFormAlert(moderator)).toContainText('different account. Nothing was saved')
   await expect(moderator).toHaveURL(`${webv3}/logs/${id}/edit`)
   expect((await ownerRecord(readerContext, id)).description).toBe(description)
 })

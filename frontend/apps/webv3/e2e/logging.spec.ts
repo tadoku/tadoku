@@ -11,6 +11,7 @@ import {
   hydrated,
   isSaveRequest,
   logDescription,
+  logFormAlert,
   logsDescribed,
   openForm,
   reader,
@@ -44,7 +45,7 @@ for (const activity of ['Reading', 'Listening']) {
     await page.getByLabel('Language', { exact: true }).selectOption('jpn')
 
     await saveButton(page).click()
-    await expect(page.getByRole('alert').first()).toBeVisible()
+    await expect(logFormAlert(page).first()).toBeVisible()
     await expect(quantity).toBeFocused()
 
     await quantity.fill(timed ? '2.5' : '17')
@@ -197,7 +198,7 @@ test('transport failure keeps values and never navigates or claims success', asy
   await page.route('**/*', route => isSaveRequest(route.request()) ? route.abort() : route.continue())
 
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText(/check your activity/i)
+  await expect(logFormAlert(page)).toContainText(/check your activity/i)
   await expect(amountInput(page)).toHaveValue('12')
   await expect(page.getByLabel(/^Description/)).toHaveValue('preserve my draft')
   await expect(page).toHaveURL(/\/logs\/new$/)
@@ -259,7 +260,7 @@ test('API rejection preserves entered activity instead of showing success', asyn
   })
 
   await saveButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('Check the language')
+  await expect(logFormAlert(page)).toContainText('Check the language')
   expect(changed).toBe(true)
   await expect(amountInput(page)).toHaveValue('8')
   await expect(page.getByLabel(/^Description/)).toHaveValue('rejected activity draft')

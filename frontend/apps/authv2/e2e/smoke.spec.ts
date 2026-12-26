@@ -50,6 +50,18 @@ test.afterAll(async () => {
   if (fixtureEnabled) await new Promise<void>((resolve, reject) => fixture.close(error => error ? reject(error) : resolve()))
 })
 
+test('a missing asset returns a short plain-text 404 that cannot be cached', async ({ request }) => {
+  const response = await request.get('/assets/missing.js')
+  expect(response.status()).toBe(404)
+  expect(response.headers()['content-type']).toContain('text/plain')
+  expect(response.headers()['cache-control']).toBe('no-store')
+  expect(await response.text()).toBe('Not Found\n')
+
+  const page = await request.get('/assets')
+  expect(page.status()).toBe(404)
+  expect(page.headers()['content-type']).toContain('text/html')
+})
+
 test('account screen, session forwarding and unavailable API', async ({ page, request }, testInfo) => {
   await page.goto('/login')
   await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible()

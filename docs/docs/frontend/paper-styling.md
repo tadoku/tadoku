@@ -12,6 +12,7 @@ Paper's build turns the typed tokens in `frontend/packages/paper-ui/src/tokens` 
 ## Write styles
 
 - Add a token when a value is needed and none fits. Name it for its role and put it in the right tier.
+- Write hover styles with the `hover:` variant, which applies only for a pointer that hovers and is fine, so a tap leaves no hover style behind. A selector that names `:hover` itself, such as one inside `:where()`, goes under `pointer-hover:`.
 
 ## Motion
 

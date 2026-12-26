@@ -98,6 +98,7 @@ function pick(value: TokenValue, mode?: Mode): string {
   return value
 }
 
+const pointerHover = '(hover: hover) and (pointer: fine)'
 const block = (selector: string, lines: string[]) => `${selector} {\n${lines.map((line) => `  ${line}`).join('\n')}\n}`
 
 /**
@@ -163,6 +164,10 @@ export function themeCss(): string {
     '@source "./chunks";',
     '@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));',
     '@custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));',
+    // Hover styles need a pointer that hovers and is fine. Some phones report hover with a coarse pointer, and a
+    // style applied by a tap stays until the next tap. `pointer-hover` gates a selector that names `:hover` itself.
+    `@custom-variant pointer-hover (@media ${pointerHover});`,
+    `@custom-variant hover { @media ${pointerHover} { &:hover { @slot; } } }`,
     block('@theme reference', ['--*: initial;', ...defaults, ...registered]),
     '@layer theme {',
     block(':root', ['color-scheme: light;', ...defaults, ...all.map(({ name, value }) => `${name}: ${pick(value)};`)]),

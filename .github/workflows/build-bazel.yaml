@@ -227,6 +227,14 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- go.mod go.sum '*.go'; then
+            # A download can fill in missing checksums. Keep tidy checking the committed files.
+            cp go.mod "$RUNNER_TEMP/download.mod"
+            cp go.sum "$RUNNER_TEMP/download.sum"
+            for attempt in 1 2 3; do
+              go mod download -modfile="$RUNNER_TEMP/download.mod" && break
+              if (( attempt == 3 )); then exit 1; fi
+              sleep "$((attempt * 5))"
+            done
             go mod tidy -diff
           else
             echo "No Go or module files changed; skipping go mod tidy -diff."

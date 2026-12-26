@@ -80,7 +80,7 @@ test('an owner sees API totals, switches years and gets the export and day links
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const page = await readerContext.newPage()
   await openForm(page)
-  await fillDraft(page, '12', `webv3-profile-${Date.now()}`)
+  await fillDraft(page, '13', `webv3-profile-${Date.now()}`)
   await createLog(page)
   const userId = await accountId(readerContext)
 
@@ -101,7 +101,7 @@ test('an owner sees API totals, switches years and gets the export and day links
   const today = new Date().toISOString().slice(0, 10)
   const day = linkTo(page, `/profile/${userId}/updates/1?date=${today}`)
   const score = current.summary.days.find(entry => entry.date === today)!.score
-  await expect(day).toHaveAttribute('aria-label', `${scoreFormat.format(score)} points on ${dayFormat.format(new Date())}`)
+  await expect(day).toHaveAttribute('aria-label', `${scoreFormat.format(score)} points on ${dayFormat.format(new Date(`${today}T00:00:00Z`))}`)
   await page.screenshot({ path: testInfo.outputPath('owner-current-year.png'), fullPage: true })
 
   // Year switching: the previous year, then back through the year tabs without a reload.

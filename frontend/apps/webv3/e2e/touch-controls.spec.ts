@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, hydrated, openForm, reader, test, webv3 } from './logging-fixtures'
+import { amountInput, createLog, expect, hydrated, openForm, reader, test, webv3 } from './logging-fixtures'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -88,4 +88,38 @@ test('touch controls can add and remove a suggested tag', async ({ page, readerC
   await expect(activity).toHaveCSS('touch-action', 'manipulation')
   await remove.tap()
   await expect(manga).toHaveAttribute('aria-pressed', 'false')
+})
+
+/** Whether a fingertip 44 px across lands on the control wherever it touches around the control's centre. */
+const fingerSized = (control: Locator) => control.evaluate(element => {
+  element.scrollIntoView({ block: 'center' })
+  const { x, y, width, height } = element.getBoundingClientRect()
+  return [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]]
+    .every(([dx, dy]) => element.contains(document.elementFromPoint(x + width / 2 + dx, y + height / 2 + dy)))
+})
+
+test('the log form\'s small controls are big enough for a fingertip', async ({ page, readerContext }, testInfo) => {
+  test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
+  void readerContext
+  await openForm(page)
+  await page.getByLabel('Activity', { exact: true }).selectOption({ label: 'Reading' })
+  const manga = page.getByRole('button', { name: 'manga', exact: true })
+  await manga.tap()
+  const controls = {
+    'a suggested tag': manga,
+    'a tag\'s Remove': page.getByRole('button', { name: 'Remove manga', exact: true }),
+    'Common tags': page.getByText('Common tags', { exact: true }).filter({ visible: true }),
+    Cancel: page.getByRole('link', { name: 'Cancel', exact: true }),
+  }
+  for (const [name, control] of Object.entries(controls)) expect.soft(await fingerSized(control), name).toBe(true)
+  // Not a full-page screenshot: Chromium draws that one, and everything after it on the page, for a fine pointer.
+  await page.screenshot({ path: testInfo.outputPath('targets-new.png'), animations: 'disabled' })
+
+  await amountInput(page).fill('3')
+  const id = await createLog(page)
+  await page.goto(`/logs/${id}/edit`)
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled({ timeout: 15_000 })
+  await page.screenshot({ path: testInfo.outputPath('targets-edit.png'), animations: 'disabled' })
+  expect.soft(await fingerSized(page.getByRole('main').locator(`a[href="/logs/${id}"]`).first()), 'the edit page\'s back link').toBe(true)
+  expect.soft(await fingerSized(page.getByRole('link', { name: 'Cancel', exact: true })), 'Cancel on the edit page').toBe(true)
 })

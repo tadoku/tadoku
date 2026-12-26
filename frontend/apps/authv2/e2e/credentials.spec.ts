@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect } from '@playwright/test'
 import {
-  expectContained, expectSettings, firstWrite, holdScripts, logIn, newPage, openSetting, origins, readerEmail,
-  readerPassword, settingRow, settingValue, waitForHydration,
+  expectContained, expectSettings, firstWrite, holdScripts, logIn, newPage, openSetting, openSettingsTab, origins,
+  readerEmail, readerPassword, settingRow, settingValue, waitForHydration,
 } from './support'
 
 // Failure modes: server HTML without usable controls; native submissions that cannot create a session; values typed
@@ -22,8 +22,10 @@ test('login and registration work without JavaScript', async ({ browser }, testI
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expectSettings(page)
+  await openSettingsTab(page, 'Security')
   await expect(settingValue(page, 'Email')).toHaveText(email)
   await page.reload()
+  await openSettingsTab(page, 'Profile')
   await expect(settingValue(page, 'Display name')).toHaveText('Native Reader')
 
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
@@ -67,6 +69,7 @@ test('credentials typed before hydration are kept and sent straight to the ident
     expect(request.url()).toBe(main + endpoint)
     expect(request.headers()['content-type']).toBe('application/json')
     await expectSettings(page)
+    await openSettingsTab(page, 'Security')
     await expect(settingValue(page, 'Email')).toHaveText(email)
     await page.getByRole('button', { name: 'Log out', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible()

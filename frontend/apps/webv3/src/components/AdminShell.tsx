@@ -13,7 +13,7 @@ import { viewerQueryOptions } from '../lib/session'
 import type { FileRoutesByFullPath } from '../routeTree.gen'
 import { AccountMenu, LogoutForm } from './AccountMenu'
 import { HeaderBrand, MobileAccount } from './AppShell'
-import { renderExactLink, renderLink } from './router-link'
+import { renderLink } from './router-link'
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
 
@@ -140,7 +140,7 @@ function AdminNavigation({ currentPath, loading, rail }: { currentPath: string; 
   return (
     <Sidebar
       sections={adminSections(currentPath, loading, apps.data?.kind === 'found')}
-      renderLink={renderExactLink}
+      renderLink={renderLink}
       label="Admin sections"
       rail={rail}
     />

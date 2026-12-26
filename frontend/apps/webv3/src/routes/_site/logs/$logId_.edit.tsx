@@ -59,7 +59,7 @@ function EditDraft({ viewerId, admin }: { viewerId: string; admin: boolean }) {
         headingLevel={1}
         title="This is someone else's record"
         description="Only the learner who logged this activity can edit it."
-        actions={<Link className="text-link hover:text-link-hover" to="/logs/$logId" params={{ logId }}>View the log</Link>}
+        actions={<Link className="text-link hover:text-link-hover" to="/logs/$logId" params={{ logId }} activeOptions={{ exact: true }}>View the log</Link>}
       />
     )
   }

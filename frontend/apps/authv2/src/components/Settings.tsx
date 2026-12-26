@@ -122,6 +122,7 @@ function SettingRow({ editor, label, value, view, next, children }: {
             to="."
             search={{ edit: editor, return_to: next }}
             resetScroll={false}
+            activeOptions={{ exact: true }}
             className={buttonClassName({ variant: 'outline' })}
             aria-describedby={saved ? `${editor}-saved` : undefined}
           >

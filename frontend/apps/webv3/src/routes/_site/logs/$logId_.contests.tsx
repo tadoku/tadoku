@@ -74,7 +74,7 @@ function ContestsDraft({ viewerId, admin }: { viewerId: string; admin: boolean }
         headingLevel={1}
         title="This is someone else's record"
         description="Only the learner who logged this activity can submit it to contests."
-        actions={<Link className="text-link hover:text-link-hover" to="/logs/$logId" params={{ logId }}>View the log</Link>}
+        actions={<Link className="text-link hover:text-link-hover" to="/logs/$logId" params={{ logId }} activeOptions={{ exact: true }}>View the log</Link>}
       />
     )
   }
@@ -207,7 +207,7 @@ function ContestsForm({ log, registrations, viewerId }: {
             {failure ? <SaveFailure failure={failure} /> : null}
             <div className={formFooter().root()}>
               <div className={formFooter().actions()}>
-                <Link className={buttonClassName({ variant: 'ghost' })} to="/logs/$logId" params={{ logId: log.id }}>{afterLogging ? 'Skip' : 'Cancel'}</Link>
+                <Link className={buttonClassName({ variant: 'ghost' })} to="/logs/$logId" params={{ logId: log.id }} activeOptions={{ exact: true }}>{afterLogging ? 'Skip' : 'Cancel'}</Link>
                 <Button type="submit" disabled={disabled || !eligible.length}>
                   {pending ? 'Saving…' : 'Save submissions'}
                 </Button>

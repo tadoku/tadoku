@@ -1,7 +1,7 @@
 import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import { Tabbar, cn } from 'paper-ui'
 import { stringifySearch } from '../lib/search'
-import { renderExactLink } from './router-link'
+import { renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
 
@@ -22,7 +22,7 @@ export function UserTabFilters<F extends string>({ label, filters, current }: {
   return (
     <Tabbar
       label={label}
-      renderLink={renderExactLink}
+      renderLink={renderLink}
       className="mb-4"
       classNames={{
         list: 'gap-2 shadow-none',

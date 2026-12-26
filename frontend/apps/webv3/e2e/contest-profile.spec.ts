@@ -182,6 +182,8 @@ test('a filtered address opens the filtered page, and nothing matching offers Cl
   await page.goto(path(profile, 1, { language: ['kor'], tag: ['podcast'] }))
   await expect(page.getByRole('heading', { name: 'No logs match these filters' })).toBeVisible()
   await hydrated(page)
+  // It leads to this page without its filters, which is not the current page.
+  await expect(page.getByRole('link', { name: 'Clear filters' })).not.toHaveAttribute('aria-current')
   await page.getByRole('link', { name: 'Clear filters' }).press('Enter')
   await expect(page).toHaveURL(new RegExp(`${profilePath(profile.contest.id, profile.userId)}$`))
   await expectUnfiltered(page, request, profile)

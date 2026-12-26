@@ -1,7 +1,7 @@
 import { useRouterState } from '@tanstack/react-router'
 import { Button, Tabbar, cn, type TabbarItem } from 'paper-ui'
 import { forwardRef, useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { renderExactLink } from './router-link'
+import { renderLink } from './router-link'
 
 /**
  * An admin section as a list beside the selected item. From `lg` the list column stays beside `children`; below it the
@@ -44,7 +44,7 @@ export function AdminDetail({ label, header, tabs = [], flush = false, inspector
     <div className={cn('grid min-w-0', inspector && 'xl:grid-cols-admin-inspector')}>
       <div className={flush ? 'flex min-w-0 flex-col' : 'min-w-0 px-gutter pb-frame-bottom pt-frame-top'}>
         {header}
-        {tabs.length > 1 ? <Tabbar links={tabs} label={label} currentPath={currentPath} renderLink={renderExactLink} className="mb-6" /> : null}
+        {tabs.length > 1 ? <Tabbar links={tabs} label={label} currentPath={currentPath} renderLink={renderLink} className="mb-6" /> : null}
         {children}
       </div>
       {inspector ? (

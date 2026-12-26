@@ -143,6 +143,28 @@ test('returning after adding the log language preselects the newly eligible cont
   expect(await submissions(learner.context, id)).toMatchObject([{ registration_id: contest.registrationId }])
 })
 
+test('only a language mismatch suggests updating the registration', async ({ learner, adminContext }, testInfo) => {
+  test.skip(!admin.email, 'Set the development organizer identity')
+  await joinedContest(adminContext, learner.context, { activities: [1] })
+  const page = await learner.context.newPage()
+  const update = page.getByRole('link', { name: 'Update your registration' })
+  const listening = { language_code: 'jpn', activity_id: 2, duration_seconds: 600 }
+  const reading = { language_code: 'afr', activity_id: 1, unit_key: 'pages', amount: 3 }
+  for (const { log, reason, suggestUpdate } of [
+    { log: listening, reason: 'Activity not allowed', suggestUpdate: false },
+    { log: reading, reason: 'Language not registered', suggestUpdate: true },
+  ]) {
+    const saved = await learner.context.request.post(`${api}/immersion/logs`, { data: { ...log, tags: [] } })
+    expect(saved.ok()).toBe(true)
+    const { id } = await saved.json() as { id: string }
+    await page.goto(`/logs/${id}/contests`)
+    await expect(page.getByText(reason)).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath(`${reason}.png`) })
+    if (suggestUpdate) await expect(update).toBeVisible()
+    else await expect(update).toHaveCount(0)
+  }
+})
+
 test('another learner cannot manage the log\'s contests', async ({ page, readerContext, adminContext }) => {
   test.skip(!webv3 || !api || !reader.email || !admin.email, 'Set both development fixture identities')
   const description = `contests-visitor-${Date.now()}`

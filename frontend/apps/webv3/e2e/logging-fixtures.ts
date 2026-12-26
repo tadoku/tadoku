@@ -146,12 +146,13 @@ export const amountInput = (page: Page) => page.getByRole('spinbutton', { name: 
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
 
 /**
- * A new open contest created by `organizer` and joined in Japanese by `participant`, so a test need not rely on a
- * seeded round or its dates. `organizer` must be able to create contests, which rules out freshly registered accounts.
- * An unlisted contest shows in the participant's contest history only to the participant. It starts today and runs 30
- * days unless `start` or `end` says otherwise.
+ * A contest created by `organizer` and joined in Japanese by `participant`. New accounts cannot create contests.
+ * By default it runs for 30 days starting today and allows reading and listening. Only the participant sees an
+ * unlisted contest in their history.
  */
-export async function joinedContest(organizer: BrowserContext, participant: BrowserContext, { unlisted = false, start = day(0), end = day(30) } = {}) {
+export async function joinedContest(organizer: BrowserContext, participant: BrowserContext, {
+  unlisted = false, start = day(0), end = day(30), activities = [1, 2],
+} = {}) {
   const created = await organizer.request.post(`${api}/immersion/contests`, {
     data: {
       title: `Webv3 joined contest ${randomUUID().slice(0, 8)}`,
@@ -162,7 +163,7 @@ export async function joinedContest(organizer: BrowserContext, participant: Brow
       private: unlisted,
       official: false,
       language_code_allow_list: null,
-      activity_type_id_allow_list: [1, 2],
+      activity_type_id_allow_list: activities,
     },
   })
   expect(created.ok(), `contest creation answered ${created.status()}`).toBeTruthy()

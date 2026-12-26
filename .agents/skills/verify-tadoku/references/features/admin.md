@@ -60,7 +60,7 @@ administrators get neither of those two.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
   user from the list and check the inspector's details, and below `lg` the way back. The Logs
-  tab lists a learner's logs with their logged time, tags, score and contests,
+  tab lists a learner's logs with their UTC date, tags, score and contests,
   each linking to its public page; deleted ones are muted and tagged Deleted in
   place, without that link.
   The Sign-ins tab shows the browser, OS and raw user agent of a sign-in

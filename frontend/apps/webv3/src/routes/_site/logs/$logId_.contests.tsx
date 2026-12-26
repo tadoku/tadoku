@@ -9,7 +9,7 @@ import { LogDescription } from '../../../components/LogDescription'
 import { logBackLink } from '../../../components/log-text'
 import { useLinks } from '../../../lib/links'
 import { formatTracking, pointsUnit, scoreFormat, utcToday } from '../../../lib/format'
-import { contestChoices } from '../../../lib/log-draft'
+import { contestChoices, languageMismatch } from '../../../lib/log-draft'
 import {
   draftLogQuery,
   ownerRegistrationsQuery,
@@ -183,7 +183,7 @@ function ContestsForm({ log, registrations, viewerId }: {
                 ))}
                 </div>
                 {eligible.length ? <p className="mb-0 mt-2 text-metadata text-muted">Unchecking removes this log’s score from that contest.</p> : null}
-                {owner && choices.some(choice => choice.kind === 'ineligible')
+                {owner && choices.some(choice => choice.kind === 'ineligible' && choice.reason === languageMismatch)
                   ? <p className="mb-0 mt-1 text-metadata text-muted">Registered for the wrong language? <AppLink className="text-link hover:text-link-hover" href={links.contests}>Update your registration</AppLink> from its contest page.</p>
                   : null}
                 {finished.map(submission => (

@@ -26,23 +26,48 @@ test('renders the configured read-only contest and standings before JavaScript r
   await context.close()
 })
 
-// The official round's dates and logs vary, so a local server answers with a round of the test's own as the latest one.
-test.describe('a round’s participants', () => {
+test.describe('home with dates the tenant cannot supply on demand', () => {
   test.skip(!webv3 || !api || !admin.email, 'Set development URLs and the Dev Admin fixture account')
   let server: Awaited<ReturnType<typeof faultyWebv3>>
+  let origin: string
 
   test.beforeAll(async () => {
     test.setTimeout(150_000)
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
+    // Compile home before either scenario so the first render doesn't outlast the deadline for its API reads.
+    await fetch(server.url)
+    // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
+    origin = server.url.replace('127.0.0.1', 'localhost')
   })
   test.afterAll(async () => server?.close())
 
-  test('home and the admin dashboard count a learner who joined but hasn’t logged', async ({ learner, adminContext }, testInfo) => {
-    // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
-    const origin = server.url.replace('127.0.0.1', 'localhost')
-    const signIn = async (context: BrowserContext) => context.addCookies((await context.cookies())
-      .filter(cookie => cookie.name.startsWith('tadoku_session')).map(({ name, value }) => ({ name, value, url: origin })))
+  const signIn = async (context: BrowserContext) => context.addCookies((await context.cookies())
+    .filter(cookie => cookie.name.startsWith('tadoku_session')).map(({ name, value }) => ({ name, value, url: origin })))
 
+  test('December logs before a January signup count on home and have a profile tab', async ({ newcomer }, testInfo) => {
+    const { id, name, context } = newcomer
+    // Far enough back that the recent activity map never reads these five days on its own.
+    const year = new Date().getUTCFullYear() - 2
+    const scores = [26, 27, 28, 29, 30].map(day => ({ date: `${year}-12-${day}`, score: 1 }))
+    server.faults.splice(0, server.faults.length,
+      { path: new RegExp(`^/immersion/users/${id}/profile$`), kind: 'json',
+        body: { id, display_name: name, created_at: `${year + 1}-01-02T12:00:00Z` } },
+      { path: new RegExp(`^/immersion/users/${id}/activity/${year}$`), kind: 'json', body: { total_updates: scores.length, scores } },
+    )
+    await signIn(context)
+    const page = await context.newPage()
+    await page.goto(`${origin}/`)
+    await hydrated(page)
+    await page.screenshot({ path: testInfo.outputPath('home.png') })
+    await expect.soft(page.getByRole('heading', { level: 1 })).toHaveText('Past 30 days')
+    await page.getByRole('link', { name: 'Your profile', exact: true }).click()
+    const periods = page.getByRole('navigation', { name: 'Statistics period' })
+    await expect(periods).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath('periods.png') })
+    await expect(periods.getByRole('link', { name: String(year) })).toHaveAttribute('href', `/profile/${id}/statistics/${year}`)
+  })
+
+  test('home and the admin dashboard count a learner who joined but hasn’t logged', async ({ learner, adminContext }, testInfo) => {
     // Its first day: one learner registered, nobody has logged.
     const round = await joinedContest(adminContext, learner.context)
     const contest = await apiJson<object>(adminContext.request, `/immersion/contests/${round.id}`)
@@ -52,8 +77,6 @@ test.describe('a round’s participants', () => {
       apiJson<{ participant_count: number }>(adminContext.request, `/immersion/contests/${round.id}/summary`),
     ])
     expect([registered, logged]).toEqual([1, 0])
-    // Compiling the first page can outlast the server's deadline for its API reads, which would then show no board.
-    await fetch(server.url)
 
     await signIn(learner.context)
     const page = await learner.context.newPage()

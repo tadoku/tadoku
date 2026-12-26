@@ -118,7 +118,6 @@ const logsTab = (page: Page) => page.getByRole('region', { name: 'Logs' })
 // Each log's own item, not the tag chips listed inside it.
 const logEntries = (page: Page) => logsTab(page).getByRole('list', { name: 'Log entries' }).locator(':scope > li')
 const color = (locator: Locator) => locator.evaluate(element => getComputedStyle(element).color)
-const utcMinute = (timestamp: string) => `${new Date(timestamp).toISOString().slice(0, 16).replace('T', ' ')} UTC`
 const scoreText = (score: number) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(score)
 
 test('the Logs tab lists a user’s logs newest first with their details and links, deleted ones muted in place, and pages across a reload', async ({ adminContext, returningLearner: learner }) => {
@@ -164,7 +163,9 @@ test('the Logs tab lists a user’s logs newest first with their details and lin
 
   await expect(live.getByRole('link', { name: keptName })).toHaveAttribute('href', `/logs/${kept.id}`)
   await expect(live.getByText('Deleted', { exact: true })).toHaveCount(0)
-  await expect(live.getByText(`Logged ${utcMinute(kept.created_at)}`, { exact: true })).toBeVisible()
+  const logged = new Date(kept.created_at)
+  const day = logged.toLocaleDateString('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
+  await expect(live.getByText(day, { exact: true })).toHaveAttribute('datetime', logged.toISOString().slice(0, 10))
   await expect(live).toContainText('Japanese')
   await expect(live).toContainText('Listening')
   await expect(live).toContainText('10 min')

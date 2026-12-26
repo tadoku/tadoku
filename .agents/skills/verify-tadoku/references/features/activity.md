@@ -27,8 +27,8 @@ leaderboard values; don't edit seed logs or another run's records.
    Check that the draft and focus stay in place and Enter retries the save.
 2. Follow the result to the log details, confirm every field and reload. Check
    the same log in Profile → Activity, including its tag chips, and the
-   applicable Overview year, and compare a fresh API read. Inspect real API
-   errors, not only toasts.
+   applicable Overview year, and compare a fresh API read. The detail shows
+   the UTC date alone, even when the API includes a time. Inspect real API errors.
 3. If editing is affected, edit that log and verify the detail and profile again.
    For Reading and Writing, create a log through the API with only a duration.
    Detail should omit Amount. Edit the description with Amount blank, check
@@ -37,6 +37,7 @@ leaderboard values; don't edit seed logs or another run's records.
    an amount even with minutes filled in.
    For contest submission, check the chosen contest's Activity and ranking after
    a reload; no fixed sleep or worker wait is needed.
+   Only a language mismatch should suggest updating the registration.
 4. Open Delete log as the owner. Check that Keep log has focus and the dialog's
    accessible description includes the warning that deletion can't be undone.
    Interrupt the deletion. Check that Delete log keeps focus and Enter retries.
@@ -84,6 +85,8 @@ accessibility tree skips unlogged days and keeps zero-point logs.
 Open All time beside the years, or use `/profile/<id>/statistics/all`. Compare
 the score, logs, active days and best day with `/immersion/users/<id>/summary`
 without a year and with `?year=<year>`. Include a personal log outside contests.
+For an account opened on 2 January, check that December logs have a year
+tab and count towards Get started on home. `home.spec.ts` supplies those dates.
 Select activity, language and tag, change periods and reload. Check the URL,
 filtered calendar, monthly bars on desktop, annual bars and filter sheet on
 mobile. Check a missing tag and clear filters. Each breakdown ignores its own

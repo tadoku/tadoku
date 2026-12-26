@@ -124,7 +124,7 @@ export const earlierActivityQuery = (userId: string, year: number) => queryOptio
 })
 
 /**
- * Whether the learner cleared Get started in any year since their account was created. Once they have, a cookie for
+ * Whether the learner cleared Get started in any year they could log for. Once they have, a cookie for
  * their account on this browser answers it without reading their history again, and the answer stays fresh; a no is
  * read again when the page next mounts after 30 seconds, so progress or a recovered read reaches it.
  */

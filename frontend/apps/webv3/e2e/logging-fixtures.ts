@@ -70,7 +70,6 @@ export async function openForm(page: Page) {
 
 export const savedLogUrl = /\/logs\/[a-f0-9-]{36}$/
 
-/** The saved log's description on its detail page, read from its labelled row. */
 /** The log's note: its page heading when short, or the Description row when long. */
 export const logDescription = (page: Page) => page.locator('main h1, dt:has-text("Description") + dd').last()
 
@@ -80,7 +79,6 @@ export const contestStepUrl = /\/logs\/[a-f0-9-]{36}\/contests\?preselect=1$/
 /** A save: the only POST the activity form sends, to its server function. */
 export const isSaveRequest = (request: Request) => request.method() === 'POST' && request.url().includes('_serverFn')
 
-/** A site announcement can also be an alert. Only the activity form reports this save. */
 export const logFormAlert = (page: Page) =>
   page.locator('form').filter({ has: page.getByLabel(/^Description/) }).getByRole('alert')
 

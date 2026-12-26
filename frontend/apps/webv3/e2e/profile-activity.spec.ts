@@ -112,12 +112,16 @@ test('an owner pages through their newest-first activity, opens a day from the c
   await page.goto(`/profile/${userId}/updates/99`)
   await expect(page.getByRole('heading', { name: 'This page is past the end of the activity' })).toBeVisible()
 
-  // A calendar day opens that UTC day's updates natively, with a way back to all of them.
+  // A calendar day opens that UTC day's updates through the router, with a way back to all of them.
   const today = new Date().toISOString().slice(0, 10)
   await page.goto(`/profile/${userId}/statistics`)
-  await linkTo(page, `/profile/${userId}/updates/1?date=${today}`).click()
+  const calendarDay = linkTo(page, `/profile/${userId}/updates/1?date=${today}`)
+  await hydrated(page)
+  await page.evaluate(() => { (window as { sameDocument?: boolean }).sameDocument = true })
+  await calendarDay.click()
   await expect(page).toHaveURL(new RegExp(`/profile/${userId}/updates/1\\?date=${today}$`))
   await expect(page.getByText('Showing activity on')).toBeVisible()
+  expect(await page.evaluate(() => (window as { sameDocument?: boolean }).sameDocument), 'a client navigation').toBe(true)
   const day = await apiLogs(request, userId, 1, today)
   expect(day.total_size).toBeGreaterThan(0)
   await expectEntries(page, day)

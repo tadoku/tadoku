@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { admin, api, expect, joinedContest, reader, statValue, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, hydrated, joinedContest, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson, score } from './standings'
 
 const points = (value: number) => `${score.format(value)} ${score.format(value) === '1.0' ? 'point' : 'points'}`
@@ -86,6 +86,14 @@ test('a signed-in learner’s home shows their past 30 days, their board row and
   const level = await todayCell.evaluate(cell => getComputedStyle(cell).backgroundColor)
   await page.emulateMedia({ forcedColors: 'active' })
   await expect(todayCell).toHaveCSS('background-color', level)
+
+  // A day opens through the router, without loading the app again.
+  await hydrated(page)
+  await page.evaluate(() => { (window as { sameDocument?: boolean }).sameDocument = true })
+  await todayCell.click()
+  await expect(page).toHaveURL(new RegExp(`/profile/${userId}/updates/1\\?date=${today}$`))
+  await expect(page.getByText('Showing activity on')).toBeVisible()
+  expect(await page.evaluate(() => (window as { sameDocument?: boolean }).sameDocument), 'a client navigation').toBe(true)
 })
 
 test('a new learner keeps the getting-going checklist until every step is done', async ({ learner, adminContext }, testInfo) => {

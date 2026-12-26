@@ -3,6 +3,7 @@ import { HeatmapChart, focusRing } from 'paper-ui'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { formatDay, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
+import { renderLink } from './router-link'
 
 
 /**
@@ -30,6 +31,7 @@ export function ActivityCalendar({ userId, year, today, activity, labelledBy, su
         id={`activity-${userId}-${year}`}
         year={year}
         getHref={date => links.profileUpdates(userId, date)}
+        renderLink={renderLink}
         data={activity.scores.map(day => ({
           date: day.date,
           value: day.score,

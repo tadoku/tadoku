@@ -10,8 +10,8 @@ import {
 // Connected apps or Your apps link that no longer lands on the page; a Manage link or landing page left over; a row
 // without its owner, scopes, last use, client type, users or suspension; Create app missing, after the table or offered
 // at the limit; Edit offered for an app that can't change; a removal or deletion that leaves the page, skips its
-// confirmation, keeps focus nowhere, is sent to the wrong app or (native) without the account Origin; a refusal that is
-// dropped or doesn't say nothing changed; a removed app still listed; a screen that overflows 390px or logs errors.
+// confirmation, keeps focus nowhere, is sent to the wrong app or (native) without the account Origin; a 404 or server
+// error reported as a definite outcome; a removed app still listed; a screen that overflows 390px or logs errors.
 serveOAuthFixture()
 
 const page_ = '/settings?tab=apps'
@@ -56,6 +56,14 @@ test('the API hiding the operations hides the Apps tab and every Apps page', asy
   })
   expect.soft(new URL(action.headers().location).pathname).not.toBe(`/apps/${id(9)}`)
   expect(state.apps.map(app => app.name)).not.toContain('Hidden')
+})
+
+test('Remove access stays unconfirmed when the API starts hiding Apps after the page loads', async ({ page }) => {
+  await open(page, page_)
+  await page.getByRole('link', { name: 'Remove access for Shiori' }).click()
+  state.flag = false
+  await page.getByRole('button', { name: 'Remove access' }).click()
+  await expect(page.getByRole('alert')).toHaveText('We couldn’t confirm whether Shiori is still connected. Reload to check.')
 })
 
 test('the old Connected apps and Your apps links land on Settings → Apps', async ({ request }) => {
@@ -165,7 +173,7 @@ for (const javaScriptEnabled of [true, false]) {
         await native.page.goto(`${page_}&remove=${id(1)}`)
         const refused = await native.submit('Remove access')
         await native.page.goto(refused.to)
-        await expect(native.page.getByRole('alert')).toHaveText('We couldn’t disconnect Shiori. Nothing changed.')
+        await expect(native.page.getByRole('alert')).toHaveText('We couldn’t confirm whether Shiori is still connected. Reload to check.')
         await native.context.close()
         return
       }
@@ -198,7 +206,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.screenshot({ path: testInfo.outputPath('remove-access.png') })
       state.refuse = { status: 503, body: { message: 'unavailable' } }
       await dialog.getByRole('button', { name: 'Remove access' }).click()
-      await expect(dialog.getByRole('alert')).toHaveText('We couldn’t disconnect Reading Tracker CLI. Nothing changed.')
+      await expect(dialog.getByRole('alert')).toHaveText('We couldn’t confirm whether Reading Tracker CLI is still connected. Reload to check.')
       await dialog.getByRole('button', { name: 'Remove access' }).click()
       await expect(dialog).toHaveCount(0)
       await expect(page.getByText('You’ve removed access for Reading Tracker CLI.')).toBeVisible()

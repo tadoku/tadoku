@@ -6,8 +6,8 @@ import type { ReactNode } from 'react'
 import { contestsHref } from '../lib/contests'
 import { dayAndMonth, formatDay, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
-import { gettingGoingClearedQuery, lastYearStatisticsQuery, memberDashboardQueries } from '../lib/home'
-import { activeDaysGoal, activityWeeks, homeActivity, readsLastYear, type ContestPeriod } from '../lib/recent-activity'
+import { earlierActivityQuery, gettingGoingClearedQuery, memberDashboardQueries } from '../lib/home'
+import { activeDaysGoal, activityWeeks, homeActivity, type ContestPeriod } from '../lib/recent-activity'
 import type { Read } from '../lib/result'
 import type { Viewer } from '../lib/session'
 import { LogEntries } from './LogEntries'
@@ -26,15 +26,12 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
   const [statisticsQuery, , joinedQuery] = memberDashboardQueries(viewer, year)
   const statistics = useQuery(statisticsQuery).data
   const joined = useQuery(joinedQuery).data
-  const today = statistics?.status === 'found' ? statistics.today : undefined
-  const lastYear = useQuery({ ...lastYearStatisticsQuery(viewer, year), enabled: today !== undefined && readsLastYear(today) }).data
+  const earlier = useQuery(earlierActivityQuery(viewer.userId, year)).data ?? []
   const clearedBefore = useQuery(gettingGoingClearedQuery(viewer.userId)).data === true
   if (statistics?.status !== 'found' || !statistics.activity?.ok) return null
 
-  // Last year's activity is a bonus: when it can't be read, the window and history simply start on 1 January.
-  const previous = lastYear?.status === 'found' && readsLastYear(statistics.today) ? lastYear : undefined
-  const days = [...(previous?.activity?.ok ? previous.activity.data.scores : []), ...statistics.activity.data.scores]
-  const contests = knownContests(joined, statistics, previous)
+  const days = [...earlier.flatMap(history => history.days), ...statistics.activity.data.scores]
+  const contests = knownContests(joined, statistics, ...earlier)
   const activity = homeActivity(new Map(days.map(day => [day.date, day.score])), statistics.today, contests, clearedBefore)
   const title = activity.kind === 'active' ? 'Past 30 days' : 'Get started'
 

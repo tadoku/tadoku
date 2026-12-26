@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Usage: PR_TITLE=... PR_BODY=... tools/ci/check_pr_body.py <base> <merge> <head>
-       PR_TITLE=... PR_BODY=... tools/ci/check_pr_body.py --local <base>
+       PR_TITLE=... PR_BODY=... tools/ci/check_pr_body.py --local [base]
 
 Checks a pull request's title and body against its diff (base..merge) and its head commit:
 - The title is a conventional commit, type(scope): subject, whose comma-separated scopes cover every changed
@@ -22,8 +22,8 @@ Checks a pull request's title and body against its diff (base..merge) and its he
   a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.lab or *.preview.tadoku.app, never
   localhost) and at least two GitHub attachments, its states before and after.
 
---local checks the working tree, untracked files included, as if it were the head. It does not require the
-Review-Stamp, which tools/check prints for you to add.
+--local compares the working tree, including untracked files, with the merge base of HEAD and the given
+base (default: origin/main). It ignores the Review-Stamp entirely. CI rejects a missing or stale stamp.
 """
 
 import hashlib

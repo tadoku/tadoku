@@ -35,15 +35,18 @@ options and the environment variables that mirror override labels. It runs the
 CI checks for the paths you changed, including Gazelle and the code generators,
 and fails while their output differs from your checkout. When every check
 passes, it reviews the change against `tools/review/rules.md` with a local
-model and prints a `Review-Stamp:` line; without the `codex` or `claude` CLI,
+model and prints a `Review-Stamp:` line. Without the `codex` or `claude` CLI,
 or with a base other than the merge-base with `origin/main`, it warns and
-prints none. With `PR_TITLE` and `PR_BODY` set, it also checks them as
-`verify-pr-body.yaml` does; a frontend change fails there until its attachments
-are uploaded. To check only an edited description, run
-`tools/ci/check_pr_body.py --local`, which compares the working tree with its
-merge-base with `origin/main`. Paste the stamp into the pull
-request body and push exactly the tree it names: `verify-pr-body.yaml` fails
-without the line, or when the head's tree differs from it.
+prints none. Paste the stamp into the pull request body and push exactly the
+tree it names.
+
+With `PR_TITLE` and `PR_BODY` set, `tools/check` also validates the title and
+body. To run just that check, use `tools/ci/check_pr_body.py --local`. It
+compares the working tree with the merge base of `HEAD` and `origin/main`
+and ignores the stamp, even if it is stale. In CI,
+`verify-pr-body.yaml` rejects a missing stamp or one that no longer matches
+the rules or the head's tree. Frontend runtime changes also need their attachments
+before the body check can pass.
 
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.

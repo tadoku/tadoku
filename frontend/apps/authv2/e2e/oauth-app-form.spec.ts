@@ -120,6 +120,22 @@ test('a row message follows its current value, and a fixed form sends at once', 
   expect(errors).toEqual([])
 })
 
+// The API takes 10 redirect URLs of 2,048 bytes each, which is more than 16 KiB of form.
+test('a form without JavaScript carries ten long redirect URLs', async ({ browser }, testInfo) => {
+  const uris = Array.from({ length: 10 }, (_, n) => `https://app.example.test/callback/${n}`.padEnd(2040, 'a'))
+  const native = await nativePage(browser, testInfo)
+  await native.page.goto('/apps/new')
+  await native.page.getByRole('textbox', { name: 'Name' }).fill('Shiori Two')
+  await native.page.getByRole('checkbox', { name: 'profile:read' }).check()
+  await native.page.getByRole('radio', { name: /Runs on your server/ }).check()
+  await native.page.getByRole('textbox', { name: 'Redirect URLs' }).fill(uris.join('\n'))
+  const created = await native.submit('Create app')
+  expect(Buffer.byteLength(created.posted.toString())).toBeGreaterThan(16_384)
+  expect(created.to).toBe(`/apps/${id(9)}?created=1`)
+  expect(state.writes).toEqual([forwarded('POST', '/identity/oauth/apps', { name: 'Shiori Two', scopes: ['profile:read'], server: true, redirect_uris: uris })])
+  await native.context.close()
+})
+
 for (const javaScriptEnabled of [true, false]) {
   test.describe(javaScriptEnabled ? 'hydrated' : 'without JavaScript', () => {
     test.use({ javaScriptEnabled })

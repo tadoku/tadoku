@@ -53,8 +53,10 @@ spec:
             requests:
               cpu: 50m
               memory: 160Mi
+            # Every shard of the Webv3 release gate renders on this one pod. At 500m the kernel paused it for seconds
+            # at a time and gate tests timed out, so it gets the same limit as a branch's Webv3.
             limits:
-              cpu: 500m
+              cpu: "2"
               memory: 512Mi
           volumeMounts:
             - name: ca

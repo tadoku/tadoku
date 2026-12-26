@@ -8,6 +8,30 @@ suite=scripts/webv3-release-gate.sh
 evidence=${RUNNER_TEMP:?}/shadow
 mkdir -p "$evidence"
 [[ ${DRY_RUN:?} == true && ${GITHUB_EVENT_NAME:?} == workflow_dispatch ]] || exit 1
+# Setup runs in its own step, without the lease credentials or test accounts.
+if [[ ${1:?} == setup ]]; then
+  mode=${2:?}
+  [[ $mode == test || $mode == prepare ]] || exit 1
+  if [[ $mode == prepare ]]; then
+    scripts/dev/webv3-gate/images.sh "${RUNNER_TEMP:?}/shadow" &
+    push=$!
+    trap 'wait "$push" || :' EXIT
+  fi
+  (
+    cd frontend
+    pnpm install --frozen-lockfile --filter frontend --filter webv3...
+    pnpm --filter paper-ui build
+    if [[ $mode == test ]]; then
+      pnpm --filter webv3 exec playwright install chromium webkit
+    fi
+  )
+  if [[ $mode == prepare ]]; then
+    trap - EXIT
+    wait "$push"
+  fi
+  exit
+fi
+
 if [[ ${GATE_FORCE_FAILURE:?} == true ]]; then
   "$suite" force-failure
   trap 'rm -f frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts' EXIT

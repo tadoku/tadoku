@@ -103,12 +103,20 @@ check "empty discovery fails the gate" says 'No test files' gate GATE_SHARD=2/3 
 jq -n '{suites: [{specs: [range(18) as $i | {file: ("new-" + ($i|tostring) + ".spec.ts"),
   id: ("id-" + ($i|tostring)), tests: [{projectName:"chromium", status:"expected"},
   {projectName:"webkit", status:"expected"}]}]}]}' >"$STUB/list.json"
+# Only one process per runner may start Vite in the shared checkout.
+jq '.suites[0].specs += (["outages", "home", "admin-languages", "long-content", "home-history"] |
+  map({file:(. + ".spec.ts"), id:., tests:[{projectName:"chromium",status:"expected"}]}))' \
+  "$STUB/list.json" >"$STUB/with-vite.json"
+mv "$STUB/with-vite.json" "$STUB/list.json"
 gate "$tool" discover >"$STUB/discovered.json"
 plan=$(sha256sum "$STUB/discovered.json" | cut -d' ' -f1)
 for slot in {1..6}; do
   check "shadow slot $slot" gate GATE_PLAN_SHA="$plan" GATE_SHARD="$slot/6" "$tool" test "$evidence"
   mv "$evidence/ran.json" "$STUB/ran-$slot.json"
 done
+check "paired processes never both start Vite" jq -es \
+  'add | all(.[0] | test("^(outages|home|admin-languages|long-content|home-history)\\.spec") | not)' \
+  "$STUB"/ran-{2,4,6}.json
 jq -s 'add | sort' "$STUB"/ran-*.json >"$STUB/combined.json"
 check "all projects exactly once" diff -u "$STUB/discovered.json" "$STUB/combined.json"
 jq '.suites[0].specs |= .[1:]' "$STUB/list.json" >"$STUB/changed.json"

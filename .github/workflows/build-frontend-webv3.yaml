@@ -224,7 +224,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/webv3-gate-setup
-      - run: scripts/dev/webv3-gate/setup.sh prepare
+      - run: scripts/dev/webv3-gate/shadow.sh setup prepare
       - run: node scripts/dev/webv3-gate/gate-lease.mjs acquire
         env:
           GH_TOKEN: ${{ github.token }}
@@ -254,7 +254,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/webv3-gate-setup
-      - run: scripts/dev/webv3-gate/setup.sh test
+      - run: scripts/dev/webv3-gate/shadow.sh setup test
       - run: scripts/dev/webv3-gate/shadow.sh test
         env:
           PIN: ${{ needs.prepare-shadow.outputs.pin }}

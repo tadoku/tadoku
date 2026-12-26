@@ -11,6 +11,7 @@ for (const job of ['prepare-shadow', 'shadow']) {
       fails('ops-145', { [file]: [[condition, condition.replace(term, '')]] })
     }
     fails('ops-145', { [file]: [[start + '    if:', start + '    if: always() ||']] })
+    fails('ops-145', { [file]: [[start + '    if:', start + '    if: always() &&']] })
     fails('ops-145', { [file]: [[condition, condition + '    continue-on-error: true\n']] })
     const checkout = `      - name: Checkout for ${job}\n        uses: actions/checkout@`
     fails('ops-145', { [file]: [[checkout, `      - uses: actions/checkout@v7\n        with:\n          ref: main\n${checkout}`]] })

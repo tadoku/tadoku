@@ -120,7 +120,8 @@ browser jobs each run two single-worker processes on distinct tenants.
 Each process must discover the same cases and run exactly its assigned
 files and projects. Files stay together. The assignment uses the median
 duration per file from nine release runs and gives new files six seconds
-until the next measurement.
+until the next measurement. Specs importing the fault server run only in
+odd slots so two Vite servers never write to the same checkout.
 
 Inspect the `webv3-shadow` artifacts for the pin, the discovered and executed
 cases and the reports. With `force_failure=true`, one slot must fail the

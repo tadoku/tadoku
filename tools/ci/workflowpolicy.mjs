@@ -274,7 +274,8 @@ for (const where of gateJobs) {
   if (steps(job).some(s => /^actions\/checkout@/.test(s.uses ?? '') && s.with?.ref !== undefined && !/^\$\{\{\s*github\.sha\s*\}\}$/.test(s.with.ref))) {
     fail(where, 'ops-145', "check out the workflow's own commit")
   }
-  if (name !== 'gate' && (job['continue-on-error'] || ![MAIN, "github.event_name == 'workflow_dispatch'", 'inputs.shadow', 'inputs.dry_run', '!inputs.rebuild'].every(term => requires(job.if, term)))) {
+  if (name !== 'gate' && (job['continue-on-error'] || /\b(always|cancelled|failure)\s*\(/i.test(job.if) ||
+      ![MAIN, "github.event_name == 'workflow_dispatch'", 'inputs.shadow', 'inputs.dry_run', '!inputs.rebuild'].every(term => requires(job.if, term)))) {
     fail(where, 'ops-145', 'shadow jobs require a dry dispatch without rebuild')
   }
 }

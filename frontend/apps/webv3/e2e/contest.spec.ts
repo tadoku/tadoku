@@ -238,7 +238,9 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await expect(page.getByRole('combobox', { name: /^Languages/ })).toHaveAccessibleDescription('Chosen: Japanese, Spanish')
   await page.getByRole('button', { name: 'Remove Japanese' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Chosen:' })).toHaveText('Chosen: Spanish')
-  await expect(page.getByText('Removing Japanese will also remove any contest logs you’ve submitted in that language.')).toBeVisible()
+  const warning = 'Removing Japanese will also remove any contest logs you’ve submitted in that language.'
+  await expect(page.getByText(warning)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Update registration' })).toHaveAccessibleDescription(warning)
   await page.screenshot({ path: testInfo.outputPath('registration-update.png'), fullPage: true })
   await page.getByRole('button', { name: 'Update registration' }).click()
   await expect(page).toHaveURL(new RegExp(`${contestPath(contest.id)}$`))

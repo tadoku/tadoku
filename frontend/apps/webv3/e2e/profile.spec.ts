@@ -343,5 +343,19 @@ for (const phone of [false, true]) {
     await expect(selected).toBeFocused()
     await page.keyboard.press(phone ? 'Tab' : 'ArrowDown')
     await expect(values.nth(2)).toBeFocused()
+
+    // A chosen value past the first ones keeps focus while Clear reveals the values before it.
+    await page.goto(`/profile/${learner.id}/statistics/all?tag=i`)
+    await hydrated(page)
+    await page.getByRole('button', { name: /^Filters/ }).press('Enter')
+    await opened(popup)
+    const last = group.getByRole(phone ? 'checkbox' : 'menuitemcheckbox', { name: /^i/ })
+    await expect(last).toBeChecked()
+    await group.getByRole(action, { name: 'Clear Tag' }).press('Enter')
+    await expect(last).not.toBeChecked()
+    await expect(values).toHaveCount(9)
+    await expect(last).toBeFocused()
+    await page.keyboard.press(phone ? 'Shift+Tab' : 'ArrowUp')
+    await expect(values.nth(7)).toBeFocused()
   })
 }

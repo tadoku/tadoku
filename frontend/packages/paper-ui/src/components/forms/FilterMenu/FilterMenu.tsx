@@ -1,4 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
+import { flushSync } from "react-dom";
 import { forwardRef, useId, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FunnelIcon } from "@heroicons/react/24/outline";
 import { CheckIcon, ChevronDownIcon, iconClassName } from "../../../icons";
@@ -120,19 +121,27 @@ function useSections(visibleCount: number, onChange: FilterMenuProps["onChange"]
   const expand = (id: string) => setExpanded((current) => new Set(current).add(id));
   const valuesFor = (section: FilterMenuSection) => shown(section, visibleCount, expanded.has(section.id));
 
-  // Move focus before the action disappears. Both presentations list their checkboxes in section order.
+  // Move focus before the action disappears, in its own commit: Base UI focuses its active row by index, and the
+  // changes that follow shift the indices. Both presentations list their checkboxes in section order.
   function focusValue(action: HTMLElement, index: number) {
+    const boxes = '[role="menuitemcheckbox"], input[type="checkbox"]';
     const group = action.closest('[role="group"]');
-    const items = group?.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"], input[type="checkbox"]');
-    const popup = group?.closest<HTMLElement>('[role="menu"], [role="dialog"]');
-    (items?.[index] ?? popup)?.focus();
+    const popup = action.closest<HTMLElement>('[role="menu"], [role="dialog"]');
+    // With no value of its own to stay on, focus goes to the nearest enabled value of another section.
+    const others = [...(popup?.querySelectorAll<HTMLElement>(boxes) ?? [])].filter(
+      (box) => !group?.contains(box) && !box.matches(':disabled, [aria-disabled="true"]'),
+    );
+    const after = others.find((box) => action.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const target = group?.querySelectorAll<HTMLElement>(boxes)[index] ?? after ?? others[others.length - 1] ?? popup;
+    flushSync(() => target?.focus());
   }
 
   function showAll(action: HTMLElement, section: FilterMenuSection) {
     const values = valuesFor(section);
-    let last = values.length - 1;
+    // The last of the first values, so the next key reaches the revealed ones. Chosen values follow those.
+    let last = Math.min(values.length, visibleCount) - 1;
     while (last >= 0 && inapplicable(section, values[last])) last--;
-    focusValue(action, last);
+    focusValue(action, last < 0 ? values.findIndex((value) => !inapplicable(section, value)) : last);
     expand(section.id);
   }
 

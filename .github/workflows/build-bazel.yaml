@@ -9,6 +9,9 @@ on:
       publish:
         type: boolean
         default: false
+      revision:
+        type: string
+        required: true
   # Keep direct benchmark dispatches independent of main publication.
   workflow_dispatch:
     inputs:
@@ -138,6 +141,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.revision }}
           fetch-depth: 2
 
       # Hosted isolation is retained for fork PRs and the benchmark control.
@@ -356,7 +360,7 @@ jobs:
         run: |
           if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
             tip=$(GH_TOKEN="$GHCR_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-            if [[ $tip != "$GITHUB_SHA" ]]; then
+            if [[ $tip != "$(git rev-parse HEAD)" ]]; then
               echo "::error::This rerun is stale. Run release-bazel on main."
               exit 1
             fi

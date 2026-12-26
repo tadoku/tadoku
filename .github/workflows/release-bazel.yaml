@@ -51,8 +51,8 @@ on:
 permissions:
   contents: read
 
-# A running release can finish. GitHub retains just one waiting run, which
-# can be an older push. Give the current revision its own run in that case.
+# GitHub may retain an older waiting run. Pin main once on admission and
+# finish publishing that revision even when merges continue during the build.
 concurrency:
   group: release-bazel-${{ github.ref }}
   cancel-in-progress: false
@@ -65,9 +65,9 @@ jobs:
       contents: read
       actions: write
     outputs:
-      publish: ${{ steps.check.outputs.publish }}
+      revision: ${{ steps.check.outputs.revision }}
     steps:
-      - name: Hand obsolete runs to the current main revision
+      - name: Select the main revision to release
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,16 +76,27 @@ jobs:
           repo="repos/$GITHUB_REPOSITORY"
           tip=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
           [[ $tip =~ ^[0-9a-f]{40}$ ]]
-          if [[ $tip == "$GITHUB_SHA" ]]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          else
-            gh api --method POST "$repo/actions/workflows/release-bazel.yaml/dispatches" -f ref=main
-            echo "Superseded by a fresh run on main." >> "$GITHUB_STEP_SUMMARY"
+          if [[ $tip != "$GITHUB_SHA" ]]; then
+            # The caller and local reusable workflow run from the triggering
+            # commit. Only a change to those definitions needs a fresh run.
+            for file in release-bazel.yaml build-bazel.yaml; do
+              path="$repo/contents/.github/workflows/$file"
+              before=$(gh api "$path?ref=$GITHUB_SHA" --jq .sha)
+              after=$(gh api "$path?ref=$tip" --jq .sha)
+              [[ $before =~ ^[0-9a-f]{40}$ && $after =~ ^[0-9a-f]{40}$ ]]
+              if [[ $before != "$after" ]]; then
+                gh api --method POST "$repo/actions/workflows/release-bazel.yaml/dispatches" -f ref=main
+                echo "Release workflow changed. Dispatched a fresh run on main." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            done
           fi
+          echo "revision=$tip" >> "$GITHUB_OUTPUT"
+          echo "Selected main revision $tip for validation and publication." >> "$GITHUB_STEP_SUMMARY"
 
   release:
     needs: current
-    if: needs.current.outputs.publish == 'true'
+    if: needs.current.outputs.revision != ''
     permissions:
       actions: read
       contents: read
@@ -95,3 +106,4 @@ jobs:
       DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
     with:
       publish: true
+      revision: ${{ needs.current.outputs.revision }}

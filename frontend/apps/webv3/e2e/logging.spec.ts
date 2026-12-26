@@ -114,7 +114,7 @@ for (const activity of ['Reading', 'Listening']) {
   })
 }
 
-test('text limits follow the API: description characters, tag bytes and normalized tags', async ({ page, readerContext }) => {
+test('text limits follow the API: description and normalized tags count Unicode code points', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const tags = page.getByRole('combobox', { name: /^Tags \(/ })
   await openForm(page)
@@ -123,25 +123,28 @@ test('text limits follow the API: description characters, tag bytes and normaliz
   // 128 emoji are 256 UTF-16 units but 128 characters; the API allows 255 characters.
   const description = `${'😀'.repeat(128)}${Date.now()}`
   await page.getByLabel(/^Description/).fill(description)
-  // 18 characters but 54 UTF-8 bytes; the API allows 50 bytes per tag.
-  const long = '日本語'.repeat(6)
+  const atLimit = '本'.repeat(49) + '📚'
+  const long = atLimit + '本'
   await addTags(page, [long])
   await saveButton(page).click()
   await expect(tags).toBeFocused()
+  await expect(logFormAlert(page)).toContainText('50')
   await expect(page.getByLabel(/^Description/)).not.toHaveAttribute('aria-invalid', 'true')
   await page.getByRole('button', { name: `Remove ${long}`, exact: true }).click()
 
-  // The chips ignore case when they add a tag. Seven chips normalize to four tags, as Go's strings.TrimSpace and
-  // strings.ToLower do: they trim U+0085, 'İ' becomes the single byte 'i' and 'Σ' becomes 'σ' wherever it stands.
+  await addTags(page, [`\u0085${atLimit}`])
+  await expect(logFormAlert(page)).toHaveCount(0)
+
+  // Go trims U+0085, maps 'İ' to 'i' and lowercases 'Σ' to 'σ' wherever it stands.
   await addTags(page, ['Book', 'book', 'BOOK', 'Fiction', '\u0085fiction\u2003', 'İ'.repeat(17), 'ΟΣ', 'ος'])
   // The last entry is a duplicate, so its suggestions stay open until dismissed.
   await tags.press('Escape')
-  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(5)
+  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(6)
   const id = await createLog(page)
 
   const record = await (await readerContext.request.get(`${api}/immersion/logs/${id}`)).json()
   expect(record.description).toBe(description)
-  expect([...record.tags].sort()).toEqual(['book', 'fiction', 'i'.repeat(17), 'οσ'].sort())
+  expect([...record.tags].sort()).toEqual(['book', 'fiction', 'i'.repeat(17), 'οσ', atLimit].sort())
 })
 
 test('activity titles use the log language for non-Latin letters only', async ({ page, readerContext }) => {

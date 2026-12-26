@@ -204,12 +204,13 @@ test('a log submitted to a contest keeps its language: the edit form offers no l
   expect((await (await readRecord(readerContext, id)).json()).language.code).toBe('jpn')
 })
 
-test('editing only the description keeps a saved tag that holds a comma', async ({ page, readerContext }) => {
+test('editing only the description keeps a comma tag and a 50-character Japanese tag', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const id = await createReadingLog(page, `edit-comma-${Date.now()}`)
   const before = await (await readRecord(readerContext, id)).json()
+  const tags = ['reading, fiction', '本'.repeat(50)]
   const changed = await readerContext.request.put(`${api}/immersion/logs/${id}`, {
-    data: { amount: before.amount, unit_key: before.unit_key, tags: ['reading, fiction'], description: before.description },
+    data: { amount: before.amount, unit_key: before.unit_key, tags, description: before.description },
   })
   expect(changed.status()).toBe(200)
 
@@ -220,7 +221,7 @@ test('editing only the description keeps a saved tag that holds a comma', async 
   await saveChanges(page).click()
   await expect(logDescription(page)).toHaveText(text)
 
-  expect((await (await readRecord(readerContext, id)).json()).tags).toEqual(['reading, fiction'])
+  expect((await (await readRecord(readerContext, id)).json()).tags).toEqual(tags)
 })
 
 // As in the API, time spent has no daily cap.

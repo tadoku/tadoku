@@ -34,6 +34,10 @@ func TestServiceRejectsInvalidInputsBeforePersistence(t *testing.T) {
 		{"invalid_contest", func() error {
 			return queue.Enqueue(tx, valid, jobs.InvalidateContestLeaderboardV1{})
 		}, "job 1: contest_id must be a nonzero UUID"},
+		{"claim_empty_tenant", func() error {
+			_, err := queue.HasActiveClaim(tx, tenant.TestKey{})
+			return err
+		}, "checking active claims requires a test tenant"},
 		{"claim_type", func() error { _, err := queue.Claim(ctx, "", 1, time.Second, 1); return err }, "job type must not be empty"},
 		{"claim_limit_zero", func() error { _, err := queue.Claim(ctx, valid.Type(), 0, time.Second, 1); return err }, "claim limit must be between 1 and 100"},
 		{"claim_limit_high", func() error { _, err := queue.Claim(ctx, valid.Type(), 101, time.Second, 1); return err }, "claim limit must be between 1 and 100"},

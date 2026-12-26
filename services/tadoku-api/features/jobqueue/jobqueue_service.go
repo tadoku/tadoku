@@ -175,5 +175,9 @@ func (s *Service) UnsupportedStats(ctx context.Context, known []jobs.Type) (Unsu
 
 // HasActiveClaim guards test tenant teardown after its dedicated worker has stopped.
 func (s *Service) HasActiveClaim(ctx postgres.TxContext, key tenant.TestKey) (bool, error) {
+	if key.String() == "" {
+		return false, errx.NewInvalidInputError("checking active claims requires a test tenant")
+	}
+
 	return s.repository.HasActiveClaim(ctx, key)
 }

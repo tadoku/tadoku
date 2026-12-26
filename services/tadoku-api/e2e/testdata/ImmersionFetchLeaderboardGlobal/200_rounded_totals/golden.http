@@ -1,6 +1,6 @@
 >>> GET /immersion/leaderboard/global?activity_id=2
 HTTP/1.1 200 OK
-Content-Length: 395
+Content-Length: 404
 Content-Type: application/json; charset=UTF-8
 
-{"entries":[{"is_tie":false,"rank":1,"score":5.6001,"user_display_name":"Baker","user_id":"33333333-3333-4333-8333-333333333333"},{"is_tie":true,"rank":2,"score":5.6,"user_display_name":"Able","user_id":"22222222-2222-4222-8222-222222222222"},{"is_tie":true,"rank":2,"score":5.6,"user_display_name":"Cedar","user_id":"11111111-1111-4111-8111-111111111111"}],"next_page_token":"","total_size":3}
+{"entries":[{"is_tie":false,"rank":1,"score":2053.6001,"user_display_name":"Baker","user_id":"33333333-3333-4333-8333-333333333333"},{"is_tie":true,"rank":2,"score":2053.6,"user_display_name":"Able","user_id":"22222222-2222-4222-8222-222222222222"},{"is_tie":true,"rank":2,"score":2053.6,"user_display_name":"Cedar","user_id":"11111111-1111-4111-8111-111111111111"}],"next_page_token":"","total_size":3}

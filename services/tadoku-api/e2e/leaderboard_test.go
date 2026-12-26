@@ -26,6 +26,7 @@ func TestImmersionFetchLeaderboardGlobal(t *testing.T) {
 		{description: []string{"cache", "hit"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"language", "filtered"}, want: http.StatusOK, cache: "hit"},
 		{description: []string{"activity", "filtered"}, want: http.StatusOK, cache: "hit"},
+		{description: []string{"rounded", "totals"}, want: http.StatusOK},
 		{description: []string{"empty", "language"}, want: http.StatusOK, cache: "miss"},
 		{description: []string{"tie", "page", "boundary"}, want: http.StatusOK, cache: "hit_tie"},
 		{description: []string{"tie", "first", "page"}, want: http.StatusOK, cache: "hit_tie"},

@@ -30,7 +30,7 @@ type Metrics struct {
 	expiredLeases           *prometheus.CounterVec
 }
 
-func NewMetrics(registry *prometheus.Registry) *Metrics {
+func NewMetrics(registry prometheus.Registerer) *Metrics {
 	metrics := &Metrics{
 		inFlight: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Name: "tadoku_worker_in_flight",

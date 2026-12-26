@@ -68,6 +68,9 @@ func loadConfig() (config, error) {
 	if err != nil {
 		return config{}, fmt.Errorf("validate config: API_BRANCH: %w", err)
 	}
+	if deployment.IsGate() && cfg.Production {
+		return config{}, errors.New("validate config: the Webv3 gate requires API_PRODUCTION=false")
+	}
 	cfg.deployment = deployment
 
 	cfg.OathkeeperAuthzToken = strings.TrimSpace(cfg.OathkeeperAuthzToken)
@@ -141,7 +144,7 @@ func loadConfig() (config, error) {
 		return config{}, fmt.Errorf("validate config: production requires IdentityTrustedProxyCIDRs")
 	}
 
-	if _, branch := cfg.deployment.Key(); cfg.IdentityRegistrationLimitDisabled && (cfg.Production || !branch) {
+	if cfg.IdentityRegistrationLimitDisabled && (cfg.Production || len(cfg.deployment.Keys()) == 0) {
 		return config{}, fmt.Errorf(
 			"validate config: API_IDENTITY_REGISTRATION_LIMIT_DISABLED needs API_PRODUCTION=false and an API_BRANCH")
 	}

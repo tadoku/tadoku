@@ -15,11 +15,15 @@ import (
 
 type Role = authz.Role
 
+// ProxyAdminCheck uses production roles. Gate deployments never consult them.
 func (a *Application) ProxyAdminCheck(ctx context.Context, subject uuid.UUID) (bool, error) {
 	if !callbackauth.IsAuthenticated(ctx) {
 		return false, errx.NewUnauthorizedError("unauthorized")
 	}
 
+	if a.deployment.IsGate() {
+		return false, nil
+	}
 	return a.authorization.ProxyAdminCheck(ctx, subject)
 }
 

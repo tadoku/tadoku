@@ -425,8 +425,8 @@ func TestLoadConfigWorkerSettings(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if cfg.scope != base {
-			t.Errorf("empty WORKER_BRANCH scope = %+v, want every tenant except tadoku-worker overrides", cfg.scope)
+		if len(cfg.scopes) != 1 || cfg.scopes[0] != base {
+			t.Errorf("empty WORKER_BRANCH scope = %+v, want every tenant except tadoku-worker overrides", cfg.scopes)
 		}
 		if sender, err := cfg.Email.sender(); err != nil || sender != nil {
 			t.Errorf("default email sender = %v, %v; want it disabled unless WORKER_EMAIL_ENABLED=true", sender, err)
@@ -463,8 +463,8 @@ func TestLoadConfigWorkerSettings(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if cfg.scope != branch {
-			t.Errorf("WORKER_BRANCH scope = %+v, want only tenant %s", cfg.scope, key)
+		if len(cfg.scopes) != 1 || cfg.scopes[0] != branch {
+			t.Errorf("WORKER_BRANCH scope = %+v, want only tenant %s", cfg.scopes, key)
 		}
 	})
 }

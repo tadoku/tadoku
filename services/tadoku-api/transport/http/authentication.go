@@ -114,7 +114,8 @@ func NewJWTAuthentication(
 					claims.Type != "service" &&
 					actorOK &&
 					tokenOK {
-					if !deployment.Serves(key) {
+					route, bound := tenant.FromContext(r.Context())
+					if !deployment.Serves(key) || (deployment.IsGate() && (!bound || route != key)) {
 						logger.WarnContext(r.Context(), "tenant not served by deployment", "tenant", key.String())
 						writeJSON(w, stdhttp.StatusMisdirectedRequest, struct {
 							Message string `json:"message"`
@@ -202,4 +203,27 @@ func (c *userClaims) accessToken(actor identity.Actor) (*identity.AccessToken, b
 	}
 
 	return &identity.AccessToken{ID: tokenID, AppID: appID, Scopes: c.OAuth.Scopes}, true
+}
+
+// BindGateRoute pins the tenant before authentication. The development gateway
+// replaces X-Dev-Branch. Both signed claims and email access tokens still have
+// to authenticate and match this scope. Callbacks use the same single header.
+func BindGateRoute(deployment tenant.Deployment, next stdhttp.Handler) stdhttp.Handler {
+	if !deployment.IsGate() {
+		return next
+	}
+	return stdhttp.HandlerFunc(func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
+		if r.URL.Path == "/livez" || r.URL.Path == "/readyz" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		key, err := tenant.Parse("tadoku/" + r.Header.Get("X-Dev-Branch"))
+		if len(r.Header.Values("X-Dev-Branch")) != 1 || err != nil || !deployment.Serves(key) {
+			writeJSON(w, stdhttp.StatusMisdirectedRequest, map[string]string{
+				"message": "tenant not served by this deployment",
+			})
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(tenant.WithKey(r.Context(), key)))
+	})
 }

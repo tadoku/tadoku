@@ -265,7 +265,8 @@ const ChoiceFields = withPaperForm({
               selectDependents(form.getFieldValue('languageCode'), value)
               // Activities count in different units: a quantity for the previous one doesn't carry over.
               form.setFieldValue('amount', Number.NaN)
-              form.setFieldValue('minutes', Number.NaN)
+              // An optional time stays, as it would be lost unnoticed; a required one is asked for again.
+              if (usesDuration(form.state.values, isTimed(options, value))) form.setFieldValue('minutes', Number.NaN)
             },
           }}
         >

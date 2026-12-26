@@ -33,7 +33,8 @@ test('scrolling on the Guide’s On this page list moves the page once the list 
   const list = page.getByRole('group').filter({ hasText: 'On this page' })
   await list.hover()
   await page.mouse.wheel(0, 40)
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  // The whole wheel step, so none of it is left to run after the page goes back to the top.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(40)
   await page.evaluate(() => scrollTo(0, 0))
   // Opened at the top of the page, the list starts lower down and runs past the screen.
   await list.getByText('On this page', { exact: true }).click()

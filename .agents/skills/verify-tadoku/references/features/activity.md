@@ -52,6 +52,14 @@ cover these journeys; run them with the logging fixture environment and Lab CA
 trust. Their delay and abort cases intercept only the browser transport; name
 that boundary in evidence.
 
+## Avatar initials
+
+Run Webv3’s `e2e/avatar.spec.ts` with the logging fixture environment. For a
+disposable learner without a Gravatar, check the large avatar in Profile and
+Settings and the small one on a log viewed by someone else. Expect FO/F for
+🦊 Fox, 김민/김 for decomposed 김민 and only the first complete emoji for
+👨‍👩‍👧🌻 and 🇯🇵🌻 in both sizes.
+
 ## Profile Overview
 
 On Dev Reader’s Home and yearly Profile, Tab into Daily activity. Focus starts on

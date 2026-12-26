@@ -11,8 +11,9 @@
 #   credentials  The copies of the operator database credentials and the Oathkeeper token match their sources.
 #                Symptom: consumers fail after operator credentials rotated.
 #                Action: see docs/docs/operations/development-credentials.md.
-#   routes       No Ingress or HTTPRoute other than the base's own routes serves a canonical host (the hostnames
-#                in k8s/dev/base/routing). Symptom: resources are healthy but a host serves another workload.
+#   routes       No Ingress or HTTPRoute competes with the base on a canonical host (see k8s/dev/base/routing).
+#                Routes to the development gateway and same-host HTTPS redirects are expected.
+#                Symptom: resources are healthy but a host serves another workload.
 #                Branch ListenerSets, and HTTPRoutes labelled dev-cli.io/managed-by=dev-cli in tdk-dev-routing
 #                whose every rule needs a header match, are expected. Action: remove or re-host the competing route, with approval from its owner.
 #   worker       The tadoku-worker Deployment is available. Symptom: leaderboards are stale.
@@ -86,9 +87,22 @@ check_routes() {
   local competing
   competing=$(kube get ingress,httproute -A -o json | jq -r \
     --argjson hosts "$(canonical_hosts | jq -R . | jq -s .)" --argjson own "$(base_routes | jq -R . | jq -s .)" '
+    # The edge routes live outside this repository. Check every destination, including filters that can mirror traffic.
+    def headers_only: all(.filters[]?; .type == "RequestHeaderModifier" or .type == "ResponseHeaderModifier");
+    def gateway($ns):
+      (.backendRefs | length) > 0 and headers_only and all(.backendRefs[];
+        (.group // "") == "" and (.kind // "Service") == "Service" and (.namespace // $ns) == "envoy-gateway-system"
+        and .name == "dev-cli-playground-gateway" and .port == 80 and headers_only);
+    def https_redirect($names):
+      (.backendRefs | length) == 0 and (.filters | length) == 1 and (.filters[0] |
+        .type == "RequestRedirect" and (.requestRedirect |
+          .scheme == "https" and (.port // 443) == 443 and (.hostname == null or [.hostname] == $names)));
     .items[]
     | "\(.kind) \(.metadata.namespace)/\(.metadata.name)" as $id
     | select(($own | index($id)) | not)
+    | .metadata.namespace as $ns | .spec.hostnames as $names
+    | select(.kind == "HTTPRoute" and (.spec.rules | length) > 0
+        and all(.spec.rules[]; gateway($ns) or https_redirect($names)) | not)
     # A branch route shares a canonical host only when every rule needs a header match, as dev-cli selects a branch.
     | select(.metadata.namespace == "tdk-dev-routing" and .metadata.labels["dev-cli.io/managed-by"] == "dev-cli"
         and all(.spec.rules[]?; (.matches // []) as $m | ($m | length) > 0 and all($m[]; (.headers // []) | length > 0))

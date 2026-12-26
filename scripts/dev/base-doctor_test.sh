@@ -37,6 +37,8 @@ route() { # route <kind> <namespace> <name> <host> [labels-json] [httproute-rule
 }
 dev_cli='{"dev-cli.io/managed-by": "dev-cli"}'
 scoped='[{"matches": [{"headers": [{"name": "x-dev-route", "value": "alice-1a2b3c4d"}]}]}]'
+gateway='{"backendRefs":[{"group":"","kind":"Service","name":"dev-cli-playground-gateway","namespace":"envoy-gateway-system","port":80}]}'
+redirect='{"filters":[{"type":"RequestRedirect","requestRedirect":{"scheme":"https","statusCode":308}}]}'
 
 routes() { jq -s '{items: .}' >"$STUB/routes.json"; }
 reset() {
@@ -51,6 +53,8 @@ reset() {
   secret tdk-dev-oathkeeper dev-oathkeeper-authz token=t
   secret tdk-dev-tadoku-api dev-oathkeeper-authz token=t
   { route HTTPRoute tdk-dev-routing tadoku-cli-proxy-base account.tadoku.lab
+    route HTTPRoute tdk-dev-frontend-auth auth-edge account.tadoku.lab '{}' "[$gateway]"
+    route HTTPRoute tdk-dev-routing web-redirect tadoku.lab '{}' "[$redirect]"
     route HTTPRoute tdk-dev-routing alice-1a2b3c4d next.tadoku.lab "$dev_cli" "$scoped"
     route HTTPRoute tdk-dev-routing bob-5e6f7a8b bob-5e6f7a8b.branches.lab "$dev_cli"
     route Ingress other unrelated other.lab; } | routes
@@ -89,8 +93,25 @@ route HTTPRoute tdk-dev-routing mallory-0a0b0c0d tadoku.lab "$dev_cli" "$(jq -c 
 check "a dev-cli route with one unscoped rule on a canonical host competes" says 'mallory-0a0b0c0d' "$doctor" routes
 route HTTPRoute other wildcard '*.lab' | routes
 check "a wildcard route over a canonical host competes" says 'other/wildcard' "$doctor" routes
+route HTTPRoute tdk-dev-routing edge tadoku.lab '{}' "[$gateway,$redirect]" | routes
+check "every rule forwards to the gateway or upgrades to HTTPS" "$doctor" routes
+competes() {
+  route HTTPRoute tdk-dev-routing edge tadoku.lab '{}' "[$gateway,$redirect]" | jq "$1" | routes
+  says 'tdk-dev-routing/edge' "$doctor" routes
+}
+check "one rule with another backend competes" competes '.spec.rules += [{"backendRefs":[{"name":"other","port":80}]}]'
+check "a second backend competes" competes '.spec.rules[0].backendRefs += [{"name":"other","port":80}]'
+check "a namesake in the local namespace competes" competes 'del(.spec.rules[0].backendRefs[0].namespace)'
+check "a different gateway port competes" competes '.spec.rules[0].backendRefs[0].port = 8080'
+check "a mirror alongside the gateway competes" competes \
+  '.spec.rules[0].filters = [{"type":"RequestMirror","requestMirror":{"backendRef":{"name":"other","port":80}}}]'
+check "a redirect with another backend competes" competes '.spec.rules[1].backendRefs = [{"name":"other","port":80}]'
+check "an HTTPS redirect to another host competes" competes '.spec.rules[1].filters[0].requestRedirect.hostname = "other.lab"'
+check "an HTTPS redirect to another port competes" competes '.spec.rules[1].filters[0].requestRedirect.port = 8443'
+check "an HTTP redirect competes" competes '.spec.rules[1].filters[0].requestRedirect.scheme = "http"'
+check "an empty rule competes" competes '.spec.rules += [{}]'
 reset
-check "base and dev-cli routes do not compete" "$doctor" routes
+check "base, gateway, HTTPS redirect and dev-cli routes do not compete" "$doctor" routes
 
 echo '{"spec": {"replicas": 1}, "status": {}}' >"$STUB/worker.json"
 check "an unavailable worker fails with the leaderboard action" says 'leaderboard-freshness' "$doctor" worker

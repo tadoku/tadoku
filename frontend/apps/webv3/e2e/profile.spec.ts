@@ -278,8 +278,10 @@ test('personal logs count across periods and filters survive switching years and
   await page.getByRole('button', { name: 'Clear all' }).click()
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
   await page.goto(`${path}/all?tag=missing`)
-  await page.getByRole('link', { name: 'Clear filters' }).click()
+  await hydrated(page)
+  await page.getByRole('link', { name: 'Clear filters' }).press('Enter')
   await expect(statValue(page, 'Logs')).toHaveText(String(all.log_count))
+  await expect(page.getByRole('button', { name: 'Filters', exact: true })).toBeFocused()
 })
 
 test('Score by tag shows six of ten tags, then all ten in place, and a language with two tags lists both', async ({ learner, page }) => {

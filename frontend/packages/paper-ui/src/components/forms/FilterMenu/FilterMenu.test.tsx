@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -25,14 +25,24 @@ const baseSections: readonly FilterMenuSection[] = [
   },
 ];
 
+const noPoints: FilterMenuSection = {
+  id: "language",
+  label: "Language",
+  values: [{ value: "jpn", label: "Japanese", points: 0 }],
+  selected: ["jpn"],
+};
+
 function Controlled({
   sections = baseSections,
   onChange = vi.fn(),
   onClear = vi.fn(),
+  defer,
 }: {
   sections?: readonly FilterMenuSection[];
   onChange?: (sectionId: string, values: readonly string[]) => void;
   onClear?: () => void;
+  /** Receives each selection change to apply later, as when a route has to load first. Without it they apply at once. */
+  defer?: (apply: () => void) => void;
 }) {
   const [selected, setSelected] = useState<Record<string, readonly string[]>>(
     Object.fromEntries(sections.map((section) => [section.id, section.selected])),
@@ -43,7 +53,9 @@ function Controlled({
       sections={sections.map((section) => ({ ...section, selected: selected[section.id] ?? [] }))}
       onChange={(sectionId, values) => {
         onChange(sectionId, values);
-        setSelected((current) => ({ ...current, [sectionId]: values }));
+        const apply = () => setSelected((current) => ({ ...current, [sectionId]: values }));
+        if (defer) defer(apply);
+        else apply();
       }}
       onClear={() => {
         onClear();
@@ -183,6 +195,65 @@ describe("FilterMenu on desktop", () => {
       .toBeInTheDocument();
   });
 
+  describe.each([{ when: "at once" }, { when: "after the choice" }])("with the selection changing $when", ({ when }) => {
+    const waiting: (() => void)[] = [];
+    const defer = when === "at once" ? undefined : (apply: () => void) => void waiting.push(apply);
+
+    async function pressClear(user: ReturnType<typeof userEvent.setup>, name: string) {
+      await user.click(menuTrigger());
+      const menu = await screen.findByRole("menu");
+      within(menu).getByRole("menuitem", { name }).focus();
+      await user.keyboard("{Enter}");
+      act(() => waiting.splice(0).forEach((apply) => apply()));
+      expect(within(menu).queryByRole("menuitem", { name })).not.toBeInTheDocument();
+      return within(menu);
+    }
+
+    it("moves focus from Clear to the section's first chosen value, and the next arrow continues from it", async () => {
+      const user = userEvent.setup();
+      render(<Controlled defer={defer} sections={[{ ...baseSections[0], selected: ["reading"] }, baseSections[1]]} />);
+
+      const menu = await pressClear(user, "Clear Activity");
+      expect(menu.getByRole("menuitemcheckbox", { name: /Reading/ })).toHaveFocus();
+      await user.keyboard("{ArrowDown}");
+      expect(menu.getByRole("menuitemcheckbox", { name: /Listening/ })).toHaveFocus();
+    });
+
+    it("keeps focus on a chosen value past the first six when Clear reveals the rest", async () => {
+      const user = userEvent.setup();
+      render(<Controlled defer={defer} sections={[{ ...baseSections[1], selected: ["drama"] }]} />);
+
+      const menu = await pressClear(user, "Clear Tags");
+      expect(menu.getAllByRole("menuitemcheckbox")).toHaveLength(9);
+      expect(menu.getByRole("menuitemcheckbox", { name: /drama/ })).toHaveFocus();
+      await user.keyboard("{ArrowUp}");
+      expect(menu.getByRole("menuitemcheckbox", { name: /novel/ })).toHaveFocus();
+    });
+
+    it("moves focus from Clear to another section when no value of its own has points, and the arrows keep working", async () => {
+      const user = userEvent.setup();
+      render(<Controlled defer={defer} sections={[noPoints, baseSections[1]]} />);
+
+      const menu = await pressClear(user, "Clear Language");
+      expect(menu.getByRole("menuitemcheckbox", { name: /audiobook/ })).toHaveFocus();
+      await user.keyboard("{ArrowDown}");
+      expect(menu.getByRole("menuitemcheckbox", { name: /dense/ })).toHaveFocus();
+    });
+  });
+
+  it("moves focus from Show all to the last of the first values, so the next arrow reaches the revealed ones", async () => {
+    const user = userEvent.setup();
+    render(<Controlled sections={[{ ...baseSections[1], selected: ["drama"] }]} />);
+
+    await user.click(menuTrigger());
+    const menu = within(await screen.findByRole("menu"));
+    menu.getByRole("menuitem", { name: "Show all 9" }).focus();
+    await user.keyboard("{Enter}");
+    expect(menu.getByRole("menuitemcheckbox", { name: /podcast/ })).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(menu.getByRole("menuitemcheckbox", { name: /graded/ })).toHaveFocus();
+  });
+
   it("clears everything from Clear all, closes and returns focus to the trigger", async () => {
     const user = userEvent.setup();
     const onClear = vi.fn();
@@ -288,6 +359,40 @@ describe("FilterMenu on a phone", () => {
     expect(onClear).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(sheetTrigger()).toHaveFocus();
+  });
+});
+
+describe("FilterMenu focus on a phone", () => {
+  const eleven = [...tags, "essay", "lyrics"];
+  const many: FilterMenuSection = {
+    id: "tag",
+    label: "Tags",
+    values: eleven.map((tag, index) => ({ value: tag, label: tag, points: 100 - index })),
+    selected: ["lyrics"],
+  };
+
+  it("moves focus from Show all to the last of the first values, so Tab reaches the revealed ones", async () => {
+    const user = userEvent.setup();
+    render(<Controlled sections={[many]} />);
+
+    await user.click(sheetTrigger());
+    const sheet = within(await screen.findByRole("dialog", { name: "Filters" }));
+    sheet.getByRole("button", { name: "Show all 11" }).focus();
+    await user.keyboard("{Enter}");
+    expect(sheet.getByRole("checkbox", { name: /novel/ })).toHaveFocus();
+    await user.tab();
+    expect(sheet.getByRole("checkbox", { name: /drama/ })).toHaveFocus();
+  });
+
+  it("moves focus from Clear to another section when no value of its own has points", async () => {
+    const user = userEvent.setup();
+    render(<Controlled sections={[noPoints, baseSections[1]]} />);
+
+    await user.click(sheetTrigger());
+    const sheet = within(await screen.findByRole("dialog", { name: "Filters" }));
+    sheet.getByRole("button", { name: "Clear Language" }).focus();
+    await user.keyboard("{Enter}");
+    expect(sheet.getByRole("checkbox", { name: /audiobook/ })).toHaveFocus();
   });
 });
 

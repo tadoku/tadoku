@@ -72,6 +72,10 @@ filters stay selected.
 
 ## Traps
 
+When the catalog offers a code such as `en` or `yue-hk`, verify the score
+estimate, save and edit with that language. Branch administrators cannot add
+shared languages.
+
 Logging and contest submission are separate steps, so creating a log does not
 prove it reached a contest leaderboard. Years, dates and eligible contests
 affect where a log appears. Check both amount-based and duration-based logs when

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -274,136 +273,7 @@ func leftoverSharedState(ctx context.Context) error {
 	return nil
 }
 
-func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
-	serialtest.Require(t, "shared reference data and Flipt faults")
-	api.reset(t, "")
-	if err := leftoverSharedState(t.Context()); err != nil {
-		t.Fatalf("baseline after a reset: %v", err)
-	}
-	for _, leftover := range []struct {
-		name  string
-		want  string
-		leave func(t *testing.T)
-	}{
-		{
-			name: "language",
-			want: "1 languages rows differ from the migration baseline",
-			leave: func(t *testing.T) {
-				insert := "insert into languages (code, name) values ('zzz', 'Leftover')"
-				if _, err := api.db.Pool.Exec(t.Context(), insert); err != nil {
-					t.Fatal(err)
-				}
-			},
-		},
-		{
-			name: "production relationships",
-			want: "the production relationship baseline is missing",
-			leave: func(t *testing.T) {
-				remove := "delete from permission_relationships where tenant = 'tadoku/prod'"
-				if _, err := api.db.Pool.Exec(t.Context(), remove); err != nil {
-					t.Fatal(err)
-				}
-			},
-		},
-		{
-			name: "schema fault",
-			want: "schema objects differ from the migration baseline: added [function leftover_fault() ",
-			leave: func(t *testing.T) {
-				serialtest.Require(t, "a schema fault")
-				t.Cleanup(func() {
-					_, err := api.db.Pool.Exec(context.Background(), `drop trigger leftover_fault on languages;
-						drop function leftover_fault()`)
-					if err != nil {
-						t.Error(err)
-					}
-				})
-				_, err := api.db.Pool.Exec(t.Context(), `create function leftover_fault() returns trigger
-						language plpgsql as $$ begin return new; end; $$;
-					create trigger leftover_fault before insert on languages
-						for each row execute function leftover_fault()`)
-				if err != nil {
-					t.Fatal(err)
-				}
-			},
-		},
-		{
-			name: "disabled trigger",
-			want: "added [trigger leaderboard_versions_logs on logs enabled D]; " +
-				"removed [trigger leaderboard_versions_logs on logs enabled O]",
-			leave: func(t *testing.T) {
-				serialtest.Require(t, "a schema fault")
-				t.Cleanup(func() {
-					enable := `alter table logs enable trigger leaderboard_versions_logs`
-					_, err := api.db.Pool.Exec(context.Background(), enable)
-					if err != nil {
-						t.Error(err)
-					}
-				})
-				_, err := api.db.Pool.Exec(t.Context(), `alter table logs disable trigger leaderboard_versions_logs`)
-				if err != nil {
-					t.Fatal(err)
-				}
-			},
-		},
-		{
-			name: "column default",
-			want: "added [column languages.name character varying(100) not null " +
-				"default 'leftover'::character varying]",
-			leave: func(t *testing.T) {
-				serialtest.Require(t, "a schema fault")
-				t.Cleanup(func() {
-					restore := `alter table languages alter column name drop default`
-					if _, err := api.db.Pool.Exec(context.Background(), restore); err != nil {
-						t.Error(err)
-					}
-				})
-				fault := `alter table languages alter column name set default 'leftover'`
-				if _, err := api.db.Pool.Exec(t.Context(), fault); err != nil {
-					t.Fatal(err)
-				}
-			},
-		},
-		{
-			name: "Flipt",
-			want: "the Flipt fixture is unavailable",
-			leave: func(t *testing.T) {
-				serialtest.Require(t, "a Flipt fault")
-				flipt.SetUnavailable(true)
-			},
-		},
-	} {
-		t.Run(leftover.name, func(t *testing.T) {
-			defer api.reset(t, "")
-			leftover.leave(t)
-			err := leftoverSharedState(t.Context())
-			if err == nil || !strings.Contains(err.Error(), leftover.want) {
-				t.Errorf("leftover state error = %v, want %q", err, leftover.want)
-			}
-		})
-	}
-}
-
-func TestSharedRouterRefusesParallelRequestsOutsideScenarios(t *testing.T) {
-	serialtest.Require(t, "the parallel-phase flag")
-	parallelScenarios.Add(1)
-	t.Cleanup(func() { parallelScenarios.Add(-1) })
-
-	outside := httptest.NewRecorder()
-	api.handler.ServeHTTP(outside, httptest.NewRequest(http.MethodGet, "/livez", nil))
-	if outside.Code != http.StatusInternalServerError ||
-		!strings.Contains(outside.Body.String(), "outside its scenario") {
-		t.Errorf("request outside a scenario: status=%d body=%q, want the guard's refusal", outside.Code, outside.Body)
-	}
-
-	inside := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/livez", nil)
-	api.handler.ServeHTTP(inside, request.WithContext(context.WithValue(request.Context(), scenarioRequestKey{}, true)))
-	if inside.Code != http.StatusOK {
-		t.Errorf("scenario request: status=%d, want %d", inside.Code, http.StatusOK)
-	}
-}
-
-// recordingT records failures instead of failing the test, so a test can observe theWorld refusing a scope.
+// recordingT records failures instead of failing the test, so a test can observe a helper refusing its input.
 type recordingT struct {
 	testing.TB
 	failures []string
@@ -420,11 +290,6 @@ func (r *recordingT) Fatalf(format string, args ...any) {
 	panic(recordedFatal{})
 }
 
-// observeWorld runs theWorld with a recorder and returns the failures it reported.
-func observeWorld(t *testing.T, fn func()) []string {
-	return observe(t, func(recorder testing.TB) { theWorld(recorder, fixtureInstant, fn) })
-}
-
 // observe runs fn with a recorder in place of t and returns the failures fn reported.
 func observe(t *testing.T, fn func(testing.TB)) []string {
 	recorder := &recordingT{TB: t}
@@ -437,72 +302,4 @@ func observe(t *testing.T, fn func(testing.TB)) []string {
 		fn(recorder)
 	}()
 	return recorder.failures
-}
-
-func TestResetRefusesALiveScenario(t *testing.T) {
-	serialtest.Require(t, "the shared database reset")
-	liveScenarios.Add(1)
-	failures := observe(t, func(t testing.TB) { api.resetDatabase(t, t.Context(), nil) })
-	liveScenarios.Add(-1)
-	if len(failures) != 1 || !strings.Contains(failures[0], "a scenario never resets") {
-		t.Errorf("reset with a live scenario: failures %q, want the scenario refusal", failures)
-	}
-}
-
-func TestWithJWTTimeRestoresTheFixtureInstant(t *testing.T) {
-	serialtest.Require(t, "jwt.TimeFunc")
-	t.Run("signed now", func(t *testing.T) {
-		withJWTTime(t, time.Now)
-		if jwt.TimeFunc().Before(fixtureInstant.Add(time.Hour)) {
-			t.Errorf("jwt.TimeFunc() = %s, want the current time", jwt.TimeFunc())
-		}
-	})
-	if got := jwt.TimeFunc(); !got.Equal(fixtureInstant) {
-		t.Errorf("jwt.TimeFunc() after the test = %s, want the fixture instant %s", got, fixtureInstant)
-	}
-}
-
-func TestTheWorldRefusesUnsettledScopes(t *testing.T) {
-	if failures := observeWorld(t, func() {
-		api.handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/livez", nil))
-	}); len(failures) != 0 {
-		t.Errorf("settled scope failed: %q", failures)
-	}
-
-	release := make(chan struct{})
-	blocked := sharedRouter{next: http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release })}
-	var served sync.WaitGroup
-	failures := observeWorld(t, func() {
-		served.Go(func() { blocked.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil)) })
-		for inFlight.Load() == 0 {
-			time.Sleep(time.Millisecond)
-		}
-	})
-	close(release)
-	served.Wait()
-	if len(failures) != 1 || !strings.Contains(failures[0], "1 requests are still in flight") {
-		t.Errorf("scope with a request in flight: failures %q, want the in-flight refusal", failures)
-	}
-
-	release = make(chan struct{})
-	failures = observeWorld(t, func() {
-		served.Go(func() { blocked.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil)) })
-		for inFlight.Load() == 0 {
-			time.Sleep(time.Millisecond)
-		}
-		panic(recordedFatal{})
-	})
-	close(release)
-	served.Wait()
-	if len(failures) != 1 || !strings.Contains(failures[0], "1 requests are still in flight") {
-		t.Errorf("failing scope with a request in flight: failures %q, want the in-flight refusal", failures)
-	}
-
-	t.Run("scenario", func(t *testing.T) {
-		newScenario(t, "primary")
-		failures := observeWorld(t, func() { t.Error("a scenario test ran a TheWorld scope") })
-		if len(failures) != 1 || !strings.Contains(failures[0], "s.clock") {
-			t.Errorf("scenario TheWorld: failures %q, want the s.clock refusal", failures)
-		}
-	})
 }

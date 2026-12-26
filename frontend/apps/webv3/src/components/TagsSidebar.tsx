@@ -1,4 +1,5 @@
 import { useStore, withPaperForm } from 'paper-ui'
+import { useRef } from 'react'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
 type SuggestedTag = { tag: string; modifier?: true }
@@ -70,16 +71,19 @@ export const TagsSidebar = withPaperForm({
   props: { activityId: '', disabled: false, compact: false },
   render: function TagsSidebar({ form, activityId, disabled, compact }) {
     const tags = useStore(form.store, state => state.values.tags)
+    const adding = useRef<string | null>(null)
     const suggested = activityTags[activityId] ?? []
     if (!suggested.length) return null
 
     const selected = new Set(parseTags(tags))
     const atLimit = selected.size >= maxTags
-    const toggle = (tag: string) => {
+    // A click can run after the tag popup committed its text, so it reads the form, not this render's selection.
+    const toggle = (tag: string, skipIfSelected: boolean) => {
       const current = form.getFieldValue('tags')
-      if (selected.has(tag)) {
-        form.setFieldValue('tags', current.filter(value => normalizeTag(value) !== tag))
-      } else if (!atLimit) {
+      const chosen = parseTags(current)
+      if (chosen.includes(tag)) {
+        if (!skipIfSelected) form.setFieldValue('tags', current.filter(value => normalizeTag(value) !== tag))
+      } else if (chosen.length < maxTags) {
         form.setFieldValue('tags', [...current, tag])
       }
     }
@@ -95,7 +99,11 @@ export const TagsSidebar = withPaperForm({
               className="min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring disabled:cursor-default disabled:opacity-faded aria-pressed:text-muted aria-pressed:line-through"
               aria-pressed={selected.has(tag)}
               disabled={disabled || (!selected.has(tag) && atLimit)}
-              onClick={() => toggle(tag)}
+              onPointerDownCapture={() => { adding.current = selected.has(tag) ? null : tag }}
+              onClick={event => {
+                // Closing the tag popup can already add the tag this click meant to select.
+                toggle(tag, event.detail > 0 && adding.current === tag)
+              }}
             >
               {tag}
             </button>

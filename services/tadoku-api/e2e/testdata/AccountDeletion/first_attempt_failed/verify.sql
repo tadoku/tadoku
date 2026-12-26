@@ -4,10 +4,6 @@ select
   users.deleted_at,
   (select count(*) from accounts
     where accounts.tenant = users.tenant and accounts.user_id = users.id) as accounts,
-  (select count(*) from permission_relationships
-    where permission_relationships.tenant = users.tenant
-      and permission_relationships.subject_type = 'user'
-      and permission_relationships.subject_id = users.id::text) as permission_relationships,
   (select json_agg(json_build_object(
       'task_type', jobs.task_type,
       'state', jobs.state,
@@ -20,8 +16,7 @@ select
     where audit.tenant = users.tenant) as audit_actions,
   (select json_agg(emails.template order by emails.created_at, emails.template)
     from emails
-    where emails.tenant = users.tenant
-      and emails.recipient = 'reader@example.test') as emails
+    where emails.tenant = users.tenant) as emails
 from users
 where users.tenant = current_setting('tadoku.tenant')
   and users.id = '11111111-1111-4111-8111-111111111111'

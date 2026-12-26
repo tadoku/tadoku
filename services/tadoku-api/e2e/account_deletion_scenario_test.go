@@ -65,7 +65,7 @@ func (s *scenario) waitForFailedDeletionAttempt(t *testing.T) {
 		if state == "pending" && attempts == 1 {
 			return
 		}
-		if time.Now().After(deadline) {
+		if (state != "pending" && state != "running") || attempts > 1 || time.Now().After(deadline) {
 			t.Fatalf("deletion job is %s after %d attempts, want one failed attempt", state, attempts)
 		}
 		time.Sleep(50 * time.Millisecond)

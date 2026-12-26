@@ -45,8 +45,8 @@ func TestAccountDeletionReplayedJobChangesNothing(t *testing.T) {
 	s.checkVerifyGolden(t, "testdata/AccountDeletion/reader_deletion_replayed")
 }
 
-// The notice is the last write of the deletion, so its failure has to undo every write before it. The retry is made
-// due at once, because its backoff has jitter and the expected result holds the fixture instant.
+// The notice is written after the tombstone and every removal of the account's data, so its failure has to undo them.
+// The retry is made due at once, because its backoff has jitter and the expected result holds the fixture instant.
 func TestAccountDeletionRetryAfterFailureRemovesEverything(t *testing.T) {
 	serialtest.Require(t, "a schema fault")
 	s := newDeletionScenario(t)
@@ -54,6 +54,7 @@ func TestAccountDeletionRetryAfterFailureRemovesEverything(t *testing.T) {
 	failInserts(t, "emails")
 
 	stop := s.startWorker(t, deletionRole)
+	defer stop()
 	s.waitForFailedDeletionAttempt(t)
 	stop()
 	s.checkVerifyGolden(t, "testdata/AccountDeletion/first_attempt_failed")
@@ -61,12 +62,13 @@ func TestAccountDeletionRetryAfterFailureRemovesEverything(t *testing.T) {
 	if _, err := api.db.Pool.Exec(t.Context(), `alter table emails disable trigger fail_insert`); err != nil {
 		t.Fatal(err)
 	}
-	_, err := api.db.Pool.Exec(t.Context(), `update jobs
+	due, err := api.db.Pool.Exec(t.Context(), `update jobs
 		set next_attempt_at = created_at
 		where tenant = $1
+		  and task_type = 'account.delete.v1'
 		  and state = 'pending'`, s.tenant(t, deletionRole).String())
-	if err != nil {
-		t.Fatal(err)
+	if err != nil || due.RowsAffected() != 1 {
+		t.Fatalf("make the retry due: rows=%d err=%v", due.RowsAffected(), err)
 	}
 	if failed := s.runJobs(t); failed != 0 {
 		t.Errorf("worker failed %d jobs, want the retried deletion to complete", failed)

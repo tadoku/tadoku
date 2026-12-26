@@ -4,10 +4,6 @@ select
   users.deleted_at,
   (select count(*) from accounts
     where accounts.tenant = users.tenant and accounts.user_id = users.id) as accounts,
-  (select count(*) from permission_relationships
-    where permission_relationships.tenant = users.tenant
-      and permission_relationships.subject_type = 'user'
-      and permission_relationships.subject_id = users.id::text) as permission_relationships,
   (select json_agg(json_build_object('task_type', jobs.task_type, 'state', jobs.state) order by jobs.id)
     from jobs
     where jobs.tenant = users.tenant) as jobs,

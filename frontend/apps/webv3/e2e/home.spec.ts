@@ -34,6 +34,8 @@ test.describe('a round’s participants', () => {
   test.beforeAll(async () => {
     test.setTimeout(150_000)
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
+    // Compile Home during server setup so the first render doesn't consume the browser journey's timeout.
+    await fetch(server.url)
   })
   test.afterAll(async () => server?.close())
 
@@ -52,8 +54,6 @@ test.describe('a round’s participants', () => {
       apiJson<{ participant_count: number }>(adminContext.request, `/immersion/contests/${round.id}/summary`),
     ])
     expect([registered, logged]).toEqual([1, 0])
-    // Compiling the first page can outlast the server's deadline for its API reads, which would then show no board.
-    await fetch(server.url)
 
     await signIn(learner.context)
     const page = await learner.context.newPage()

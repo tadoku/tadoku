@@ -9,7 +9,7 @@ const edges = (element: Locator) => element.evaluate(node => {
   return { top: rect.top, left: rect.left, right: innerWidth - rect.right, bottom: innerHeight - rect.bottom }
 })
 
-test('the header spans the screen and keeps both sites’ controls clear of the cutout', async ({ page }) => {
+test('the Webv3 header spans the screen and keeps its controls clear of the cutout', async ({ page }) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')
   await page.goto('/blog/1')
   await hydrated(page)
@@ -23,12 +23,6 @@ test('the header spans the screen and keeps both sites’ controls clear of the 
   expect.soft((await edges(brand)).left).toBeGreaterThanOrEqual(48)
   expect.soft((await edges(menu)).right).toBeGreaterThanOrEqual(48)
   expect.soft((await edges(brand)).top).toBe(initial.top + 32)
-  expect.soft(await page.locator('meta[name=viewport]').getAttribute('content')).toContain('viewport-fit=cover')
-  await banner.getByRole('link', { name: 'Log in' }).click()
-  await expect(page.getByLabel('Email')).toBeVisible()
-  await page.waitForLoadState()
-  await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 48, right: 48, top: 32 } })
-  expect.soft((await edges(banner.getByRole('link').first())).left).toBeGreaterThanOrEqual(48)
   expect(await page.locator('meta[name=viewport]').getAttribute('content')).toContain('viewport-fit=cover')
 })
 

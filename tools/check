@@ -191,7 +191,7 @@ if has '^\.github/workflows/race-bazel\.yaml$'; then
   run "$services"' bazel test --lockfile_mode=error --@rules_go//go/config:race --nocache_test_results --test_output=errors' \
     "\$(bazel query --lockfile_mode=error 'attr(tags, \"(\\[| )race(,|\\])\", tests(//services/tadoku-api/...))')"
 fi
-if has '^frontend/|^scripts/(webv3-release-gate|current-frontend)\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
+if has '^frontend/|^\.github/actions/webv3-dev-cli/action\.yml$|^scripts/(webv3-release-gate|current-frontend)\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
   # The inputs that verify-frontend-lint.yaml's "Check whether linter self-test inputs changed" step lists.
   lint_rules='' paper=''
   if has '^frontend/(\.oxlintrc[^/]*\.json$|paper-boundaries\.json$|package\.json$|pnpm-lock\.yaml$|packages/(lint|paper-ui)/|packages/api-client/tsconfig\.json$|scripts/(check-(lint|paper-lint|config|config\.test|paper-boundaries|paper-boundaries\.test)|lint-(batch-runner|compat|cases-[^/]*))\.mjs$)|^\.github/workflows/verify-frontend-lint\.yaml$'; then

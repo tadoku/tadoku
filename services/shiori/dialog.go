@@ -147,7 +147,7 @@ func dialog(options bot.Options, last bot.LogInput, draft bot.Draft) modal {
 			Component:   selectMenu("language", languages),
 		},
 		{Label: "Activity", Component: selectMenu("activity", activities)},
-		{Label: "Amount", Component: text("amount", discordgo.TextInputShort, amount, 100, true)},
+		{Label: "Amount", Component: text("amount", discordgo.TextInputShort, amount, bot.MaxAmountLength, true)},
 		{Label: "Unit", Component: selectMenu("unit", units)},
 		{Label: "Description", Component: text("description", discordgo.TextInputParagraph, draft.Description, 255,
 			false)},

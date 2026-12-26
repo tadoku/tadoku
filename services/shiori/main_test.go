@@ -14,6 +14,7 @@ import (
 //   - an unknown language or activity, typed as a name or code in any case;
 //   - an amount without a unit, a unit without an amount, a unit that doesn't fit, neither amount nor minutes, and
 //     minutes that aren't a whole number;
+//   - scores with extra digits, or amounts in scientific notation in the reply, Fix or Log again;
 //   - Tadoku refusing the log;
 //   - a Fix or Log again button that loses what the user typed, or a modal past Discord's limits;
 //   - a later /log that doesn't reuse the last saved log's language, activity and unit;
@@ -69,11 +70,12 @@ func TestLog(t *testing.T) {
 		"Link your Tadoku account first with /link.", "")
 
 	fix := expect("first log without language or activity",
-		slash("alice", `[{"name":"amount","type":10,"value":30},`+
+		slash("alice", `[{"name":"amount","type":10,"value":1500000},`+
 			`{"name":"description","type":3,"value":"Shiori book"}]`),
 		"Add a language and an activity.", "Fix")
 	wantValues(t, "Fix keeps what was typed", modal("fix", fix, "alice"),
-		map[string]string{"language": "", "activity": "", "amount": "30", "unit": "", "description": "Shiori book"})
+		map[string]string{"language": "", "activity": "", "amount": "1500000", "unit": "",
+			"description": "Shiori book"})
 	if again := run(component("mallory", fix)); len(again) != 1 || again[0].Body["type"] != 4.0 ||
 		again[0].Body["data"].(map[string]any)["content"] != "This log is gone. Run /log again." ||
 		again[0].Body["data"].(map[string]any)["flags"] != 64.0 {
@@ -90,7 +92,7 @@ func TestLog(t *testing.T) {
 	again := expect("modal that saves",
 		submit("alice", map[string]string{"language": "jpn", "activity": "1", "amount": "30", "unit": "pages",
 			"description": "Shiori book"}),
-		"[Logged 30 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 30", "Log again")
+		"[Logged 30 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 30.0", "Log again")
 	tadoku.want(t, "saved from the modal", `{"language_code":"jpn","activity_id":1,"amount":30,"unit_key":"pages",`+
 		`"tags":[],"description":"Shiori book"}`)
 	wantValues(t, "Log again repeats the log", modal("log again", again, "alice"),
@@ -98,15 +100,15 @@ func TestLog(t *testing.T) {
 			"description": "Shiori book"})
 
 	expect("/log with only an amount", slash("alice", `[{"name":"amount","type":10,"value":12}]`),
-		"[Logged 12 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-2>). Score: 12", "Log again")
+		"[Logged 12 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-2>). Score: 12.0", "Log again")
 	tadoku.want(t, "defaults from the last log", `{"language_code":"jpn","activity_id":1,"amount":12,`+
 		`"unit_key":"pages","tags":[]}`)
 	expect("/log with only minutes", slash("alice", `[{"name":"minutes","type":4,"value":20}]`),
-		"[Logged 20 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-3>). Score: 4", "Log again")
+		"[Logged 20 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-3>). Score: 4.0", "Log again")
 	tadoku.want(t, "minutes take no default unit", `{"language_code":"jpn","activity_id":1,"duration_seconds":1200,`+
 		`"tags":[]}`)
 	expect("/log with only an amount after a timed log", slash("alice", `[{"name":"amount","type":10,"value":8}]`),
-		"[Logged 8 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-4>). Score: 8", "Log again")
+		"[Logged 8 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-4>). Score: 8.0", "Log again")
 
 	for _, failure := range []struct{ name, payload, content string }{
 		{"unknown language", slash("alice", `[{"name":"language","type":3,"value":"Klingon"},`+
@@ -146,9 +148,17 @@ func TestLog(t *testing.T) {
 		`{"name":"unit","type":3,"value":"`+long+`"}]`), `"`+long+`" isn't a unit for Reading in Japanese.`, "Fix")
 	modal("Fix with a long unit", fix, "alice")
 
-	expect("log in a language-specific unit", slash("alice", `[{"name":"amount","type":10,"value":5},`+
+	fix = expect("rejected amount too long in decimal", submit("alice", map[string]string{
+		"amount": "1e100", "unit": "pages", "description": "refuse",
+	}), "Tadoku didn't save the log. Check the amount, unit and time.", "Fix")
+	wantValues(t, "Fix keeps all digits", modal("fix", fix, "alice"),
+		map[string]string{"amount": "1e+100", "unit": "pages"})
+
+	again = expect("log in a language-specific unit", slash("alice", `[{"name":"amount","type":10,"value":1500000},`+
 		`{"name":"unit","type":3,"value":"characters"}]`),
-		"[Logged 5 Characters, Reading in Japanese](<"+tadoku.URL+"/logs/log-5>). Score: 5", "Log again")
+		"[Logged 1500000 Characters, Reading in Japanese](<"+tadoku.URL+"/logs/log-5>). Score: 1500000.0", "Log again")
+	wantValues(t, "Log again keeps the full amount", modal("log again", again, "alice"),
+		map[string]string{"amount": "1500000", "unit": "characters"})
 	expect("last unit that doesn't fit the new language", slash("alice", `[{"name":"language","type":3,"value":"kor"},`+
 		`{"name":"amount","type":10,"value":5}]`), "Add a unit to the amount.", "Fix")
 
@@ -157,7 +167,7 @@ func TestLog(t *testing.T) {
 	}
 
 	old := expect("button to age", slash("alice", `[{"name":"minutes","type":4,"value":5}]`),
-		"[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-6>). Score: 1", "Log again")
+		"[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-6>). Score: 1.0", "Log again")
 	value, _ := drafts.Load(strings.TrimPrefix(old, "log:"))
 	aged := value.(pending)
 	aged.at = aged.at.Add(-25 * time.Hour)
@@ -168,6 +178,11 @@ func TestLog(t *testing.T) {
 			t.Errorf("stale button %s: calls %+v, want the gone reply", id, calls)
 		}
 	}
+
+	expect("round only the score", slash("alice", `[{"name":"amount","type":10,"value":10.400001}]`),
+		"[Logged 10.400001 Characters, Reading in Japanese](<"+tadoku.URL+"/logs/log-7>). Score: 10.4", "Log again")
+	expect("round a half up", slash("alice", `[{"name":"amount","type":10,"value":10.25}]`),
+		"[Logged 10.25 Characters, Reading in Japanese](<"+tadoku.URL+"/logs/log-8>). Score: 10.3", "Log again")
 }
 
 // TestDialog checks the log dialog that /log without options, Fix and Log again open. It covers these failure modes:
@@ -255,7 +270,7 @@ func TestDialog(t *testing.T) {
 
 	saved("dialog submission", submit("alice", map[string]string{"language": "jpn", "activity": "1",
 		"amount": "30", "unit": "pages", "description": "Shiori book"}),
-		"[Logged 30 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 30")
+		"[Logged 30 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 30.0")
 
 	next := dialog("dialog after a log", bare("alice"), "Add a log", "log")
 	wantValues(t, "dialog after a log", next, map[string]string{"language": "jpn", "activity": "1", "unit": "pages",
@@ -274,7 +289,7 @@ func TestDialog(t *testing.T) {
 		map[string]string{"language": "jpn", "activity": "2", "unit": ""})
 
 	saved("timed submission", submit("alice", map[string]string{"language": "jpn", "activity": "1", "amount": "20",
-		"unit": "minutes"}), "[Logged 20 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-2>). Score: 4")
+		"unit": "minutes"}), "[Logged 20 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-2>). Score: 4.0")
 
 	calls = run(slash("alice", `[{"name":"amount","type":10,"value":5},{"name":"unit","type":3,"value":"sentences"},`+
 		`{"name":"minutes","type":4,"value":10}]`))
@@ -286,13 +301,13 @@ func TestDialog(t *testing.T) {
 	wantValues(t, "Fix with amount and minutes", both, map[string]string{"amount": "5 sentences", "unit": ""})
 	saved("submission with the minutes", submitAs("alice", "log:10", map[string]string{"language": "jpn",
 		"activity": "1", "amount": "5", "unit": "pages"}),
-		"[Logged 5 Pages, 10 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-3>). Score: 7")
+		"[Logged 5 Pages, 10 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-3>). Score: 7.0")
 	tadoku.want(t, "submission with the minutes", `{"language_code":"jpn","activity_id":1,"amount":5,`+
 		`"unit_key":"pages","duration_seconds":600,"tags":[]}`)
 
 	saved("language outside the 25", slash("alice", `[{"name":"language","type":3,"value":"eee"},`+
 		`{"name":"minutes","type":4,"value":5}]`),
-		"[Logged 5 min, Reading in EEE](<"+tadoku.URL+"/logs/log-4>). Score: 1")
+		"[Logged 5 min, Reading in EEE](<"+tadoku.URL+"/logs/log-4>). Score: 1.0")
 	rare := dialog("dialog after a rare language", bare("alice"), "Add a log", "log")
 	if languages := strings.Split(rare["options:language"], ","); len(languages) != 25 || languages[0] != "eee" ||
 		rare["language"] != "eee" {

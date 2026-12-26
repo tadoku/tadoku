@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/url"
 	"os"
 	"os/signal"
@@ -332,13 +333,14 @@ func addLog(
 	}
 	amount := ""
 	if saved.Amount != nil && saved.Unit != nil {
-		amount = fmt.Sprintf("%g %s, ", *saved.Amount, saved.Unit.Name)
+		amount = bot.FormatAmount(*saved.Amount) + " " + saved.Unit.Name + ", "
 	}
 	if saved.DurationSeconds > 0 {
 		amount += fmt.Sprintf("%d min, ", saved.DurationSeconds/60)
 	}
-	edit(s, interaction, fmt.Sprintf("[Logged %s%s in %s](<%s>). Score: %g",
-		amount, saved.Activity.Name, saved.Language.Name, saved.URL, saved.Score),
+	score := math.Round(saved.Score*10) / 10
+	edit(s, interaction, fmt.Sprintf("[Logged %s%s in %s](<%s>). Score: %.1f",
+		amount, saved.Activity.Name, saved.Language.Name, saved.URL, score),
 		button("Log again", discordID, draft))
 }
 
@@ -351,7 +353,7 @@ func commandDraft(interaction *discordgo.Interaction) bot.Draft {
 		case "activity":
 			draft.Activity = option.StringValue()
 		case "amount":
-			draft.Amount = strconv.FormatFloat(option.FloatValue(), 'g', -1, 64)
+			draft.Amount = bot.FormatAmount(option.FloatValue())
 		case "unit":
 			draft.Unit = option.StringValue()
 		case "minutes":

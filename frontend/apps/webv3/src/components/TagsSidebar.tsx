@@ -77,11 +77,13 @@ export const TagsSidebar = withPaperForm({
 
     const selected = new Set(parseTags(tags))
     const atLimit = selected.size >= maxTags
-    const toggle = (tag: string) => {
+    // A click can run after the tag popup committed its text, so it reads the form, not this render's selection.
+    const toggle = (tag: string, skipIfSelected: boolean) => {
       const current = form.getFieldValue('tags')
-      if (selected.has(tag)) {
-        form.setFieldValue('tags', current.filter(value => normalizeTag(value) !== tag))
-      } else if (!atLimit) {
+      const chosen = parseTags(current)
+      if (chosen.includes(tag)) {
+        if (!skipIfSelected) form.setFieldValue('tags', current.filter(value => normalizeTag(value) !== tag))
+      } else if (chosen.length < maxTags) {
         form.setFieldValue('tags', [...current, tag])
       }
     }
@@ -99,9 +101,8 @@ export const TagsSidebar = withPaperForm({
               disabled={disabled || (!selected.has(tag) && atLimit)}
               onPointerDownCapture={() => { adding.current = selected.has(tag) ? null : tag }}
               onClick={event => {
-                // Closing the tag popup on pointer-down can already add the tag this click meant to select.
-                if (event.detail > 0 && adding.current === tag && selected.has(tag)) return
-                toggle(tag)
+                // Closing the tag popup can already add the tag this click meant to select.
+                toggle(tag, event.detail > 0 && adding.current === tag)
               }}
             >
               {tag}

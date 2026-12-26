@@ -127,7 +127,8 @@ func TestWebv3GateScope(t *testing.T) {
 func checkProxyAdmin(t *testing.T, base string, want int) {
 	t.Helper()
 	body := strings.NewReader(`{"subject":"22222222-2222-4222-8222-222222222222"}`)
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, base+"/authz/internal/v1/proxy/admin-check", body)
+	url := base + "/authz/internal/v1/proxy/admin-check"
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, body)
 	if err != nil {
 		t.Fatal(err)
 	}

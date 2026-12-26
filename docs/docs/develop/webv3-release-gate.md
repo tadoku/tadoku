@@ -26,6 +26,18 @@ If a fetch or dispatch fails before publication, a retry has no new image to
 check. Run the workflow on main with `rebuild` on, `dry_run` off and
 `force_failure` off. Invalid rebuilds stay out of the build queue.
 
+## Development image pin
+
+After publishing a new candidate, the first private gate shard sends a
+signed package notice to Image Updater after checkout. The optional
+`/run/secrets/webv3-image-hook/ghcr` key belongs to this runner pool.
+The updater reads the current `latest` digest from GHCR. Its regular
+poll covers a missing key, timeout or rejected notice.
+
+Rechecks and dry runs do not notify. An accepted notice never passes the
+gate. Every shard still waits for the candidate on the development pods
+and verifies the same pods after the browser suite.
+
 ## API revision
 
 The suite and the branch tenant's API come from the workflow's revision, which

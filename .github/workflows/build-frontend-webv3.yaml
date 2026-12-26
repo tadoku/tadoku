@@ -25,6 +25,7 @@ on:
       - "frontend/scripts/check-paper-boundaries.mjs"
       - "frontend/scripts/check-paper-boundaries.test.mjs"
       - "frontend/scripts/smoke-webv3-image.mjs"
+      - "frontend/scripts/notify-webv3-image.mjs"
       - "frontend/scripts/smoke-webv3-heap.mjs"
       - "frontend/scripts/smoke-webv3-fixture.mjs"
       - "frontend/paper-boundaries.json"
@@ -50,6 +51,7 @@ on:
       - "frontend/scripts/check-paper-boundaries.mjs"
       - "frontend/scripts/check-paper-boundaries.test.mjs"
       - "frontend/scripts/smoke-webv3-image.mjs"
+      - "frontend/scripts/notify-webv3-image.mjs"
       - "frontend/scripts/smoke-webv3-heap.mjs"
       - "frontend/scripts/smoke-webv3-fixture.mjs"
       - "frontend/paper-boundaries.json"
@@ -75,8 +77,7 @@ permissions:
 jobs:
   check:
     name: webv3 / container journeys
-    # On main this tests the published image beside the release gate; promote waits for both. On a pull request publish
-    # is skipped and this builds the image itself.
+    # PRs build locally. Main checks the published digest alongside the gate.
     needs: publish
     if: ${{ !cancelled() && needs.publish.outputs.mode != 'handoff' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
     uses: ./.github/workflows/build-frontend-webv3-called-check.yaml
@@ -144,8 +145,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Development follows latest, so the development base runs this image before the image checks and the release gate
-      # test it.
+      # The development base tracks latest.
       - name: Build and publish the candidate image
         id: image
         if: steps.current.outputs.mode == 'build'
@@ -194,9 +194,7 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     needs: publish
-    # A dedicated scale-to-zero runner set that admits only this workflow from main, reaches only the development
-    # ingress and API server and mounts the gate's credentials; see scripts/webv3-release-gate.sh --help. A gate job
-    # that stays queued has no runner: GitHub fails it after 24 hours, and later runs wait behind it.
+    # This private pool admits only this workflow on main. See docs/docs/develop/webv3-release-gate.md.
     runs-on: tadoku-release-gate
     timeout-minutes: 100
     permissions:
@@ -211,7 +209,6 @@ jobs:
       GATE_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
       NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/lab-root-ca.crt
     steps:
-      # The runner set mounts these files only into its own pods. Without either one, the gate fails here.
       - name: Require the gate's configuration
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
@@ -236,6 +233,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Notify Image Updater
+        env:
+          MODE: ${{ needs.publish.outputs.mode }}
+        run: |
+          timeout 6 /home/runner/externals/node24/bin/node frontend/scripts/notify-webv3-image.mjs ||
+            echo "::warning::Image notice unavailable. The updater still polls."
       # dev-cli derives the route from the owner and the local branch name and refuses a detached HEAD.
       - name: Name the gate's branch
         run: |

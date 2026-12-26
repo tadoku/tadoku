@@ -8,6 +8,7 @@ import {
   branch,
   contestStepUrl,
   expect,
+  isSaveRequest,
   joinedContest,
   logDescription,
   openForm,
@@ -81,6 +82,19 @@ test('owner submits a saved log to a contest, sees it after reload, then removes
   for (const contest of await eligible.all()) await expect(contest).not.toHaveAccessibleDescription(/\d points?$/)
   const chosen = (await eligible.first().getAttribute('value'))!
   await eligible.first().check()
+
+  // The first save never reaches the server, as on a lost connection: the page says so and keeps the choice.
+  let dropped = false
+  await page.route('**/*', route => {
+    if (dropped || !isSaveRequest(route.request())) return route.continue()
+    dropped = true
+    return route.abort()
+  })
+  await saveSubmissions(page).click()
+  await expect(page.locator('form').getByRole('alert')).toContainText('We could not confirm whether your submissions were saved.')
+  await expect(page).toHaveURL(`${webv3}/logs/${id}/contests`)
+  await expect(eligible.first()).toBeChecked()
+  expect(await submissions(readerContext, id)).toHaveLength(0)
   await saveSubmissions(page).click()
   await expect(page).toHaveURL(`${webv3}/logs/${id}`)
 

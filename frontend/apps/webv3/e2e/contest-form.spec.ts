@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { admin, api, expect, hydrated, statValue, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, hydrated, isSaveRequest, statValue, test, webv3 } from './logging-fixtures'
 
 test('an administrator creates an official round with dates last year', async ({ adminContext }, testInfo) => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
@@ -16,7 +16,21 @@ test('an administrator creates an official round with dates last year', async ({
   await page.getByLabel('End date').fill(`${year}-01-31`)
   await page.getByLabel('Sign-up deadline').fill(`${year}-01-15`)
   await page.getByLabel('Official round').check()
-  await page.getByRole('button', { name: 'Create contest', exact: true }).click()
+
+  // The first save never reaches the server, as on a lost connection: the form says so and keeps the draft.
+  let dropped = false
+  await page.route('**/*', route => {
+    if (dropped || !isSaveRequest(route.request())) return route.continue()
+    dropped = true
+    return route.abort()
+  })
+  const create = page.getByRole('button', { name: 'Create contest', exact: true })
+  await create.click()
+  await expect(page.locator('form').getByRole('alert')).toContainText('We could not confirm whether the contest was created.')
+  await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue(title)
+  await expect(page.getByLabel('Official round')).toBeChecked()
+  await page.screenshot({ path: testInfo.outputPath('create-failed.png'), fullPage: true })
+  await create.click()
 
   await expect(page).toHaveURL(/\/contests\/[0-9a-f-]{36}\/leaderboard\/1$/)
   await page.reload()

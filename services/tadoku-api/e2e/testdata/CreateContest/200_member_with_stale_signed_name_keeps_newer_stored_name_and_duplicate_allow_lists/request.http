@@ -4,4 +4,4 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6InRhZG9rdS10ZW5hbnQtZml4dHVyZS
 Content-Type: application/json
 Content-Length: 446
 
-{"contest_start":"2026-10-01","contest_end":"2026-10-01","registration_end":"2020-01-01","title":"Autumn reading","private":false,"official":false,"language_code_allow_list":["jpn","jpn"],"activity_type_id_allow_list":[2,2],"id":"ffffffff-ffff-4fff-8fff-ffffffffffff","owner_user_id":"ffffffff-ffff-4fff-8fff-ffffffffffff","owner_user_display_name":"ignored","created_at":"2000-01-01T00:00:00Z","updated_at":"2000-01-01T00:00:00Z","deleted":true}
+{"contest_start":"2026-10-01","contest_end":"2026-10-01","registration_end":"2026-09-12","title":"Autumn reading","private":false,"official":false,"language_code_allow_list":["jpn","jpn"],"activity_type_id_allow_list":[2,2],"id":"ffffffff-ffff-4fff-8fff-ffffffffffff","owner_user_id":"ffffffff-ffff-4fff-8fff-ffffffffffff","owner_user_display_name":"ignored","created_at":"2000-01-01T00:00:00Z","updated_at":"2000-01-01T00:00:00Z","deleted":true}

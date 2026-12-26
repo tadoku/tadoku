@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -43,7 +44,10 @@ func (e Email) recipient() string {
 
 func ParseDisplayName(raw string) (DisplayName, error) {
 	value := strings.TrimSpace(raw)
-	if value == "" {
+	if !strings.ContainsFunc(value, func(r rune) bool {
+		return unicode.In(r, unicode.L, unicode.N, unicode.P, unicode.S) &&
+			!unicode.Is(unicode.Other_Default_Ignorable_Code_Point, r) && r != '\u2800'
+	}) {
 		return DisplayName{}, &Error{
 			"invalid_display_name", errx.NewInvalidInputError("display name must contain a visible character"),
 		}

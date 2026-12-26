@@ -1,11 +1,13 @@
+import { useQuery } from '@tanstack/react-query'
 import { Tabbar, typography } from 'paper-ui'
 import { ArrowDownTrayIcon, iconClassName } from 'paper-ui/icons'
 import type { ImmersionUserProfile } from 'api-client'
 import { Avatar } from './Avatar'
 import { renderLink } from './router-link'
 import { useLinks } from '../lib/links'
+import { recentLogsQuery } from '../lib/profile'
 
-/** A profile's identity and its views. Only the profile's own account sees the export, which holds every log it has. */
+/** A profile's identity and its views. Only the profile's own account sees the export, which holds every log it has, once it has one. */
 export function ProfileHeader({ profile, owner, view, overviewHref }: {
   profile: ImmersionUserProfile
   owner: boolean
@@ -13,6 +15,8 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
   overviewHref: string
 }) {
   const links = useLinks()
+  const logs = useQuery({ ...recentLogsQuery(profile.id), enabled: owner }).data
+  const nothingToExport = logs?.ok && logs.data.total_size === 0
 
   return (
     <>
@@ -23,7 +27,7 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
             <h1 className={typography({ role: 'page', className: 'mb-2 mt-0 wrap-anywhere' })}>{profile.display_name}</h1>
           </div>
         </div>
-        {owner ? (
+        {owner && !nothingToExport ? (
           <p className="m-0 flex items-center gap-1.5 text-sm text-muted max-md:basis-full">
             <ArrowDownTrayIcon className={iconClassName('compact')} aria-hidden="true" />
             Export logs: <a className="inline-block px-1 py-2 text-link hover:text-link-hover" href={links.logExport('csv')} aria-label="Download CSV">CSV</a><a className="inline-block px-1 py-2 text-link hover:text-link-hover" href={links.logExport('json')} aria-label="Download JSON">JSON</a>

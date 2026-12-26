@@ -4,7 +4,7 @@ import { EmptyState } from 'paper-ui'
 import { z } from '../../../../../lib/zod'
 import { ProfileStatistics } from '../../../../../components/ProfileStatistics'
 import { PendingView } from '../../../../../components/StatusViews'
-import { profileStatisticsQuery, profileStatisticsInput, profileSummaryQuery } from '../../../../../lib/profile'
+import { prefetchOwnLogs, profileStatisticsQuery, profileStatisticsInput, profileSummaryQuery } from '../../../../../lib/profile'
 import { filterCount, noFilters, parseFilters, toLogFilters } from '../../../../../lib/contest-filters'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
@@ -22,6 +22,7 @@ export const Route = createFileRoute('/_site/profile/$id/statistics/{-$year}')({
       queryClient.ensureQueryData(profileStatisticsQuery(input)),
       queryClient.ensureQueryData(profileSummaryQuery({ ...input, filters: toLogFilters(deps.filters) })),
       filterCount(deps.filters) ? queryClient.ensureQueryData(profileSummaryQuery({ ...input, filters: toLogFilters(noFilters) })) : null,
+      prefetchOwnLogs(queryClient, params.id),
     ])
     if (result.status === 'not-found') throw notFound()
     if (result.status === 'unavailable') pageUnavailable(queryClient, profileStatisticsQuery(input))

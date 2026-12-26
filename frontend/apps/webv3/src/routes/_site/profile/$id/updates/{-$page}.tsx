@@ -5,7 +5,7 @@ import { z } from '../../../../../lib/zod'
 import { ProfileActivity } from '../../../../../components/ProfileActivity'
 import { PendingView } from '../../../../../components/StatusViews'
 import { pageNumber } from '../../../../../lib/leaderboard'
-import { profileActivityQuery } from '../../../../../lib/profile'
+import { prefetchOwnLogs, profileActivityQuery } from '../../../../../lib/profile'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
 import { pagedTitle, sharingMeta } from '../../../../../lib/page-meta'
@@ -16,7 +16,7 @@ export const Route = createFileRoute('/_site/profile/$id/updates/{-$page}')({
   loaderDeps: ({ search }) => ({ date: search.date }),
   loader: async ({ context, params, deps }) => {
     const [, result] = await Promise.all([
-      context.queryClient.ensureQueryData(viewerQueryOptions()),
+      prefetchOwnLogs(context.queryClient, params.id),
       context.queryClient.ensureQueryData(profileActivityQuery(activityInput(params, deps.date))),
     ])
     if (result.status === 'not-found') throw notFound()

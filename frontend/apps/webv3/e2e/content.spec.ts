@@ -208,11 +208,13 @@ test('scrolling on the Guide’s On this page list moves the page once the list 
   await list.getByText('On this page', { exact: true }).click()
   const last = list.getByRole('link').last()
   await expect(last).not.toBeInViewport({ ratio: 1 })
-  await list.hover()
+  // The pointer is still on the summary. Hovering the whole list would scroll the page to fit it first.
+  expect(await page.evaluate(() => scrollY)).toBe(0)
   await expect(async () => {
     await page.mouse.wheel(0, 120)
     await expect(last).toBeInViewport({ ratio: 1, timeout: 250 })
   }).toPass()
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
 })
 
 test('a CMS page shows the API content after sanitizing it, and unknown or missing slugs are not found', async ({ page, request }, testInfo) => {

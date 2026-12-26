@@ -111,7 +111,8 @@ func (s *emailSMTP) serve(conn net.Conn, cert tls.Certificate) {
 			}
 			s.mu.Lock()
 			s.attempts++
-			if !s.reject {
+			reject := s.reject
+			if !reject {
 				s.messages = append(s.messages, string(raw))
 			}
 			beforeAccept := s.beforeAccept
@@ -119,7 +120,7 @@ func (s *emailSMTP) serve(conn net.Conn, cert tls.Certificate) {
 			if beforeAccept != nil {
 				beforeAccept()
 			}
-			if s.reject {
+			if reject {
 				_ = peer.PrintfLine("451 temporarily unavailable")
 			} else {
 				_ = peer.PrintfLine("250 Ok fixture-message-id")
@@ -145,6 +146,7 @@ func TestEmailWorkerDelivery(t *testing.T) {
 		{"disabled test", false, false, false, "held", 0},
 		{"enabled test", true, false, false, "held", 0},
 		{"enabled production", true, true, false, "sent", 1},
+		{"SMTP recovers after 30 seconds", true, true, true, "sent", 4},
 		{"final SMTP failure", true, true, true, "failed", 5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -176,7 +178,10 @@ func TestEmailWorkerDelivery(t *testing.T) {
 						_, _ = ownerPool.Exec(context.Background(), "delete from tenants where key=$1", key.String())
 					}()
 				}
-				ctx := tenant.WithKey(t.Context(), key)
+				start := timex.Now(t.Context())
+				clock := timex.NewClock(start)
+				baseCtx := timex.WithClock(t.Context(), clock)
+				ctx := tenant.WithKey(baseCtx, key)
 				id := writeEmailWithPool(t, ctx, pool, service, recoveryMail())
 				scope, _ := jobqueue.AllTenantsExcept(jobqueue.WorkerComponent)
 				if !tc.production {
@@ -193,7 +198,7 @@ func TestEmailWorkerDelivery(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				workerCtx, cancel := context.WithCancel(t.Context())
+				workerCtx, cancel := context.WithCancel(baseCtx)
 				done := make(chan error, 1)
 				go func() { done <- application.Run(workerCtx) }()
 				defer func() {
@@ -207,37 +212,38 @@ func TestEmailWorkerDelivery(t *testing.T) {
 					synctest.Wait()
 					var status, state string
 					var attempts int
+					var next time.Time
 					err := ownerPool.QueryRow(ctx,
-						`select e.status, j.state, j.attempts
+						`select e.status, j.state, j.attempts, j.next_attempt_at
 						from emails e
 						join jobs j on j.tenant = e.tenant
 						  and j.payload->>'email_id' = e.id::text
 						where e.id = $1`,
-						id).Scan(&status,
-						&state,
-						&attempts)
+						id).Scan(&status, &state, &attempts, &next)
 					if err != nil {
 						t.Fatal(err)
 					}
-					if status == tc.status && (state == "completed" || state == "failed") {
+					if state == "completed" || state == "failed" {
+						if status != tc.status {
+							t.Fatalf("delivery=%s after %d attempts, want %s", status, attempts, tc.status)
+						}
 						break
 					}
-					if tc.reject && attempts > 0 && attempts < 5 && status != "pending" {
+					if tc.reject && attempts < tc.attempts && status != "pending" {
 						t.Fatalf("email terminal before final attempt: status=%s attempts=%d", status, attempts)
 					}
 					if time.Now().After(deadline) {
 						t.Fatalf("delivery timeout status=%s job=%s attempts=%d", status, state, attempts)
 					}
-					if tc.reject {
-						_, err = ownerPool.Exec(ctx,
-							"update jobs set next_attempt_at = $1 where state = 'pending'",
-							timex.Now(ctx).Add(-time.Minute),
-						)
-						if err != nil {
-							t.Fatal(err)
+					if tc.reject && state == "pending" {
+						clock.Set(next)
+						if tc.status == "sent" && next.After(start.Add(30*time.Second)) {
+							fixture.mu.Lock()
+							fixture.reject = false
+							fixture.mu.Unlock()
 						}
 					}
-					time.Sleep(20 * time.Millisecond)
+					time.Sleep(500 * time.Millisecond)
 				}
 				cancel()
 				if err := <-done; err != nil {
@@ -287,7 +293,9 @@ func TestEmailWorkerDelivery(t *testing.T) {
 					t.Errorf("SMTP attempts=%d want %d", attempts, tc.attempts+resent)
 				}
 				if tc.status == "sent" {
-					want := []string{"MAIL FROM:<no-reply@tadoku.app>", "RCPT TO:<reader@example.test>"}
+					want := slices.Repeat([]string{
+						"MAIL FROM:<no-reply@tadoku.app>", "RCPT TO:<reader@example.test>",
+					}, tc.attempts)
 					if !slices.Equal(envelope, want) {
 						t.Errorf("SMTP envelope=%q want %q", envelope, want)
 					}

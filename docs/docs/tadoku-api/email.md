@@ -36,6 +36,12 @@ renders the email, then sends it, or holds it in a tenant that holds its mail.
 
 ## Delivery and failures
 
+The worker makes up to five attempts. After the first two failures it
+retries within one second and then two seconds. After the third and fourth
+failures it waits 30 to 60 seconds and then 2½ to 5 minutes. The waits total
+about 3 to 6 minutes, plus time spent rendering, sending and waiting for a
+worker. Permanent SMTP refusals follow the same schedule.
+
 Delivery is at least once. A crash after SMTP acceptance, an SMTP error after
 the provider accepted, a failed `sent` update or a lapsed lease can send twice,
 and the submitted Message-ID does not deduplicate. Replaying a failed send job

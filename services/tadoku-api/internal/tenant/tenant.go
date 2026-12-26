@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 )
 
 var keyPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,55}/[a-z0-9][a-z0-9-]{0,55}$`)
@@ -51,7 +52,7 @@ func MetricKind(ctx context.Context) string {
 }
 
 type Deployment struct {
-	key Key
+	keys []Key
 }
 
 func ParseDeployment(raw string) (Deployment, error) {
@@ -59,6 +60,19 @@ func ParseDeployment(raw string) (Deployment, error) {
 		return Deployment{}, nil
 	}
 
+	// This reserved mode is not a tenant key. Never accept an arbitrary
+	// list from the environment or widen the test tenant lifecycle guard.
+	if raw == "webv3-gate" {
+		var keys []Key
+		for slot := 1; slot <= 6; slot++ {
+			key, err := ParseTestTenant(fmt.Sprintf("tadoku/webv3-gate-%08d", slot))
+			if err != nil {
+				return Deployment{}, err
+			}
+			keys = append(keys, key.Key())
+		}
+		return Deployment{keys: keys}, nil
+	}
 	key, err := Parse(raw)
 	if err != nil {
 		return Deployment{}, err
@@ -66,13 +80,14 @@ func ParseDeployment(raw string) (Deployment, error) {
 	if key == Production() {
 		return Deployment{}, fmt.Errorf("production tenant cannot scope a branch deployment")
 	}
-	return Deployment{key: key}, nil
+	return Deployment{keys: []Key{key}}, nil
 }
 
 func (deployment Deployment) Serves(key Key) bool {
-	return key.value != "" && (deployment.key.value == "" || deployment.key == key)
+	return key.value != "" && (len(deployment.keys) == 0 || slices.Contains(deployment.keys, key))
 }
 
-func (deployment Deployment) Key() (Key, bool) {
-	return deployment.key, deployment.key.value != ""
-}
+func (deployment Deployment) IsGate() bool { return len(deployment.keys) > 1 }
+
+// Keys returns the explicitly scoped tenants. The base has none.
+func (deployment Deployment) Keys() []Key { return slices.Clone(deployment.keys) }

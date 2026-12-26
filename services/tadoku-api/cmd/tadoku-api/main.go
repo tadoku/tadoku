@@ -340,7 +340,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 	}
 
 	server := &http.Server{
-		Handler:           handler,
+		Handler:           transporthttp.BindGateRoute(cfg.deployment, handler),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       cfg.RequestTimeout,
 		WriteTimeout:      cfg.RequestTimeout + time.Second,

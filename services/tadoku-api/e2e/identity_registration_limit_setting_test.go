@@ -51,6 +51,11 @@ func apiCommand(ctx context.Context, t *testing.T, extra ...string) *exec.Cmd {
 // startAPI runs tadoku-api until the test ends and returns its base URL once it is ready.
 func startAPI(t *testing.T, extra ...string) string {
 	t.Helper()
+	return startServiceBinary(t, apiCommand(t.Context(), t, extra...), "API")
+}
+
+func startServiceBinary(t *testing.T, command *exec.Cmd, prefix string) string {
+	t.Helper()
 	var addresses [2]string
 	for i := range addresses {
 		listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -62,8 +67,7 @@ func startAPI(t *testing.T, extra ...string) string {
 	}
 	port := func(address string) string { return address[strings.LastIndex(address, ":")+1:] }
 
-	ports := []string{"API_PORT=" + port(addresses[0]), "API_METRICS_PORT=" + port(addresses[1])}
-	command := apiCommand(t.Context(), t, append(ports, extra...)...)
+	command.Env = append(command.Env, prefix+"_PORT="+port(addresses[0]), prefix+"_METRICS_PORT="+port(addresses[1]))
 	logs := new(bytes.Buffer)
 	command.Stdout, command.Stderr = logs, logs
 	if err := command.Start(); err != nil {
@@ -73,7 +77,7 @@ func startAPI(t *testing.T, extra ...string) string {
 		_ = command.Process.Kill()
 		_ = command.Wait()
 		if t.Failed() {
-			t.Logf("tadoku-api: %s", logs)
+			t.Logf("%s: %s", prefix, logs)
 		}
 	})
 
@@ -88,7 +92,7 @@ func startAPI(t *testing.T, extra ...string) string {
 			return base
 		}
 	}
-	t.Fatal("tadoku-api did not become ready")
+	t.Fatalf("%s did not become ready", prefix)
 	return ""
 }
 

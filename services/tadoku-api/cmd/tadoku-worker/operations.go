@@ -324,7 +324,10 @@ func unsupported(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	ctx, err = cfg.scope.Context(ctx)
+	if len(cfg.scopes) != 1 {
+		return errors.New("unsupported requires a single worker scope")
+	}
+	ctx, err = cfg.scopes[0].Context(ctx)
 	if err != nil {
 		return err
 	}

@@ -41,7 +41,7 @@ type config struct {
 	DiscordWebhookURL      postgresconfig.Secret `envconfig:"discord_webhook_url"`
 	Branch                 string                `envconfig:"branch"`
 	Component              string                `envconfig:"component"`
-	scope                  jobqueue.Scope
+	scopes                 []jobqueue.Scope
 	Concurrency            int                   `envconfig:"concurrency" default:"4"`
 	Port                   int                   `default:"8000"`
 	MetricsPort            int                   `envconfig:"metrics_port" default:"9090"`
@@ -61,15 +61,19 @@ func loadConfig() (config, error) {
 	if err != nil {
 		return config{}, fmt.Errorf("validate worker config: WORKER_BRANCH: %w", err)
 	}
-	cfg.scope, err = jobqueue.AllTenantsExcept(cfg.Component)
+	base, err := jobqueue.AllTenantsExcept(cfg.Component)
 	if err != nil {
 		return config{}, fmt.Errorf("validate worker config: WORKER_COMPONENT: %w", err)
 	}
-	if key, branch := deployment.Key(); branch {
-		cfg.scope, err = jobqueue.OnlyTenant(key)
+	for _, key := range deployment.Keys() {
+		scope, err := jobqueue.OnlyTenant(key)
 		if err != nil {
 			return config{}, fmt.Errorf("validate worker config: WORKER_BRANCH: %w", err)
 		}
+		cfg.scopes = append(cfg.scopes, scope)
+	}
+	if len(cfg.scopes) == 0 {
+		cfg.scopes = []jobqueue.Scope{base}
 	}
 
 	if err := cfg.validate(); err != nil {
@@ -151,42 +155,50 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		postgres.NewPoolCollector(pool),
 	)
 
-	metrics := worker.NewMetrics(registry)
 	model, err := permissionmodel.New()
 	if err != nil {
 		return fmt.Errorf("build permission model: %w", err)
 	}
-	application, err := worker.NewApplication(
-		worker.Dependencies{
-			DB:               pool,
-			JobQueue:         jobqueue.NewService(jobqueue.NewRepository(pool)),
-			Email:            email.NewService(email.NewRepository(pool), sender, renderer),
-			IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
-			IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
-			Profile:          profile.NewService(profile.NewRepository(pool), identity.NewReader(pool)),
-			Logs:             logs.NewService(logs.NewLogsRepository(pool), false),
-			Contests:         contests.NewService(contests.NewContestsRepository(pool)),
-			Relationships:    permissions.NewRelationships(authz.NewRepository(pool), model),
-			Audit:            audit.NewService(audit.NewRepository(pool)),
-			ContestEvents:    contestevents.NewService(contestevents.NewRepository(pool)),
-		},
-		worker.Config{
-			Scope:           cfg.scope,
+	deps := worker.Dependencies{
+		DB:               pool,
+		JobQueue:         jobqueue.NewService(jobqueue.NewRepository(pool)),
+		Email:            email.NewService(email.NewRepository(pool), sender, renderer),
+		IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
+		IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
+		Profile:          profile.NewService(profile.NewRepository(pool), identity.NewReader(pool)),
+		Logs:             logs.NewService(logs.NewLogsRepository(pool), false),
+		Contests:         contests.NewService(contests.NewContestsRepository(pool)),
+		Relationships:    permissions.NewRelationships(authz.NewRepository(pool), model),
+		Audit:            audit.NewService(audit.NewRepository(pool)),
+		ContestEvents:    contestevents.NewService(contestevents.NewRepository(pool)),
+	}
+	// Keep one tenant per queue context, including claims, retention and
+	// credential expiry. Only the gate runs multiple loops in one process.
+	var applications workerGroup
+	for i, scope := range cfg.scopes {
+		var registerer prometheus.Registerer = registry
+		if len(cfg.scopes) > 1 {
+			registerer = prometheus.WrapRegistererWith(prometheus.Labels{"gate_slot": fmt.Sprint(i + 1)}, registry)
+		}
+		application, err := worker.NewApplication(deps, worker.Config{
+			Scope:           scope,
 			Concurrency:     cfg.Concurrency,
 			ShutdownTimeout: cfg.ShutdownTimeout,
 			Logger:          logger,
-			Metrics:         metrics,
+			Metrics:         worker.NewMetrics(registerer),
 			Discord:         webhook,
 		},
-	)
-	if err != nil {
-		return fmt.Errorf("construct worker application: %w", err)
-	}
+		)
+		if err != nil {
+			return fmt.Errorf("construct worker application: %w", err)
+		}
 
+		applications = append(applications, application)
+	}
 	privateMux := http.NewServeMux()
 	privateMux.HandleFunc("GET /livez", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	privateMux.HandleFunc("GET /readyz", func(w http.ResponseWriter, request *http.Request) {
-		if !application.Ready() || pool.Ping(request.Context()) != nil {
+		if !applications.ready() || pool.Ping(request.Context()) != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
@@ -218,7 +230,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 
 	workCtx, cancelWork := context.WithCancel(ctx)
 	workerDone := make(chan error, 1)
-	go func() { workerDone <- application.Run(workCtx) }()
+	go func() { workerDone <- applications.run(workCtx) }()
 
 	serverErrors := make(chan error, 2)
 	go func() {
@@ -239,6 +251,39 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	shutdownCtx, stop := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer stop()
 	return errors.Join(runErr, privateServer.Shutdown(shutdownCtx), metricsServer.Shutdown(shutdownCtx))
+}
+
+type workerGroup []*worker.Application
+
+func (group workerGroup) ready() bool {
+	for _, app := range group {
+		if !app.Ready() {
+			return false
+		}
+	}
+	return len(group) > 0
+}
+
+// If any slot stops, stop its peers and join them before closing the pool.
+func (group workerGroup) run(ctx context.Context) error {
+	if len(group) == 0 {
+		return errors.New("worker has no scopes")
+	}
+	if len(group) == 1 {
+		return group[0].Run(ctx)
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan error, len(group))
+	for _, app := range group {
+		go func() { done <- app.Run(ctx) }()
+	}
+	err := <-done
+	cancel()
+	for range len(group) - 1 {
+		err = errors.Join(err, <-done)
+	}
+	return err
 }
 
 // awaitWorker waits for a signal, server failure, or worker exit, then cancels work and joins

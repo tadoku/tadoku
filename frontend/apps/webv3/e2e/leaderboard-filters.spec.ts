@@ -272,20 +272,27 @@ test('a filter nothing matches offers Clear filters, which restores the unfilter
   await expectRows(page, whole.entries, userId => `/contests/${contest.id}/profile/${userId}/1`)
 })
 
-test('an all-time board nothing matches offers Clear filters, which restores the unfiltered board', async ({ page, request }, testInfo) => {
-  const whole = await filteredBoard(request, '/immersion/leaderboard/global')
+const year = new Date().getUTCFullYear()
+for (const board of [
+  { path: '/leaderboard/all-time', api: '/immersion/leaderboard/global', name: 'All-time official standings', title: 'All time leaderboard' },
+  { path: `/leaderboard/yearly/${year}`, api: `/immersion/leaderboard/yearly/${year}`, name: `${year} official standings`, title: `${year} leaderboard` },
+]) test(`${board.title}: a filter nothing matches empties the board and offers Clear filters, which restores it`, async ({ page, request, seeded }, testInfo) => {
+  void seeded
+  const whole = await filteredBoard(request, board.api)
+  // An empty board would read "0 people" with or without its filter.
+  expect(whole.total_size).toBeGreaterThan(0)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/leaderboard/all-time?tag=nothing-${randomUUID().slice(0, 8)}`)
-  await expect(page).toHaveTitle('All time leaderboard (filtered) · Tadoku')
-  await expect(page.getByRole('region', { name: 'All-time official standings' }).getByText('0 people', { exact: true })).toBeVisible()
-  await expectNoFilterRow(page, 'All-time official standings')
+  await page.goto(`${board.path}?tag=nothing-${randomUUID().slice(0, 8)}`)
+  await expect(page).toHaveTitle(`${board.title} (filtered) · Tadoku`)
+  await expect(page.getByRole('region', { name: board.name }).getByText('0 people', { exact: true })).toBeVisible()
+  await expectNoFilterRow(page, board.name)
   await expect(page.getByRole('heading', { name: 'No one matches these filters' })).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('all-time-empty-phone.png'), fullPage: true })
+  await page.screenshot({ path: testInfo.outputPath(`${board.path.split('/')[2]}-empty-phone.png`), fullPage: true })
 
   await hydrated(page)
   await page.getByRole('link', { name: 'Clear filters' }).click()
-  await expect(page).toHaveURL(/\/leaderboard\/all-time\/1$/)
-  await expectUnfiltered(page, 'All-time official standings', 'All time leaderboard')
+  await expect(page).toHaveURL(new RegExp(`${board.path}/1$`))
+  await expectUnfiltered(page, board.name, board.title)
   await expectRows(page, whole.entries, userId => `/profile/${userId}/statistics`)
 })
 

@@ -344,6 +344,8 @@ func TestContestRegistrationDetachJourney(t *testing.T) {
 		},
 		{verify: "logs_detached"},
 		{verify: "eligibility"},
+		{request: "add_language", as: user, want: http.StatusOK},
+		{request: "language_added", as: user, want: http.StatusOK},
 	})
 }
 

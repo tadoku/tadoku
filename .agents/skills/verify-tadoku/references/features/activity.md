@@ -67,7 +67,8 @@ leaderboard values; don't edit seed logs or another run's records.
    Exports are native attachment downloads; inspect the file, not the page.
 
 The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
-`frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-edit.spec.ts`,
+`frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-tags.spec.ts`,
+`frontend/apps/webv3/e2e/logging-edit.spec.ts`,
 `frontend/apps/webv3/e2e/logging-contests.spec.ts`, `frontend/apps/webv3/e2e/logging-session.spec.ts`,
 `frontend/apps/webv3/e2e/profile.spec.ts` and `frontend/apps/webv3/e2e/exports.spec.ts`
 cover these journeys; run them with the logging fixture environment and Lab CA

@@ -280,7 +280,7 @@ export const combobox = tv({
     label: "col-start-2",
     empty: "paper-combobox__empty px-field-x py-field-y text-muted empty:hidden",
     chips: [
-      "paper-combobox__chips relative flex min-h-control flex-wrap items-center gap-1.5 p-1 pe-combobox-end has-[input:disabled]:border-rule has-[input:disabled]:bg-paper",
+      "paper-combobox__chips relative flex min-h-control min-w-0 flex-wrap items-center gap-1.5 p-1 pe-combobox-end has-[input:disabled]:border-rule has-[input:disabled]:bg-paper",
       "border border-field-edge bg-field font-body text-base leading-125",
       "has-[input:focus-visible]:z-lift",
       "has-[input:focus-visible]:outline-halo",

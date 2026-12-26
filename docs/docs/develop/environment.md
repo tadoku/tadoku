@@ -94,6 +94,9 @@ dev down --owner alice
 - Inspect `dev status`, task logs, route admission and real responses; use
   service-filtered `dev logs` for sync and build errors.
 - Backend restarts can briefly return 503 while fallback catches up.
+- Webv3 and Authv2 previews run below every other Pod's priority
+  (`tadoku-dev-preview`). On a full cluster the scheduler evicts one to make
+  room, and its replacement stays Pending until there is room again.
 - Without a running `dev up`, replacement pods start from their image, not the
   synced source.
 - For a shared-base failure, inspect the Argo CD application and follow

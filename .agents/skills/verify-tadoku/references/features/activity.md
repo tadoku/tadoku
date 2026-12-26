@@ -23,6 +23,8 @@ leaderboard values; don't edit seed logs or another run's records.
    Add two tags with Enter and refocus the field. Its accessible description
    should include both tags. Press Backspace twice in the empty input and check
    the live status for the remaining tag, then "None chosen".
+   At 1280 px, check that the title, form and tag sidebar sit together in the
+   middle of the page.
    At 320 and 390 px, check that a long Description wraps on create and edit.
    Press Enter to add a line break. Save 255 code points including an emoji,
    verify the lines after reload and check that a 256th character blocks saving.

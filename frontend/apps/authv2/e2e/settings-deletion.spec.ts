@@ -88,7 +88,6 @@ test('Settings links quietly to the delete page, and guests log in before it', a
   await expectSettings(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Account settings' })).toBeFocused()
   expect(new URL(page.url()).searchParams.get('return_to')).toBe(destination)
-  await waitForHydration(page)
   expect(new URL(page.url()).searchParams.get('tab')).toBe('security')
   const settings = page.getByRole('main')
   const link = settings.getByRole('link', { name: 'Delete account', exact: true })

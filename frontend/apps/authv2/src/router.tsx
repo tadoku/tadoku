@@ -8,9 +8,9 @@ export function getRouter() {
     defaultPreload: 'intent',
     scrollRestoration: true,
   })
-  if (typeof document !== 'undefined') router.subscribe('onResolved', ({ fromLocation, pathChanged }) => {
+  if (typeof document !== 'undefined') router.subscribe('onResolved', ({ fromLocation, hrefChanged }) => {
     // oxlint-disable-next-line paper/no-effect -- Wait for the new page to paint and its controls to take focus.
-    if (fromLocation && pathChanged) requestAnimationFrame(() => setTimeout(focusPageHeading, 0, { preventScroll: true }))
+    if (fromLocation && hrefChanged) requestAnimationFrame(() => setTimeout(focusPageHeading, 0, { preventScroll: true }))
   })
   return router
 }

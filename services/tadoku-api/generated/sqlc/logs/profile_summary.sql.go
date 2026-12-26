@@ -27,17 +27,7 @@ where
   and logs.user_id = $2
   and logs.deleted_at is null
   and (filters.language_codes is null or logs.language_code = any(filters.language_codes))
-  and (
-    filters.tag_filter is null
-    or exists (
-      select 1
-      from log_tags
-      where
-        log_tags.log_id = logs.id
-        and log_tags.user_id = logs.user_id
-        and log_tags.tag = any(filters.tag_filter)
-    )
-  )
+  and (filters.tag_filter is null or logs.tags && filters.tag_filter)
 group by logs.log_activity_id
 order by total_score desc, activity_id asc
 limit 100
@@ -100,17 +90,7 @@ where
   and logs.deleted_at is null
   and (filters.language_codes is null or logs.language_code = any(filters.language_codes))
   and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
-  and (
-    filters.tag_filter is null
-    or exists (
-      select 1
-      from log_tags
-      where
-        log_tags.log_id = logs.id
-        and log_tags.user_id = logs.user_id
-        and log_tags.tag = any(filters.tag_filter)
-    )
-  )
+  and (filters.tag_filter is null or logs.tags && filters.tag_filter)
 group by logs.created_at::date, logs.log_activity_id
 order by "date" asc, activity_id asc
 `
@@ -177,17 +157,7 @@ with filters as not materialized (
     and logs.user_id = $4
     and logs.deleted_at is null
     and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
-    and (
-      filters.tag_filter is null
-      or exists (
-        select 1
-        from log_tags
-        where
-          log_tags.log_id = logs.id
-          and log_tags.user_id = logs.user_id
-          and log_tags.tag = any(filters.tag_filter)
-      )
-    )
+    and (filters.tag_filter is null or logs.tags && filters.tag_filter)
   group by logs.language_code
   order by total_score desc, logs.language_code asc
   limit 100
@@ -251,14 +221,11 @@ with filters as not materialized (
     $4::smallint[] as activity_ids
 )
 select
-  log_tags.tag,
+  tags.tag::text as tag,
   sum(coalesce(logs.computed_score, logs.score))::real as total_score,
   count(*) as log_count
 from logs
-inner join log_tags
-  on
-    log_tags.log_id = logs.id
-    and log_tags.user_id = logs.user_id
+cross join unnest(logs.tags) as tags (tag)
 cross join filters
 where
   ($1::smallint is null or logs.year = $1)
@@ -266,8 +233,8 @@ where
   and logs.deleted_at is null
   and (filters.language_codes is null or logs.language_code = any(filters.language_codes))
   and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
-group by log_tags.tag
-order by total_score desc, log_tags.tag asc
+group by tags.tag
+order by total_score desc, tags.tag asc
 limit 200
 `
 

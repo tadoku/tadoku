@@ -3,11 +3,24 @@ const dayMs = 86_400_000
 const daysBefore = (date: string, count: number) => new Date(Date.parse(`${date}T00:00:00Z`) - count * dayMs).toISOString().slice(0, 10)
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / dayMs)
 
-/** How many weeks the signed-in home's activity map shows, which is also how far back the page reads. */
+/** How many weeks the signed-in home's activity map shows. */
 export const activityWeeks = 13
 
-/** Whether the activity map reaches back into last year from `today`, so the page reads last year's activity as well. */
-export const readsLastYear = (today: string) => daysBetween(`${today.slice(0, 4)}-01-01`, today) < activityWeeks * 7
+function currentStreak(scores: ReadonlyMap<string, number>, today: string) {
+  let date = (scores.get(today) ?? 0) > 0 ? today : daysBefore(today, 1)
+  let days = 0
+  while ((scores.get(date) ?? 0) > 0) {
+    days++
+    date = daysBefore(date, 1)
+  }
+  return { days, firstMissing: date }
+}
+
+/** An earlier year matters while the map or an unbroken streak reaches past the loaded scores. */
+export function needsEarlierActivity(scores: ReadonlyMap<string, number>, today: string, firstYear: number) {
+  const first = `${firstYear}-01-01`
+  return daysBetween(first, today) < activityWeeks * 7 || currentStreak(scores, today).firstMissing < first
+}
 
 export type GettingGoingSteps = {
   logged: boolean
@@ -58,8 +71,7 @@ export function homeActivity(
   const todayScore = scores.get(today) ?? 0
   const recent = active.filter(date => date > daysBefore(today, windowDays) && date <= today)
 
-  let streak = 0
-  for (let back = todayScore > 0 ? 0 : 1; (scores.get(daysBefore(today, back)) ?? 0) > 0; back++) streak++
+  const streak = currentStreak(scores, today).days
 
   if (!clearedBefore && !clearedGettingGoing(scores, contests)) {
     return {

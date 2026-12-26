@@ -1,8 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { HomePage } from '../../components/HomePage'
-import { gettingGoingClearedQuery, homeBoardQuery, lastYearStatisticsQuery, memberDashboardQueries, nextContestQuery } from '../../lib/home'
-import { utcToday } from '../../lib/format'
-import { readsLastYear } from '../../lib/recent-activity'
+import { earlierActivityQuery, gettingGoingClearedQuery, homeBoardQuery, memberDashboardQueries, nextContestQuery } from '../../lib/home'
 import { contestEntryQuery, latestBoardQuery } from '../../lib/leaderboard'
 import { registrationQuery } from '../../lib/registration'
 import { viewerQueryOptions } from '../../lib/session'
@@ -34,7 +32,7 @@ export const Route = createFileRoute('/_site/')({
           queryClient.prefetchQuery(logs),
           queryClient.prefetchQuery(joined),
           queryClient.prefetchQuery(gettingGoingClearedQuery(viewer.userId)),
-          readsLastYear(utcToday()) ? queryClient.prefetchQuery(lastYearStatisticsQuery(viewer, year)) : null,
+          queryClient.prefetchQuery(earlierActivityQuery(viewer.userId, year)),
         ])
       }),
       // The board offers Join only to members who haven't registered, and marks their row, so both render on the server.

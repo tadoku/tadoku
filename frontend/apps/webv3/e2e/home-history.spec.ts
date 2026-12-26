@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { faultyWebv3, type Fault } from './fault-server'
-import { api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
+import { api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson } from './standings'
 
 // A new account can't log on earlier days, so a local server stands in its profile and an earlier year's activity and
@@ -17,6 +17,35 @@ test.describe('getting going across years', () => {
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
   })
   test.afterAll(async () => server?.close())
+
+  test('a streak ending yesterday continues past two New Years', async ({ learner }, testInfo) => {
+    const { context, id, name } = learner
+    const origin = server.url.replace('127.0.0.1', 'localhost')
+    await context.addCookies((await context.cookies()).filter(cookie => cookie.name.startsWith('tadoku_session'))
+      .map(({ name, value }) => ({ name, value, url: origin })))
+    const scores = Array.from({ length: 800 }, (_, index) => ({
+      date: new Date(Date.now() - (index + 1) * 86_400_000).toISOString().slice(0, 10),
+      score: 1,
+    })).reverse()
+    server.faults.splice(0, server.faults.length, {
+      path: new RegExp(`^/immersion/users/${id}/profile(\\?|$)`),
+      kind: 'json',
+      body: { id, display_name: name, created_at: `${year - 3}-01-01T00:00:00Z` },
+    })
+    for (let ofYear = year - 3; ofYear <= year; ofYear++) {
+      const days = scores.filter(day => day.date.startsWith(`${ofYear}-`))
+      server.faults.push({
+        path: new RegExp(`^/immersion/users/${id}/activity/${ofYear}(\\?|$)`),
+        kind: 'json',
+        body: { total_updates: days.length, scores: days },
+      })
+    }
+    const page = await context.newPage()
+    await page.goto(`${origin}/`)
+    await hydrated(page)
+    await expect(statValue(page, 'Streak')).toHaveText('800days')
+    await page.screenshot({ path: testInfo.outputPath('multi-year-streak.png'), fullPage: true })
+  })
 
   test('a learner who cleared Get started in an earlier year sees their map, and the browser remembers it', async ({ learner }, testInfo) => {
     const { context, id, name } = learner

@@ -4,9 +4,10 @@ import { z } from './zod'
 import type { ImmersionContest, ImmersionContestSummary, ImmersionContestView, ImmersionLeaderboard } from 'api-client'
 import { contestsQuery } from './contests'
 import { latestBoardQuery } from './leaderboard'
-import { profileStatisticsQuery, recentLogsQuery } from './profile'
+import { profileKeys, profileStatisticsQuery, recentLogsQuery } from './profile'
 import type { Read } from './result'
-import type { Viewer } from './session'
+import { needsEarlierActivity } from './recent-activity'
+import { perViewer, type Viewer } from './session'
 
 /** A contest with its ID. Contest bodies share the schema, so the contract leaves `id` optional. */
 export type Identified<T> = T & { id: string }
@@ -97,9 +98,30 @@ export const memberDashboardQueries = (viewer: Extract<Viewer, { status: 'signed
   contestsQuery({ kind: 'joined' }, 1),
 ] as const
 
-/** Last year's statistics, which the home page reads only while its activity map reaches back into last year. */
-export const lastYearStatisticsQuery = (viewer: Extract<Viewer, { status: 'signed-in' }>, year: number) =>
-  profileStatisticsQuery({ userId: viewer.userId, year: year - 1, page: 1 })
+/** Reuse the profile cache and stop at the first gap beyond the activity map. */
+export const earlierActivityQuery = (userId: string, year: number) => queryOptions({
+  ...perViewer,
+  queryKey: [...profileKeys.statistics(userId), year, 'earlier-activity'],
+  queryFn: async ({ client }) => {
+    const read = (year: number) => client.fetchQuery(profileStatisticsQuery({ userId, year, page: 1 }))
+    const current = await read(year)
+    if (current.status !== 'found' || !current.activity?.ok) return []
+
+    const scores = new Map(current.activity.data.scores.map(day => [day.date, day.score]))
+    const history = []
+    for (let first = year; needsEarlierActivity(scores, current.today, first); first--) {
+      const earlier = await read(first - 1).catch(() => ({ status: 'unavailable' as const }))
+      if (earlier.status !== 'found') break
+      const days = earlier.activity?.ok ? earlier.activity.data.scores : []
+      history.unshift({ days, contests: earlier.contests })
+      if (!days.length) break
+      for (const day of days) scores.set(day.date, day.score)
+    }
+    return history
+  },
+  staleTime: 30_000,
+  retry: false,
+})
 
 /**
  * Whether the learner cleared Get started in any year since their account was created. Once they have, a cookie for

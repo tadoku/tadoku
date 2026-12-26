@@ -28,52 +28,19 @@
                 "pattern": "^Button$",
                 "allow": [
                   "layout",
-                  "whitespace-nowrap",
-                  "code-copy__*",
-                  "mobile-nav-*",
-                  "shell-search-*"
+                  "whitespace-nowrap"
                 ],
                 "message": "Button owns its padding, color and shape. Use its variant/fullWidth props; keep placement in className."
               },
               {
-                "pattern": "^PageHeader$",
+                "pattern": "^(PageHeader|SectionHeading|EmptyState|Pagination)$",
                 "allow": [
                   "layout",
                   "typography",
                   "gap-*",
                   "grid-cols-*"
                 ],
-                "message": "PageHeader owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
-              },
-              {
-                "pattern": "^SectionHeading$",
-                "allow": [
-                  "layout",
-                  "typography",
-                  "gap-*",
-                  "grid-cols-*"
-                ],
-                "message": "SectionHeading owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
-              },
-              {
-                "pattern": "^EmptyState$",
-                "allow": [
-                  "layout",
-                  "typography",
-                  "gap-*",
-                  "grid-cols-*"
-                ],
-                "message": "EmptyState owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
-              },
-              {
-                "pattern": "^Pagination$",
-                "allow": [
-                  "layout",
-                  "typography",
-                  "gap-*",
-                  "grid-cols-*"
-                ],
-                "message": "Pagination owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
+                "message": "{{component}} owns its spacing, type and colour. Keep placement, grid gaps and page typography in className; put insets and rules on a wrapper."
               }
             ]
           }
@@ -118,19 +85,6 @@
               "shell-search-trigger__shortcut",
               "token"
             ]
-          }
-        ]
-      }
-    },
-    {
-      "files": [
-        "apps/webv3/src/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "shadcn/no-unknown-classes": [
-          "error",
-          {
-            "allow": []
           }
         ]
       }

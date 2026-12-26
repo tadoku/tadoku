@@ -186,13 +186,33 @@ test('the Guide’s On this page list reaches every link on a short screen', asy
   // The open list takes the rest of the screen, no more and not a sliver of it.
   await expect.poll(async () => {
     const box = await list.boundingBox()
-    return Math.round(box!.y + box!.height)
+    return box && Math.round(box.y + box.height)
   }).toBe(360)
   for (const link of await links.all()) {
     await link.focus()
     await expect(link).toBeInViewport({ ratio: 1 })
   }
   await page.screenshot({ path: testInfo.outputPath('guide-list-640x360.png') })
+})
+
+test('scrolling on the Guide’s On this page list moves the page once the list has no more to scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/pages/manual')
+  await hydrated(page)
+  const list = page.getByRole('group').filter({ hasText: 'On this page' })
+  await list.hover()
+  await page.mouse.wheel(0, 40)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await page.evaluate(() => scrollTo(0, 0))
+  // Opened at the top of the page, the list starts lower down and runs past the screen.
+  await list.getByText('On this page', { exact: true }).click()
+  const last = list.getByRole('link').last()
+  await expect(last).not.toBeInViewport({ ratio: 1 })
+  await list.hover()
+  await expect(async () => {
+    await page.mouse.wheel(0, 120)
+    await expect(last).toBeInViewport({ ratio: 1, timeout: 250 })
+  }).toPass()
 })
 
 test('a CMS page shows the API content after sanitizing it, and unknown or missing slugs are not found', async ({ page, request }, testInfo) => {

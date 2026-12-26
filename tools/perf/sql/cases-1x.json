@@ -114,7 +114,7 @@
     ]
   },
   {
-    "name": "contest3-user-tag-empty",
+    "name": "contest3-user-tag",
     "query": "logs.ListUserLogsForContest",
     "tenant": "tadoku/prod",
     "args": [

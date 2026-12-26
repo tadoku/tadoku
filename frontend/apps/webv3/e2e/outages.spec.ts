@@ -20,8 +20,9 @@ test.describe('partial outages', () => {
   test.beforeAll(async () => {
     test.setTimeout(150_000)
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
-    // Compile home before any test so its first render doesn't outlast the deadline for its API reads.
-    await fetch(server.url)
+    // Compile home before any test so its first render doesn't outlast the deadline for its API reads. The expired
+    // session keeps the server from holding this request's public reads in memory for the tests that follow.
+    await fetch(server.url, { headers: { Cookie: 'tadoku_session=expired' } })
   })
   test.afterAll(async () => server?.close())
   test.beforeEach(() => { inject() })
@@ -273,6 +274,7 @@ test.describe('partial outages', () => {
       await expect(page.getByRole('heading', { name: contest.title, exact: true })).toBeVisible()
       await expect(page.getByText('Final results')).toBeVisible()
       await expect(page.getByText(/Day \d+ of \d+/)).toHaveCount(0)
+      await expect(page.getByRole('link', { name: `Join ${contest.title}` })).toHaveCount(0)
       await expect(page.getByRole('link', { name: 'See final board' })).toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
       await page.screenshot({ path: testInfo.outputPath('home-ended.png'), fullPage: true })
     })

@@ -70,7 +70,7 @@ export async function openForm(page: Page) {
 
 export const savedLogUrl = /\/logs\/[a-f0-9-]{36}$/
 
-/** The log's note: its page heading when short, or the Description row when long. */
+/** The saved log's note appears in the Description row on its detail page. */
 export const logDescription = (page: Page) => page.locator('main h1, dt:has-text("Description") + dd').last()
 
 /** Where a save of a new log leads an account with ongoing registrations: the contest step. */

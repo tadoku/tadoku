@@ -133,8 +133,9 @@ function TriggerContent({ label, count }: { readonly label: string; readonly cou
 }
 
 /**
- * A Filters button that opens checkbox sections: a menu from the tablet breakpoint up, and a full-screen sheet
- * below it. It reports selections; the screen filters, keeps the selection in the address and resets pagination.
+ * The Filters button opens a menu from the tablet breakpoint up. Below it, the sheet is full-screen by default
+ * or a bottom sheet when `selection` lists labels. The screen filters the results, keeps the selection in the
+ * address and resets pagination.
  */
 export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function FilterMenu(
   { sections, onChange, onClear, resultLabel, visibleCount, selection = "count", label = "Filters", onOpenChange, loading = false },

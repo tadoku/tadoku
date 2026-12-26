@@ -13,7 +13,7 @@ fails when the average growth per request is over the limit in two batches in a 
 a leak reads high every time. It retains the measurements and container log under PLAYWRIGHT_OUTPUT_DIR
 (default /tmp/tadoku-webv3-image). The API is the synthetic one smoke-webv3-image.mjs uses, so it proves nothing about
 production traffic. It needs Docker on Linux and Node 22, and removes only its own container.
-build-frontend-webv3.yaml runs it on every Webv3 pull request. From frontend/:
+build-frontend-webv3.yaml runs it on Webv3 pull requests unless they are drafts. From frontend/:
 
   docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:check .
   PLAYWRIGHT_OUTPUT_DIR=/tmp/webv3-evidence node scripts/smoke-webv3-heap.mjs webv3:check`

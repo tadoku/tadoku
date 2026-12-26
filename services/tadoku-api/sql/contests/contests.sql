@@ -328,7 +328,8 @@ with matches as materialized (
     contests.private,
     contests.official,
     contests.title,
-    contests.description
+    contests.description,
+    contests.owner_user_id
   from contest_registrations
   inner join contests
     on contests.id = contest_registrations.contest_id
@@ -355,8 +356,15 @@ with matches as materialized (
     matches.private,
     matches.official,
     matches.title,
-    matches.description
+    matches.description,
+    matches.owner_user_id,
+    case
+      when owner_users.id is null or owner_users.deleted_at is not null then sqlc.arg(deleted_organizer_name)::varchar
+      else owner_users.display_name
+    end::varchar as owner_user_display_name
   from matches
+  left join users as owner_users
+    on owner_users.id = matches.owner_user_id
   order by matches.created_at asc, matches.id
   limit sqlc.arg(page_size)
   offset sqlc.arg(start_from)
@@ -379,6 +387,8 @@ select
   page.official,
   page.title,
   page.description,
+  page.owner_user_id,
+  page.owner_user_display_name,
   total.total_size
 from total
 left join page on true

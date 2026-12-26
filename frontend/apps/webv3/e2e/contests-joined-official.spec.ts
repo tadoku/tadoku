@@ -9,7 +9,14 @@ test.beforeEach(() => {
 })
 
 interface Registration {
-  contest: { id: string; title: string; official: boolean; allowed_activities: { name: string }[]; allowed_languages: { name: string }[] | null }
+  contest: {
+    id: string
+    title: string
+    official: boolean
+    owner_user_display_name?: string
+    allowed_activities: { name: string }[]
+    allowed_languages: { name: string }[] | null
+  }
 }
 
 /** The Joined page, counted from 1, that lists the registration matching `match`, if any. */
@@ -68,9 +75,12 @@ test('the Joined list names an official contest’s activities', async ({ reader
   await row.screenshot({ path: testInfo.outputPath('joined-official-row.png') })
 })
 
+/** A contest an administrator organizes that is not an official round, open to Japanese and Korean. */
+const restricted = { title: 'Webv3 joined languages check', official: false, languages: ['jpn', 'kor'] }
+
 test('the Joined list names the languages a contest is restricted to', async ({ readerContext, adminContext }, testInfo) => {
   test.skip(!reader.email || !reader.password || !admin.email || !admin.password, 'Set E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')
-  const { page: number, contest } = await ensureJoined(readerContext, adminContext, { title: 'Webv3 joined languages check', official: false, languages: ['jpn', 'kor'] })
+  const { page: number, contest } = await ensureJoined(readerContext, adminContext, restricted)
   const languages = (contest.allowed_languages ?? []).map(language => language.name).join(', ')
   expect(languages, 'the registration names no languages').not.toBe('')
 
@@ -79,4 +89,22 @@ test('the Joined list names the languages a contest is restricted to', async ({ 
   const row = contestRows(page).filter({ has: page.getByRole('heading', { name: contest.title, exact: true }) })
   await expect(row.getByText(languages, { exact: true })).toBeVisible()
   await row.screenshot({ path: testInfo.outputPath('joined-languages-row.png') })
+})
+
+test('an administrator choosing contests for a learner’s log sees who organizes them', async ({ readerContext, adminContext }, testInfo) => {
+  test.skip(!reader.email || !reader.password || !admin.email || !admin.password, 'Set E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')
+  const { contest } = await ensureJoined(readerContext, adminContext, restricted)
+  const organizer = contest.owner_user_display_name
+  expect(organizer, 'the learner’s registration names no organizer').toBeTruthy()
+  const created = await readerContext.request.post(`${api}/immersion/logs`, {
+    data: { language_code: 'jpn', activity_id: 1, unit_key: 'pages', amount: 3, description: `admin-organizer-${Date.now()}`, tags: [] },
+  })
+  expect(created.ok(), `log creation answered ${created.status()}`).toBeTruthy()
+  const { id } = await created.json() as { id: string }
+
+  const page = await adminContext.newPage()
+  await page.goto(`/logs/${id}/contests`)
+  const choice = page.getByRole('checkbox', { name: contest.title, exact: true })
+  await expect(choice).toHaveAccessibleDescription(`Organized by ${organizer}`)
+  await page.screenshot({ path: testInfo.outputPath('admin-contests-organizer.png'), fullPage: true })
 })

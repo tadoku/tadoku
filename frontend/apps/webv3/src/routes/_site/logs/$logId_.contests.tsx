@@ -220,7 +220,7 @@ function ContestsForm({ log, registrations, viewerId }: {
   )
 }
 
-/** A registration read from the owner's contest history, as an administrator does, does not name the organizer. */
+/** Who runs the contest: Tadoku for an official round, otherwise its organizer. */
 const organizer = (contest: Registration['contest']) => {
   const name = contest.official ? 'Tadoku' : contest.owner_user_display_name
   return name ? `Organized by ${name}` : undefined

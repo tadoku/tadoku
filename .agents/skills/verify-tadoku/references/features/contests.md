@@ -49,6 +49,9 @@ and an unbreakable name don't break the layout.
   On the contest and registration forms, check that the language field describes
   the selected languages and its live status updates when you add or remove one,
   including when suggestions stay open.
+  Choose a third registration language by keyboard. Focus stays on Languages
+  and suggestions stay closed. Save, reopen and Tab to Languages, then use
+  Backspace to remove a language and choose a replacement. Check it after reload.
   Cover closed or ineligible registration only with an owned fixture, never by
   rewriting shared dates.
 - For scoring and leaderboard changes, create a qualifying log through the

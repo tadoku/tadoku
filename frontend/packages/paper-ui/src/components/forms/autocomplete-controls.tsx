@@ -167,6 +167,7 @@ export function AutocompleteMultiInput<Value>({
   const { field, error } = useField<Value[]>();
   const values = (field.state.value ?? []) as Value[];
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const filtered = useFilteredOptions(options, query, format, match, maxResults);
   const atLimit = maxSelections !== undefined && values.length >= maxSelections;
@@ -177,9 +178,14 @@ export function AutocompleteMultiInput<Value>({
         items={options}
         filteredItems={filtered}
         value={values}
+        open={open && !atLimit}
+        onOpenChange={setOpen}
         onValueChange={(value, details) => {
           if (details.reason === "escape-key") details.cancel();
-          else if (maxSelections === undefined || value.length <= maxSelections || value.length < values.length) field.handleChange(value);
+          else if (maxSelections === undefined || value.length <= maxSelections || value.length < values.length) {
+            if (atLimit) setOpen(false);
+            field.handleChange(value);
+          }
         }}
         onInputValueChange={(value, details) => {
           if (details.reason === "escape-key") details.cancel();
@@ -205,7 +211,8 @@ export function AutocompleteMultiInput<Value>({
             aria-required={required || undefined}
             placeholder={atLimit ? "Maximum selections reached" : placeholder}
             className={slots.chipInput()}
-            disabled={disabled || atLimit}
+            disabled={disabled}
+            readOnly={atLimit}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy(id, hint, error, `${id}-chosen`)}
             ref={(node) => {

@@ -1,7 +1,8 @@
 import { join } from 'node:path'
-import type { Cookie, Page } from '@playwright/test'
+import type { BrowserContext, Cookie, Page } from '@playwright/test'
+import { createContest, day, type Contest } from './contest-profile'
 import { faultyWebv3, type Fault } from './fault-server'
-import { api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson, score as scoreFormat } from './standings'
 
 // One local server for the file: the outages replace API answers the deployed branch's server would read.
@@ -19,6 +20,9 @@ test.describe('partial outages', () => {
   test.beforeAll(async () => {
     test.setTimeout(150_000)
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
+    // Compile home before any test so its first render doesn't outlast the deadline for its API reads. The expired
+    // session keeps the server from holding this request's public reads in memory for the tests that follow.
+    await fetch(server.url, { headers: { Cookie: 'tadoku_session=expired' } })
   })
   test.afterAll(async () => server?.close())
   test.beforeEach(() => { inject() })
@@ -237,5 +241,71 @@ test.describe('partial outages', () => {
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(page.getByRole('heading', { level: 1, name: contest.title })).toBeVisible()
     await expect(errorPage).toHaveCount(0)
+  })
+
+  test.describe('home between official rounds', () => {
+    test.skip(!admin.email, 'Set the Dev Admin fixture account')
+    const path = /^\/immersion\/contests\/latest-official(\?|$)/
+
+    /** A contest of this run, for a test to give the dates it needs and stand in as the latest official round. */
+    async function round(adminContext: BrowserContext) {
+      const { id } = await createContest(adminContext)
+      return apiJson<Contest>(adminContext.request, `/immersion/contests/${id}`)
+    }
+
+    // An expired session makes the visitor a guest whose reads the server sends to the API each time. Without a
+    // session cookie it answers public reads from memory for ten seconds, which would hand one test's round to the next.
+    test.beforeEach(async ({ page, readerCookies }) => {
+      const session = readerCookies.find(cookie => cookie.name.startsWith('tadoku_session'))!
+      await page.context().addCookies([{ name: session.name, value: 'expired', domain: '127.0.0.1', path: '/' }])
+    })
+
+    async function showHome(page: Page, fault: Fault) {
+      inject(fault)
+      const response = await page.goto(server.url)
+      expect(response?.status()).toBe(200)
+      expect(fault.hits, 'the server-rendered page read the latest official round').toBeGreaterThan(0)
+      await hydrated(page)
+    }
+
+    test('a finished round shows its final results', async ({ page, adminContext }, testInfo) => {
+      const contest = await round(adminContext)
+      await showHome(page, { path, kind: 'json', body: { ...contest, contest_start: day(-44), contest_end: day(-14), registration_end: day(-30) } })
+      await expect(page.getByRole('heading', { name: contest.title, exact: true })).toBeVisible()
+      await expect(page.getByText('Final results')).toBeVisible()
+      await expect(page.getByText(/Day \d+ of \d+/)).toHaveCount(0)
+      await expect(page.getByRole('link', { name: `Join ${contest.title}` })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'See final board' })).toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
+      await page.screenshot({ path: testInfo.outputPath('home-ended.png'), fullPage: true })
+    })
+
+    test('an upcoming round offers registration and its details', async ({ page, adminContext }, testInfo) => {
+      const contest = await round(adminContext)
+      await showHome(page, { path, kind: 'json', body: { ...contest, contest_start: day(7), contest_end: day(37), registration_end: day(21) } })
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('The next round starts soon.')
+      await expect(page.getByRole('link', { name: `Join ${contest.title}` })).toHaveAttribute('href', `/contests/${contest.id}/registration`)
+      await expect(page.getByRole('link', { name: 'Contest details' })).toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
+      await page.screenshot({ path: testInfo.outputPath('home-upcoming.png'), fullPage: true })
+    })
+
+    test('no official round offers the contest list', async ({ page }, testInfo) => {
+      await showHome(page, { path, kind: 'status', status: 404 })
+      await expect(page.getByRole('heading', { name: 'No official round right now' })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Browse contests' })).toHaveAttribute('href', '/contests/official/1')
+      await page.screenshot({ path: testInfo.outputPath('home-no-round.png'), fullPage: true })
+    })
+
+    test('Retry standings shows the round once it can be read again', async ({ page, adminContext }, testInfo) => {
+      const contest = await round(adminContext)
+      await showHome(page, { path, kind: 'status', status: 503 })
+      await expect(page.getByRole('heading', { name: 'The board could not be loaded' })).toBeVisible()
+      const retry = page.getByRole('button', { name: 'Retry standings' })
+      await page.screenshot({ path: testInfo.outputPath('home-unavailable.png'), fullPage: true })
+
+      inject({ path, kind: 'json', body: contest })
+      await retry.click()
+      await expect(page.getByRole('heading', { name: contest.title, exact: true })).toBeVisible()
+      await expect(retry).toHaveCount(0)
+    })
   })
 })

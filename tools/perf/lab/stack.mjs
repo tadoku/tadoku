@@ -106,8 +106,7 @@ function apiContainer({ name, image, port, metricsPort, database, valkeyUrl }) {
 // container, named main, which must write /results/done and then keep running until the driver deletes the Job, so
 // the results stay readable. extraContainers run
 // beside main and must exit by themselves.
-export function labStack({ root, baselineRoot = root, apis, sidecars = [], main, extraContainers = [], files = {},
-  volumes = [] }) {
+export function labStack({ root, baselineRoot = root, apis, sidecars = [], main, extraContainers = [], files = {} }) {
   const { jwks, tokens } = labCredentials()
   const seed = execFileSync('bazel', ['run', '--ui_event_filters=-info,-stdout,-stderr', '--noshow_progress',
     '//tools/queryclimb', '--', 'seed-sql', '--scale', '10'], { cwd: baselineRoot, encoding: 'utf8',
@@ -133,8 +132,7 @@ export function labStack({ root, baselineRoot = root, apis, sidecars = [], main,
         name: 'valkey',
         image: IMAGES.valkey,
         restartPolicy: 'Always',
-        args: ['--save', '', '--appendonly', 'no', '--bind', '127.0.0.1', '--slowlog-log-slower-than', '0',
-          '--slowlog-max-len', '100000'],
+        args: ['--save', '', '--appendonly', 'no', '--bind', '127.0.0.1'],
         resources: resources('200m', '256Mi', '256Mi'),
         startupProbe: { exec: { command: ['valkey-cli', 'ping'] }, periodSeconds: 2, failureThreshold: 30 },
       },
@@ -168,7 +166,6 @@ export function labStack({ root, baselineRoot = root, apis, sidecars = [], main,
       { name: 'data', emptyDir: { sizeLimit: '20Gi' } },
       { name: 'shm', emptyDir: { medium: 'Memory', sizeLimit: '256Mi' } },
       { name: 'results', emptyDir: { sizeLimit: '3Gi' } },
-      ...volumes,
     ],
   }
   return {

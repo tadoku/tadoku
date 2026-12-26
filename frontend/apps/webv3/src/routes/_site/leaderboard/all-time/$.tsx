@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_site/leaderboard/all-time/$')({
     ])
     return { currentYear: new Date().getUTCFullYear(), filtered: filterCount(filters) > 0 }
   },
-  head: ({ loaderData }) => ({ meta: boardMeta('All time leaderboard', loaderData?.filtered) }),
+  head: ({ loaderData, params }) => ({ meta: boardMeta('All time leaderboard', pageNumber(params._splat), loaderData?.filtered) }),
   component: function AllTimeRoute() {
     const { _splat: page } = Route.useParams()
     return <GlobalLeaderboard scope={{ kind: 'all-time' }} page={pageNumber(page)} filters={Route.useSearch()} currentYear={Route.useLoaderData().currentYear} />

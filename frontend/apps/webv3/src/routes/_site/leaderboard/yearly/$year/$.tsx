@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_site/leaderboard/yearly/$year/$')({
     ])
     return { year, currentYear, filtered: filterCount(filters) > 0 }
   },
-  head: ({ loaderData }) => ({ meta: boardMeta(`${loaderData?.year ?? 'Yearly'} leaderboard`, loaderData?.filtered) }),
+  head: ({ loaderData, params }) => ({ meta: boardMeta(`${loaderData?.year ?? 'Yearly'} leaderboard`, pageNumber(params._splat), loaderData?.filtered) }),
   component: function YearlyRoute() {
     const { year, currentYear } = Route.useLoaderData()
     const params = Route.useParams()

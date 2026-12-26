@@ -8,7 +8,7 @@ import { profileStatisticsQuery, profileStatisticsInput, profileSummaryQuery } f
 import { filterCount, noFilters, parseFilters, toLogFilters } from '../../../../../lib/contest-filters'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
-import { sharingMeta } from '../../../../../lib/page-meta'
+import { pagedTitle, sharingMeta } from '../../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/profile/$id/statistics/{-$year}')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -28,9 +28,9 @@ export const Route = createFileRoute('/_site/profile/$id/statistics/{-$year}')({
     const name = result.profile.display_name
     return { year: input.year, name, description: `${name}’s Tadoku stats for ${input.year === 'all' ? 'all time' : input.year}.` }
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, match }) => ({
     meta: loaderData
-      ? sharingMeta(loaderData.name, loaderData.description, `Profile statistics · ${loaderData.name} · Tadoku`)
+      ? sharingMeta(loaderData.name, loaderData.description, pagedTitle(`Profile statistics · ${loaderData.name}`, match.loaderDeps.page))
       : [{ title: 'Profile · Tadoku' }],
   }),
   notFoundComponent: () => (

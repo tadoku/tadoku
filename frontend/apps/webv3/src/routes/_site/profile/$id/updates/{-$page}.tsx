@@ -8,7 +8,7 @@ import { pageNumber } from '../../../../../lib/leaderboard'
 import { profileActivityQuery } from '../../../../../lib/profile'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
-import { sharingMeta } from '../../../../../lib/page-meta'
+import { pagedTitle, sharingMeta } from '../../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/profile/$id/updates/{-$page}')({
   // A malformed day is ignored and every update is listed.
@@ -24,9 +24,9 @@ export const Route = createFileRoute('/_site/profile/$id/updates/{-$page}')({
     const name = result.profile.display_name
     return { name, description: `${name}’s immersion logs on Tadoku.` }
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: loaderData
-      ? sharingMeta(loaderData.name, loaderData.description, `Profile updates · ${loaderData.name} · Tadoku`)
+      ? sharingMeta(loaderData.name, loaderData.description, pagedTitle(`Profile updates · ${loaderData.name}`, pageNumber(params.page)))
       : [{ title: 'Profile · Tadoku' }],
   }),
   notFoundComponent: () => (

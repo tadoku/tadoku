@@ -6,7 +6,7 @@ import { contestBoardQuery, pageNumber } from '../../../../../lib/leaderboard'
 import { registrationQuery } from '../../../../../lib/registration'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
-import { contestDescription, noindex, sharingMeta } from '../../../../../lib/page-meta'
+import { contestDescription, noindex, pagedTitle, sharingMeta } from '../../../../../lib/page-meta'
 
 export const Route = createFileRoute('/_site/contests/$id/updates/$')({
   loader: async ({ context: { queryClient }, params }) => {
@@ -24,11 +24,12 @@ export const Route = createFileRoute('/_site/contests/$id/updates/$')({
     const { contest } = board.board
     return { title: contest.title, description: contestDescription(contest), private: contest.private }
   },
-  head: ({ loaderData }) => ({
-    meta: loaderData
-      ? [...sharingMeta(`Activity · ${loaderData.title}`, loaderData.description), ...(loaderData.private ? [noindex] : [])]
-      : [{ title: 'Contest activity · Tadoku' }],
-  }),
+  head: ({ loaderData, params }) => {
+    if (!loaderData) return { meta: [{ title: 'Contest activity · Tadoku' }] }
+    const name = `Activity · ${loaderData.title}`
+    const title = pagedTitle(name, pageNumber(params._splat))
+    return { meta: [...sharingMeta(name, loaderData.description, title), ...(loaderData.private ? [noindex] : [])] }
+  },
   notFoundComponent: ContestNotFound,
   component: function ContestUpdatesRoute() {
     const { id, _splat: page } = Route.useParams()

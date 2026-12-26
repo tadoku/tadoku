@@ -20,6 +20,12 @@ leaderboard values; don't edit seed logs or another run's records.
    and leave the saved log unchanged.
    In Tags, type `pod` and press ArrowUp before suggestions load. When `podcast`
    appears, Add “pod” stays highlighted and Enter creates the `pod` chip.
+   For 100 pages of Reading, type `manga` and press Tab. Check the chip and
+   the 20-point estimate. Repeat in a fresh draft, clicking **Log activity**
+   directly after typing. Both saved logs should show `manga` and the same
+   score as a log confirmed with Enter. With the scoring engine in shadow
+   mode, the development API stores 100 points despite the 20-point estimate.
+   Pressing Escape before leaving the field should discard the pending tag.
    Add two tags with Enter and refocus the field. Its accessible description
    should include both tags. Press Backspace twice in the empty input and check
    the live status for the remaining tag, then "None chosen".

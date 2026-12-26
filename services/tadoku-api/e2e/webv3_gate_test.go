@@ -81,7 +81,16 @@ func TestWebv3GateScope(t *testing.T) {
 		}
 		db := api.db.AppPool.Config().ConnConfig
 		cmd := exec.CommandContext(t.Context(), bin)
-		cmd.Env = []string{"WORKER_BRANCH=webv3-gate", "WORKER_EMAIL_RENDERER_URL=http://127.0.0.1:8080", "WORKER_POSTGRES_HOST=" + db.Host, fmt.Sprintf("WORKER_POSTGRES_PORT=%d", db.Port), "WORKER_POSTGRES_DATABASE=" + db.Database, "WORKER_POSTGRES_USER=" + db.User, "WORKER_POSTGRES_PASSWORD=" + db.Password, "WORKER_POSTGRES_SSLMODE=disable"}
+		cmd.Env = []string{
+			"WORKER_BRANCH=webv3-gate",
+			"WORKER_EMAIL_RENDERER_URL=http://127.0.0.1:8080",
+			"WORKER_POSTGRES_HOST=" + db.Host,
+			fmt.Sprintf("WORKER_POSTGRES_PORT=%d", db.Port),
+			"WORKER_POSTGRES_DATABASE=" + db.Database,
+			"WORKER_POSTGRES_USER=" + db.User,
+			"WORKER_POSTGRES_PASSWORD=" + db.Password,
+			"WORKER_POSTGRES_SSLMODE=disable",
+		}
 		startServiceBinary(t, cmd, "WORKER")
 		for i := 1; i <= 6; i++ {
 			key := fmt.Sprintf("tadoku/webv3-gate-%08d", i)
@@ -90,9 +99,11 @@ func TestWebv3GateScope(t *testing.T) {
 			}
 		}
 		var completed, untouched int
-		err = api.db.Pool.QueryRow(t.Context(), `select count(*) filter (where state='completed'),
-   count(*) filter (where state='pending' and tenant in ('tadoku/prod','tadoku/webv3-gate-00000007'))
-   from jobs where task_type='leaderboard.invalidate_official.v1'`).Scan(&completed, &untouched)
+		err = api.db.Pool.QueryRow(t.Context(), `select
+			count(*) filter (where state = 'completed'),
+			count(*) filter (where state = 'pending' and tenant in ('tadoku/prod', 'tadoku/webv3-gate-00000007'))
+			from jobs
+			where task_type = 'leaderboard.invalidate_official.v1'`).Scan(&completed, &untouched)
 		if err != nil || completed != 6 || untouched != 2 {
 			t.Fatalf("completed=%d untouched=%d error=%v", completed, untouched, err)
 		}

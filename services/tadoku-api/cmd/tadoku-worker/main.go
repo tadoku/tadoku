@@ -172,8 +172,6 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		Audit:            audit.NewService(audit.NewRepository(pool)),
 		ContestEvents:    contestevents.NewService(contestevents.NewRepository(pool)),
 	}
-	// Keep one tenant per queue context, including claims, retention and
-	// credential expiry. Only the gate runs multiple loops in one process.
 	var applications workerGroup
 	for i, scope := range cfg.scopes {
 		var registerer prometheus.Registerer = registry
@@ -253,6 +251,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 	return errors.Join(runErr, privateServer.Shutdown(shutdownCtx), metricsServer.Shutdown(shutdownCtx))
 }
 
+// workerGroup keeps one tenant per gate queue context for claims, retention and credential expiry.
 type workerGroup []*worker.Application
 
 func (group workerGroup) ready() bool {

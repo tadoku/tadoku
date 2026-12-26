@@ -55,13 +55,12 @@ type Deployment struct {
 	keys []Key
 }
 
+// ParseDeployment accepts the base, a single test branch or the fixed Webv3 gate set.
 func ParseDeployment(raw string) (Deployment, error) {
 	if raw == "" {
 		return Deployment{}, nil
 	}
 
-	// This reserved mode is not a tenant key. Never accept an arbitrary
-	// list from the environment or widen the test tenant lifecycle guard.
 	if raw == "webv3-gate" {
 		var keys []Key
 		for slot := 1; slot <= 6; slot++ {

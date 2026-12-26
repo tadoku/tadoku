@@ -219,7 +219,9 @@ func BindGateRoute(deployment tenant.Deployment, next stdhttp.Handler) stdhttp.H
 		}
 		key, err := tenant.Parse("tadoku/" + r.Header.Get("X-Dev-Branch"))
 		if len(r.Header.Values("X-Dev-Branch")) != 1 || err != nil || !deployment.Serves(key) {
-			writeJSON(w, stdhttp.StatusMisdirectedRequest, map[string]string{"message": "tenant not served by this deployment"})
+			writeJSON(w, stdhttp.StatusMisdirectedRequest, map[string]string{
+				"message": "tenant not served by this deployment",
+			})
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(tenant.WithKey(r.Context(), key)))

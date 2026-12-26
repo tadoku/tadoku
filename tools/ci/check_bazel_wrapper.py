@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Real Bazelisk/Bazel integration.
-
-Exercises the tools/bazel hook locally. Needs Python 3, Bazelisk, Linux flock and fuser:
+"""Test tools/bazel with Bazelisk, Linux flock and fuser.
 python3 tools/ci/check_bazel_wrapper.py --evidence-dir /tmp/tadoku-wrapper-check
 """
 
@@ -79,7 +77,7 @@ def main():
     tmp = evidence / "tmp"
     tmp.mkdir(exist_ok=True)
     env = {key: os.environ[key] for key in ("PATH", "USER", "LANG", "LC_ALL") if key in os.environ}
-    env.update(HOME=str(home), TMPDIR=str(tmp), TERM="dumb",
+    env.update(HOME=str(home), TMPDIR=str(tmp), TERM="dumb", CI="true",
                BAZELISK_HOME=os.environ.get("BAZELISK_HOME", str(Path.home() / ".cache/bazelisk")),
                GH_TOKEN="wrapper-canary-" + uuid.uuid4().hex, NEW_PROVIDER_SECRET="unknown-canary-" + uuid.uuid4().hex,
                TADOKU_TEST_POSTGRES_URL="postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable",
@@ -182,13 +180,14 @@ def main():
         pass_check("cached noanalyze")
         bep = evidence / "build.jsonl"
         run(["build", "--incompatible_autoload_externally=", "--action_env=GH_TOKEN",
-             "--action_env=NEW_PROVIDER_SECRET", "--action_env=TADOKU_TEST_POSTGRES_URL",
+             "--action_env=NEW_PROVIDER_SECRET", "--action_env=TADOKU_TEST_POSTGRES_URL", "--action_env=CI",
              "--build_event_json_file=" + str(bep), "//:action"])
         clean_logs()
         action = json.loads((workspaces[0] / "bazel-bin/action.json").read_text())
         assert action["GH_TOKEN"] is None and action["NEW_PROVIDER_SECRET"] is None, "credentials reached build action"
         assert action["TADOKU_TEST_POSTGRES_URL"] == env["TADOKU_TEST_POSTGRES_URL"]
-        pass_check("build scrub/test URL")
+        assert action["CI"] == env["CI"]
+        pass_check("build scrub/test URL/CI")
         assert effective_options(bep)["local_resources"] == "memory=HOST_RAM*0.25"
         run(["build", "--incompatible_autoload_externally=", "--local_resources=memory=128",
              "--build_event_json_file=" + str(bep), "//:action"])

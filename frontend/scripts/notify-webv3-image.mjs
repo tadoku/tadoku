@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs'
 import { createHmac } from 'node:crypto'
 
-if (process.env.MODE !== 'build' || !process.env.GATE_SHARD?.startsWith('1/')) {
+const { GITHUB_RUN_ATTEMPT, MODE, GATE_SHARD } = process.env
+if (GITHUB_RUN_ATTEMPT !== '1' || MODE !== 'build' || !GATE_SHARD?.startsWith('1/')) {
   console.log('No new publication to announce from this shard.')
   process.exit(0)
 }

@@ -41,11 +41,11 @@ test.describe('getting going across years', () => {
       kind: 'json',
       body: { id, display_name: name, created_at: `${earlier}-03-01T12:00:00Z` },
     }
-    const activityPath = new RegExp(`^/immersion/users/${id}/activity/${earlier}(\\?|$)`)
-    const activity = (days: number[]): Fault => ({
-      path: activityPath,
+    const activityPath = (of: number) => new RegExp(`^/immersion/users/${id}/activity/${of}(\\?|$)`)
+    const activity = (days: number[], month = '03', of = earlier): Fault => ({
+      path: activityPath(of),
       kind: 'json',
-      body: { total_updates: days.length, scores: days.map(day => ({ date: `${earlier}-03-${String(day).padStart(2, '0')}`, score: 4 })) },
+      body: { total_updates: days.length, scores: days.map(day => ({ date: `${of}-${month}-${String(day).padStart(2, '0')}`, score: 4 })) },
     })
     // A real registration's shape, from a participant in the current round, moved to the learner and given dates.
     const latest = await apiJson<{ id: string }>(context.request, '/immersion/contests/latest-official')
@@ -74,11 +74,18 @@ test.describe('getting going across years', () => {
     const stand = (...faults: Fault[]) => server.faults.splice(0, server.faults.length, ...faults)
 
     // A failed read of the earlier year clears nothing and remembers nothing.
-    const failed: Fault = { path: activityPath, kind: 'status', status: 500 }
+    const failed: Fault = { path: activityPath(earlier), kind: 'status', status: 500 }
     stand(profile, failed)
     expect(await home()).toContain('>Get started<')
     expect(failed.hits).toBeGreaterThan(0)
     expect(await remembered()).toBeUndefined()
+
+    // Without consecutive days, even a contest covering every log cannot clear the checklist.
+    const march = joined([`${earlier}-03-01`, `${earlier}-03-31`])
+    stand(profile, activity([3, 5, 9, 12]), march)
+    expect(await home()).toContain('>Get started<')
+    expect(await remembered()).toBeUndefined()
+    expect(march.hits ?? 0).toBe(0)
 
     // Two active days in a row count only within the dates of a contest the learner joined.
     for (const contests of [
@@ -92,7 +99,7 @@ test.describe('getting going across years', () => {
     }
 
     const history = activity([3, 4])
-    stand(profile, history, joined([`${earlier}-03-01`, `${earlier}-03-31`]))
+    stand(profile, history, march)
     expect(await home()).toContain('>Past 30 days<')
     expect(history.hits, 'the earlier year was read once').toBe(1)
     const cookie = await remembered()
@@ -106,12 +113,22 @@ test.describe('getting going across years', () => {
     expect(history.hits, 'no further history read').toBe(1)
     await page.screenshot({ path: testInfo.outputPath('getting-going-earlier-year.png'), fullPage: true })
 
+    // The two days can fall in different years of activity.
+    await context.clearCookies({ name: `home_cleared_${id}` })
+    const newYear = joined([`${earlier}-12-31`, `${earlier + 1}-01-01`])
+    stand(profile, activity([31], '12'), activity([1], '01', earlier + 1), newYear)
+    expect(await home()).toContain('>Past 30 days<')
+    expect(newYear.hits).toBe(1)
+    expect(await remembered()).toBeDefined()
+
     // Without the cookie, the server reads the history again: five active days within 30 clear it without a contest.
     await context.clearCookies({ name: `home_cleared_${id}` })
     const fiveDays = activity([3, 5, 9, 12, 20])
-    stand(profile, fiveDays)
+    const contests = joined()
+    stand(profile, fiveDays, contests)
     expect(await home()).toContain('>Past 30 days<')
     expect(fiveDays.hits).toBe(1)
+    expect(contests.hits ?? 0).toBe(0)
     expect(await remembered()).toBeDefined()
   })
 })

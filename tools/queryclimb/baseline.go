@@ -21,6 +21,7 @@ import (
 type latency struct {
 	Query           string       `json:"query"`
 	Case            string       `json:"case"`
+	Error           string       `json:"error,omitempty"`
 	Baseline        []float64    `json:"baseline_ms"`
 	Candidate       []float64    `json:"candidate_ms"`
 	InRunProbe      []float64    `json:"in_run_probe_ms"`
@@ -118,9 +119,10 @@ func baseline(ctx context.Context, root string, args []string) error {
 	return output(results)
 }
 
-// collectBaseline times every case. On failure it writes the failing case after the completed ones so its raw
-// samples survive. A read candidate gets its own execution count, because the baseline's would leave a much
-// faster one's batch too short to time. Writes share one, because each rolled-back execution leaves dead rows behind.
+// collectBaseline skips incomparable cases and returns their errors after timing the rest. A timing failure
+// stops the run and keeps its raw samples. A read candidate gets its own execution count, because the baseline's
+// would leave a much faster one's batch too short to time. Writes share one, because each rolled-back execution
+// leaves dead rows behind.
 func collectBaseline(
 	ctx context.Context,
 	root, candidateRoot, database, candidateDB, casesPath string,
@@ -128,7 +130,7 @@ func collectBaseline(
 	batchMS float64,
 	batches int,
 	outputPath, pageOracles string,
-) ([]latency, error) {
+) (results []latency, err error) {
 	cases, err := readCases(casesPath)
 	if err != nil {
 		return nil, err
@@ -212,21 +214,49 @@ func collectBaseline(
 		defer conn.Close(ctx)
 		connections = append(connections, conn)
 	}
-	results := []latency{}
+	results = []latency{}
+	var caseErrors []error
+	defer func() {
+		if len(caseErrors) > 0 {
+			err = errors.Join(append(caseErrors, err)...)
+		}
+	}()
+	record := func(result latency) error {
+		results = append(results, result)
+		if outputPath != "" {
+			return writeJSON(outputPath, results)
+		}
+		return nil
+	}
+	skip := func(c caseSpec, reason string) error {
+		caseErrors = append(caseErrors, fmt.Errorf("%s/%s: %s", c.Query, c.Name, reason))
+		return record(latency{Query: c.Query, Case: c.Name, AA: sameInput, Error: reason})
+	}
+casesLoop:
 	for _, c := range cases {
 		a, err := findQuery(queries, c.Query)
 		if err != nil {
-			return nil, err
+			if err := skip(c, "query missing from baseline"); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		b, err := findQuery(candidates, c.Query)
 		if err != nil {
-			return nil, err
+			if err := skip(c, "query missing from candidate"); err != nil {
+				return nil, err
+			}
+			continue
 		}
 		caseIterations := [3]int{iterations, iterations, iterations}
 		queryIDs := make([]int64, 3)
 		var baselineSample metrics
 		for i, q := range []query{a, b, a} {
-			sample, err := measure(ctx, connections[i], q, c)
+			spec := c
+			if i == 1 {
+				spec.EmptyEdge = true
+			}
+			sample, err := measure(ctx, connections[i], q, spec)
 			if err != nil {
 				return nil, err
 			}
@@ -241,7 +271,10 @@ func collectBaseline(
 						return nil, fmt.Errorf("legal page before timing: %w", err)
 					}
 				} else if sample.Fingerprint != baselineSample.Fingerprint {
-					return nil, errors.New("baseline/candidate fingerprints differ before timing")
+					if err := skip(c, "baseline and candidate results differ"); err != nil {
+						return nil, err
+					}
+					continue casesLoop
 				}
 			}
 			if iterations == 0 {
@@ -317,10 +350,7 @@ func collectBaseline(
 			AA:             sameInput,
 		}
 		keep := func(err error) ([]latency, error) {
-			if outputPath != "" {
-				err = errors.Join(err, writeJSON(outputPath, append(results, result)))
-			}
-			return nil, err
+			return nil, errors.Join(err, record(result))
 		}
 		if probeNoise > noiseCeiling {
 			raw, _ := json.Marshal(probe)
@@ -384,11 +414,8 @@ func collectBaseline(
 				noiseCeiling*100,
 			))
 		}
-		results = append(results, result)
-		if outputPath != "" {
-			if err := writeJSON(outputPath, results); err != nil {
-				return nil, err
-			}
+		if err := record(result); err != nil {
+			return nil, err
 		}
 	}
 	return results, nil

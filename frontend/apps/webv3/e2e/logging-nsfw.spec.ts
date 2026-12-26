@@ -3,7 +3,7 @@ import { accountId, addTags, api, createLog, expect, fillDraft, hydrated, openFo
 
 /** Saves a log tagged NSFW and returns its ID and description, leaving the page on its detail. */
 async function createNsfwLog(page: Page) {
-  const description = `nsfw-${Date.now()}`
+  const description = `Blue paper kite ${Date.now()}`
   await openForm(page)
   await fillDraft(page, '5', description)
   await addTags(page, ['nsfw'])
@@ -16,11 +16,14 @@ async function expectMasked(scope: Locator, description: string) {
   const text = scope.getByText(description, { exact: true })
   await expect(text).toHaveAttribute('aria-hidden', 'true')
   await expect(text).toHaveCSS('filter', /blur/)
+  expect(await scope.ariaSnapshot()).not.toContain(description)
 }
 
 async function expectRevealed(scope: Locator, description: string) {
-  await scope.getByRole('button', { name: 'Reveal NSFW description', exact: true }).click()
-  await expect(scope.getByRole('button', { name: 'Hide NSFW description', exact: true })).toBeVisible()
+  await expect(scope).toMatchAriaSnapshot(`
+    - button "Hide NSFW description" [expanded]
+    - text: ${description}
+  `)
   const text = scope.getByText(description, { exact: true })
   await expect(text).not.toHaveAttribute('aria-hidden', 'true')
   await expect(text).toHaveCSS('filter', 'none')
@@ -40,7 +43,10 @@ test('an NSFW log\'s detail hides its description until the reader reveals it', 
   await expect(main.getByRole('heading', { level: 1 })).not.toHaveText(description)
   await expectMasked(main, description)
   await page.screenshot({ path: testInfo.outputPath('detail-masked.png'), fullPage: true })
+  await main.getByRole('button', { name: 'Reveal NSFW description' }).press('Enter')
   await expectRevealed(main, description)
+  await page.keyboard.press('Space')
+  await expectMasked(main, description)
 })
 
 test('the edit and contest pages link back to an NSFW log without naming its description', async ({ page, readerContext }) => {
@@ -64,5 +70,6 @@ test('the activity feed hides an NSFW description until the reader reveals it', 
   const entry = page.getByRole('listitem').filter({ hasText: description })
 
   await expectMasked(entry, description)
+  await entry.getByRole('button', { name: 'Reveal NSFW description' }).click()
   await expectRevealed(entry, description)
 })

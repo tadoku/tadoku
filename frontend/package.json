@@ -11,12 +11,12 @@
       "@hey-api/json-schema-ref-parser>js-yaml": "4.3.2",
       "@hey-api/shared>cross-spawn": "7.1.2",
       "@hey-api/shared>semver": "7.8.6",
-      "vitest>vite": "8.1.7"
+      "vitest>vite": "8.4.4"
     },
     "patchedDependencies": {
       "react-dom@18.2.0": "patches/react-dom@18.2.0.patch",
       "@shadcn/lint@0.2.5": "patches/@shadcn__lint@0.2.5.patch",
-      "@base-ui/utils@0.4.0": "patches/@base-ui__utils@0.4.0.patch"
+      "@base-ui/utils@0.6.0": "patches/@base-ui__utils@0.6.0.patch"
     }
   },
   "scripts": {
@@ -37,9 +37,9 @@
     "@shadcn/lint": "0.2.5",
     "@tadoku/lint": "workspace:*",
     "eslint-plugin-react-hooks": "7.0.1",
-    "oxlint": "1.95.0",
-    "oxlint-tsgolint": "7.0.2009",
-    "vite": "8.1.7",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "vite": "8.4.4",
     "yaml": "2.9.1"
   }
 }

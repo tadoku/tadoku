@@ -42,25 +42,25 @@
     "prelint": "pnpm --filter paper-ui build"
   },
   "peerDependencies": {
-    "@tanstack/react-form": "1.33.2",
+    "@tanstack/react-form": "1.33.6",
     "react": "18.2.0",
     "react-dom": "18.2.0"
   },
   "dependencies": {
-    "@base-ui/react": "1.8.0",
+    "@base-ui/react": "1.10.0",
     "@heroicons/react": "2.2.0",
     "luxon": "^3.7.2",
-    "tailwind-variants": "4.0.1"
+    "tailwind-variants": "4.1.0"
   },
   "devDependencies": {
-    "@tanstack/react-form": "1.33.2",
+    "@tanstack/react-form": "1.33.6",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
     "@types/luxon": "3.7.6",
     "@types/node": "20.19.43",
-    "@types/react": "18.3.31",
+    "@types/react": "18.3.33",
     "@types/react-dom": "18.3.7",
     "@types/scheduler": "0.28.0",
     "@typescript/native": "npm:typescript@7.0.2",

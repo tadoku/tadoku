@@ -6,6 +6,8 @@
 # - applied migrations never change: add a new migration instead.
 set -euo pipefail
 
+cd "$(git rev-parse --show-toplevel)"
+
 dir=services/tadoku-api/migrations
 migration="^$dir/[^/]+\.sql$"
 fail() {

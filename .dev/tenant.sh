@@ -40,8 +40,26 @@ if [ "$#" -ne 2 ]; then
 fi
 
 /tadoku-tenant provision --tenant "$DEV_TENANT" --flipt-features /flipt/features.yaml
-TENANT_PRODUCTION=false /tadoku-tenant development-accounts --tenant "$DEV_TENANT" \
-  --admin-id "$1" --reader-id "$2"
+# Concurrent branches can change Flipt's head between reading and updating
+# a segment. Only the account grant is safe to repeat after that conflict.
+for attempt in 1 2 3 4; do
+  if error=$(TENANT_PRODUCTION=false /tadoku-tenant development-accounts --tenant "$DEV_TENANT" \
+    --admin-id "$1" --reader-id "$2" 2>&1); then
+    break
+  else
+    status=$?
+  fi
+  printf '%s\n' "$error" >&2
+  case "$error" in
+    "grant oauth-apps to development account "*" in $DEV_TENANT: feature access unavailable: update conflicted") ;;
+    *) exit "$status" ;;
+  esac
+  [ "$attempt" -lt 4 ] || exit "$status"
+  # Jitter each delay within 100–199, 200–399, then 400–799 ms.
+  base=$((100 << (attempt - 1)))
+  random=$(od -An -N2 -tu2 /dev/urandom)
+  sleep "0.$((base + random % base))"
+done
 exec psql -X --set=ON_ERROR_STOP=1 \
   --set=tenant="$DEV_TENANT" --set=admin_user_id="$1" --set=reader_user_id="$2" \
   --file=/seed.sql

@@ -3,6 +3,8 @@ package e2e_test
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -58,7 +60,21 @@ func TestOAuthV1Writes(t *testing.T) {
 		_, response := g.check(name, method, path, token, "", body, want, wantBody)
 		return response
 	}
-	const newLog = `{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":["Novel"]}`
+	const newLog = `{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","duration_seconds":600,
+		"tags":["Novel"],"description":"Chapter one"}`
+	sameLog := func(name, got, want string) {
+		t.Helper()
+		var gotLog, wantLog map[string]any
+		if err := json.Unmarshal([]byte(got), &gotLog); err != nil {
+			t.Fatalf("%s answered %s: %v", name, got, err)
+		}
+		if err := json.Unmarshal([]byte(want), &wantLog); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(gotLog, wantLog) {
+			t.Errorf("%s answered %s, want %s", name, got, want)
+		}
+	}
 	budgetKey := "tenant:" + g.key.String() + ":oauth:user:" + writer.String() + ":log-writes"
 	writes := func() string {
 		t.Helper()
@@ -99,10 +115,21 @@ func TestOAuthV1Writes(t *testing.T) {
 		t.Fatalf("created log %s: %v", body, err)
 	}
 	var appID uuid.UUID
-	err := api.db.Pool.QueryRow(t.Context(), `select app_id from logs where id = $1`, created.ID).Scan(&appID)
+	var createdAt time.Time
+	err := api.db.Pool.QueryRow(t.Context(), `select app_id, created_at from logs where id = $1`, created.ID).
+		Scan(&appID, &createdAt)
 	if err != nil || appID != write.AppID {
 		t.Errorf("created log app_id=%s err=%v, want the token's app %s", appID, err, write.AppID)
 	}
+	wantLog := func(amount, seconds int, tag, description string) string {
+		return fmt.Sprintf(`{"id":%q,"language":{"code":"jpn","name":"Japanese"},"activity":{"id":1,"name":"Reading"},
+			"amount":%d,"unit":{"key":"pages","name":"Page"},"duration_seconds":%d,"tags":[%q],"description":%q,
+			"score":%d,"registrations":[{"registration_id":%q,"contest_id":%q,"contest_title":"Gate contest"}],
+			"created_at":%q}`,
+			created.ID.String(), amount, seconds, tag, description, amount, writerRegistration.String(),
+			contest.String(), createdAt.UTC().Format(time.RFC3339Nano))
+	}
+	sameLog("create", body, wantLog(3, 600, "novel", "Chapter one"))
 	var displayName string
 	err = api.db.Pool.QueryRow(t.Context(), `select display_name from users where id = $1`, writer).Scan(&displayName)
 	if err != nil || displayName != "Token Reader" {
@@ -111,7 +138,9 @@ func TestOAuthV1Writes(t *testing.T) {
 
 	logPath := "/api/v1/logs/" + created.ID.String()
 	check("created log with its contest", "GET", logPath, bearer(read), "", 200, writerRegistration.String())
-	check("update", "PUT", logPath, bearer(write), `{"amount":5,"unit_key":"pages","tags":[]}`, 200, `"amount":5`)
+	body = check("update", "PUT", logPath, bearer(write), `{"language_code":"jpn","amount":5,"unit_key":"pages",
+		"duration_seconds":900,"tags":["Reread"],"description":"Chapter two"}`, 200, `"amount":5`)
+	sameLog("update", body, wantLog(5, 900, "reread", "Chapter two"))
 	check("score preview", "POST", "/api/v1/logs/score-preview", bearer(write),
 		`{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":[]}`, 200, `"score":3`)
 	if got := writes(); got != "3" {
@@ -119,6 +148,10 @@ func TestOAuthV1Writes(t *testing.T) {
 	}
 	check("choose no contests", "PUT", logPath+"/contest-registrations", bearer(write), `{"registration_ids":[]}`,
 		200, `"registrations":[]`)
+	check("choose a contest", "PUT", logPath+"/contest-registrations", bearer(write),
+		`{"registration_ids":["`+writerRegistration.String()+`"]}`, 200, `"contest_title":"Gate contest"`)
+	body = check("log back in its contest", "GET", logPath, bearer(read), "", 200, writerRegistration.String())
+	sameLog("read after choosing a contest", body, wantLog(5, 900, "reread", "Chapter two"))
 	check("update from another app of the same user", "PUT", logPath, bearer(otherAppWrite),
 		`{"duration_seconds":60,"tags":[]}`, 200, `"duration_seconds":60`)
 	err = api.db.Pool.QueryRow(t.Context(), `select app_id from logs where id = $1`, created.ID).Scan(&appID)

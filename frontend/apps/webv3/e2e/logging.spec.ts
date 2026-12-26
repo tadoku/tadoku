@@ -115,7 +115,7 @@ for (const activity of ['Reading', 'Listening']) {
 
 test('text limits follow the API: description characters, tag bytes and normalized tags', async ({ page, readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
-  const tags = page.getByLabel(/^Tags \(/)
+  const tags = page.getByRole('combobox', { name: /^Tags \(/ })
   await openForm(page)
   await amountInput(page).fill('1')
 
@@ -235,8 +235,9 @@ for (const width of [390, 1280]) {
     const description = `keyboard-${width}-${Date.now()}`
     await page.keyboard.type(description)
     await page.keyboard.press('Tab')
-    await expect(page.getByLabel(/^Tags \(/)).toBeFocused()
+    await expect(page.getByRole('combobox', { name: /^Tags \(/ })).toBeFocused()
     await page.keyboard.type('keyboard')
+    await expect(page.getByRole('listbox', { name: /^Tags \(/ })).toBeVisible()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('button', { name: 'Remove keyboard', exact: true })).toBeVisible()
     await tabTo(page, saveButton(page))

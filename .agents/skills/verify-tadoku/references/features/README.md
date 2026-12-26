@@ -39,6 +39,10 @@ and create uniquely named records when testing writes. Re-seeding is not a reset
 
 ## Sweep and maintenance
 
+Open suggestions in Log activity (Tags), Create contest (Allowed languages)
+and New language (Search ISO 639-3 languages). Check that each listbox has
+the field's accessible name and Escape dismisses it.
+
 For broad application changes, cover anonymous home/content → real login/return →
 contest leaderboard → owned log write/read/profile/leaderboard → admin authorization
 and affected content → logout. For isolated edits, cover just relevant journeys and

@@ -20,6 +20,16 @@ type Draft struct {
 }
 
 const MaxMinutes = math.MaxInt32 / 60
+const MaxAmountLength = 100
+
+// FormatAmount keeps the full amount in decimal unless it would be cut off in the log dialog.
+func FormatAmount(amount float64) string {
+	decimal := strconv.FormatFloat(amount, 'f', -1, 64)
+	if len(decimal) > MaxAmountLength {
+		return strconv.FormatFloat(amount, 'g', -1, 64)
+	}
+	return decimal
+}
 
 // Choice returns the draft's language and activity, or the last saved log's where the draft has none.
 func (d Draft) Choice(last LogInput) (string, string) {
@@ -192,6 +202,7 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 			return entry, draft, Problem(problem)
 		}
 		entry.Amount, entry.UnitKey = amount, o.Units[i].Key
+		draft.Amount = FormatAmount(amount)
 		draft.Unit = entry.UnitKey
 	}
 

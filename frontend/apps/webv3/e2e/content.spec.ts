@@ -88,7 +88,10 @@ async function ensureContent(context: BrowserContext) {
   const imagePost = await context.request.post(`${api}/content/posts/tadoku`, {
     data: { ...imagesPost, published_at: new Date(Date.now() - 60_000).toISOString() },
   })
-  expect([draftPost, draftPage, hostile, imagePage, imagePost].map(created)).toEqual([true, true, true, true, true])
+  const body = await context.request.post(`${api}/content/posts/tadoku`, {
+    data: { ...bodyPost, published_at: new Date(Date.now() - 60_000).toISOString() },
+  })
+  expect([draftPost, draftPage, hostile, imagePage, imagePost, body].map(created)).toEqual([true, true, true, true, true, true])
 }
 
 // Reused by later runs, like the sanitized page: one CMS image with its size and one Markdown image without.
@@ -98,6 +101,11 @@ const imagesPage = {
   html: '<p><img src="/webv3-e2e/cms.png" alt="CMS image" width="320" height="180"></p>',
 }
 const imagesPost = { slug: 'webv3-e2e-image-post', title: 'Webv3 image post', content: '![Markdown image](/webv3-e2e/markdown.png)' }
+const bodyPost = {
+  slug: 'webv3-e2e-post-body',
+  title: 'Webv3 post body',
+  content: '## Reading notes\n\nThe first paragraph of the post.\n\n- First point\n- Second point',
+}
 
 test.beforeEach(() => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
@@ -274,6 +282,12 @@ test('published content an administrator adds appears, sanitized and paginated, 
   const markdown = prose(page).getByRole('img', { name: 'Markdown image' })
   await expect(markdown).toHaveAttribute('loading', 'lazy')
   await expect(markdown).toHaveAttribute('decoding', 'async')
+
+  await page.goto(`/blog/posts/${bodyPost.slug}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(bodyPost.title)
+  await expect(prose(page).getByRole('heading', { level: 2 })).toHaveText('Reading notes')
+  await expect(prose(page).getByRole('paragraph')).toHaveText('The first paragraph of the post.')
+  await expect(prose(page).getByRole('listitem')).toHaveText(['First point', 'Second point'])
   await context.close()
 })
 

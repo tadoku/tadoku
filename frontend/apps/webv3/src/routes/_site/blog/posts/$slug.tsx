@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { BlogPostArticle, ContentUnavailable } from '../../../../components/ContentPages'
+import { BlogPostArticle } from '../../../../components/BlogPostArticle'
+import { ContentUnavailable } from '../../../../components/ContentPages'
 import { PendingView } from '../../../../components/StatusViews'
 import { postQuery } from '../../../../lib/content'
 import { pageUnavailable } from '../../../../lib/page-status'

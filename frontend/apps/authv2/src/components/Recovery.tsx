@@ -1,3 +1,5 @@
+import { useNavigate } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { Button } from 'paper-ui'
 import { continuation, emailProblem, withReturnTo } from '../lib/identity'
 import { useAccountForm } from '../lib/account-form'
@@ -6,19 +8,30 @@ import { useIdentity } from '../lib/session'
 import { FormProblem, ReturnTo } from './AccountForm'
 import { CardPage } from '../patterns/CardPage'
 export function Recovery({ search }: { readonly search: AccountSearch }) {
+  const navigate = useNavigate()
   const { origin, webUrl } = useIdentity()
   const next = continuation(search.return_to, origin)
-  const { form, formProps, fieldId, pending, problem, submitted, succeeded } = useAccountForm({
+  const { form, formProps, fieldId, pending, problem } = useAccountForm({
     operation: 'recover',
     id: 'recover',
     defaultValues: { email: '' },
     nativeError: search.error,
     body: ({ email }) => ({ email, return_to: next ?? webUrl }),
-    onSuccess: () => undefined,
+    onSuccess: () => navigate({ to: '/recovery', search: { sent: 1, return_to: next } }),
   })
   const login = withReturnTo('/login', next)
 
-  if (succeeded || (search.sent && !submitted)) {
+  // oxlint-disable-next-line paper/no-effect -- The query changes without a page load, leaving focus on the body.
+  useEffect(() => {
+    if (!search.sent) return
+    const heading = document.querySelector('main h1')
+    if (!(heading instanceof HTMLHeadingElement)) return
+    heading.tabIndex = -1
+    heading.focus()
+    return () => heading.removeAttribute('tabindex')
+  }, [search.sent])
+
+  if (search.sent) {
     return (
       <CardPage title="Check your email" footer={<a href={login}>Back to log in</a>}>
         <div className="grid gap-4 *:m-0 *:leading-170" role="status">

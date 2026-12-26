@@ -4,7 +4,9 @@ import { accountSearch } from '../lib/search'
 
 export const Route = createFileRoute('/recovery')({
   validateSearch: accountSearch,
-  head: () => ({ meta: [{ title: 'Reset your password · Tadoku' }] }),
+  head: ({ match }) => ({
+    meta: [{ title: match.search.sent ? 'Check your email · Tadoku' : 'Reset your password · Tadoku' }],
+  }),
   component: RouteComponent,
 })
 

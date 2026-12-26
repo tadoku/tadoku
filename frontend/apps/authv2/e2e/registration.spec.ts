@@ -213,10 +213,25 @@ test('recovery asks for a link, then saves a new password and continues', async 
 
   await page.goto(`/recovery?return_to=${encodeURIComponent(destination)}`)
   await waitForHydration(page)
-  answer = { status: 202 }
+  const documentStart = await page.evaluate(() => performance.timeOrigin)
+  const send = page.getByRole('button', { name: 'Send recovery link' })
+  answer = { status: 503 }
   await page.getByLabel('Email').fill(values.email)
-  await page.getByRole('button', { name: 'Send recovery link' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible()
+  await send.click()
+  await expect(page.getByText(unavailable)).toBeVisible()
+  await expect(page).toHaveTitle('Reset your password · Tadoku')
+  await expect(page.getByLabel('Email')).toHaveValue(values.email)
+
+  answer = { status: 202 }
+  sent.length = 0
+  await send.click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeFocused()
+  await expect(page).toHaveTitle('Check your email · Tadoku')
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart)
+  await expect(page).toHaveURL(url => url.pathname === '/recovery' && url.searchParams.get('sent') === '1'
+    && url.searchParams.get('return_to') === destination)
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'send another link' })).toBeFocused()
   expect(sent).toEqual([{ method: 'POST', type: 'application/json', body: { email: values.email, return_to: destination } }])
 
   // The API answers the emailed link with a session and a redirect to this address.

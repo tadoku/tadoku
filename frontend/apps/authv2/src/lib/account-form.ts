@@ -93,7 +93,6 @@ export function useAccountForm<V extends FormValues>({
   })
   const pending = useStore(form.store, state => state.isSubmitting)
   const submitted = useStore(form.store, state => state.submissionAttempts > 0)
-  const succeeded = useStore(form.store, state => state.isSubmitSuccessful)
   const formError = useStore(form.store, state => state.errorMap.onSubmit) as Problem | undefined
   const problem = formError ?? (!submitted && nativeError ? problemFor(nativeError, operation, messageValues) : undefined)
 
@@ -109,8 +108,6 @@ export function useAccountForm<V extends FormValues>({
   return {
     form,
     pending,
-    submitted,
-    succeeded,
     problem,
     fieldId: (name: keyof V & string) => `${id}-${name}`,
     formProps: { id, method: 'post', action: `/actions/${operation}`, onSubmitCapture: adoptTypedValues },

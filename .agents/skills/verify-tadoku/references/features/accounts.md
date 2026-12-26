@@ -20,6 +20,11 @@ context for each identity.
   **Log in** link carries the full URL, fragment included, in `return_to`.
   After fixture login and reload, the browser must show that same protected page
   and URL.
+- Submit a recovery request with a synthetic address and an allowed `return_to`.
+  On success, check that `/recovery?sent=1` keeps the destination and the tab
+  title reads "Check your email · Tadoku". With JavaScript, focus should land
+  on the "Check your email" heading and Tab should reach "send another link".
+  A failed request should keep the form and its original title.
 - For registration, settings or recovery changes, use a new uniquely named
   disposable identity. Exercise validation, successful submission, profile and
   password settings, forced reauthentication, logout and recovery mail. Confirm

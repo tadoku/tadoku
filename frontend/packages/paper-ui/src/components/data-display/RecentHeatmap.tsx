@@ -1,5 +1,6 @@
 import { DateTime } from "luxon";
 import { tv } from "../../foundations/variants";
+import { renderNavigationLink, type NavigationLinkRenderer } from "../navigation/navigation";
 import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
 import { getCellDepth, HeatLegend, levelBackgrounds, useHeatmapFocus, type HeatmapChartDatum } from "./HeatmapChart";
 
@@ -27,6 +28,8 @@ export interface RecentHeatmapProps {
   readonly weeks: number;
   /** Makes each day in `data` a link, for example to that day's records. */
   readonly getHref?: (date: string) => string;
+  /** Renders each day's link with the application router; forward every prop to the final anchor. */
+  readonly renderLink?: NavigationLinkRenderer;
   readonly className?: string;
 }
 
@@ -34,7 +37,7 @@ export interface RecentHeatmapProps {
  * The last few weeks of daily activity in the annual calendar's colours and legend, with cells that grow to fill the
  * container's width, for places too narrow or too short-lived for a whole year.
  */
-export function RecentHeatmap({ data, today, weeks, getHref, className }: RecentHeatmapProps) {
+export function RecentHeatmap({ data, today, weeks, getHref, renderLink, className }: RecentHeatmapProps) {
   const tooltip = useChartTooltip<string>();
   const values = new Map(data.map((datum) => [datum.date, datum]));
   const start = DateTime.fromISO(today, { zone: "utc" }).startOf("week").minus({ weeks: weeks - 1 });
@@ -79,7 +82,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, className }: Recent
             const href = datum ? getHref?.(date) : undefined;
             const props = { className, "aria-label": label, "data-date": date, ...tooltip.targetProps(label) };
             return href
-              ? <a key={date} href={href} {...props} {...dayProps(date)} />
+              ? renderNavigationLink(renderLink, { href, ...props, ...dayProps(date) }, date)
               : <span key={date} role="img" aria-hidden={!datum} {...props} />;
           }),
         ])}

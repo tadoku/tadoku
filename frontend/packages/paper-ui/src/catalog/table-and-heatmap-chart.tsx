@@ -400,6 +400,12 @@ export const tableAndHeatmapChartDocuments = [
     "description": "Links each day with activity, given its YYYY-MM-DD date."
   },
   {
+    "name": "renderLink",
+    "type": "NavigationLinkRenderer",
+    "defaultValue": "native <a>",
+    "description": "Optional router adapter returning an anchor for each day link. Forward every supplied prop, including handlers and accessibility attributes."
+  },
+  {
     "name": "surface",
     "type": "\"paper\" | \"canvas\"",
     "description": "The surface the chart sits on. The pinned weekday labels repeat it to hide weeks scrolling beneath them, so set `canvas` directly on the page background.",
@@ -412,7 +418,7 @@ export const tableAndHeatmapChartDocuments = [
   }
 ],
       cssClasses: ["paper-heatmap", "paper-heatmap__*"],
-      publicTypes: ["HeatmapChartProps", "HeatmapChartDatum"],
+      publicTypes: ["HeatmapChartProps", "HeatmapChartDatum", "NavigationLinkRenderer"],
       defaults: ["Missing dates have value zero; positive values use four fixed points-per-day bands shown in the legend."],
       invalidCombinations: ["Ids must be unique per page, dates use ISO calendar strings, and consumers should keep records within the requested year."],
     },

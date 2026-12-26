@@ -126,6 +126,8 @@ Contest end dates include the whole UTC day; editing a log on that day keeps its
 contest scoring, and scores in finished contests stay unchanged. Heatmap days and
 the `?date=` filter use UTC days, so a filtered Activity list can show rows with
 the neighbouring local date.
+Click a day in the profile's year calendar and in the home page's activity map.
+Each opens that day's Activity list without loading the app again.
 
 Don't reload a draft when testing session recovery: drafts are intentionally
 in-memory. So is a draft's idempotency key: saving the same open draft again

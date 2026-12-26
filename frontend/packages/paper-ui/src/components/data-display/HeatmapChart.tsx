@@ -2,6 +2,7 @@ import { DateTime, Interval } from "luxon";
 import { useState, type KeyboardEvent } from "react";
 import { focusRing } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
+import { renderNavigationLink, type NavigationLinkRenderer } from "../navigation/navigation";
 import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
 
 const heatmap = tv({
@@ -71,6 +72,8 @@ export interface HeatmapChartProps {
   readonly id: string;
   /** Makes each day in `data` a link, including one whose value is 0, for example to that day's records. */
   readonly getHref?: (date: string) => string;
+  /** Renders each day's link with the application router; forward every prop to the final anchor. */
+  readonly renderLink?: NavigationLinkRenderer;
   /** The current ISO day; later days are drawn as not yet happened rather than as empty. */
   readonly today?: string;
   /** The surface behind the chart, which the pinned weekday labels repeat. */
@@ -167,7 +170,7 @@ export function useHeatmapFocus(dates: readonly string[]) {
  * follow the original ui HeatmapChart so existing consumers can pass the
  * same dated activity records without reshaping them into a generic matrix.
  */
-export function HeatmapChart({ id, data, year, getHref, today, surface = "paper", scrolls = false }: HeatmapChartProps) {
+export function HeatmapChart({ id, data, year, getHref, renderLink, today, surface = "paper", scrolls = false }: HeatmapChartProps) {
   const tooltip = useChartTooltip<string>();
   const variant = heatmap({ surface });
   const start = DateTime.fromObject({ year, month: 1, day: 1 });
@@ -272,6 +275,7 @@ export function HeatmapChart({ id, data, year, getHref, today, surface = "paper"
               dayProps={dayProps}
               targetProps={tooltip.targetProps}
               getHref={getHref}
+              renderLink={renderLink}
               today={today}
               column={columnPosition}
               row={rowPosition}
@@ -298,6 +302,7 @@ function Cell({
   dayProps,
   targetProps,
   getHref,
+  renderLink,
   today,
   row,
   column,
@@ -306,6 +311,7 @@ function Cell({
   readonly dayProps: ReturnType<typeof useHeatmapFocus>["dayProps"];
   readonly targetProps: ReturnType<typeof useChartTooltip<string>>["targetProps"];
   readonly getHref: ((date: string) => string) | undefined;
+  readonly renderLink: NavigationLinkRenderer | undefined;
   readonly today: string | undefined;
   readonly row: number;
   readonly column: number;
@@ -342,7 +348,7 @@ function Cell({
       {...(href ? {} : focusProps)}
     />
   );
-  return href ? <a href={href} className={slots.link()} {...focusProps}>{shape}</a> : shape;
+  return href ? renderNavigationLink(renderLink, { href, className: slots.link(), ...focusProps, children: shape }) : shape;
 }
 
 export function getCellDepth(value: number | undefined): "empty" | (typeof LEVELS)[number]["level"] {

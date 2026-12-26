@@ -24,6 +24,7 @@ says() {
 }
 reset() { rm -f "$STUB"/*; touch "$STUB/calls"; }
 deletes() { grep -c 'DELETE' "$STUB/calls" || true; }
+no_calls() { [[ -s $STUB/calls ]] && ! grep -qE "$1" "$STUB/calls"; }
 
 reset
 check "--help documents retention and --execute" bash -c "'$tool' --help | grep -q RETENTION_DAYS && '$tool' --help | grep -q -- --execute"
@@ -32,7 +33,8 @@ check "the dry run deleted nothing" test "$(deletes)" = 0
 check "an exported DRY_RUN=false without --execute still deletes nothing" env DRY_RUN=false "$tool"
 check "the environment did not turn the dry run into deletions" test "$(deletes)" = 0
 check "a real run deletes the old untagged version" "$tool" --execute
-check "the real run deleted one version per package" test "$(deletes)" = 6
+check "the real run deleted one version per package" test "$(deletes)" = 5
+check "no calls for retired frontend-auth" no_calls 'frontend-auth(/| |$)'
 reset
 echo tenant >"$STUB/private"
 check "a private branch package fails, naming it" says 'tadoku/branches/tenant is private' "$tool"
@@ -49,10 +51,20 @@ unread_manifest() {
   reset
   echo tadoku-api >"$STUB/manifest-$1"
   says "tadoku-api: cannot read the manifest" "$tool" --execute &&
-    ! grep -q 'tadoku-api/versions/' "$STUB/calls" && test "$(deletes)" = 5
+    ! grep -q 'tadoku-api/versions/' "$STUB/calls" && test "$(deletes)" = 4
 }
 check "a failed manifest fetch deletes nothing of that package, cleans the others and fails" unread_manifest fail
 check "an unparsable manifest deletes nothing of that package, cleans the others and fails" unread_manifest garbage
+reset
+echo frontend-authv2 >"$STUB/missing"
+check "a missing package fails and names the image" says "frontend-authv2: cannot read package" "$tool" --execute
+check "no version lookup for the missing package" no_calls 'frontend-authv2/versions'
+check "cleanup reaches tenant after a missing package" grep -q 'DELETE .*tenant/versions/1 ' "$STUB/calls"
+reset
+echo frontend-authv2 >"$STUB/versions-fail"
+check "a version listing error fails the run and names the image" says "frontend-authv2: cannot list versions" "$tool" --execute
+check "no deletion from a partial version list" no_calls 'DELETE .*frontend-authv2/'
+check "cleanup reaches tenant after a failed version list" grep -q 'DELETE .*tenant/versions/1 ' "$STUB/calls"
 
 [[ $failures -eq 0 ]] && echo "clean-branch-images: all cases pass"
 exit "$failures"

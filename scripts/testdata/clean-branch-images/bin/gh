@@ -27,7 +27,16 @@ if [[ $path == */versions* ]]; then
   echo '[[{"id": 3, "name": "sha256:recent", "updated_at": "2999-01-01T00:00:00Z", "metadata": {"container": {"tags": []}}},
     {"id": 2, "name": "sha256:new", "updated_at": "2020-01-02T00:00:00Z", "metadata": {"container": {"tags": ["r-1"]}}},
     {"id": 1, "name": "sha256:old", "updated_at": "2020-01-01T00:00:00Z", "metadata": {"container": {"tags": []}}}]]'
+  # A later page can fail after gh has already printed versions.
+  if grep -qx "$image" "$STUB/versions-fail" 2>/dev/null; then
+    echo 'gh: Service Unavailable (HTTP 503)' >&2
+    exit 1
+  fi
 else
+  if grep -qx "$image" "$STUB/missing" 2>/dev/null; then
+    echo 'gh: Not Found (HTTP 404)' >&2
+    exit 1
+  fi
   visibility=public
   grep -qx "$image" "$STUB/private" 2>/dev/null && visibility=private
   jq -r "$jq_expr" <<<"{\"visibility\": \"$visibility\", \"updated_at\": \"2020-01-02T00:00:00Z\"}"

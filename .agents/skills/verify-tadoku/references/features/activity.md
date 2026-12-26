@@ -60,6 +60,17 @@ Settings and the small one on a log viewed by someone else. Expect FO/F for
 🦊 Fox, 김민/김 for decomposed 김민 and only the first complete emoji for
 👨‍👩‍👧🌻 and 🇯🇵🌻 in both sizes.
 
+## Title language
+
+Save a Japanese log titled “読書日記”, an Arabic one titled “كتاب ٣” and a
+Japanese one titled “Café ☕”. Check Profile → Activity, the log detail,
+the edit and contest back links and the administrator's Logs tab. The first
+two titles use `ja` and `ar` with isolated direction. The Arabic title reads
+right to left. The Latin title and surrounding controls inherit English.
+An invalid or missing code leaves the title isolated without a `lang` attribute.
+For a hidden description, check the language after revealing it and confirm
+the link still uses the English activity label.
+
 ## Profile Overview
 
 On Dev Reader’s Home and yearly Profile, Tab into Daily activity. Focus starts on

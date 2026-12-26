@@ -212,7 +212,7 @@ export function ManualPage() {
           Tracking pages read of ebooks can be quite tricky. Most of the times
           they are counted in lines, and every book will be different depending on
           the device/software you&apos;re using. Here is one way to calculate your
-          page count using the book <strong>こころ</strong> (Kokoro) by Natsume
+          page count using the book <strong lang="ja">こころ</strong> (Kokoro) by Natsume
           Soseki:
         </p>
         <ol>

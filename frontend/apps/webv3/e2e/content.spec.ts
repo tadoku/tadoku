@@ -110,6 +110,7 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
   expect(response?.status()).toBe(200)
 
   await expect(page).toHaveTitle('Guide · Tadoku')
+  await expect(page.getByText('こころ', { exact: true })).toHaveAttribute('lang', 'ja')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guide')
   await expect(page.getByRole('heading', { level: 2, name: 'Signing up for a contest' })).toBeVisible()
   for (const activity of ['Reading', 'Writing', 'Listening', 'Speaking', 'Study']) {

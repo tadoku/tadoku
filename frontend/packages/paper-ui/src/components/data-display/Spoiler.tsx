@@ -4,7 +4,7 @@ import { cn } from "../../foundations/variants";
 
 export interface SpoilerProps {
   /** The text to keep blurred, and hidden from assistive technology, until the reader reveals it. */
-  readonly children: string;
+  readonly children: string | React.ReactElement<{ children: string }, "bdi">;
   /** Names the text in the button's label, such as "NSFW description" for "Reveal NSFW description". */
   readonly label: string;
   /** A short word shown over the blurred text, such as "NSFW". */

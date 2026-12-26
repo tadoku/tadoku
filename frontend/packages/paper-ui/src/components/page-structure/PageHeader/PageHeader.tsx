@@ -31,7 +31,7 @@ export interface PageHeaderProps {
   /** Status tags shown beside the title, outside its accessible name. */
   readonly status?: ReactNode;
   readonly actions?: ReactNode;
-  readonly backLink?: { readonly href: string; readonly label: string };
+  readonly backLink?: { readonly href: string; readonly label: string; readonly lang?: string; readonly dir?: "auto" };
   /** Renders the back link with the application's router; defaults to a native link. */
   readonly renderLink?: NavigationLinkRenderer;
   /** Supporting content after the lead, such as a step indicator. */
@@ -66,7 +66,9 @@ export function PageHeader({
             children: (
               <>
                 <ChevronLeftIcon className={iconClassName("compact")} aria-hidden="true" />
-                <span className="min-w-0 truncate" title={backLink.label}>{backLink.label}</span>
+                <span className="min-w-0 truncate" title={backLink.label} lang={backLink.lang} dir={backLink.dir}>
+                  {backLink.label}
+                </span>
               </>
             ),
           })

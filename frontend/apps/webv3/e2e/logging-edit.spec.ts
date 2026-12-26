@@ -15,6 +15,7 @@ import {
   logDescription,
   openForm,
   reader,
+  logFormAlert,
   sessionCookie,
   test,
   webv3,
@@ -221,7 +222,7 @@ test('an expired session keeps the edit and changes nothing', async ({ page, rea
   await readerContext.addCookies([{ ...await sessionCookie(readerContext), value: 'expired' }])
 
   await saveChanges(page).click()
-  await expect(page.getByRole('alert')).toContainText('Your session ended')
+  await expect(logFormAlert(page)).toContainText('Your session ended')
   await expect(amountInput(page)).toHaveValue('21')
   await expect(page).toHaveURL(`${webv3}/logs/${id}/edit`)
   expect((await (await page.request.get(`${api}/immersion/logs/${id}`)).json()).amount).toBe(before.amount)

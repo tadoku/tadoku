@@ -9,7 +9,7 @@ const mobileTrigger =
 const barLink = [
   "inline-flex min-h-control cursor-pointer select-none items-center gap-inline border-0 bg-transparent px-field-x",
   "font-semibold text-ink no-underline aria-disabled:cursor-default aria-disabled:opacity-faded",
-  "aria-[current=page]:shadow-current-bar",
+  "aria-[current=page]:shadow-current-bar forced-colors:aria-[current=page]:underline",
 ];
 
 export const navbar = tv({
@@ -82,7 +82,7 @@ export const sidebar = tv({
       "paper-sidebar__link group/link relative flex min-h-control select-none items-center gap-inline pe-field-x ps-rail-inset",
       "text-muted no-underline before:absolute before:inset-y-0 before:start-0 before:w-rail before:bg-transparent",
       "not-aria-disabled:not-aria-[current=page]:hover:bg-raised not-aria-disabled:hover:text-ink",
-      "aria-[current=page]:bg-action-soft aria-[current=page]:text-ink",
+      "aria-[current=page]:bg-action-soft aria-[current=page]:text-ink forced-colors:aria-[current=page]:underline",
       "aria-[current=page]:before:bg-link aria-disabled:cursor-default aria-disabled:opacity-faded",
     ],
     icon: navigationIcon,
@@ -125,7 +125,10 @@ export const sidebar = tv({
         title: "after:opacity-100",
         titleText: "opacity-0",
         link: "not-aria-disabled:not-aria-[current=page]:hover:bg-transparent aria-[current=page]:bg-transparent aria-[current=page]:before:opacity-0",
-        icon: "group-hover/link:bg-raised group-aria-[current=page]/link:bg-action-soft group-aria-[current=page]/link:text-link",
+        icon: [
+          "group-hover/link:bg-raised group-aria-[current=page]/link:bg-action-soft group-aria-[current=page]/link:text-link",
+          "forced-colors:group-aria-[current=page]/link:border",
+        ],
         label: "opacity-0",
         toggle: "hover:bg-transparent",
       },
@@ -154,7 +157,7 @@ export const tabbar = tv({
       "border-0 bg-transparent px-field-x font-semibold text-muted no-underline max-sm:px-2",
       "not-aria-disabled:not-aria-[current=page]:hover:bg-tab-hover",
       "not-aria-disabled:not-aria-[current=page]:hover:text-ink",
-      "aria-[current=page]:text-ink aria-disabled:cursor-default aria-disabled:opacity-faded",
+      "aria-[current=page]:text-ink forced-colors:aria-[current=page]:underline aria-disabled:cursor-default aria-disabled:opacity-faded",
     ],
   },
   variants: {

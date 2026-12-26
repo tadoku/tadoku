@@ -8,7 +8,10 @@ const recentHeatmap = tv({
     root: "paper-recent-heatmap grid min-w-0 gap-1",
     month: "paper-recent-heatmap__month min-w-0 overflow-visible whitespace-nowrap text-fine leading-150 text-muted",
     weekday: "paper-recent-heatmap__weekday pe-2 text-end text-fine leading-none text-muted self-center",
-    cell: "paper-recent-heatmap__cell block aspect-square min-w-0 hover:outline-solid hover:outline-ring hover:outline-offset-ring hover:outline-ink",
+    cell: [
+      "paper-recent-heatmap__cell block aspect-square min-w-0 hover:outline-solid hover:outline-ring hover:outline-offset-ring hover:outline-ink",
+      "forced-colors:forced-color-adjust-none forced-colors:focus-visible:outline-forced-highlight",
+    ],
   },
 });
 

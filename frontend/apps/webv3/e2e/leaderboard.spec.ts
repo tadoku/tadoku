@@ -10,6 +10,22 @@ test.beforeEach(() => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
 })
 
+test('a contrast theme marks the current section and follows the selected leaderboard period', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto('/leaderboard/latest/1')
+  await hydrated(page)
+  const main = page.getByRole('navigation', { name: 'Main navigation' })
+  const periods = page.getByRole('navigation', { name: 'Leaderboard period' })
+  const latest = periods.getByRole('link', { name: 'Latest' })
+  const yearly = periods.getByRole('link', { name: 'Yearly' })
+  await expect(main.getByRole('link', { name: 'Leaderboard', exact: true })).toHaveCSS('text-decoration-line', 'underline')
+  await expect(latest).toHaveCSS('text-decoration-line', 'underline')
+  await yearly.click()
+  await expect(yearly).toHaveAttribute('aria-current', 'page')
+  await expect(latest).toHaveCSS('text-decoration-line', 'none')
+  await expect(yearly).toHaveCSS('text-decoration-line', 'underline')
+})
+
 test('server-rendered boards show the API standings, their scopes and profile links', async ({ browser, request }, testInfo) => {
   const latest = await apiJson<{ id: string; title: string }>(request, '/immersion/contests/latest-official')
   const cases = [

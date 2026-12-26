@@ -91,10 +91,7 @@ func TestWorkerRetainsTenantAcrossGracefulShutdown(t *testing.T) {
 			t.Error(err)
 		}
 	case <-time.After(5 * time.Second):
-		cancel()
-		close(release)
-		<-done
-		t.Fatal("worker did not dispatch the due job")
+		t.Error("worker did not dispatch the due job")
 	}
 
 	cancel()
@@ -102,7 +99,10 @@ func TestWorkerRetainsTenantAcrossGracefulShutdown(t *testing.T) {
 	select {
 	case <-done:
 	case <-time.After(5 * time.Second):
-		t.Fatal("worker did not finish graceful shutdown")
+		t.Fatal("worker did not stop")
+	}
+	if t.Failed() {
+		return
 	}
 
 	var state string

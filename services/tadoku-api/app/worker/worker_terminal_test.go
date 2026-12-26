@@ -103,10 +103,15 @@ func TestWorkerCountsOnlyTerminalFailures(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { defer close(done); runtime.run(ctx) }()
-	t.Cleanup(func() {
+	stop := sync.OnceFunc(func() {
 		cancel()
-		<-done
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Error("worker did not stop")
+		}
 	})
+	t.Cleanup(stop)
 	want := map[string]string{
 		"exhausted":      "failed",
 		"recovered":      "completed",
@@ -129,8 +134,10 @@ func TestWorkerCountsOnlyTerminalFailures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cancel()
-	<-done
+	stop()
+	if t.Failed() {
+		return
+	}
 
 	terminal := map[string]float64{}
 	for _, code := range []string{

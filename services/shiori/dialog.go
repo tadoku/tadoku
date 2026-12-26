@@ -128,8 +128,8 @@ func dialog(options bot.Options, last bot.LogInput, draft bot.Draft) modal {
 
 	response := modal{Type: discordgo.InteractionResponseModal}
 	response.Data.CustomID, response.Data.Title = "log", "Add a log"
-	if minutes, err := strconv.Atoi(draft.Minutes); err == nil && draft.Amount != "" && minutes >= 1 &&
-		minutes <= bot.MaxMinutes {
+	if minutes, err := strconv.Atoi(draft.Minutes); err == nil && (draft.Amount != "" || draft.Unit != "") &&
+		minutes >= 1 && minutes <= bot.MaxMinutes {
 		response.Data.CustomID += ":" + strconv.Itoa(minutes)
 		response.Data.Title += fmt.Sprintf(" · %d min", minutes)
 	}
@@ -184,26 +184,20 @@ func languageChoices(options bot.Options, language string) ([]choice, string) {
 	return choices, selected
 }
 
-// amountAndUnit splits the draft's amount into the dialog's amount and unit. An amount in a unit Tadoku doesn't have
-// stays whole, for the user to fix, and minutes alone become an amount in minutes.
+// amountAndUnit keeps an unknown unit visible for correction. Minutes alone use the dialog's Minutes choice.
 func amountAndUnit(options bot.Options, draft bot.Draft) (string, string) {
-	fields := strings.Fields(draft.Amount)
-	if len(fields) == 0 && draft.Minutes != "" {
-		return draft.Minutes, "minutes"
-	}
-	if len(fields) == 0 {
-		return "", ""
-	}
-	typed := strings.Join(fields[1:], " ")
-	if typed == "" {
+	if draft.Unit == "" {
+		if draft.Amount == "" && draft.Minutes != "" {
+			return draft.Minutes, "minutes"
+		}
 		return draft.Amount, ""
 	}
 	for _, u := range options.Units {
-		if strings.EqualFold(u.Key, typed) || strings.EqualFold(u.Name, typed) {
-			return fields[0], u.Key
+		if strings.EqualFold(u.Key, draft.Unit) || strings.EqualFold(u.Name, draft.Unit) {
+			return draft.Amount, u.Key
 		}
 	}
-	return draft.Amount, ""
+	return strings.TrimSpace(draft.Amount + " " + draft.Unit), ""
 }
 
 // unitActivities names the activities a unit is for.
@@ -256,7 +250,7 @@ func dialogDraft(data json.RawMessage) (bot.Draft, bool) {
 	if values["unit"] == "minutes" {
 		draft.Minutes = values["amount"]
 	} else {
-		draft.Amount, draft.Minutes = strings.TrimSpace(values["amount"]+" "+values["unit"]), minutes
+		draft.Amount, draft.Unit, draft.Minutes = values["amount"], values["unit"], minutes
 	}
 	return draft, prefix == "log"
 }

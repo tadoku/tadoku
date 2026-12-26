@@ -13,10 +13,10 @@ import (
 	"time"
 )
 
-// Draft is a log as the user typed it. Language and activity are names or codes in any case, and Amount is a number
-// and a unit, such as "30 pages". Minutes are at most MaxMinutes, as Tadoku keeps the duration in seconds in 32 bits.
+// Draft is a log as the user typed it. Language, activity and unit are names or codes in any case.
+// Minutes are at most MaxMinutes, as Tadoku keeps the duration in seconds in 32 bits.
 type Draft struct {
-	Language, Activity, Amount, Minutes, Description string
+	Language, Activity, Amount, Unit, Minutes, Description string
 }
 
 const MaxMinutes = math.MaxInt32 / 60
@@ -136,7 +136,8 @@ func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draf
 // resolve checks a draft against the options before Tadoku sees it, filling gaps from the last saved log.
 func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 	draft = Draft{strings.TrimSpace(draft.Language), strings.TrimSpace(draft.Activity),
-		strings.TrimSpace(draft.Amount), strings.TrimSpace(draft.Minutes), strings.TrimSpace(draft.Description)}
+		strings.TrimSpace(draft.Amount), strings.TrimSpace(draft.Unit), strings.TrimSpace(draft.Minutes),
+		strings.TrimSpace(draft.Description)}
 	language, activity := draft.Choice(last)
 	entry := LogInput{Tags: []string{}, Description: draft.Description}
 	switch {
@@ -164,15 +165,18 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 	}
 	entry.ActivityID, draft.Activity = o.Activities[i].ID, o.Activities[i].Name
 
-	if fields := strings.Fields(draft.Amount); len(fields) > 0 {
-		amount, err := strconv.ParseFloat(fields[0], 64)
+	if draft.Amount == "" && draft.Unit != "" {
+		return entry, draft, Problem("Add an amount for the unit.")
+	}
+	if draft.Amount != "" {
+		amount, err := strconv.ParseFloat(draft.Amount, 64)
 		if err != nil {
-			return entry, draft, Problem("Add an amount for the unit.")
+			return entry, draft, Problem("Enter the amount as a number like 1200 or 1.5.")
 		}
 		if !(amount > 0) || math.IsInf(amount, 0) {
 			return entry, draft, Problem("The amount must be a number above 0.")
 		}
-		unit := strings.Join(fields[1:], " ")
+		unit := draft.Unit
 		fits := func(u Unit) bool { return u.Fits(entry.ActivityID, entry.LanguageCode) }
 		if unit == "" && slices.ContainsFunc(o.Units, func(u Unit) bool { return fits(u) && u.Key == last.UnitKey }) {
 			unit = last.UnitKey
@@ -188,7 +192,7 @@ func (o Options) resolve(draft Draft, last LogInput) (LogInput, Draft, error) {
 			return entry, draft, Problem(problem)
 		}
 		entry.Amount, entry.UnitKey = amount, o.Units[i].Key
-		draft.Amount = strconv.FormatFloat(amount, 'g', -1, 64) + " " + o.Units[i].Name
+		draft.Unit = entry.UnitKey
 	}
 
 	if draft.Minutes != "" {

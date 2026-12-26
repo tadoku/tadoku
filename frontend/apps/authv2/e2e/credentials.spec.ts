@@ -143,7 +143,7 @@ test('registration maps field problems to the field that caused them', async ({ 
   await page.goto('/register')
   await waitForHydration(page)
 
-  await page.getByLabel('Display name').fill('x')
+  await page.getByLabel('Display name').fill(' x')
   await page.getByLabel('Email').fill(`w2-fields-${randomUUID()}@example.test`)
   await page.getByLabel('Password').fill('short')
   const writes: string[] = []
@@ -154,7 +154,7 @@ test('registration maps field problems to the field that caused them', async ({ 
   await expect(page.getByLabel('Display name')).toBeFocused()
   expect(writes).toEqual([])
 
-  await page.getByLabel('Display name').fill('Field Reader')
+  await page.getByLabel('Display name').fill('𠮷'.repeat(32) + ' ')
   await page.getByLabel('Email').fill(readerEmail)
   await page.getByLabel('Password').fill(`Unrelated-${randomUUID()}`)
   await page.getByRole('button', { name: 'Create account', exact: true }).click()

@@ -328,11 +328,13 @@ export function emailProblem(email: string) {
   if (!/^[^\s@]+@[^\s@]+$/u.test(email.trim())) return 'Enter a valid email address.'
 }
 
-const displayNameMessage = 'Use 2 to 32 characters, including one that isn’t a space.'
+const displayNameMessage = 'Use 2 to 32 characters, including a visible one.'
 
 export function displayNameProblem(name: string) {
-  const length = [...name].length
-  if (length < 2 || length > 32 || !name.trim()) return displayNameMessage
+  // Match Go's strings.TrimSpace, including U+0085 and excluding U+FEFF.
+  const trimmed = name.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
+  const length = [...trimmed].length
+  if (length < 2 || length > 32) return displayNameMessage
 }
 
 export function passwordProblem(password: string) {

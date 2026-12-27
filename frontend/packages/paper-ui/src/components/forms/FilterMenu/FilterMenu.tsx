@@ -1,12 +1,12 @@
 import { Menu } from "@base-ui/react/menu";
-import { flushSync } from "react-dom";
-import { forwardRef, useId, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FunnelIcon } from "@heroicons/react/24/outline";
 import { CheckIcon, ChevronDownIcon, iconClassName } from "../../../icons";
 import { forcedHighlight, motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
 import { Drawer } from "../../overlays/Drawer/Drawer";
+import { inapplicable, toggled, useSections } from "./useSections";
 
 const filterMenu = tv({
   slots: {
@@ -101,62 +101,6 @@ export interface FilterMenuProps {
 /** Focuses the visible trigger, for example after Clear all in AppliedFilters removes the focused control. */
 export interface FilterMenuHandle {
   readonly focus: () => void;
-}
-
-function shown(section: FilterMenuSection, count: number, expanded: boolean) {
-  if (expanded) return section.values;
-  return section.values.filter((value, index) => index < count || section.selected.includes(value.value));
-}
-
-const inapplicable = (section: FilterMenuSection, value: FilterMenuValue) =>
-  value.points <= 0 && !section.selected.includes(value.value);
-
-function toggled(section: FilterMenuSection, value: string, checked: boolean) {
-  const rest = section.selected.filter((item) => item !== value);
-  return checked ? [...rest, value] : rest;
-}
-
-function useSections(visibleCount: number, onChange: FilterMenuProps["onChange"]) {
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const expand = (id: string) => setExpanded((current) => new Set(current).add(id));
-  const valuesFor = (section: FilterMenuSection) => shown(section, visibleCount, expanded.has(section.id));
-
-  // Move focus before the action disappears, in its own commit: Base UI focuses its active row by index, and the
-  // changes that follow shift the indices. Both presentations list their checkboxes in section order.
-  function focusValue(action: HTMLElement, index: number) {
-    const boxes = '[role="menuitemcheckbox"], input[type="checkbox"]';
-    const group = action.closest('[role="group"]');
-    const popup = action.closest<HTMLElement>('[role="menu"], [role="dialog"]');
-    // With no value of its own to stay on, focus goes to the nearest enabled value of another section.
-    const others = [...(popup?.querySelectorAll<HTMLElement>(boxes) ?? [])].filter(
-      (box) => !group?.contains(box) && !box.matches(':disabled, [aria-disabled="true"]'),
-    );
-    const after = others.find((box) => action.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const target = group?.querySelectorAll<HTMLElement>(boxes)[index] ?? after ?? others[others.length - 1] ?? popup;
-    flushSync(() => target?.focus());
-  }
-
-  function showAll(action: HTMLElement, section: FilterMenuSection) {
-    const values = valuesFor(section);
-    // The last of the first values, so the next key reaches the revealed ones. Chosen values follow those.
-    let last = Math.min(values.length, visibleCount) - 1;
-    while (last >= 0 && inapplicable(section, values[last])) last--;
-    focusValue(action, last < 0 ? values.findIndex((value) => !inapplicable(section, value)) : last);
-    expand(section.id);
-  }
-
-  function clear(action: HTMLElement, section: FilterMenuSection) {
-    const values = valuesFor(section);
-    // A zero-point selection becomes disabled or disappears when cleared.
-    const checked = values.findIndex((value) => value.points > 0 && section.selected.includes(value.value));
-    const target = checked < 0 ? values.findIndex((value) => value.points > 0) : checked;
-    focusValue(action, target);
-    // A selected value beyond the cutoff was visible only because it was checked.
-    if (target >= visibleCount) expand(section.id);
-    onChange(section.id, []);
-  }
-
-  return { valuesFor, showAll, clear };
 }
 
 function TriggerContent({ label, count }: { readonly label: string; readonly count: number }) {
@@ -260,12 +204,14 @@ function DesktopMenu({
   triggerClassName,
 }: PresentationProps & { readonly trigger: ReactNode; readonly triggerClassName: string }) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
-  const { valuesFor, showAll, clear } = useSections(visibleCount, onChange);
+  const { valuesFor, showAll, clear, expanded } = useSections(visibleCount, onChange);
 
-  // Removing Clear shifts the checkbox indices. Once Base UI has rebuilt the list, let it pick up
-  // the focused row's new index so ArrowDown doesn't skip the next value.
-  function syncMenuFocus(menu: HTMLElement | null) {
-    const item = menu?.querySelector<HTMLElement>('[role="menuitemcheckbox"]:focus');
+  const popup = useRef<HTMLDivElement>(null);
+  // Removing Clear shifts the indices of both checkboxes and actions in Base UI's list.
+  // oxlint-disable-next-line paper/no-effect -- Sync Base UI's highlight with the focused row after the list changes.
+  useEffect(() => {
+    const menu = popup.current;
+    const item = menu?.querySelector<HTMLElement>('[role="menuitemcheckbox"]:focus, [role="menuitem"]:focus');
     if (!menu || !item) return;
     queueMicrotask(() => {
       if (item.matches(":focus") && !item.hasAttribute("data-highlighted")) {
@@ -273,7 +219,7 @@ function DesktopMenu({
         item.focus();
       }
     });
-  }
+  }, [sections, expanded]);
 
   return (
     <Menu.Root onOpenChange={(open) => onOpenChange?.(open)}>
@@ -287,7 +233,19 @@ function DesktopMenu({
       </Menu.Trigger>
       <Menu.Portal container={portalContainer}>
         <Menu.Positioner className={slots.positioner()} sideOffset={6} align="end">
-          <Menu.Popup className={popupClassName} ref={syncMenuFocus} data-keeps-focus>
+          <Menu.Popup
+            className={popupClassName}
+            ref={popup}
+            data-keeps-focus
+            onKeyDown={(event) => {
+              // When Clear left focus on the popup, Base UI may still think the first row has focus.
+              if (event.target !== event.currentTarget || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+              const rows = event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"], [role="menuitem"]');
+              event.preventBaseUIHandler();
+              event.preventDefault();
+              rows[event.key === "ArrowDown" ? 0 : rows.length - 1]?.focus();
+            }}
+          >
             {loading ? <Loading className="px-field-x" /> : null}
             {sections.map((section) => {
               const values = valuesFor(section);

@@ -1,75 +1,9 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef, useState } from "react";
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { FilterMenu, type FilterMenuHandle, type FilterMenuSection } from "./FilterMenu";
-
-const tags = ["audiobook", "dense", "fiction", "manga", "news", "podcast", "graded", "novel", "drama"];
-
-const baseSections: readonly FilterMenuSection[] = [
-  {
-    id: "activity",
-    label: "Activity",
-    values: [
-      { value: "reading", label: "Reading", points: 1240.5 },
-      { value: "listening", label: "Listening", points: 830 },
-      { value: "speaking", label: "Speaking", points: 0 },
-    ],
-    selected: [],
-  },
-  {
-    id: "tag",
-    label: "Tags",
-    values: tags.map((tag, index) => ({ value: tag, label: tag, points: 100 - index })),
-    selected: [],
-  },
-];
-
-const noPoints: FilterMenuSection = {
-  id: "language",
-  label: "Language",
-  values: [{ value: "jpn", label: "Japanese", points: 0 }],
-  selected: ["jpn"],
-};
-
-function Controlled({
-  sections = baseSections,
-  onChange = vi.fn(),
-  onClear = vi.fn(),
-  defer,
-}: {
-  sections?: readonly FilterMenuSection[];
-  onChange?: (sectionId: string, values: readonly string[]) => void;
-  onClear?: () => void;
-  /** Receives each selection change to apply later, as when a route has to load first. Without it they apply at once. */
-  defer?: (apply: () => void) => void;
-}) {
-  const [selected, setSelected] = useState<Record<string, readonly string[]>>(
-    Object.fromEntries(sections.map((section) => [section.id, section.selected])),
-  );
-  const count = Object.values(selected).flat().length;
-  return (
-    <FilterMenu
-      sections={sections.map((section) => ({ ...section, selected: selected[section.id] ?? [] }))}
-      onChange={(sectionId, values) => {
-        onChange(sectionId, values);
-        const apply = () => setSelected((current) => ({ ...current, [sectionId]: values }));
-        if (defer) defer(apply);
-        else apply();
-      }}
-      onClear={() => {
-        onClear();
-        setSelected({});
-      }}
-      resultLabel={`${83 - count} logs`}
-    />
-  );
-}
-
-const menuTrigger = () =>
-  document.querySelector<HTMLElement>(".paper-filter-menu__trigger--menu")!;
-const sheetTrigger = () =>
-  document.querySelector<HTMLElement>(".paper-filter-menu__trigger--sheet")!;
+import { FilterMenu, type FilterMenuHandle } from "./FilterMenu";
+import { Controlled, baseSections, many, menuTrigger, noPoints, sheetTrigger } from "./FilterMenu.fixtures";
 
 describe("FilterMenu on desktop", () => {
   it("keeps the menu open while several values are ticked and reports every selection", async () => {
@@ -202,7 +136,7 @@ describe("FilterMenu on desktop", () => {
     async function pressClear(user: ReturnType<typeof userEvent.setup>, name: string) {
       await user.click(menuTrigger());
       const menu = await screen.findByRole("menu");
-      within(menu).getByRole("menuitem", { name }).focus();
+      act(() => within(menu).getByRole("menuitem", { name }).focus());
       await user.keyboard("{Enter}");
       act(() => waiting.splice(0).forEach((apply) => apply()));
       expect(within(menu).queryByRole("menuitem", { name })).not.toBeInTheDocument();
@@ -247,7 +181,7 @@ describe("FilterMenu on desktop", () => {
 
     await user.click(menuTrigger());
     const menu = within(await screen.findByRole("menu"));
-    menu.getByRole("menuitem", { name: "Show all 9" }).focus();
+    act(() => menu.getByRole("menuitem", { name: "Show all 9" }).focus());
     await user.keyboard("{Enter}");
     expect(menu.getByRole("menuitemcheckbox", { name: /podcast/ })).toHaveFocus();
     await user.keyboard("{ArrowDown}");
@@ -363,21 +297,13 @@ describe("FilterMenu on a phone", () => {
 });
 
 describe("FilterMenu focus on a phone", () => {
-  const eleven = [...tags, "essay", "lyrics"];
-  const many: FilterMenuSection = {
-    id: "tag",
-    label: "Tags",
-    values: eleven.map((tag, index) => ({ value: tag, label: tag, points: 100 - index })),
-    selected: ["lyrics"],
-  };
-
   it("moves focus from Show all to the last of the first values, so Tab reaches the revealed ones", async () => {
     const user = userEvent.setup();
     render(<Controlled sections={[many]} />);
 
     await user.click(sheetTrigger());
     const sheet = within(await screen.findByRole("dialog", { name: "Filters" }));
-    sheet.getByRole("button", { name: "Show all 11" }).focus();
+    act(() => sheet.getByRole("button", { name: "Show all 11" }).focus());
     await user.keyboard("{Enter}");
     expect(sheet.getByRole("checkbox", { name: /novel/ })).toHaveFocus();
     await user.tab();
@@ -390,7 +316,7 @@ describe("FilterMenu focus on a phone", () => {
 
     await user.click(sheetTrigger());
     const sheet = within(await screen.findByRole("dialog", { name: "Filters" }));
-    sheet.getByRole("button", { name: "Clear Language" }).focus();
+    act(() => sheet.getByRole("button", { name: "Clear Language" }).focus());
     await user.keyboard("{Enter}");
     expect(sheet.getByRole("checkbox", { name: /audiobook/ })).toHaveFocus();
   });
@@ -401,7 +327,7 @@ describe("FilterMenu focus handle", () => {
     const ref = createRef<FilterMenuHandle>();
     render(<FilterMenu ref={ref} sections={baseSections} onChange={vi.fn()} onClear={vi.fn()} resultLabel="83 logs" />);
 
-    ref.current?.focus();
+    act(() => ref.current?.focus());
     expect(document.activeElement).toHaveAccessibleName("Filters");
   });
 });

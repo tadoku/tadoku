@@ -137,6 +137,7 @@ func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.
 
 // DeviceAccessToken forgets slow_down when a transient error ends its loop. Exchange makes one request at a time,
 // so the longer interval stays with this code even across a rate limit, outage or dropped connection.
+// A response cut off mid-body is polled again too: oauth2 reports it as untyped text, so its message is matched.
 func (b *Bot) pollLink(ctx context.Context, started *oauth2.DeviceAuthResponse) (*oauth2.Token, error) {
 	ctx, cancel := context.WithDeadline(b.context(ctx), started.Expiry)
 	defer cancel()
@@ -161,6 +162,10 @@ func (b *Bot) pollLink(ctx context.Context, started *oauth2.DeviceAuthResponse) 
 		retryAfter = 0
 		refused, ok := errors.AsType[*oauth2.RetrieveError](err)
 		if !ok {
+			_, unanswered := errors.AsType[*url.Error](err)
+			if !unanswered && !strings.HasPrefix(err.Error(), "oauth2: cannot fetch token") {
+				return nil, err
+			}
 			if failure, ok := errors.AsType[net.Error](err); ok && failure.Timeout() {
 				interval += 5 * time.Second
 			}

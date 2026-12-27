@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"testing/synctest"
 	"time"
 
@@ -14,7 +15,8 @@ import (
 )
 
 // A busy endpoint or a dropped connection must not end /link, reset a slow_down, or shorten Retry-After.
-// A denial or expiry must still end it. Use the virtual clock to measure the gap between token requests.
+// A denial, an expiry or a 200 without a token must still end it. Use the virtual clock to measure the gap between
+// token requests.
 func TestLinkKeepsPollInterval(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		issuer := &deviceIssuer{t: t}
@@ -43,6 +45,16 @@ func TestLinkKeepsPollInterval(t *testing.T) {
 		if !errors.Is(err, context.DeadlineExceeded) || issuer.polls != 3 {
 			t.Fatalf("after %d polls got %v, want expiry after 3 polls", issuer.polls, err)
 		}
+
+		issuer.polls, issuer.empty = 0, true
+		started, err = shiori.StartLink(t.Context(), "alice")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = shiori.FinishLink(t.Context(), "alice", started)
+		if err == nil || !strings.Contains(err.Error(), "missing access_token") || issuer.polls != 1 {
+			t.Fatalf("after %d polls got %v, want missing access_token after 1 poll", issuer.polls, err)
+		}
 	})
 }
 
@@ -50,6 +62,7 @@ type deviceIssuer struct {
 	t     *testing.T
 	last  time.Time
 	polls int
+	empty bool
 }
 
 func (s *deviceIssuer) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -67,6 +80,11 @@ func (s *deviceIssuer) RoundTrip(r *http.Request) (*http.Response, error) {
 		s.last = time.Now()
 		body = `{"device_code":"d","expires_in":600,"interval":5}`
 	case "/token":
+		if s.empty {
+			s.polls++
+			body = "{}"
+			break
+		}
 		replies := []struct {
 			after            time.Duration
 			status           int
@@ -78,6 +96,7 @@ func (s *deviceIssuer) RoundTrip(r *http.Request) (*http.Response, error) {
 			{15, 400, "authorization_pending", ""},
 			{15, 429, "temporarily_unavailable", "21"},
 			{21, 0, "", ""},
+			{15, 400, "", ""},
 			{15, 400, "access_denied", ""},
 		}
 		if s.polls >= len(replies) {
@@ -94,6 +113,10 @@ func (s *deviceIssuer) RoundTrip(r *http.Request) (*http.Response, error) {
 		}
 		response.StatusCode = reply.status
 		response.Header.Set("Retry-After", reply.retryAfter)
+		if reply.code == "" {
+			response.Body = io.NopCloser(iotest.ErrReader(io.ErrUnexpectedEOF))
+			return response, nil
+		}
 		body = `{"error":"` + reply.code + `"}`
 	default:
 		s.t.Fatalf("unexpected request to %s", r.URL.Path)

@@ -394,7 +394,7 @@ const transitionProperty = {
   feedback: 'color, background-color, border-color, text-decoration-color, transform, translate, scale',
 } as const
 const ease = {
-  out: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+  out: 'cubic-bezier(0.23, 1, 0.32, 1)',
   'in-out': 'cubic-bezier(0.645, 0.045, 0.355, 1)',
   sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
 } as const

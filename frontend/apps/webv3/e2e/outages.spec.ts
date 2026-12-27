@@ -62,6 +62,20 @@ test.describe('partial outages', () => {
     await expect(page.getByText('Could not retrieve contests.')).toHaveCount(0)
   })
 
+  async function timedDocument(page: Page, url: string, limitMs: number) {
+    let elapsed = Infinity
+    await page.route(url, async route => {
+      const started = performance.now()
+      const response = await route.fetch({ maxRedirects: 0 })
+      elapsed = performance.now() - started
+      await route.fulfill({ response })
+    }, { times: 1 })
+    const response = await page.goto(url, { waitUntil: 'commit' })
+    expect(response?.request().redirectedFrom()).toBeNull()
+    expect(response?.status()).toBe(200)
+    expect(elapsed).toBeLessThan(limitMs)
+  }
+
   test('a section slower than the request deadline is marked and the page still answers in time', async ({ page }) => {
     const { userId, name } = await participant(page)
     // Compile the profile before timing it, even when this test runs alone.
@@ -80,12 +94,7 @@ test.describe('partial outages', () => {
     }
     inject(slow, history)
 
-    const started = Date.now()
-    const response = await page.goto(url, { waitUntil: 'commit' })
-    expect(response?.status()).toBe(200)
-    // Time the complete HTML response separately from the browser's load event.
-    await response!.finished()
-    expect(Date.now() - started).toBeLessThan(14_000)
+    await timedDocument(page, url, 14_000)
     expect(slow.hits, 'the server requested the slow summary').toBeGreaterThan(0)
     expect(history.hits, 'the server retried the expired session as a guest').toBe(2)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
@@ -107,12 +116,7 @@ test.describe('partial outages', () => {
     inject(slow)
     // The first visit also compiles the page, so the second one is timed.
     await page.goto(`${server.url}/blog/1`)
-    const started = Date.now()
-    const response = await page.goto(`${server.url}/blog/1`, { waitUntil: 'commit' })
-    expect(response?.status()).toBe(200)
-    await response!.finished()
-    // The server waits 1 second for this list; its limit for a page's other reads is 8.
-    expect(Date.now() - started).toBeLessThan(5_000)
+    await timedDocument(page, `${server.url}/blog/1`, 5_000)
     expect(slow.hits, 'both server-rendered pages read the list').toBe(2)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 

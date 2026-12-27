@@ -5,6 +5,8 @@
 - In a fresh anonymous context, open the homepage and follow the affected
   navigation link. Check loaded content and relevant API responses, not just the
   page shell. Exercise desktop and narrow viewports when layout changes.
+  At 390 and 768 px, check that a five-digit Points logged total and its decimal
+  stay together above the standings, including with the phone menu open.
 - At 640 × 360, open the phone menu with Enter. Tab past Guide as a guest or
   Log out as Dev Reader. The menu closes and the next page control keeps
   focus. Escape inside the menu returns focus to Open menu. Follow Blog,

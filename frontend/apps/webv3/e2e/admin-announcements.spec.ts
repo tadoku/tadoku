@@ -80,6 +80,8 @@ test('an announcement shows to members while it runs, keeps its edits and stops 
   await reading.goto('/blog/1')
   await expect(reading.getByRole('main').getByRole('status').filter({ hasText: `Banner ${run}` })).toBeVisible()
 
+  // Opening the blog can make Vite reload the editor in the other tab.
+  await adminHydrated(page)
   // The window opens for editing and Cancel puts the saved times back.
   await statusRow(page).getByRole('button', { name: 'Edit window' }).click()
   await publishing(page).getByLabel('Ends at (UTC)').fill(field(3 * hour))

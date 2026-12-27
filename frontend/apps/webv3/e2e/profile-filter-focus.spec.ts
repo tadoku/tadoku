@@ -6,7 +6,7 @@ const opened = (popup: Locator) =>
   popup.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
 
 for (const phone of [false, true]) {
-  test(`Filters keeps keyboard focus after Show all and Clear in the ${phone ? 'sheet' : 'menu'}`, async ({ learner, page }) => {
+  test(`Filters keeps keyboard focus after Show all, Clear and unchecking a tag in the ${phone ? 'sheet' : 'menu'}`, async ({ learner, page }) => {
     for (const tags of [['a', 'b', 'c'], ['d', 'e', 'f'], ['g', 'h', 'i']]) {
       const response = await learner.context.request.post(`${api}/immersion/logs`, {
         data: { language_code: 'jpn', activity_id: 2, duration_seconds: 600, tags, registration_ids: [] },
@@ -48,6 +48,21 @@ for (const phone of [false, true]) {
     await group.getByRole(action, { name: 'Clear Tag' }).press('Enter')
     await expect(last).not.toBeChecked()
     await expect(values).toHaveCount(9)
+    await expect(last).toBeFocused()
+    await page.keyboard.press(phone ? 'Shift+Tab' : 'ArrowUp')
+    await expect(values.nth(7)).toBeFocused()
+
+    await last.press('Space')
+    await expect(page).toHaveURL(/\?tag=i$/)
+    await page.reload()
+    await hydrated(page)
+    await page.getByRole('button', { name: /^Filters/ }).press('Enter')
+    await opened(popup)
+    await expect(values).toHaveCount(visible + 1)
+    await expect(last).toBeChecked()
+    await last.press('Space')
+    await expect(page).toHaveURL(/\/statistics\/all$/)
+    await expect(last).not.toBeChecked()
     await expect(last).toBeFocused()
     await page.keyboard.press(phone ? 'Shift+Tab' : 'ArrowUp')
     await expect(values.nth(7)).toBeFocused()

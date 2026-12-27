@@ -6,7 +6,7 @@ import { forcedHighlight, motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
 import { Drawer } from "../../overlays/Drawer/Drawer";
-import { inapplicable, toggled, useSections } from "./useSections";
+import { inapplicable, useSections } from "./useSections";
 
 const filterMenu = tv({
   slots: {
@@ -204,7 +204,7 @@ function DesktopMenu({
   triggerClassName,
 }: PresentationProps & { readonly trigger: ReactNode; readonly triggerClassName: string }) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
-  const { valuesFor, showAll, clear, expanded } = useSections(visibleCount, onChange);
+  const { valuesFor, showAll, clear, toggle, expanded } = useSections(visibleCount, onChange);
 
   const popup = useRef<HTMLDivElement>(null);
   // Removing Clear shifts the indices of both checkboxes and actions in Base UI's list.
@@ -275,7 +275,7 @@ function DesktopMenu({
                         className={slots.item()}
                         checked={checked}
                         disabled={inapplicable(section, value)}
-                        onCheckedChange={(next) => onChange(section.id, toggled(section, value.value, next))}
+                        onCheckedChange={(next) => toggle(section, value, next)}
                       >
                         <span className={slots.box({ className: checked ? slots.boxChecked() : undefined })}>
                           <Menu.CheckboxItemIndicator className="grid place-items-center">
@@ -335,7 +335,7 @@ function PhoneSheet({
     setOpen(next);
     onOpenChange?.(next);
   };
-  const { valuesFor, showAll, clear } = useSections(visibleCount, onChange);
+  const { valuesFor, showAll, clear, toggle } = useSections(visibleCount, onChange);
   const id = useId();
 
   return (
@@ -391,7 +391,7 @@ function PhoneSheet({
                   className={slots.sheetInput()}
                   checked={section.selected.includes(value.value)}
                   disabled={inapplicable(section, value)}
-                  onChange={(event) => onChange(section.id, toggled(section, value.value, event.target.checked))}
+                  onChange={(event) => toggle(section, value, event.target.checked)}
                 />
                 <span className={slots.value()}>{value.label}</span>
                 <span className={slots.points()}>{pointsFormat.format(value.points)}</span>

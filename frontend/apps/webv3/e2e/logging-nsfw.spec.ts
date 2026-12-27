@@ -2,9 +2,9 @@ import type { Locator, Page } from '@playwright/test'
 import { accountId, addTags, api, createLog, expect, fillDraft, hydrated, openForm, reader, test, webv3 } from './logging-fixtures'
 
 /** Saves a log tagged NSFW and returns its ID and description, leaving the page on its detail. */
-async function createNsfwLog(page: Page) {
-  const description = `Blue paper kite ${Date.now()}`
+async function createNsfwLog(page: Page, description = `Blue paper kite ${Date.now()}`) {
   await openForm(page)
+  await page.getByLabel('Language', { exact: true }).selectOption('jpn')
   await fillDraft(page, '5', description)
   await addTags(page, ['nsfw'])
   return { id: await createLog(page), description }
@@ -13,9 +13,9 @@ async function createNsfwLog(page: Page) {
 /** The description is blurred and hidden from assistive technology until the reader reveals it. */
 async function expectMasked(scope: Locator, description: string) {
   await expect(scope.getByRole('button', { name: 'Reveal NSFW description', exact: true })).toBeVisible()
-  const text = scope.getByText(description, { exact: true })
-  await expect(text).toHaveAttribute('aria-hidden', 'true')
-  await expect(text).toHaveCSS('filter', /blur/)
+  const label = scope.locator('label').filter({ hasText: description })
+  await expect(label).toHaveAttribute('aria-hidden', 'true')
+  await expect(label).toHaveCSS('filter', /blur/)
   expect(await scope.ariaSnapshot()).not.toContain(description)
 }
 
@@ -25,8 +25,9 @@ async function expectRevealed(scope: Locator, description: string) {
     - text: ${description}
   `)
   const text = scope.getByText(description, { exact: true })
-  await expect(text).not.toHaveAttribute('aria-hidden', 'true')
-  await expect(text).toHaveCSS('filter', 'none')
+  const label = scope.locator('label').filter({ hasText: description })
+  await expect(label).toHaveAttribute('aria-hidden', 'false')
+  await expect(label).toHaveCSS('filter', 'none')
   await expect(text, 'the reader can select it').toHaveCSS('user-select', 'text')
 }
 
@@ -64,7 +65,7 @@ test('the edit and contest pages link back to an NSFW log without naming its des
 })
 
 test('the activity feed hides an NSFW description until the reader reveals it', async ({ page, readerContext }) => {
-  const { description } = await createNsfwLog(page)
+  const { description } = await createNsfwLog(page, `青い紙の凧 ${Date.now()}`)
   await page.goto(`/profile/${await accountId(readerContext)}/updates`)
   await hydrated(page)
   const entry = page.getByRole('listitem').filter({ hasText: description })
@@ -73,7 +74,9 @@ test('the activity feed hides an NSFW description until the reader reveals it', 
   await entry.getByRole('button', { name: 'Reveal NSFW description' }).click()
   await expectRevealed(entry, description)
 
-  const text = entry.getByText(description, { exact: true })
+  const text = entry.locator('bdi').filter({ hasText: description })
+  await expect(text).toHaveAttribute('lang', 'ja')
+  await expect(text).toHaveCSS('unicode-bidi', 'isolate')
   await text.scrollIntoViewIfNeeded()
   const box = await text.boundingBox()
   if (!box) throw new Error('The revealed description has no visible bounds')
@@ -85,6 +88,7 @@ test('the activity feed hides an NSFW description until the reader reveals it', 
   await page.mouse.move(0, 0)
   expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(description)
   await expectRevealed(entry, description)
+  await expect(text).toHaveAttribute('lang', 'ja')
   await text.click()
   await page.mouse.move(0, 0)
   await expectMasked(entry, description)

@@ -22,6 +22,7 @@ func TestImmersionProfileYearlyScoresByUserID(t *testing.T) {
 		{description: []string{"empty"}, want: http.StatusOK},
 		{description: []string{"empty", "year"}, want: http.StatusOK},
 		{description: []string{"previous", "year"}, want: http.StatusOK},
+		{description: []string{"rounded", "totals"}, want: http.StatusOK},
 		{description: []string{"next", "year"}, want: http.StatusOK},
 		{description: []string{"zero", "year"}, want: http.StatusBadRequest},
 		{description: []string{"negative", "year"}, want: http.StatusBadRequest},

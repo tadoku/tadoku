@@ -8,7 +8,7 @@ with filters as not materialized (
 select
   logs.created_at::date as "date",
   logs.log_activity_id as activity_id,
-  sum(coalesce(logs.computed_score, logs.score))::real as score,
+  (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as score,
   count(*) as log_count
 from logs
 cross join filters
@@ -30,7 +30,7 @@ with filters as not materialized (
 ), scores as (
   select
     logs.language_code,
-    sum(coalesce(logs.computed_score, logs.score))::real as total_score
+    (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as total_score
   from logs
   cross join filters
   where
@@ -64,7 +64,7 @@ with filters as not materialized (
 )
 select
   logs.log_activity_id as activity_id,
-  sum(coalesce(logs.computed_score, logs.score))::real as total_score
+  (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as total_score
 from logs
 cross join filters
 where
@@ -85,7 +85,7 @@ with filters as not materialized (
 )
 select
   tags.tag::text as tag,
-  sum(coalesce(logs.computed_score, logs.score))::real as total_score,
+  (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as total_score,
   count(*) as log_count
 from logs
 cross join unnest(logs.tags) as tags (tag)

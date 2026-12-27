@@ -19,7 +19,7 @@ with filters as not materialized (
 )
 select
   logs.log_activity_id as activity_id,
-  sum(coalesce(contest_logs.computed_score, contest_logs.score))::real as total_score
+  (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as total_score
 from contest_logs
 inner join logs
   on logs.id = contest_logs.log_id
@@ -82,7 +82,7 @@ with filters as not materialized (
 select
   logs.created_at::date as "date",
   logs.log_activity_id as activity_id,
-  sum(coalesce(contest_logs.computed_score, contest_logs.score))::real as score,
+  (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as score,
   count(*) as log_count
 from contest_logs
 inner join logs
@@ -153,7 +153,7 @@ with filters as not materialized (
 ), scores as (
   select
     logs.language_code,
-    sum(coalesce(contest_logs.computed_score, contest_logs.score))::real as total_score
+    (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as total_score
   from contest_logs
   inner join logs
     on logs.id = contest_logs.log_id
@@ -228,7 +228,7 @@ with filters as not materialized (
 )
 select
   tags.tag::text as tag,
-  sum(coalesce(contest_logs.computed_score, contest_logs.score))::real as total_score,
+  (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as total_score,
   count(*) as log_count
 from contest_logs
 inner join logs

@@ -147,12 +147,12 @@ func (q *Queries) DetachContestLogsForLanguages(ctx context.Context, arg DetachC
 
 const fetchContestSummary = `-- name: FetchContestSummary :one
 select
-  coalesce(sum(
+  coalesce(round(sum(
     case
       when logs.id is null then null
-      else coalesce(contest_logs.computed_score, contest_logs.score)
+      else coalesce(contest_logs.computed_score, contest_logs.score)::float8
     end
-  ), 0)::real as total_score,
+  ) * 10000) / 10000, 0)::real as total_score,
   count(distinct logs.user_id) as participant_count,
   count(distinct logs.language_code) as language_count
 from contests

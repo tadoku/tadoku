@@ -25,7 +25,7 @@ export function SetupPage() {
         <p>
           Paper is a private package in this monorepo. Add it to your
           application’s dependencies using pnpm. Its peer dependencies are React
-          and React DOM 18.2 and TanStack Form 1.33.2.
+          and React DOM 18.2 and TanStack Form 1.33.6.
         </p>
         <CodeBlock
           language="bash"

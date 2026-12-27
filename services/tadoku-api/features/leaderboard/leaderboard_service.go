@@ -235,7 +235,7 @@ func loadRoundedScores(ctx context.Context, load func(context.Context) ([]score,
 	}
 	const scale = 10_000
 	for i := range scores {
-		scores[i].value = math.Round(scores[i].value*scale) / scale
+		scores[i].value = math.RoundToEven(scores[i].value*scale) / scale
 	}
 	return scores, nil
 }

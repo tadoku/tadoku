@@ -97,7 +97,7 @@ type tadoku struct {
 
 var fakeUnits = []struct {
 	bot.Unit
-	rate float64
+	rate float32
 }{
 	{bot.Unit{Key: "pages", ActivityID: 1, Name: "Page"}, 1},
 	{bot.Unit{Key: "characters", ActivityID: 1, Name: "Character", LanguageCode: new("jpn")}, 0.0025},
@@ -231,12 +231,12 @@ func fakeTadoku(t *testing.T) *tadoku {
 			for _, unit := range fakeUnits {
 				if unit.Key == entry.UnitKey && unit.Fits(entry.ActivityID, entry.LanguageCode) {
 					saved["unit"] = map[string]string{"key": unit.Key, "name": unit.Name}
-					saved["score"] = entry.Amount * unit.rate
+					saved["score"] = float32(entry.Amount) * unit.rate
 				}
 			}
 		} else {
-			rate := map[int]float64{1: 0.2, 2: 0.4, 3: 0.2}[entry.ActivityID]
-			saved["score"] = float64(entry.DurationSeconds) / 60 * rate
+			rate := map[int]float32{1: 0.2, 2: 0.4, 3: 0.2}[entry.ActivityID]
+			saved["score"] = float32(entry.DurationSeconds) / 60 * rate
 		}
 		out, _ := json.Marshal(saved)
 		write(w, 201, string(out))

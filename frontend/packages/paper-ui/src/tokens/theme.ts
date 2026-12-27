@@ -392,6 +392,7 @@ const translate = {
 const transitionProperty = {
   enter: 'opacity, transform, translate, scale',
   swap: 'opacity, filter',
+  fade: 'opacity, visibility',
   feedback: 'color, background-color, border-color, text-decoration-color, transform, translate, scale',
 } as const
 const ease = {

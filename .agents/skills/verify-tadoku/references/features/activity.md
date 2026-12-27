@@ -60,7 +60,9 @@ leaderboard values; don't edit seed logs or another run's records.
    `600,000 characters × 0.0008333 modifier`. A timed log has no multiplier.
    For a log tagged `nsfw`, use harmless sample text. Check that the accessibility
    tree omits it until reveal, shows it as text beside the Hide button after
-   Enter, and omits it again after Space. In Activity, click to reveal it, drag
+   Enter, and omits it again after Space. On the log page, reveal a multiline
+   description. The badge fades out and the rendered text preserves blank
+   lines without a trailing NSFW line. In Activity, click to reveal it, drag
    to select the whole description, then click again and move away to hide it.
 3. If editing is affected, edit that log and verify the detail and profile again.
    Cancel on the edit page and on the contest step, and "Show all activity" on

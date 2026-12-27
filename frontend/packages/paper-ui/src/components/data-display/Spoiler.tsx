@@ -42,8 +42,8 @@ export function Spoiler({ children, label, badge, className }: SpoilerProps) {
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute inset-0 flex select-none items-center justify-center text-fine font-bold",
-          "transition-opacity duration-standard ease-out motion-reduce:transition-none",
-          revealed && "opacity-0",
+          "transition-fade duration-standard ease-out motion-reduce:transition-none",
+          revealed && "invisible opacity-0",
         )}
       >
         {badge}

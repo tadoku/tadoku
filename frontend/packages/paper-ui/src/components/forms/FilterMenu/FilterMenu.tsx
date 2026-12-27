@@ -287,7 +287,7 @@ function DesktopMenu({
       </Menu.Trigger>
       <Menu.Portal container={portalContainer}>
         <Menu.Positioner className={slots.positioner()} sideOffset={6} align="end">
-          <Menu.Popup className={popupClassName} ref={syncMenuFocus}>
+          <Menu.Popup className={popupClassName} ref={syncMenuFocus} data-keeps-focus>
             {loading ? <Loading className="px-field-x" /> : null}
             {sections.map((section) => {
               const values = valuesFor(section);
@@ -412,7 +412,7 @@ function PhoneSheet({
         const values = valuesFor(section);
         const labelId = `${id}-${section.id}`;
         return (
-          <div key={section.id} role="group" aria-labelledby={labelId} className={slots.sheetSection()}>
+          <div key={section.id} role="group" aria-labelledby={labelId} className={slots.sheetSection()} data-keeps-focus>
             <div className={slots.header({ className: "box-content min-h-target px-0" })}>
               <p id={labelId} className={slots.label()}>{section.label}</p>
               {section.selected.length ? (

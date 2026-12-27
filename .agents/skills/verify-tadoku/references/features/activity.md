@@ -17,6 +17,9 @@ leaderboard values; don't edit seed logs or another run's records.
    invalid or missing input before a successful submission.
    Enter an amount and 30 minutes for Reading, then choose Writing: the amount
    clears and the time stays. Choose Listening, which requires a time: it clears.
+   After a save refused for 0 minutes, choose Writing: the time keeps its error.
+   Type `30e` as the time and choose Writing: the text stays, and saving with an
+   amount focuses the time and shows “Enter minutes.” Listening clears it.
    A tag with 49 Japanese characters and one emoji should save and survive a
    description-only edit. Adding one more character should focus Tags on submit
    and leave the saved log unchanged.
@@ -94,7 +97,8 @@ leaderboard values; don't edit seed logs or another run's records.
    Exports are native attachment downloads; inspect the file, not the page.
 
 The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
-`frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-layout.spec.ts`,
+`frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-activity-time.spec.ts`,
+`frontend/apps/webv3/e2e/logging-layout.spec.ts`,
 `frontend/apps/webv3/e2e/logging-tags.spec.ts`, `frontend/apps/webv3/e2e/logging-edit.spec.ts`,
 `frontend/apps/webv3/e2e/logging-contests.spec.ts`, `frontend/apps/webv3/e2e/logging-session.spec.ts`,
 `frontend/apps/webv3/e2e/profile.spec.ts`, `frontend/apps/webv3/e2e/current-link.spec.ts`,

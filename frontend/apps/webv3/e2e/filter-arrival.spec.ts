@@ -15,7 +15,7 @@ for (const mobile of [false, true]) {
     await expect(japanese).toBeFocused()
     await japanese.press('Space')
     await expect(page).toHaveURL(url => url.pathname === board + '/1' && !url.search)
-    await expect(page.locator('#route-announcer')).not.toBeEmpty()
+    await expect(page.getByRole('status', { includeHidden: true }).filter({ hasText: await page.title() })).toHaveCount(1)
     await page.screenshot({ path: testInfo.outputPath('filter-after-navigation.png') })
     await expect(japanese).not.toBeChecked()
     await expect(japanese).toBeFocused()

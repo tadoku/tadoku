@@ -38,11 +38,13 @@ func TestLifecycleCommandsSerializePerTenant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	client, err := valkey.Open(t.Context(), rawURL, time.Second)
+	client, err := valkey.Open(t.Context(), rawURL, 5*time.Second)
+	if client != nil {
+		t.Cleanup(client.Close)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(client.Close)
 	targets, err := flipt.NewTargets("local", "default", "test")
 	if err != nil {
 		t.Fatal(err)

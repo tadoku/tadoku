@@ -1,4 +1,4 @@
-import { useStore, withPaperForm } from 'paper-ui'
+import { focusRing, pressable, useStore, withPaperForm } from 'paper-ui'
 import { useRef } from 'react'
 import { normalizeTag, parseTags, type LogDraft } from '../lib/log-draft'
 import { ChevronRightIcon } from 'paper-ui/icons'
@@ -62,6 +62,18 @@ const activityTags: Partial<Record<string, SuggestedTag[]>> = {
   ],
 }
 
+const tagClassName = pressable({
+  scale: true,
+  className: [
+    'min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink',
+    'pointer-coarse:min-h-target pointer-coarse:min-w-target',
+    'not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover',
+    'not-disabled:active:border-field-edge-hover not-disabled:active:bg-neutral-hover',
+    'disabled:cursor-default disabled:opacity-faded aria-pressed:text-muted aria-pressed:line-through',
+    focusRing(),
+  ],
+})
+
 export const maxTags = 10
 
 /** The activity's score modifier and common tags, each toggling in the draft's tags until it holds `maxTags`. */
@@ -96,7 +108,7 @@ export const TagsSidebar = withPaperForm({
             <button
               key={tag}
               type="button"
-              className="min-h-8 cursor-pointer border border-field-edge bg-field px-2.5 py-1 text-fine text-ink pointer-coarse:min-h-target pointer-coarse:min-w-target not-disabled:hover:border-field-edge-hover not-disabled:hover:bg-neutral-hover not-disabled:active:border-field-edge-hover not-disabled:active:bg-neutral-hover focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring disabled:cursor-default disabled:opacity-faded aria-pressed:text-muted aria-pressed:line-through"
+              className={tagClassName}
               aria-pressed={selected.has(tag)}
               disabled={disabled || (!selected.has(tag) && atLimit)}
               onPointerDownCapture={() => { adding.current = selected.has(tag) ? null : tag }}

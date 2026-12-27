@@ -1,4 +1,4 @@
-import { forcedHighlight } from "../../foundations/recipes";
+import { forcedHighlight, pressable } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 /** A labelled field: label, control, hint and error. */
@@ -91,6 +91,7 @@ export const choice = tv({
     card: {
       true: {
         root: [
+          pressable(),
           "paper-choice--card grid w-full grid-cols-icon-content-end items-center gap-x-inline gap-y-1",
           "border border-field-edge bg-field px-4 py-3 max-sm:grid-cols-icon-content",
           "not-has-disabled:hover:bg-neutral-hover not-has-disabled:active:bg-neutral-hover",
@@ -114,6 +115,7 @@ export const segment = tv({
   slots: {
     list: "inline-flex w-fit max-w-full flex-wrap items-stretch gap-0",
     root: [
+      pressable(),
       "paper-radio-select__segment group/segment relative inline-grid min-h-control min-w-radio-min grow basis-radio-min",
       "grid-cols-label-check items-center -ms-px -mt-px first:ms-0 cursor-pointer",
       "border border-field-edge bg-field px-field-x py-field-y",
@@ -217,6 +219,7 @@ export const toggleSelect = tv({
       "@max-toggle:flex-col forced-colors:border-forced-ink forced-colors:bg-forced-ink",
     ],
     option: [
+      pressable(),
       "paper-toggle-select__option flex min-h-target min-w-0 grow basis-34 cursor-pointer items-center justify-between gap-2",
       "@max-toggle:basis-auto rounded-none border-0 bg-field px-field-x py-field-y text-start",
       "font-body text-sm leading-125 font-semibold text-ink",
@@ -253,6 +256,7 @@ export const inputAction = tv({
     iconInput: "ps-input-icon-start",
     icon: "paper-input__icon pointer-events-none absolute start-field-x top-1/2 z-lift-2 inline-grid -translate-y-1/2 text-muted",
     action: [
+      pressable({ scale: true }),
       "paper-input__action absolute end-px top-1/2 z-lift-2 inline-grid size-compound-input -translate-y-1/2 place-items-center",
       "cursor-pointer border-0 bg-transparent p-0 text-muted",
       "not-disabled:hover:bg-neutral-hover not-disabled:hover:text-ink not-disabled:active:bg-neutral-hover not-disabled:active:text-ink",
@@ -302,6 +306,7 @@ export const combobox = tv({
       "py-0.5 pointer-coarse:py-0 ps-2 pe-0.5 text-metadata leading-150 font-medium text-ink wrap-anywhere",
     ],
     chipRemove: [
+      pressable({ scale: true }),
       "inline-grid min-h-chip-target min-w-chip-target pointer-coarse:min-h-target pointer-coarse:min-w-target shrink-0 cursor-pointer place-items-center rounded-chip",
       "border-0 bg-transparent p-0 text-ink not-disabled:not-aria-disabled:hover:bg-chip-remove-hover not-disabled:not-aria-disabled:active:bg-chip-remove-hover",
       "focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring",

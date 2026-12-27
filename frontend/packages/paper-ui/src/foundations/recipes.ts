@@ -61,6 +61,13 @@ export const typography = tv({
   },
 })
 
+export const pressable = tv({
+  base: 'transition-feedback duration-quick ease-out',
+  variants: {
+    scale: { true: 'motion-safe:not-disabled:not-aria-disabled:active:scale-press' },
+  },
+})
+
 /** The keyboard focus ring for custom interactive elements. */
 export const focusRing = tv({
   base: 'focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',

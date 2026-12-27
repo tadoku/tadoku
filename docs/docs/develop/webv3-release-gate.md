@@ -38,6 +38,17 @@ Rechecks and dry runs do not notify. An accepted notice never passes the
 gate. Every shard still waits for the candidate on the development pods
 and verifies the same pods after the browser suite.
 
+## Production tag check
+
+After tagging `prod`, the promote job reads the tag back with
+`scripts/webv3-release-gate.sh tagged` until it names the tested digest. GHCR
+can serve the previous manifest for a while after a push, so the job retries for
+up to two minutes. A different or unreadable digest after that fails the job.
+
+GitHub notifies Image Updater when the tag is pushed, so the updater can read
+the previous digest in the same window. This job cannot notify it again; the
+updater's periodic reconciliation picks up the new digest.
+
 ## API revision
 
 The suite and the branch tenant's API come from the workflow's revision, which

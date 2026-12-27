@@ -103,7 +103,7 @@ STEPS = {
     "build-frontend-webv3.yaml gate: Request cleanup of the gate's branch @3ddf5396": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Decide @452f4335": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Tag the tested digest prod @f7dc04e9": "ci-only: main only",
-    "build-frontend-webv3.yaml promote: Check that prod names the tested digest @91431e10": "ci-only: main only",
+    "build-frontend-webv3.yaml promote: Check that prod names the tested digest @10b90352": "ci-only: main only",
     "deploy-docs.yaml build: Install dependencies @f733afb2": ["pnpm install --frozen-lockfile"],
     "deploy-docs.yaml build: Verify generated API reference @81050423": ["pnpm api:check"],
     "deploy-docs.yaml build: Typecheck @1b65adab": ["pnpm typecheck"],

@@ -104,7 +104,8 @@ test('signing in from another tab keeps exports hidden until the log total is kn
 test('switching accounts swaps the registration page without an error state', async ({ page, readerContext, adminCookies }) => {
   test.skip(!webv3 || !api || !reader.email || !admin.email, 'Set development URLs and fixture credentials')
   test.setTimeout(60_000)
-  const contest = await (await readerContext.request.get(`${api}/immersion/contests/latest-official`)).json() as { id: string }
+  const contest = await (await readerContext.request.get(`${api}/immersion/contests/latest-official`)).json() as { id: string; title: string }
+  const heading = (name: string) => page.getByRole('heading', { level: 1, name, exact: true })
 
   await open(page, `/contests/${contest.id}/registration`)
   await expect(accountMenu(page, reader.name)).toBeVisible()
@@ -113,7 +114,7 @@ test('switching accounts swaps the registration page without an error state', as
   await returnToTab(page)
 
   await expect(accountMenu(page, admin.name)).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
+  await expect(heading(`Join ${contest.title}`).or(heading('Update registration'))).toBeVisible({ timeout: 15_000 })
   expect(await errorsSeen(page)).toEqual([])
 })
 

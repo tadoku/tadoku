@@ -93,6 +93,9 @@ type tadoku struct {
 	tokenDelay    time.Duration
 	gate          chan struct{}
 	options       int
+	devices       int
+	redeemed      map[string]bool
+	loseToken     bool
 }
 
 var fakeUnits = []struct {
@@ -136,13 +139,14 @@ func (f *tadoku) want(t *testing.T, name, body string) {
 // fakeTadoku serves the device grant, /me, the log options and log creation. It answers a log described "refuse"
 // with 400, "forbid" with 403 and "busy" with 429, and holds one described "hang" until release closes, telling hung.
 // Like Tadoku, it rotates the refresh token on every refresh and ends the connection when a spent one comes back; it
-// rotates before waiting tokenDelay to answer, as a slow Tadoku would. It holds each options request until gate is
+// rotates before waiting tokenDelay to answer, as a slow Tadoku would. It redeems a device code once, and with
+// loseToken drops the connection after redeeming one, without an answer. It holds each options request until gate is
 // closed and counts the requests it answers in options. Its options, fakeOptions, have 29 languages without Norwegian
 // (nos), so a select of 25 must choose; three activities; and pages, which two activities share, and characters,
 // for Japanese only.
 func fakeTadoku(t *testing.T) *tadoku {
 	f := &tadoku{hung: make(chan struct{}, 1), release: make(chan struct{}), expiresIn: 3600,
-		gate: make(chan struct{})}
+		gate: make(chan struct{}), redeemed: map[string]bool{}}
 	close(f.gate)
 	mux := http.NewServeMux()
 	f.Server = httptest.NewServer(mux)
@@ -157,15 +161,25 @@ func fakeTadoku(t *testing.T) *tadoku {
 			`"device_authorization_endpoint":"`+f.URL+`/device","revocation_endpoint":"`+f.URL+`/revoke"}`)
 	})
 	mux.HandleFunc("POST /device", func(w http.ResponseWriter, r *http.Request) {
-		write(w, 200, `{"device_code":"d","user_code":"U","verification_uri":"`+f.URL+`/verify",`+
+		f.mu.Lock()
+		f.devices++
+		code := "d" + strconv.Itoa(f.devices)
+		f.mu.Unlock()
+		write(w, 200, `{"device_code":"`+code+`","user_code":"U","verification_uri":"`+f.URL+`/verify",`+
 			`"expires_in":60,"interval":1}`)
 	})
 	mux.HandleFunc("POST /token", func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
-		if r.FormValue("grant_type") == "refresh_token" && r.FormValue("refresh_token") != f.refresh {
+		code := r.FormValue("device_code")
+		if r.FormValue("grant_type") == "refresh_token" && r.FormValue("refresh_token") != f.refresh ||
+			code != "" && f.redeemed[code] {
 			f.mu.Unlock()
 			write(w, 400, `{"error":"invalid_grant"}`)
 			return
+		}
+		lose := code != "" && f.loseToken
+		if code != "" {
+			f.redeemed[code], f.loseToken = true, false
 		}
 		f.issued++
 		f.refresh = "r" + strconv.Itoa(f.issued)
@@ -173,6 +187,9 @@ func fakeTadoku(t *testing.T) *tadoku {
 			f.issued, f.refresh, f.expiresIn)
 		delay := f.tokenDelay
 		f.mu.Unlock()
+		if lose {
+			panic(http.ErrAbortHandler)
+		}
 		time.Sleep(delay)
 		write(w, 200, answer)
 	})

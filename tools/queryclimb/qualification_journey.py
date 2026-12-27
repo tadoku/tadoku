@@ -67,15 +67,17 @@ proof = dict(target='target.Read', target_read_only=True, baseline=snap,
              variance={'0/other.Read/boundary': observations})
 
 def run(name, target=b, unchanged=other_after, page=oracle, identity=proof,
-        expected=True, amended=True):
+        expected=True, amended=True, mode='guard'):
     folder = out / name
     folder.mkdir()
     for filename, value in [('a.json', [a, other]), ('b.json', [target, unchanged]),
                             ('pages.json', [page]), ('proof.json', identity)]:
         (folder / filename).write_text(json.dumps(value))
-    cmd = [binary, 'gate', '--mode', 'guard', '--target', 'target.Read',
+    cmd = [binary, 'gate', '--target', 'target.Read',
            '--baseline', str(folder / 'a.json'), '--candidate', str(folder / 'b.json'),
            '--output', str(folder / 'gate.json')]
+    if mode:
+        cmd += ['--mode', mode]
     if amended:
         cmd += ['--page-oracles', str(folder / 'pages.json'),
                 '--buffer-proof', str(folder / 'proof.json')]
@@ -83,6 +85,26 @@ def run(name, target=b, unchanged=other_after, page=oracle, identity=proof,
     (folder / 'command.json').write_text(json.dumps(cmd))
     (folder / 'output.log').write_text(result.stdout + result.stderr)
     assert (result.returncode == 0) == expected, (name, result.stdout, result.stderr)
+    return folder / 'gate.json'
+
+for mode in [None, 'determinism']:
+    for field, value, failure in [
+        ('identical', None, ''),
+        ('rows_processed', 29, 'deterministic metrics differ'),
+        ('plan_hash', digest('another plan'), 'deterministic metrics differ'),
+        ('custom_plans', 4, 'deterministic metrics differ'),
+        ('generic_plans', 0, 'deterministic metrics differ'),
+        ('shared_buffers', 70, 'buffers differ'),
+        ('temp_buffers', 2, 'buffers differ'),
+        ('fingerprint', digest('different rows'), 'fingerprint mismatch'),
+    ]:
+        target = dict(a, **{field: value}) if failure else a
+        path = run(f"{mode or 'default'}-{field}", target=target, unchanged=other,
+                   amended=False, mode=mode, expected=not failure)
+        gate = json.loads(path.read_text())
+        assert gate['mode'] == 'determinism' and gate['pass'] == (not failure), gate
+        if failure:
+            assert any(failure in reason for reason in gate['failures']), gate
 
 run('legal-different-boundary-members')
 run('strict-default-stays-strict', expected=False, amended=False)

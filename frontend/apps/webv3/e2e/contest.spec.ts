@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
+import { checkLanguageSearch } from './contest-languages'
 import { submitLog } from './contest-profile'
 import { admin, api, expect, hydrated, isSaveRequest, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson, board, expectRows, expectTotal, standingRows } from './standings'
@@ -201,8 +202,7 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await page.getByRole('button', { name: 'Register' }).click()
   await expect(page.getByText('Select at least one language.')).toBeVisible()
   const languages = page.getByRole('combobox', { name: 'Languages' })
-  await languages.press('ArrowDown')
-  await expect(page.getByRole('option', { name: 'Vietnamese', exact: true })).toBeVisible()
+  await checkLanguageSearch(page, languages, testInfo.outputPath('language-search.png'))
   await chooseLanguage(page, 'Japanese')
   const [registration] = await Promise.all([
     page.waitForResponse(response => isSaveRequest(response.request())),

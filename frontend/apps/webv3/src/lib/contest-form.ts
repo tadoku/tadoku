@@ -14,6 +14,13 @@ export type ContestDraft = {
   unlisted: boolean
 }
 
+const searchName = (text: string) => text.toLowerCase().replace(/[\s()]/gu, '')
+
+export function matchesLanguage(language: ImmersionLanguage, query: string) {
+  const search = searchName(query)
+  return search ? searchName(language.name).includes(search) : language.name.includes(query.trim())
+}
+
 const codePoints = (text: string) => [...text].length
 const date = z.iso.date({ error: 'Choose a date.' })
 

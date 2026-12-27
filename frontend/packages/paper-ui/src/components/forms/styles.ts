@@ -296,7 +296,7 @@ export const combobox = tv({
     chipTrigger: "focus-visible:outline-none",
     chip: [
       "paper-combobox__chip inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-chip bg-chip",
-      "py-0.5 ps-2 pe-0.5 text-metadata leading-150 font-medium text-ink wrap-anywhere",
+      "py-0.5 pointer-coarse:py-0 ps-2 pe-0.5 text-metadata leading-150 font-medium text-ink wrap-anywhere",
     ],
     chipRemove: [
       "inline-grid min-h-chip-target min-w-chip-target pointer-coarse:min-h-target pointer-coarse:min-w-target shrink-0 cursor-pointer place-items-center rounded-chip",

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { amountInput, createLog, expect, hydrated, openForm, reader, test, webv3 } from './logging-fixtures'
+import { createLog, expect, hydrated, openForm, reader, test, webv3 } from './logging-fixtures'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -94,7 +94,7 @@ test('touch controls can add and remove a suggested tag', async ({ page, readerC
 const fingerSized = (control: Locator) => control.evaluate(element => {
   element.scrollIntoView({ block: 'center' })
   const { x, y, width, height } = element.getBoundingClientRect()
-  return [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]]
+  return width >= 44 && height >= 44 && [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]]
     .every(([dx, dy]) => element.contains(document.elementFromPoint(x + width / 2 + dx, y + height / 2 + dy)))
 })
 
@@ -102,24 +102,28 @@ test('the log form\'s small controls are big enough for a fingertip', async ({ p
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   void readerContext
   await openForm(page)
-  await page.getByLabel('Activity', { exact: true }).selectOption({ label: 'Reading' })
-  const manga = page.getByRole('button', { name: 'manga', exact: true })
-  await manga.tap()
+  await page.getByLabel('Activity', { exact: true }).selectOption({ label: 'Listening' })
+  const common = page.getByText('Common tags', { exact: true }).filter({ visible: true })
+  expect.soft(await fingerSized(common), 'Common tags').toBe(true)
+  await common.tap()
+  const tv = page.getByRole('button', { name: 'tv', exact: true })
+  await tv.tap()
   const controls = {
-    'a suggested tag': manga,
-    'a tag\'s Remove': page.getByRole('button', { name: 'Remove manga', exact: true }),
-    'Common tags': page.getByText('Common tags', { exact: true }).filter({ visible: true }),
+    'a suggested tag': page.getByRole('button', { name: 'dense', exact: true }),
+    'a short common tag': tv,
+    'a tag’s Remove': page.getByRole('button', { name: 'Remove tv', exact: true }),
     Cancel: page.getByRole('link', { name: 'Cancel', exact: true }),
   }
   for (const [name, control] of Object.entries(controls)) expect.soft(await fingerSized(control), name).toBe(true)
   // Not a full-page screenshot: Chromium draws that one, and everything after it on the page, for a fine pointer.
   await page.screenshot({ path: testInfo.outputPath('targets-new.png'), animations: 'disabled' })
 
-  await amountInput(page).fill('3')
+  await page.getByRole('spinbutton', { name: /^Time spent/ }).fill('3')
+  await page.getByLabel(/^Description/).fill('x')
   const id = await createLog(page)
   await page.goto(`/logs/${id}/edit`)
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled({ timeout: 15_000 })
   await page.screenshot({ path: testInfo.outputPath('targets-edit.png'), animations: 'disabled' })
-  expect.soft(await fingerSized(page.getByRole('main').locator(`a[href="/logs/${id}"]`).first()), 'the edit page\'s back link').toBe(true)
+  expect.soft(await fingerSized(page.getByRole('link', { name: 'x', exact: true })), 'the edit page\'s back link').toBe(true)
   expect.soft(await fingerSized(page.getByRole('link', { name: 'Cancel', exact: true })), 'Cancel on the edit page').toBe(true)
 })

@@ -177,6 +177,7 @@ const MeasureField = withPaperForm({
   render: function MeasureField({ form, timed, units }) {
     const amountOptional = useStore(form.store, state => state.values.amountOptional)
     const timeRequired = useStore(form.store, state => usesDuration(state.values, timed))
+    const invalidAmount = useRef(false)
     const invalidMinutes = useRef(false)
     const timeSpent = (
       <form.AppField
@@ -210,11 +211,20 @@ const MeasureField = withPaperForm({
       <>
         <form.AppField name="unitKey">
           {unitField => (
-            <form.AppField name="amount">
+            <form.AppField
+              name="amount"
+              validators={{ onSubmit: ({ value }) => amountOptional && Number.isNaN(value) && invalidAmount.current ? 'Enter an amount.' : undefined }}
+            >
               {field => (
                 <field.AmountWithUnit
                   label={amountOptional ? 'Amount (optional)' : 'Amount'}
                   required={!amountOptional}
+                  onInput={({ currentTarget }) => {
+                    invalidAmount.current = currentTarget.validity.badInput
+                    if (currentTarget.value === '' && !invalidAmount.current && field.state.meta.errorMap.onSubmit) {
+                      void field.validate('change')
+                    }
+                  }}
                   unitsLabel="Unit"
                   units={units.length ? units : [{ value: '', label: 'No units available' }]}
                   unitField={unitField}

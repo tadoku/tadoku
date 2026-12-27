@@ -117,6 +117,12 @@ func TestUserModerationJourney(t *testing.T) {
 			want:    http.StatusForbidden,
 		},
 		{
+			request: "ban_user_again",
+			as:      admin,
+			want:    http.StatusOK,
+			at:      fixtureInstant.Add(30 * time.Second),
+		},
+		{
 			request: "unban_user",
 			as:      admin,
 			want:    http.StatusOK,
@@ -138,6 +144,12 @@ func TestUserModerationJourney(t *testing.T) {
 			as:      user,
 			want:    http.StatusOK,
 			at:      unbannedAt,
+		},
+		{
+			request: "unban_user_again",
+			as:      admin,
+			want:    http.StatusOK,
+			at:      unbannedAt.Add(30 * time.Second),
 		},
 		{
 			request: "ban_admin_rejected",

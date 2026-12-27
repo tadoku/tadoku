@@ -63,7 +63,8 @@ const failures: readonly {
 ]
 
 const guest = json({ account: null, recent_login: false })
-let session = guest
+let session: string | undefined = guest
+const sessionReads: number[] = []
 let answer: Answer | 'reset' = { status: 201, body: created, cookie }
 const sent: { method?: string; origin?: string; cookie?: string; branch?: string; type?: string; body: unknown }[] = []
 
@@ -76,7 +77,9 @@ function reply(response: ServerResponse) {
 
 const fixture = createServer((request, response) => {
   if (request.url === '/api/internal/identity/session') {
-    response.writeHead(200, { 'Content-Type': 'application/json' }).end(session)
+    const status = session === undefined ? 503 : 200
+    sessionReads.push(status)
+    response.writeHead(status, { 'Content-Type': 'application/json' }).end(session)
     return
   }
   if (request.url !== '/api/internal/identity/registration' || request.method !== 'POST') {
@@ -118,6 +121,7 @@ test.afterAll(async () => {
 test.beforeEach(() => {
   test.skip(!enabled, 'needs the local registration fixture')
   session = guest
+  sessionReads.length = 0
   sent.length = 0
 })
 
@@ -203,6 +207,27 @@ test('native registration forwards the request and only passes on a successful s
     expect.soft(response.headers()['cache-control']).toBe('private, no-store')
     expect.soft(sent).toEqual([forwarded])
   })
+})
+
+test('a session outage after sending a recovery link keeps the confirmation focused', async ({ page }) => {
+  await stubAvatars(page)
+  await page.route(`${identity}/recovery`, async route => {
+    if (route.request().method() === 'POST') session = undefined
+    await answerBrowser(route)
+  })
+  await page.goto('/recovery')
+  await waitForHydration(page)
+  await page.getByLabel('Email').fill(values.email)
+  expect(sessionReads).toContain(200)
+  answer = { status: 202 }
+  await page.getByRole('button', { name: 'Send recovery link' }).click()
+  await expect(page.getByRole('heading', { name: 'Check your email', level: 1 })).toBeFocused()
+  await expect(page.getByRole('main').getByRole('status')).toContainText('If an account uses that address')
+  expect(sessionReads.at(-1)).toBe(503)
+  expect(sent).toHaveLength(1)
+  await page.getByRole('link', { name: 'send another link' }).click()
+  await expect(page.getByRole('heading', { name: 'We can’t reach your account right now' })).toBeVisible()
+  expect(sent).toHaveLength(1)
 })
 
 test('recovery asks for a link, then saves a new password and continues', async ({ page }) => {

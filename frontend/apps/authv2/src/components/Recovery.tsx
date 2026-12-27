@@ -1,5 +1,4 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useEffect } from 'react'
 import { Button } from 'paper-ui'
 import { continuation, emailProblem, withReturnTo } from '../lib/identity'
 import { useAccountForm } from '../lib/account-form'
@@ -20,27 +19,6 @@ export function Recovery({ search }: { readonly search: AccountSearch }) {
     onSuccess: () => navigate({ to: '/recovery', search: { sent: 1, return_to: next } }),
   })
   const login = withReturnTo('/login', next)
-
-  // oxlint-disable-next-line paper/no-effect -- The query changes without a page load, leaving focus on the body.
-  useEffect(() => {
-    if (!search.sent) return
-    const heading = document.querySelector('main h1')
-    if (!(heading instanceof HTMLHeadingElement)) return
-    heading.tabIndex = -1
-    heading.focus()
-    return () => heading.removeAttribute('tabindex')
-  }, [search.sent])
-
-  if (search.sent) {
-    return (
-      <CardPage title="Check your email" footer={<a href={login}>Back to log in</a>}>
-        <div className="grid gap-4 *:m-0 *:leading-170" role="status">
-          <p>If an account uses that address, we’ve sent it a link to choose a new password. The link works once and expires after an hour.</p>
-          <p>Nothing arrived? Check your spam folder, or <a href={withReturnTo('/recovery', next)}>send another link</a>.</p>
-        </div>
-      </CardPage>
-    )
-  }
 
   return (
     <CardPage

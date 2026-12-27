@@ -96,7 +96,7 @@ export const button = tv({
         base: "paper-button--loading",
         icon: hiddenContent,
         label: hiddenContent,
-        spinner: "opacity-full delay-loading starting:opacity-0 motion-safe:animate-spin",
+        spinner: "opacity-full delay-loading starting:opacity-0 animate-spin",
       },
     },
   },

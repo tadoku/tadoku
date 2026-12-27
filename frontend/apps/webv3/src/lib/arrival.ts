@@ -16,7 +16,9 @@ function arrive(retried?: Element) {
   const target = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main')
   if (target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   const active = document.activeElement
-  const moved = retried && active && active !== retried && active !== document.body
+  // Tapping the phone menu can leave focus on the body.
+  const moved = retried && ((active && active !== retried && active !== document.body)
+    || document.querySelector('header nav button[aria-expanded="true"]'))
   if (!moved && !active?.closest('[data-keeps-focus]')) target?.focus({ preventScroll: true })
   const announcer = document.getElementById(routeAnnouncerId)
   if (announcer) announcer.textContent = document.title

@@ -90,40 +90,65 @@ test('Try again focuses and announces both another failure and recovery at the s
   }
 })
 
-test('a slow retry announces the result and leaves focus in the phone menu opened meanwhile', async ({ page }) => {
-  test.skip(!webv3, 'Set WEBV3_BASE_URL')
-  await page.setViewportSize({ width: 640, height: 360 })
-  await page.goto('/')
-  await hydrated(page)
-  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
-  const trigger = navigation.getByRole('button', { name: /^(Open|Close) menu$/ })
+test.describe('slow retry', () => {
+  test.use({ hasTouch: true, viewport: { width: 640, height: 360 } })
 
-  await page.route(blogRead, route => route.abort('failed'))
-  await trigger.press('Enter')
-  await navigation.getByRole('link', { name: 'Blog', exact: true }).press('Enter')
-  const heading = page.getByRole('main').getByRole('heading', { level: 1 })
-  await expect(heading).toHaveText('This page couldn’t load')
-  await expectArrival(page)
-  const announced = await announcements(page)
+  for (const action of ['keyboard menu', 'tap menu', 'unfocused menu', 'second press', 'hash change'] as const) {
+    test(`one announcement after ${action}`, async ({ page }, testInfo) => {
+      test.skip(!webv3, 'Set WEBV3_BASE_URL')
+      await page.goto('/')
+      await hydrated(page)
+      const navigation = page.getByRole('navigation', { name: 'Main navigation' })
+      const trigger = navigation.getByRole('button', { name: /^(Open|Close) menu$/ })
 
-  // Hold the retry's read until the menu is open.
-  let release = () => {}
-  const held = new Promise<void>(resolve => { release = resolve })
-  await page.unroute(blogRead)
-  await page.route(blogRead, async route => {
-    await held
-    await route.continue()
-  })
-  await page.getByRole('button', { name: 'Try again' }).press('Enter')
-  await trigger.press('Enter')
-  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  release()
+      await page.route(blogRead, route => route.abort('failed'))
+      await trigger.press('Enter')
+      await navigation.getByRole('link', { name: 'Blog', exact: true }).press('Enter')
+      const heading = page.getByRole('main').getByRole('heading', { level: 1 })
+      await expect(heading).toHaveText('This page couldn’t load')
+      await expectArrival(page)
+      const announced = await announcements(page)
 
-  await expect(heading).toHaveText('Blog')
-  // The announcement follows the focus decision, so focus is final once it arrives.
-  await expect.poll(() => announced.jsonValue()).toEqual([await page.title()])
-  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-  await expect(navigation.locator(':focus')).toHaveCount(1)
+      let release = () => {}
+      const held = new Promise<void>(resolve => { release = resolve })
+      await page.unroute(blogRead)
+      await page.route(blogRead, async route => {
+        await held
+        await route.continue()
+      })
+      const retry = page.getByRole('button', { name: 'Try again' })
+      const read = page.waitForRequest(request => blogRead(new URL(request.url())))
+      await retry.press('Enter')
+      await read
+      if (action === 'second press') await page.keyboard.press('Enter')
+      if (action === 'hash change') {
+        await page.evaluate(() => { location.hash = 'blog' })
+        await expect(page).toHaveURL(/#blog$/)
+      }
+      if (action === 'keyboard menu') await trigger.press('Enter')
+      if (action === 'tap menu') await trigger.tap()
+      if (action === 'unfocused menu') {
+        // Playwright focuses the trigger on tap. Also exercise browsers that leave focus on the body.
+        await trigger.tap()
+        await trigger.blur()
+        await expect(page.locator('body')).toBeFocused()
+      }
+      if (action.endsWith('menu')) await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      release()
+
+      await expect(heading).toHaveText('Blog')
+      await settled(page)
+      await expect.poll(() => announced.jsonValue()).toEqual([await page.title()])
+      if (action.endsWith('menu')) {
+        await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+        await expect(heading).not.toBeFocused()
+        if (action === 'keyboard menu') await expect(navigation.locator(':focus')).toHaveCount(1)
+      } else {
+        await expect(heading).toBeFocused()
+      }
+      await page.screenshot({ path: testInfo.outputPath('blog-recovered.png') })
+    })
+  }
 })
 
 test('Back closes the phone menu when the router focuses the page heading', async ({ page }) => {

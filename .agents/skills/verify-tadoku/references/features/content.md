@@ -32,8 +32,10 @@ From Home, interrupt the Blog read in the browser and follow Blog. Tab to
 **Try again** and press Enter while the read still fails, then restore it and
 retry. Each time, the address stays the same, focus moves to the resulting
 heading and the live region announces the title again, even if it is unchanged.
-If you open the phone menu while a retry is still loading, focus stays in the
-menu, the menu stays open and the title is still announced.
+Hold the retry and press Enter again, then separately change the hash.
+Each recovery should announce once. Open the phone menu by keyboard and tap
+during a retry. It should stay open without focus moving behind it, even if
+the browser leaves focus on the body.
 See `frontend/apps/webv3/e2e/navigation.spec.ts`.
 
 ## Webv3 member path

@@ -123,7 +123,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole('link', { name: 'Edit Shiori' })).toHaveAttribute('href', `/apps/${id(1)}?view=edit`)
       await expect(page.getByRole('link', { name: 'Edit Log Spammer' })).toHaveCount(0)
       await expect(page.getByRole('link', { name: 'Delete Log Spammer' })).toHaveAttribute('href', `${page_}&delete=${id(3)}`)
-      await expect(page.getByRole('link', { name: 'Developer documentation' })).toHaveAttribute('href', 'https://tadoku.github.io/tadoku/api/')
+      await expect(page.getByRole('link', { name: 'Developer documentation' })).toHaveAttribute('href', 'https://tadoku.github.io/tadoku/apps/')
       await page.screenshot({ path: testInfo.outputPath('apps.png'), fullPage: true })
       for (const width of [1280, 800]) {
         await page.setViewportSize({ width, height: 900 })

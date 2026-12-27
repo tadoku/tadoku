@@ -28,7 +28,6 @@ const description = (page: Page) => page.getByLabel(/^Description/)
 const saveChanges = (page: Page) => page.getByRole('button', { name: 'Save', exact: true })
 const isPreviewRequest = (request: Request) => request.method() === 'GET' && request.url().includes('_serverFn')
 
-/** Saves a reading log through the activity form and returns its ID, leaving the page on its detail. */
 async function createReadingLog(page: Page, text: string, amount = '5') {
   await openForm(page)
   await fillDraft(page, amount, text)
@@ -275,7 +274,11 @@ test('an expired session keeps the edit and changes nothing', async ({ page, rea
   await amountInput(page).fill('21')
   await readerContext.addCookies([{ ...await sessionCookie(readerContext), value: 'expired' }])
 
-  await saveChanges(page).click()
+  const [save] = await Promise.all([
+    page.waitForResponse(response => isSaveRequest(response.request())),
+    saveChanges(page).click(),
+  ])
+  await save.finished()
   await expect(logFormAlert(page)).toContainText('Your session ended')
   await expect(amountInput(page)).toHaveValue('21')
   await expect(page).toHaveURL(`${webv3}/logs/${id}/edit`)

@@ -45,8 +45,12 @@ body. To run just that check, use `tools/ci/check_pr_body.py --local`. It
 compares the working tree with the merge base of `HEAD` and `origin/main`
 and ignores the stamp, even if it is stale. In CI,
 `verify-pr-body.yaml` rejects a missing stamp or one that no longer matches
-the rules or the head's tree. Frontend runtime changes also need their attachments
-before the body check can pass.
+the rules or the head's tree.
+
+If you only delete frontend runtime files, list the tested commit and each
+check's result under `## Verification`. No attachments are required. If you
+add or edit a runtime file in an app or `paper-ui`, include at least two
+GitHub attachments showing the before and after states.
 
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.

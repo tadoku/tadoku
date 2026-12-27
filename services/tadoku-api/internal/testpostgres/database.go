@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/bazelbuild/rules_go/go/tools/bazel"
@@ -269,22 +270,32 @@ func ensureTemplate(ctx context.Context, admin *pgxpool.Pool, dir, name string) 
 	return nil
 }
 
+// Close gives all pools one grace period before forcing the database drop, since a failed test
+// can leave a transaction open and Pool.Close waits for every borrower.
 func (d *Database) Close() error {
-	if d.seedPool != nil {
-		d.seedPool.Close()
+	var pools sync.WaitGroup
+	for _, pool := range []*pgxpool.Pool{d.seedPool, d.AppPool, d.Pool} {
+		if pool != nil {
+			pools.Go(pool.Close)
+		}
 	}
-	if d.AppPool != nil {
-		d.AppPool.Close()
-	}
-	if d.Pool != nil {
-		d.Pool.Close()
+	closed := make(chan struct{})
+	go func() {
+		pools.Wait()
+		close(closed)
+	}()
+
+	var cleanupErr error
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		cleanupErr = errors.New("timed out closing test database pools")
 	}
 
 	defer d.admin.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	var cleanupErr error
 	if d.name != "" {
 		if _, err := d.admin.Exec(ctx, "drop database "+pgx.Identifier{d.name}.Sanitize()+" with (force)"); err != nil {
 			cleanupErr = errors.Join(cleanupErr, fmt.Errorf("drop disposable database: %w", err))

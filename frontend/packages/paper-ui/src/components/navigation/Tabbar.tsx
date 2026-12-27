@@ -44,7 +44,13 @@ function TabbarList({
       const viewport = list.getBoundingClientRect();
       const destination = current.getBoundingClientRect();
       // Clear of the fade over an edge that hides more tabs; the list's own end stops the scroll where there are none.
-      const inset = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
+      const style = getComputedStyle(list);
+      const inset = parseFloat(style.scrollPaddingLeft) || 0;
+      // A tab wider than the clear area cannot satisfy both edges. Keep its start visible on every resize.
+      if (destination.width > viewport.width - 2 * inset) {
+        list.scrollLeft += style.direction === "rtl" ? destination.right - viewport.right + inset : destination.left - viewport.left - inset;
+        return;
+      }
       if (destination.left < viewport.left + inset) list.scrollLeft += destination.left - viewport.left - inset;
       else if (destination.right > viewport.right - inset) list.scrollLeft += destination.right - viewport.right + inset;
     };
@@ -57,11 +63,14 @@ function TabbarList({
 
   return (
     <ul
-      ref={listRef}
+      ref={orientation === "horizontal" ? listRef : undefined}
       className={slots.list({ className: [orientation === "horizontal" && fade.className, classNames?.list] })}
       // A browser may leave a tab that is partly scrolled out where it is when Tab reaches it; bring it clear of the fade.
       onFocus={(event) => {
-        if (orientation === "horizontal" && event.target.matches(":focus-visible")) event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        // Always-visible focus indicators can also match a pointer press. Keep its target under the pointer.
+        if (orientation === "horizontal" && event.target.matches(":focus-visible:not(:active)")) {
+          event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        }
       }}
     >
       {links.map((link) => {

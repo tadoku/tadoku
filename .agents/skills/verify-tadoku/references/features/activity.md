@@ -67,7 +67,8 @@ leaderboard values; don't edit seed logs or another run's records.
    a profile day, should not be exposed as the current page.
    For Reading and Writing, create a log through the API with only a duration.
    Detail should omit Amount. Edit the description with Amount blank, check
-   that zero minutes fails, then save with positive minutes. Reload and verify
+   that zero minutes fails, then enter positive minutes. Type `1e` in Amount
+   and verify Save focuses the error. Clear Amount, save, reload and verify
    the duration and absent unit through the API. New Reading logs still need
    an amount even with minutes filled in.
    For a Reading log with an amount and 30 minutes, append `e` to the time and save. Check

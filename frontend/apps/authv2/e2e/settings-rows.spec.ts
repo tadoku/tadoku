@@ -74,7 +74,7 @@ const states: State[] = [
   },
   {
     path: `/?form=display-name&error=invalid_display_name&return_to=${returnTo}`,
-    open: { editor: 'display-name', save: 'Save display name', problem: /Use 2 to 32 characters/ },
+    open: { editor: 'display-name', save: 'Save display name', problem: /Use 2 to 32 characters, including a visible one/ },
   },
   {
     path: `/settings?saved=email&return_to=${returnTo}`,

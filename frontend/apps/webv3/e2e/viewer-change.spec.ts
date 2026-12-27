@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { serverFunctionId } from '../server-function-id.mjs'
+import { serverFunctionIds } from './server-function-ids'
 import { admin, api, createLog, expect, fillDraft, hydrated, joinedContest, logDescription, openForm, reader, signIn, test, webv3 } from './logging-fixtures'
 
 const errorStates = ['This contest could not be loaded', 'Activity unavailable', 'Activity not available to your account']
@@ -47,10 +47,7 @@ test('signing in from another tab swaps the contest page without an error state'
   expect(await errorsSeen(page)).toEqual([])
 })
 
-const recentLogIds = [
-  serverFunctionId('src/lib/profile.ts', 'getRecentLogs'),
-  Buffer.from(JSON.stringify({ file: '/src/lib/profile.ts?tss-serverfn-split', export: 'getRecentLogs_createServerFn_handler' })).toString('base64url'),
-]
+const recentLogIds = serverFunctionIds('src/lib/profile.ts', 'getRecentLogs')
 const recentLogs = (url: URL) => recentLogIds.some(id => url.pathname.endsWith(`/_serverFn/${id}`))
 
 for (const failure of ['request failed', 'unavailable result']) {

@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { serverFunctionId } from '../server-function-id.mjs'
+import { serverFunctionIds } from './server-function-ids'
 import { api, expect } from './logging-fixtures'
 
 const adminHydrated = (page: Page) =>
@@ -37,11 +37,7 @@ export async function expectDeletedUserReadOnly(page: Page, adminContext: Browse
   const field = await adminContext.request.get(`${api}/profile/users?query=${encodeURIComponent('field-reader-1@example.invalid')}`)
   const standIn = (await field.json() as { users: { id: string }[] }).users[0].id
   // A build knows a server function by its hash; the development server by its encoded source location.
-  const keptReads = ['getUserLogs', 'getUserContests'].flatMap(variable => [
-    serverFunctionId('src/lib/admin-users.ts', variable),
-    Buffer.from(JSON.stringify({ file: '/src/lib/admin-users.ts?tss-serverfn-split', export: `${variable}_createServerFn_handler` }))
-      .toString('base64url'),
-  ])
+  const keptReads = ['getUserLogs', 'getUserContests'].flatMap(variable => serverFunctionIds('src/lib/admin-users.ts', variable))
   const keptRead = (url: URL) => keptReads.some(read => url.pathname.endsWith(`/_serverFn/${read}`))
   await page.route(keptRead, route => route.continue({ url: route.request().url().replaceAll(id, standIn) }))
   await page.goto(`/admin/users/${id}`)

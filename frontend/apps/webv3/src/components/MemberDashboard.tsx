@@ -11,7 +11,7 @@ import { activeDaysGoal, activityWeeks, homeActivity, type ContestPeriod } from 
 import type { Read } from '../lib/result'
 import type { Viewer } from '../lib/session'
 import { LogEntries } from './LogEntries'
-import { AppLink, renderLink } from './router-link'
+import { AppLink, renderDayLink } from './router-link'
 type SignedIn = Extract<Viewer, { status: 'signed-in' }>
 
 const runningCount = 5
@@ -59,7 +59,7 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
             weeks={activityWeeks}
             today={statistics.today}
             getHref={date => links.profileUpdates(viewer.userId, date)}
-            renderLink={renderLink}
+            renderLink={renderDayLink}
             data={days.map(day => ({
               date: day.date,
               value: day.score,

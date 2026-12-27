@@ -403,7 +403,7 @@ export const tableAndHeatmapChartDocuments = [
     "name": "renderLink",
     "type": "NavigationLinkRenderer",
     "defaultValue": "native <a>",
-    "description": "Optional router adapter returning an anchor for each day link. Forward every supplied prop, including handlers and accessibility attributes."
+    "description": "Day links sit inside an SVG. Return the anchor itself without an HTML wrapper and forward every prop, including handlers and accessibility attributes."
   },
   {
     "name": "surface",

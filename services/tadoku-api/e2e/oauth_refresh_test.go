@@ -15,7 +15,7 @@ var issuedTokens = regexp.MustCompile(
 )
 
 // TestOAuthRefreshAndRevoke rotates refresh tokens and revokes grants through Oathkeeper in a branch tenant:
-// threat-model rules 5, 12 and 14 at the token and revocation endpoints, and the token endpoint's rate limit.
+// threat-model rules 5, 12 and 14 at the token and revocation endpoints.
 func TestOAuthRefreshAndRevoke(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user := g.user(true), g.user(true)

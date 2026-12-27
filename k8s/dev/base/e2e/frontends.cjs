@@ -4,11 +4,23 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 
+// The base uses cores or millicores and binary memory units. Docker's k/m/g are binary too.
+function dockerLimits(name, limits) {
+  const cpu = /^(\d+(?:\.\d+)?)(m?)$/.exec(limits?.cpu)
+  const memory = /^(\d+)([KMG])i$/.exec(limits?.memory)
+  if (!cpu || Number(cpu[1]) === 0) throw new Error(`${name}: missing or unsupported CPU limit ${limits?.cpu}`)
+  if (!memory || Number(memory[1]) === 0) throw new Error(`${name}: missing or unsupported memory limit ${limits?.memory}`)
+  const cores = cpu[2] ? Number(cpu[1]) / 1000 : Number(cpu[1])
+  return ['--cpus', String(cores), '--memory', memory[1] + memory[2].toLowerCase()]
+}
+
 function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
   const frontends = docs.filter(d => d.kind === 'Deployment' && d.metadata.name.startsWith('frontend-'))
+  if (!frontends.length) throw new Error('No frontend deployments to start')
   for (const deployment of frontends) {
     const spec = deployment.spec.template.spec
     const container = spec.containers[0]
+    const limits = dockerLimits(deployment.metadata.name, container.resources?.limits)
     const image = deployment.metadata.name === 'frontend-authv2' && process.env.TADOKU_BASE_AUTHV2_IMAGE || container.image
     if (image !== container.image) report.unverified.push('authv2 uses a locally built image; publication and shared deployment are unverified')
     const cached = spawnSync('docker', ['image', 'inspect', image], { stdio: 'ignore', timeout: 30000 })
@@ -24,7 +36,9 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
     // No external network: this checks server/asset startup, not
     // login or API acceptance, and cannot accidentally contact production.
     const runtime = docs.find(d => d.kind === 'ConfigMap' && d.metadata.namespace === deployment.metadata.namespace && d.metadata.name === container.envFrom[0].configMapRef.name)
-    run('docker', ['create', '--name', name, '--network', 'none', '--label', `tadoku.dev/test=${prefix}`, '--cpus', '0.5', '--memory', '512m', ...Object.entries(runtime.data).flatMap(([key, value]) => ['-e', `${key}=${value}`]), '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges', '--volume', mount.mountPath, image, ...(container.command?.slice(1) || [])])
+    run('docker', ['create', '--name', name, '--network', 'none', '--label', `tadoku.dev/test=${prefix}`, ...limits,
+      ...Object.entries(runtime.data).flatMap(([key, value]) => ['-e', `${key}=${value}`]),
+      '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges', '--volume', mount.mountPath, image, ...(container.command?.slice(1) || [])])
     containers.push(name)
     run('docker', ['cp', `${dir}/.`, `${name}:${mount.mountPath}`])
     run('docker', ['start', name])

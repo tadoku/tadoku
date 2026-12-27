@@ -173,6 +173,24 @@ test('the manual and its navigation are server-rendered and fit a phone', async 
   await context.close()
 })
 
+test('a Guide section jump clears the sticky header and collapsed menu on a tablet', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.goto('/pages/manual')
+  await hydrated(page)
+
+  const menu = page.getByRole('article').locator('details')
+  await menu.getByText('On this page').click()
+  await menu.getByRole('link', { name: 'Reading units' }).click()
+  await expect(menu).toHaveJSProperty('open', false)
+  await expect(menu).toBeInViewport()
+
+  const heading = page.getByRole('heading', { name: 'Reading', exact: true })
+  await expect(heading).toBeInViewport({ ratio: 1 })
+  const headerBottom = await page.getByRole('banner').evaluate(header => header.getBoundingClientRect().bottom)
+  const menuBottom = await menu.evaluate(element => element.getBoundingClientRect().bottom)
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(headerBottom, menuBottom))
+})
+
 test('a CMS page shows the API content after sanitizing it, and unknown or missing slugs are not found', async ({ page, request }, testInfo) => {
   const cms = await apiJson<{ title: string; html: string }>(request, `/content/pages/tadoku/${seededPage}`)
   const response = await page.goto(`/pages/${seededPage}`)

@@ -125,6 +125,28 @@ test.beforeEach(() => {
   sent.length = 0
 })
 
+test('Skip to content and Shift+Tab from Email keep registration focus below the sticky header', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 400 })
+  await page.goto('/register')
+  await waitForHydration(page)
+  const headerBottom = await page.getByRole('banner').evaluate(header => header.getBoundingClientRect().bottom)
+
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter')
+  const main = page.getByRole('main')
+  await expect(main).toBeFocused()
+  await expect(main).toBeInViewport()
+  expect((await main.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
+
+  await page.getByLabel('Email').focus()
+  const displayName = page.getByLabel('Display name')
+  await displayName.evaluate(input => window.scrollBy(0, input.getBoundingClientRect().top))
+  expect((await displayName.boundingBox())!.y).toBeLessThan(headerBottom)
+  await page.keyboard.press('Shift+Tab')
+  await expect(displayName).toBeFocused()
+  await expect(displayName).toBeInViewport({ ratio: 1 })
+  expect((await displayName.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
+})
+
 test.describe('account header on a phone with a cutout', () => {
   test.use({ viewport: { width: 640, height: 360 }, isMobile: true })
 

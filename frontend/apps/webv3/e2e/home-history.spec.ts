@@ -15,6 +15,8 @@ test.describe('getting going across years', () => {
   test.beforeAll(async () => {
     test.setTimeout(150_000)
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
+    // Compile home before either journey so the first render doesn't outlast the deadline for its API reads.
+    await fetch(server.url)
   })
   test.afterAll(async () => server?.close())
 

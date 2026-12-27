@@ -25,7 +25,7 @@ export interface ButtonRecipeOptions {
 }
 
 const contentTransition = "transition-swap duration-quick ease-out";
-const hiddenContent = "opacity-0 blur-swap";
+const hiddenContent = "opacity-0 blur-swap delay-loading starting:opacity-full starting:blur-none";
 
 export const button = tv({
   slots: {
@@ -95,7 +95,7 @@ export const button = tv({
         base: "paper-button--loading",
         icon: hiddenContent,
         label: hiddenContent,
-        spinner: "opacity-full motion-safe:animate-spin",
+        spinner: "opacity-full delay-loading starting:opacity-0 motion-safe:animate-spin",
       },
     },
   },

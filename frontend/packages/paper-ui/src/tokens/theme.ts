@@ -488,6 +488,7 @@ export const theme = {
   blur,
   'z-index': zIndex,
   'transition-duration': transitionDuration,
+  'transition-delay': { loading: '150ms' },
   'transition-property': transitionProperty,
   ease,
   'grid-template-rows': gridTemplateRows,

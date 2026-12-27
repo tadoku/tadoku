@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from '@playwright/test'
 import { serverFunctionId } from '../server-function-id.mjs'
-import { admin, api, expect, hydrated, joinedContest, logDescription, reader, signIn, test, webv3 } from './logging-fixtures'
+import { admin, api, createLog, expect, fillDraft, hydrated, joinedContest, logDescription, openForm, reader, signIn, test, webv3 } from './logging-fixtures'
 
 const errorStates = ['This contest could not be loaded', 'Activity unavailable', 'Activity not available to your account']
 
@@ -47,25 +47,54 @@ test('signing in from another tab swaps the contest page without an error state'
   expect(await errorsSeen(page)).toEqual([])
 })
 
+const recentLogIds = [
+  serverFunctionId('src/lib/profile.ts', 'getRecentLogs'),
+  Buffer.from(JSON.stringify({ file: '/src/lib/profile.ts?tss-serverfn-split', export: 'getRecentLogs_createServerFn_handler' })).toString('base64url'),
+]
+const recentLogs = (url: URL) => recentLogIds.some(id => url.pathname.endsWith(`/_serverFn/${id}`))
+
+for (const failure of ['request failed', 'unavailable result']) {
+  test(`a failed refresh of an empty profile keeps exports available after a first log in another tab: ${failure}`, async ({ learner }) => {
+    const page = await learner.context.newPage()
+    await open(page, `/profile/${learner.id}/updates/1`)
+    await expect(page.getByRole('heading', { name: 'No activity yet' })).toBeVisible()
+    const downloads = page.getByRole('link', { name: /^Download (CSV|JSON)$/ })
+    await expect(downloads).toHaveCount(0)
+
+    const other = await learner.context.newPage()
+    await openForm(other)
+    await other.getByLabel('Language', { exact: true }).selectOption('jpn')
+    await other.getByLabel('Activity', { exact: true }).selectOption({ label: 'Reading' })
+    await fillDraft(other, '5', 'First log')
+    await createLog(other)
+
+    await page.route(recentLogs, route => failure === 'request failed'
+      ? route.abort('failed')
+      : route.fulfill({ json: { result: { ok: false } } }), { times: 1 })
+    const refresh = failure === 'request failed'
+      ? page.waitForEvent('requestfailed', request => recentLogs(new URL(request.url())))
+      : page.waitForResponse(response => recentLogs(new URL(response.url())) && response.ok())
+    await returnToTab(page)
+    await refresh
+    await expect(page.getByRole('link', { name: 'Download CSV' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Download JSON' })).toBeVisible()
+  })
+}
+
 test('signing in from another tab keeps exports hidden until the log total is known', async ({ page, context, newcomer }) => {
   await open(page, `/profile/${newcomer.id}/updates/1`)
   const downloads = page.getByRole('link', { name: /^Download (CSV|JSON)$/ })
   await expect(downloads).toHaveCount(0)
 
   // Hold the first total read so even a flash of both links is visible.
-  const ids = [
-    serverFunctionId('src/lib/profile.ts', 'getRecentLogs'),
-    Buffer.from(JSON.stringify({ file: '/src/lib/profile.ts?tss-serverfn-split', export: 'getRecentLogs_createServerFn_handler' })).toString('base64url'),
-  ]
-  const total = (url: URL) => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`))
   let release = () => {}
   const held = new Promise<void>(resolve => { release = resolve })
-  await page.route(total, async route => {
+  await page.route(recentLogs, async route => {
     await held
     await route.abort('failed')
   })
   await signIn(await context.newPage(), newcomer)
-  const read = page.waitForRequest(request => total(new URL(request.url())))
+  const read = page.waitForRequest(request => recentLogs(new URL(request.url())))
   await returnToTab(page)
   await read
   await expect(accountMenu(page, newcomer.name)).toBeVisible()

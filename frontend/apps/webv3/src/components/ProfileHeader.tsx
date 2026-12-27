@@ -15,8 +15,8 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
   overviewHref: string
 }) {
   const links = useLinks()
-  const { data: logs, isPending } = useQuery({ ...recentLogsQuery(profile.id), enabled: owner })
-  const nothingToExport = logs?.ok && logs.data.total_size === 0
+  const { data: logs, isPending, isSuccess } = useQuery({ ...recentLogsQuery(profile.id), enabled: owner })
+  const nothingToExport = isSuccess && logs.ok && logs.data.total_size === 0
 
   return (
     <>

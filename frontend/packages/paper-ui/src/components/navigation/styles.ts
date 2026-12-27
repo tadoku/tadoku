@@ -51,6 +51,7 @@ export const navbar = tv({
     groupTitle: "mx-field-x mb-1 mt-4 text-metadata leading-metadata text-muted uppercase",
     loading: [
       "paper-navbar__loading absolute inset-x-0 -bottom-px h-0.5 overflow-hidden bg-rule-subtle",
+      "transition-opacity duration-quick ease-out delay-loading starting:opacity-0",
       "after:block after:h-full after:w-2/5 after:animate-progress after:bg-action",
       "motion-reduce:after:w-full motion-reduce:after:animate-none",
     ],

@@ -77,6 +77,27 @@ test('Create app leads each permission with its scope and each client type with 
   await expect(page.getByText('Same permissions, PKCE and refresh tokens for both.')).toBeVisible()
 })
 
+test('Create app focuses Name from Settings and reveals the created app heading', async ({ page }) => {
+  await page.setViewportSize({ width: 1140, height: 500 })
+  await page.goto('/settings?tab=apps')
+  await waitForHydration(page)
+  const start = await page.evaluate(() => performance.timeOrigin)
+  await page.getByRole('link', { name: 'Create app' }).click()
+  const name = page.getByRole('textbox', { name: 'Name' })
+  await expect(name).toBeFocused()
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(start)
+  await name.fill('Reading notebook')
+  await page.getByRole('checkbox', { name: 'profile:read' }).check()
+  const create = page.getByRole('button', { name: 'Create app' })
+  await create.focus()
+  await expect(heading(page)).not.toBeInViewport()
+  await create.press('Enter')
+  await expect(heading(page)).toHaveText('Reading notebook')
+  await expect(heading(page)).toBeFocused()
+  await page.screenshot({ path: test.info().outputPath('created.png') })
+  await expect(heading(page)).toBeInViewport({ ratio: 1 })
+})
+
 test('a row message follows its current value, and a fixed form sends at once', async ({ page }) => {
   const errors = watchErrors(page)
   state.apps = state.apps.slice(0, 2)

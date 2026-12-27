@@ -2,7 +2,7 @@ import type { APIRequestContext } from '@playwright/test'
 import { activityEntries, admin, api, expect, reader, statValue, test, webv3 } from './logging-fixtures'
 import { ruleSets } from './scoring-rule-sets'
 import { scoringRound } from './seeded'
-import { apiJson, score, standingRows } from './standings'
+import { apiJson, rate, score, standingRows } from './standings'
 
 interface Log { id: string; score: number; registrations?: { contest_id: string; score?: number }[] }
 
@@ -89,12 +89,12 @@ test('a log page multiplies the amount by the rate that scored it', async ({ pag
 
   const manga = await saveLog(request, { activity_id: 1, amount: 20, unit_key: 'pages', tags: ['manga'] })
   await page.goto(`/logs/${manga.id}`)
-  await expect(statValue(page, 'Score')).toContainText(`20 pages × ${manga.score / 20} modifier`)
+  await expect(statValue(page, 'Score')).toContainText(`20 pages × ${rate.format(manga.score / 20)} modifier`)
 
   const characters = await saveLog(request, { activity_id: 1, amount: 600_000, unit_key: 'characters', language_code: 'eng' })
   await page.goto(`/logs/${characters.id}`)
   await expect(statValue(page, 'Score')).toContainText(score.format(characters.score))
-  await expect(statValue(page, 'Score')).toContainText('600,000 characters × 0.0008333 modifier')
+  await expect(statValue(page, 'Score')).toContainText(`600,000 characters × ${rate.format(characters.score / 600_000)} modifier`)
 
   const timed = await saveLog(request, { activity_id: 2, duration_seconds: 1_200 })
   await page.goto(`/logs/${timed.id}`)

@@ -24,6 +24,7 @@ import {
   test,
   webv3,
 } from './logging-fixtures'
+import { rate } from './standings'
 
 test('the activity form asks an anonymous visitor to sign in, and guests get no header Log activity', async ({ page }) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')
@@ -105,8 +106,8 @@ for (const activity of ['Reading', 'Listening']) {
     await expect(logDescription(page)).toHaveText(text)
     if (timed) await expect(statValue(page, 'Score')).not.toContainText('modifier')
     else {
-      const rate = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 }).format(record.score / record.amount)
-      await expect(statValue(page, 'Score')).toContainText(`17 ${record.unit_name.toLowerCase()}s × ${rate} modifier`)
+      const modifier = rate.format(record.score / record.amount)
+      await expect(statValue(page, 'Score')).toContainText(`17 ${record.unit_name.toLowerCase()}s × ${modifier} modifier`)
     }
     for (const registration of record.registrations) {
       await expect(page.getByRole('link', { name: registration.title, exact: true })).toBeVisible()

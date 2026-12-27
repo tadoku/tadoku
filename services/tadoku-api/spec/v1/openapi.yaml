@@ -283,8 +283,11 @@ paths:
       operationId: LogContestRegistrationsUpdate
       summary: Chooses which of the user's contest registrations a log counts toward
       description: >-
-        A registration can be added only when its contest started on or before the log's UTC day. Registrations the
-        log already counts toward stay.
+        registration_ids replaces the log's registrations in ongoing contests: the log keeps each listed registration
+        it already counts toward and stops counting toward every one left out, so an empty list removes them all. A
+        listed registration the log does not count toward yet needs a contest that started on or before the log's UTC
+        day, or the request fails with a 400. Registrations in contests that have ended stay, and listing one is a
+        400 too.
       tags: [logs]
       security:
         - tadokuOAuth: [logs:write]

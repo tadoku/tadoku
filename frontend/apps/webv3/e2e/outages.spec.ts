@@ -68,7 +68,17 @@ test.describe('partial outages', () => {
     const url = `${server.url}/profile/${userId}/statistics/${year}`
     await page.goto(url)
     const slow: Fault = { path: new RegExp(`^/immersion/users/${userId}/summary`), kind: 'slow', delayMs: 15_000 }
-    inject(slow)
+    // An expired session makes contest history retry as a guest. Each read fits
+    // the per-call timeout, but the two together exceed the shared deadline.
+    await page.context().addCookies([{ name: 'tadoku_session', value: 'expired', url: server.url }])
+    const history: Fault = {
+      path: new RegExp(`^/immersion/users/${userId}/contest-registrations/${year}`),
+      kind: 'json',
+      delayMs: 5_000,
+      rejectSession: true,
+      body: { registrations: [], next_page_token: '', total_size: 0 },
+    }
+    inject(slow, history)
 
     const started = Date.now()
     const response = await page.goto(url, { waitUntil: 'commit' })
@@ -77,10 +87,11 @@ test.describe('partial outages', () => {
     await response!.finished()
     expect(Date.now() - started).toBeLessThan(14_000)
     expect(slow.hits, 'the server requested the slow summary').toBeGreaterThan(0)
+    expect(history.hits, 'the server retried the expired session as a guest').toBe(2)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name)
     await expect(page.getByText(summaryFailed)).toBeVisible()
     await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
-    expect(Date.now() - started).toBeLessThan(slow.delayMs)
+    await expect(page.getByText('Could not retrieve contests.')).toBeVisible()
     await page.waitForLoadState('load')
   })
 

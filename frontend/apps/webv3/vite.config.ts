@@ -20,10 +20,18 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom', '@tanstack/react-query'],
   },
-  // Vite's startup scan misses these four, so a cold dev server bundled them while serving its first page and
-  // reloaded that page in the middle of hydration.
+  // Without these imports a cold dev server can discover dependencies during hydration or the first
+  // admin edit and reload the page while an announcement is being saved.
   optimizeDeps: {
-    include: ['@tanstack/router-core', '@tanstack/router-core/isServer', '@tanstack/router-core/ssr/client', 'seroval'],
+    include: [
+      '@tanstack/history',
+      '@tanstack/router-core',
+      '@tanstack/router-core/isServer',
+      '@tanstack/router-core/ssr/client',
+      '@tanstack/router-core/ssr/server',
+      'h3-v2',
+      'seroval',
+    ],
   },
   ssr: {
     external: ['react', 'react-dom', 'react-dom/server', 'react/jsx-runtime'],

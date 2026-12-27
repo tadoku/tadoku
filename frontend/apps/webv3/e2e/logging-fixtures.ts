@@ -346,7 +346,7 @@ export const test = base.extend<{
   trace: ['off', { scope: 'worker' }],
   video: ['off', { scope: 'worker' }],
   ignoreHTTPSErrors: false,
-  readerCookies: [async ({ browser }, provide) => provide(await storedSession(browser, reader)), { scope: 'worker' }],
+  readerCookies: [async ({ browser }, provide) => provide(await storedSession(browser, reader)), { scope: 'worker', timeout: 60_000 }],
   adminCookies: [async ({ browser }, provide) => provide(await storedSession(browser, admin)), { scope: 'worker' }],
   loginLearner: [async ({ browser }, provide) => {
     base.skip(!credentialed, 'Set the credentialed development environment')

@@ -1,5 +1,6 @@
 import type { BrowserContext } from '@playwright/test'
-import { admin, api, authenticate, expect, hydrated, logOut, openForm, test, webv3 as base } from './logging-fixtures'
+import { expectHighlight } from './focus-colors'
+import { admin, api, authenticate, createLog, expect, fillDraft, hydrated, logOut, openForm, test, webv3 as base } from './logging-fixtures'
 
 const branch = base ? new URL(base).hostname.includes('.next.') : false
 
@@ -116,19 +117,39 @@ test('a contrast theme distinguishes the active account action and tag suggestio
   const profile = page.getByRole('menuitem', { name: 'Profile' })
   const settings = page.getByRole('menuitem', { name: 'Account settings' })
   await expect(profile).toBeFocused()
+  await expectHighlight(profile)
   const inactive = await settings.evaluate(item => getComputedStyle(item).color)
   await page.keyboard.press('ArrowDown')
   await expect(settings).toBeFocused()
-  await expect(settings).not.toHaveCSS('color', inactive)
+  await expectHighlight(settings)
   await expect(profile).toHaveCSS('color', inactive)
   await page.keyboard.press('Escape')
 
   const tags = page.getByRole('combobox', { name: /^Tags \(/ })
   await tags.fill('contrast')
   const suggestion = page.getByRole('option', { name: 'Add “contrast”' })
-  const resting = await suggestion.evaluate(item => getComputedStyle(item).color)
   await tags.press('ArrowDown')
-  await expect(suggestion).not.toHaveCSS('color', resting)
+  await expectHighlight(suggestion)
+})
+
+test('a contrast theme highlights Delete log without activating it', async ({ returningLearner }) => {
+  const page = await returningLearner.context.newPage()
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openForm(page)
+  await page.getByLabel('Language', { exact: true }).selectOption('jpn')
+  await fillDraft(page, '2', 'Keyboard actions')
+  await createLog(page)
+  const actions = page.getByRole('button', { name: 'Log actions' })
+  await actions.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Edit log' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  const remove = page.getByRole('menuitem', { name: 'Delete log' })
+  await expect(remove).toBeFocused()
+  await expectHighlight(remove)
+  await page.keyboard.press('Escape')
+  await expect(actions).toBeFocused()
+  await expect(remove).not.toBeVisible()
 })
 
 test('an expired session cookie renders anonymous', async ({ context, page, loginLearner }) => {

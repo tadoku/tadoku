@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
-	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -114,7 +113,7 @@ func runsInParallel(t testing.TB) (parallel bool) {
 var parallelBaseline = sync.OnceValue(func() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	return leftoverSharedState(ctx)
+	return checkParallelBaseline(ctx)
 })
 
 var migrationSchema []string
@@ -179,9 +178,12 @@ func schemaObjects(ctx context.Context) ([]string, error) {
 // migration baseline runTests records, and an unavailable Flipt fixture.
 func leftoverFaults(ctx context.Context) []error {
 	var faults []error
+	if !flipt.Available() {
+		faults = append(faults, errors.New("the Flipt fixture is unavailable"))
+	}
 	objects, err := schemaObjects(ctx)
 	if err != nil {
-		return []error{err}
+		return append(faults, err)
 	}
 	var changes []string
 	if added := without(objects, migrationSchema); len(added) != 0 {
@@ -194,9 +196,6 @@ func leftoverFaults(ctx context.Context) []error {
 		faults = append(faults, fmt.Errorf(
 			"schema objects differ from the migration baseline: %s", strings.Join(changes, "; "),
 		))
-	}
-	if !flipt.Available() {
-		faults = append(faults, errors.New("the Flipt fixture is unavailable"))
 	}
 	return faults
 }
@@ -211,57 +210,36 @@ func without(objects, baseline []string) []string {
 	return rest
 }
 
-// leftoverSharedState reports process-wide state a serial test changed without restoring it: shared reference
-// tables differing from their migration baseline, a missing production relationship baseline, or a fault
-// leftoverFaults reports.
+// checkParallelBaseline runs the same checks as suite teardown before parallel scenarios start.
+func checkParallelBaseline(ctx context.Context) error {
+	return errors.Join(checkProductionBaseline(ctx, api.db.Pool), leftoverSharedState(ctx))
+}
+
 func leftoverSharedState(ctx context.Context) error {
 	var languages int
-	var baseline bool
-	err := pgx.BeginTxFunc(ctx, api.db.Pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `select count(*)
-			from (
-				(
-					select code, name
-					from languages
-					except
-					select code, name
-					from tadoku_test_language_baseline
-				)
-				union all
-				(
-					select code, name
-					from tadoku_test_language_baseline
-					except
-					select code, name
-					from languages
-				)
-			) changed`).Scan(&languages)
-		if err != nil {
-			return err
-		}
-		return tx.QueryRow(ctx, `select count(*) = 2
-			from permission_relationships
-			where tenant = 'tadoku/prod'
-				and object_type = 'app'
-				and object_id = 'root'
-				and (relation, subject_type, subject_id) in (($1, 'user', $2), ($3, 'user', $4))`,
-			productionAdmin.Relation, strings.TrimPrefix(productionAdmin.Subject, "user:"),
-			productionBan.Relation, strings.TrimPrefix(productionBan.Subject, "user:"),
-		).Scan(&baseline)
-	})
-	if err != nil {
-		return fmt.Errorf("read the parallel-phase baseline: %w", err)
-	}
-
+	err := api.db.Pool.QueryRow(ctx, `select count(*)
+		from (
+			(
+				select code, name
+				from languages
+				except
+				select code, name
+				from tadoku_test_language_baseline
+			)
+			union all
+			(
+				select code, name
+				from tadoku_test_language_baseline
+				except
+				select code, name
+				from languages
+			)
+		) changed`).Scan(&languages)
 	var leftovers []error
-	if languages != 0 {
+	if err != nil {
+		leftovers = append(leftovers, fmt.Errorf("read the parallel-phase baseline: %w", err))
+	} else if languages != 0 {
 		leftovers = append(leftovers, fmt.Errorf("%d languages rows differ from the migration baseline", languages))
-	}
-	if !baseline {
-		leftovers = append(
-			leftovers,
-			errors.New("the production relationship baseline is missing; reset PostgreSQL with resetDatabase"),
-		)
 	}
 	leftovers = append(leftovers, leftoverFaults(ctx)...)
 	if len(leftovers) != 0 {
@@ -274,10 +252,27 @@ func leftoverSharedState(ctx context.Context) error {
 	return nil
 }
 
+func TestSharedStateReportsFliptAlongsideDatabaseErrors(t *testing.T) {
+	serialtest.Require(t, "a Flipt fault")
+	flipt.SetUnavailable(true)
+	t.Cleanup(func() { flipt.SetUnavailable(false) })
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	err := leftoverSharedState(ctx)
+	for _, want := range []string{
+		"read the parallel-phase baseline", "read schema objects", "the Flipt fixture is unavailable",
+	} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("shared state error = %v, want %q", err, want)
+		}
+	}
+}
+
 func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 	serialtest.Require(t, "shared reference data and Flipt faults")
 	api.reset(t, "")
-	if err := leftoverSharedState(t.Context()); err != nil {
+	if err := checkParallelBaseline(t.Context()); err != nil {
 		t.Fatalf("baseline after a reset: %v", err)
 	}
 	for _, leftover := range []struct {
@@ -297,7 +292,7 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 		},
 		{
 			name: "production relationships",
-			want: "the production relationship baseline is missing",
+			want: "production baseline subjects hold []",
 			leave: func(t *testing.T) {
 				remove := "delete from permission_relationships where tenant = 'tadoku/prod'"
 				if _, err := api.db.Pool.Exec(t.Context(), remove); err != nil {
@@ -375,7 +370,7 @@ func TestParallelPhaseRequiresTheSharedBaseline(t *testing.T) {
 		t.Run(leftover.name, func(t *testing.T) {
 			defer api.reset(t, "")
 			leftover.leave(t)
-			err := leftoverSharedState(t.Context())
+			err := checkParallelBaseline(t.Context())
 			if err == nil || !strings.Contains(err.Error(), leftover.want) {
 				t.Errorf("leftover state error = %v, want %q", err, leftover.want)
 			}

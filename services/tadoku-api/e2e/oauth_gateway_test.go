@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v4"
+	valkeygo "github.com/valkey-io/valkey-go"
 )
 
 // TestOAuthGatewayRefusals runs development access tokens through Oathkeeper's dev-base bearer rule into /api/v1.
@@ -145,6 +147,18 @@ func TestOAuthGatewayRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("app over 600 a minute", "/api/v1/me", bearer(appLimitedToken), "", 429, `"rate_limited"`)
+
+	banUnknownToken := g.issue(reader, "profile:read")
+	tokenBudget := "tenant:" + g.key.String() + ":oauth:token:" + banUnknownToken.ID.String()
+	closedPermissions := openClosedPool(t, api.db.AppPool.Config().ConnString())
+	g.route(withPermissionsPool(closedPermissions))
+	check("ban check unavailable", "/api/v1/me", bearer(banUnknownToken), "", 503, "")
+	count, err := leaderboardValkey.client.Do(t.Context(),
+		leaderboardValkey.client.B().Get().Key(tokenBudget).Build()).ToString()
+	if !errors.Is(err, valkeygo.Nil) {
+		t.Errorf("ban-unknown refusal charged the token budget: count=%q err=%v", count, err)
+	}
+	g.route()
 
 	closed, err := newClosedLeaderboardValkeyClient()
 	if err != nil {

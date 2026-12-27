@@ -7,13 +7,18 @@ import { defineConfig, type Plugin } from 'vite'
 // Nitro's dev middleware throws on a path that does not decode before server/plugins/malformed-path.ts can answer.
 const rejectUndecodablePath: Plugin = {
   name: 'authv2:reject-undecodable-path',
+  enforce: 'pre',
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
+      const target = req.url ?? '/'
       try {
-        decodeURI(new URL(req.url ?? '/', 'http://localhost').pathname)
-      } catch {
-        res.writeHead(400, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('Bad Request\n')
-        return
+        // A target that starts with a slash is a path, also when it starts with two.
+        decodeURI(new URL(target[0] === '/' ? `http://localhost${target}` : target).pathname)
+      } catch (error) {
+        if (error instanceof URIError) {
+          res.writeHead(400, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('Bad Request\n')
+          return
+        }
       }
       next()
     })

@@ -146,11 +146,7 @@ jobs:
       - name: Test undecodable paths on the development server
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
         working-directory: frontend
-        run: |
-          HOST=127.0.0.1 PORT=5184 pnpm --filter authv2 exec vite &
-          trap 'kill $!' EXIT
-          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:5184/healthz
-          pnpm --filter authv2 exec playwright test --forbid-only --reporter=list e2e/malformed-path.spec.ts
+        run: apps/authv2/e2e/malformed-path-dev.sh
   publish:
     name: authv2 / publish
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')

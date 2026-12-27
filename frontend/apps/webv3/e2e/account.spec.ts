@@ -1,5 +1,5 @@
 import type { BrowserContext } from '@playwright/test'
-import { admin, api, authenticate, expect, logOut, openForm, test, webv3 as base } from './logging-fixtures'
+import { admin, api, authenticate, expect, hydrated, logOut, openForm, test, webv3 as base } from './logging-fixtures'
 
 const branch = base ? new URL(base).hostname.includes('.next.') : false
 
@@ -28,6 +28,7 @@ test('anonymous login return is SSR stable and includes the fragment after hydra
   await expect(ssr.getByRole('link', { name: 'Sign up', exact: true })).toHaveAttribute('href', accountHref(loginHref, '/register', ssrReturn))
   await context.close()
   await page.goto(destination)
+  await hydrated(page)
   await expect.poll(async () => new URL((await page.getByRole('link', { name: 'Log in', exact: true }).getAttribute('href'))!).searchParams.get('return_to')).toBe(destination)
   await page.getByRole('link', { name: 'Skip to content' }).focus()
   await page.keyboard.press('Enter')

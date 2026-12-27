@@ -63,6 +63,23 @@ test('a short viewport keeps wheel scrolling inside the delete dialog', async ({
   await expect.poll(() => dialog.evaluate(node => node.scrollTop)).toBeLessThan(end)
   expect(await page.evaluate(() => scrollY)).toBe(behind)
   await page.screenshot({ path: testInfo.outputPath('dialog-scroll.png') })
+
+  await dialog.evaluate(node => {
+    node.style.maxHeight = 'none'
+    node.style.alignSelf = 'start'
+  })
+  const viewport = dialog.locator('..')
+  const bottom = await viewport.evaluate(node => node.scrollHeight - node.clientHeight)
+  expect(bottom).toBeGreaterThan(0)
+  await page.mouse.move(4, 90)
+  await page.mouse.wheel(0, -bottom)
+  await expect.poll(() => viewport.evaluate(node => node.scrollTop)).toBe(0)
+  await expect(dialog.getByRole('heading')).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(behind)
+  await page.mouse.wheel(0, bottom)
+  await expect.poll(() => viewport.evaluate(node => node.scrollTop)).toBe(bottom)
+  await expect(dialog.getByRole('button', { name: 'Keep log' })).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(behind)
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 })

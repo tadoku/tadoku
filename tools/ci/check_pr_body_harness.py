@@ -68,7 +68,8 @@ def case(name, want, change, title="fix(tadoku-api): x", body="", message="", be
             git(repo, "switch", "-q", "-")
         evidence = head = commit(repo, change)
         if after:
-            head = commit(repo, after)
+            for edit in after if isinstance(after, list) else [after]:
+                head = commit(repo, edit)
         text = body(side_commit if side else evidence) if callable(body) else body
         text = text.replace("{tree}", git(repo, "rev-parse", f"{evidence}^{{tree}}"))
         env = {"PR_TITLE": title, "PR_BODY": text}

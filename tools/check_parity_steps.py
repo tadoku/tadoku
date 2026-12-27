@@ -160,6 +160,10 @@ STEPS = {
     "verify-frontend-lint.yaml lint: Run linter acceptance and rule self-tests @4145f12a": ["pnpm check:lint:rules"],
     "verify-ops-scripts.yaml test: Install certutil @c7cf4f48": "ci-only: installs a runner package",
     "verify-ops-scripts.yaml test: Test affected operations scripts @a377f62d": ["scripts/ops/check.sh"],
+    "verify-pr-body.yaml verify: Check whether the diff needs the Paper TypeScript parser @65a985db":
+        "ci-only: skips the parser install on unrelated PRs",
+    "verify-pr-body.yaml verify: Install Paper's locked parser @27e0bf11": [
+        "pnpm --filter paper-ui install --frozen-lockfile --ignore-scripts => pnpm install --frozen-lockfile --ignore-scripts"],
     "verify-pr-body.yaml verify: Check the pull request title and body @7c2032d6": ["tools/ci/check_pr_body.py"],
     "verify-pr-size.yaml size: Count the changed files @49e3ebf5": "ci-only: only warns",
     "verify-repo-hygiene.yaml verify: Run fast static repository checks @36b9e8a8": [

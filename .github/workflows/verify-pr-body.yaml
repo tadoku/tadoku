@@ -22,6 +22,24 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Check whether the diff needs the Paper TypeScript parser
+        if: github.event.pull_request.user.type != 'Bot'
+        id: paper
+        run: |
+          if ! git diff --quiet --no-renames HEAD^1 HEAD -- 'frontend/packages/paper-ui/src/tokens/*.ts'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.paper.outputs.changed == 'true'
+        with:
+          version: 10.34.10
+
+      - name: Install Paper's locked parser
+        if: steps.paper.outputs.changed == 'true'
+        working-directory: frontend
+        run: pnpm --filter paper-ui install --frozen-lockfile --ignore-scripts
+
       - name: Check the pull request title and body
         if: github.event.pull_request.user.type != 'Bot'
         env:

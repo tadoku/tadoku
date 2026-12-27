@@ -213,6 +213,27 @@ ui = {"frontend/packages/paper-ui/src/button.tsx": "export const b = 1\n"}
 case("UI change with one attachment", "fail", ui, title="fix(paper-ui): x", body=verification, message="attachments")
 case("UI change before and after", "pass", ui, title="fix(paper-ui): x", body=lambda sha: verification(sha, shots=2))
 
+paper = "frontend/packages/paper-ui/src/tokens/css.ts"
+example = "frontend/packages/paper-ui/src/catalog/examples/applied-filters.removable.tsx"
+case("the styleguide shows example comments", "fail", {example: "// No filters\nexport const n = 1\n"},
+     before={example: "// All filters\nexport const n = 1\n"}, title="fix(paper): x", message="Frontend runtime")
+theme = "/**\n * Declares `dark:`.\n */\nexport const theme = `\n// dark\n`\n"
+updated = theme.replace("`dark:`", "`dark:` and `hover:`")
+spec = {"frontend/apps/webv3/e2e/theme.spec.ts": "export {}\n"}
+case("Paper documentation with a browser test", "pass", {paper: updated} | spec,
+     before={paper: theme}, title="test(webv3,paper): x")
+case("comment text in a template", "fail", {paper: updated.replace("// dark", "// hover")},
+     before={paper: theme}, title="fix(paper): x", message="Frontend runtime")
+case("Paper documentation alongside app code", "fail", {paper: updated} | web,
+     before={paper: theme}, title="fix(frontend): x", message="Frontend runtime")
+case("a Paper compiler directive", "fail", {paper: "// @ts-nocheck\n" + theme},
+     before={paper: theme}, title="fix(paper): x", message="Frontend runtime")
+for listed in (False, True):
+    case(f"Paper comment after verification {listed}", "pass", go, before={paper: theme},
+         after={paper: updated}, title="fix(repo): x", body=checks, commits=listed)
+    case(f"Paper code after verification {listed}", "fail", {paper: theme}, after={paper: updated + "export {}\n"},
+         title="fix(paper): x", body=lambda sha: verification(sha, shots=2), message="rerun", commits=listed)
+
 with tempfile.TemporaryDirectory() as repo:
     # The branch merges main, which changed another runtime file, after the tested commit.
     git(repo, "init", "-q")

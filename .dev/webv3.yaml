@@ -20,11 +20,11 @@ spec:
           value: "0.0.0.0"
         - name: PORT
           value: "3000"
-      # A running preview holds 0.8 to 1.5 GiB (December 2026).
+      # A running preview holds 1.9 GiB at the 95th percentile (5 days to 2026-12-27).
       resources:
         requests:
           cpu: 100m
-          memory: 1152Mi
+          memory: 1920Mi
         limits:
           cpu: "2"
           memory: 2560Mi

@@ -95,6 +95,15 @@ type tadoku struct {
 	options       int
 }
 
+var fakeUnits = []struct {
+	bot.Unit
+	rate float64
+}{
+	{bot.Unit{Key: "pages", ActivityID: 1, Name: "Page"}, 1},
+	{bot.Unit{Key: "characters", ActivityID: 1, Name: "Character", LanguageCode: new("jpn")}, 0.0025},
+	{bot.Unit{Key: "pages", ActivityID: 3, Name: "Page"}, 10},
+}
+
 var fakeOptions = func() bot.Options {
 	options := bot.Options{
 		Languages: []bot.Language{{Code: "jpn", Name: "Japanese"}, {Code: "kor", Name: "Korean"}},
@@ -103,11 +112,9 @@ var fakeOptions = func() bot.Options {
 			{ID: 2, Name: "Listening", InputType: "time_primary"},
 			{ID: 3, Name: "Writing", InputType: "amount_primary"},
 		},
-		Units: []bot.Unit{
-			{Key: "pages", ActivityID: 1, Name: "Pages"},
-			{Key: "characters", ActivityID: 1, Name: "Characters", LanguageCode: new("jpn")},
-			{Key: "pages", ActivityID: 3, Name: "Pages"},
-		},
+	}
+	for _, unit := range fakeUnits {
+		options.Units = append(options.Units, unit.Unit)
 	}
 	for _, code := range strings.Fields("cmn fra spa swe fas cym heb lat isl deu nld ita tha rus eng vie dan tur pol " +
 		"por ind afr aaa bbb ccc ddd eee") {
@@ -218,12 +225,18 @@ func fakeTadoku(t *testing.T) *tadoku {
 			"language":         language,
 			"activity":         map[string]any{"id": activity.ID, "name": activity.Name},
 			"duration_seconds": entry.DurationSeconds,
-			"score":            entry.Amount + float64(entry.DurationSeconds)/300,
 		}
 		if entry.UnitKey != "" {
 			saved["amount"] = entry.Amount
-			saved["unit"] = map[string]string{"key": entry.UnitKey, "name": strings.ToUpper(entry.UnitKey[:1]) +
-				entry.UnitKey[1:]}
+			for _, unit := range fakeUnits {
+				if unit.Key == entry.UnitKey && unit.Fits(entry.ActivityID, entry.LanguageCode) {
+					saved["unit"] = map[string]string{"key": unit.Key, "name": unit.Name}
+					saved["score"] = entry.Amount * unit.rate
+				}
+			}
+		} else {
+			rate := map[int]float64{1: 0.2, 2: 0.4, 3: 0.2}[entry.ActivityID]
+			saved["score"] = float64(entry.DurationSeconds) / 60 * rate
 		}
 		out, _ := json.Marshal(saved)
 		write(w, 201, string(out))

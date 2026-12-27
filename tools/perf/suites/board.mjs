@@ -150,6 +150,10 @@ function analyze(run, out, budget) {
     const board = String(args[3]).split(':leaderboard:')[1]
     ;(rebuilds[board] ??= []).push(micros / 1000)
   }
+  if (!Object.keys(rebuilds).length) {
+    measures.push({ id: 'C3', name: 'Valkey blocked per rebuild', unit: 'ms',
+      verdict: 'inconclusive', reason: 'no matching rebuild in the Valkey slow log' })
+  }
   for (const [board, ms] of Object.entries(rebuilds)) {
     measures.push({ id: 'C3', name: `${board} Valkey blocked per rebuild (max of ${ms.length})`, unit: 'ms',
       ...verdict({ kind: 'exact', value: Math.max(...ms), budget: { max: budget.rebuildBlockedMs } }) })

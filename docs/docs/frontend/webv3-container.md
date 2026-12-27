@@ -18,6 +18,12 @@ rules in `antonve/tadoku-argocd` must gain the path first.
 The server stops accepting connections at once on `SIGTERM`, so the Deployment
 needs a `preStop` delay that lets the edge remove the pod first.
 
+The server keeps an idle connection open for 5 minutes
+(`frontend/apps/webv3/server/plugins/keep-alive.ts`); the gateway must close it
+sooner, and does after 3 seconds. With Node's default of 6 seconds, a server
+that stalled for a few seconds closed connections whose next request was
+already waiting, and the gateway answered those requests with a 503.
+
 `node frontend/scripts/smoke-webv3-image.mjs --help` describes the image smoke
 check. `node frontend/scripts/smoke-webv3-heap.mjs --help` describes the heap
 check, which fails an image that keeps finished requests in memory.

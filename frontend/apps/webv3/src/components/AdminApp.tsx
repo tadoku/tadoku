@@ -4,7 +4,7 @@ import {
   Button, EmptyState, Flash, Modal, PageHeader, buttonClassName, usePaperForm, useStore,
 } from 'paper-ui'
 import { ExclamationTriangleIcon, TrashIcon, iconClassName } from 'paper-ui/icons'
-import { Fragment, useId, useState, type ReactNode } from 'react'
+import { Fragment, useId, useRef, useState, type ReactNode } from 'react'
 import {
   appQuery, appsHref, connectedLabel, orderedScopes, useModerateApp, type AdminAppDetail, type AppAction, type AppEvent,
   type ModerationResult,
@@ -269,6 +269,8 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
   const navigate = useNavigate()
   const { status, q } = route.useSearch()
   const formId = useId()
+  const consequence = useId()
+  const cancel = useRef<HTMLButtonElement>(null)
   const copy = actions[action]
   const [open, setOpen] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -302,10 +304,11 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
       open={open}
       onOpenChange={changeOpen}
       title={copy.title(app.name)}
+      initialFocus={cancel}
       footer={{
         kind: 'custom',
         content: <>
-          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button ref={cancel} variant="outline" aria-describedby={consequence} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
           <Button type="submit" form={formId} variant={copy.destructive ? 'destructive' : 'default'} disabled={pending}>
             {pending ? copy.pending : copy.confirm}
           </Button>
@@ -314,7 +317,7 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
     >
       <form.AppForm>
         <form.Form id={formId} className="grid gap-4">
-          <p className="m-0">{copy.body(app.name)}</p>
+          <p id={consequence} className="m-0">{copy.body(app.name)}</p>
           {copy.hint ? (
             <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
               {field => <field.TextArea label="Reason" hint={copy.hint} required rows={3} disabled={pending} />}

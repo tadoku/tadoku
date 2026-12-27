@@ -1,6 +1,6 @@
 import { Button, Flash, Modal, usePaperForm, useStore } from 'paper-ui'
 import { TrashIcon, iconClassName } from 'paper-ui/icons'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import {
   displayNameProblem,
   reasonLimit,
@@ -154,6 +154,8 @@ export function AccessRow({ user }: { user: AdminUser }) {
 function RoleChangeDialog({ user }: { user: AdminUser }) {
   const changeRole = useChangeRole()
   const formId = useId()
+  const consequence = useId()
+  const cancel = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const banning = user.role !== 'banned'
@@ -183,10 +185,11 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
       open={open}
       onOpenChange={changeOpen}
       title={banning ? `Ban ${name}?` : `Unban ${name}?`}
+      initialFocus={cancel}
       footer={{
         kind: 'custom',
         content: <>
-          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button ref={cancel} variant="outline" aria-describedby={consequence} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
           <Button type="submit" form={formId} variant={banning ? 'destructive' : 'default'} disabled={pending}>
             {pending ? (banning ? 'Banning…' : 'Unbanning…') : banning ? 'Ban user' : 'Unban user'}
           </Button>
@@ -195,7 +198,7 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
     >
       <form.AppForm>
         <form.Form id={formId} className="grid gap-4">
-          <p className="m-0">
+          <p id={consequence} className="m-0">
             {banning ? 'They are signed out and can’t use Tadoku until the ban is lifted.' : 'They can sign in and use Tadoku again.'}
           </p>
           <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
@@ -229,6 +232,8 @@ const sameAddress = (typed: string, stored: string) => typed.trim().toLowerCase(
 export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
   const fileDeletion = useFileDeletion()
   const formId = useId()
+  const consequence = useId()
+  const cancel = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [outcome, setOutcome] = useState<DeletionOutcome | null>(null)
   const form = usePaperForm({
@@ -267,10 +272,11 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
       open={open}
       onOpenChange={changeOpen}
       title={`Delete ${user.displayName || 'this user'}’s account?`}
+      initialFocus={cancel}
       footer={{
         kind: 'custom',
         content: <>
-          <Button variant="outline" disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button ref={cancel} variant="outline" aria-describedby={`${consequence} ${consequence}-data`} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
           <Button type="submit" form={formId} variant="destructive" disabled={!ready || pending}>
             {pending ? 'Filing deletion…' : 'Delete account'}
           </Button>
@@ -279,8 +285,8 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
     >
       <form.AppForm>
         <form.Form id={formId} className="grid gap-4 [&_p]:m-0">
-          <p>The account is locked at once and its data is deleted in the background. This can’t be undone.</p>
-          <ul className="m-0 grid gap-2 ps-5 text-sm">
+          <p id={consequence}>The account is locked at once and its data is deleted in the background. This can’t be undone.</p>
+          <ul id={`${consequence}-data`} className="m-0 grid gap-2 ps-5 text-sm">
             <li>Deleted: sign-in, sessions, the email address, logs outside finished contests and registrations in unfinished contests.</li>
             <li>
               Kept: logs in finished contests, anonymised as “Deleted participant” without descriptions or tags, and

@@ -59,9 +59,19 @@ test('tags are chips with the viewer\'s own tags and usage counts suggested by t
   await expect(page.getByRole('link', { name: 'Cancel', exact: true })).toHaveAttribute('href', '/')
   await amountInput(page).fill('2')
   await addTags(page, [tag, 'dropped'])
-  await expect(tagsInput(page)).toHaveAccessibleDescription(`Chosen: ${tag}, dropped`)
-  await tagsInput(page).press('Backspace')
-  await expect(page.getByRole('status').filter({ hasText: 'Chosen:' })).toHaveText(`Chosen: ${tag}`)
+  const input = tagsInput(page)
+  await input.press('Tab')
+  await expect(input).not.toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(input).toBeFocused()
+  await expect(input).toHaveAccessibleDescription(`Chosen: ${tag}, dropped`)
+  const status = await page.getByRole('status').filter({ hasText: 'Chosen:' }).evaluateHandle(node => node)
+  for (const description of [`Chosen: ${tag}`, 'None chosen']) {
+    await page.keyboard.press('Backspace')
+    await expect(input).toHaveAccessibleDescription(description)
+    expect(await status.evaluate(node => node.isConnected && node.textContent)).toBe(description)
+  }
+  await addTags(page, [tag])
   await expect(chip(page, tag)).toBeVisible()
   const first = await createLog(page)
   expect((await record(readerContext, first)).tags).toEqual([tag])
@@ -78,27 +88,6 @@ test('tags are chips with the viewer\'s own tags and usage counts suggested by t
 
   const second = await createLog(page)
   expect((await record(readerContext, second)).tags).toEqual([tag])
-})
-
-test('Add stays highlighted when tag suggestions arrive before Enter', async ({ newcomer }) => {
-  const page = await newcomer.context.newPage()
-  let release!: () => void
-  const pending = new Promise<void>(resolve => { release = resolve })
-  await page.route(url => url.pathname.includes('/_serverFn/') && url.search.includes('query'), async route => {
-    await pending
-    await route.continue()
-  })
-  await openForm(page)
-  const input = tagsInput(page)
-  await input.fill('pod')
-  await input.press('ArrowUp')
-  const add = page.getByRole('option', { name: 'Add “pod”' })
-  await expect(input).toHaveAttribute('aria-activedescendant', (await add.getAttribute('id'))!)
-  release()
-  await expect(page.getByRole('option', { name: 'podcast' })).toBeVisible()
-  await expect(input).toHaveAttribute('aria-activedescendant', (await add.getAttribute('id'))!)
-  await input.press('Enter')
-  await expect(chip(page, 'pod')).toBeVisible()
 })
 
 test('the tag sidebar toggles tags, stops at ten and follows the activity, beside or below the form', async ({ readerContext }, testInfo) => {

@@ -74,3 +74,24 @@ test('tags that save as the same text only take one slot each', async ({ returni
   await expect(statValue(page, 'Tags')).toHaveText('i, οσ')
   await page.screenshot({ path: testInfo.outputPath('saved-tags.png') })
 })
+
+test('Add stays highlighted when tag suggestions arrive before Enter', async ({ newcomer }) => {
+  const page = await newcomer.context.newPage()
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route(url => url.pathname.includes('/_serverFn/') && url.search.includes('query'), async route => {
+    await pending
+    await route.continue()
+  })
+  await openForm(page)
+  const input = page.getByRole('combobox', { name: /^Tags \(/ })
+  await input.fill('pod')
+  await input.press('ArrowUp')
+  const add = page.getByRole('option', { name: 'Add “pod”' })
+  await expect(input).toHaveAttribute('aria-activedescendant', (await add.getAttribute('id'))!)
+  release()
+  await expect(page.getByRole('option', { name: 'podcast' })).toBeVisible()
+  await expect(input).toHaveAttribute('aria-activedescendant', (await add.getAttribute('id'))!)
+  await input.press('Enter')
+  await expect(page.getByRole('button', { name: 'Remove pod', exact: true })).toBeVisible()
+})

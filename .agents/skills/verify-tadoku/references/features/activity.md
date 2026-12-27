@@ -36,9 +36,10 @@ leaderboard values; don't edit seed logs or another run's records.
    score as a log confirmed with Enter. With the scoring engine in shadow
    mode, the development API stores 100 points despite the 20-point estimate.
    Pressing Escape before leaving the field should discard the pending tag.
-   Add two tags with Enter and refocus the field. Its accessible description
+   Add two tags with Enter, then Tab away and Shift+Tab back. The field description
    should include both tags. Press Backspace twice in the empty input and check
-   the live status for the remaining tag, then "None chosen".
+   the same live status and field description for the remaining tag, then
+   "None chosen". Add one tag back before saving and check the Tags row on the saved log.
    Check that the estimate's paragraph is a polite, atomic live region. Clear
    the amount and type a different one. The dash should stay until the new
    estimate arrives, with no repeat of the old score.

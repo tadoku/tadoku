@@ -157,8 +157,9 @@ filters stay selected.
 ## Traps
 
 When the catalog offers a code such as `en` or `yue-hk`, verify the score
-estimate, save and edit with that language. Branch administrators cannot add
-shared languages.
+estimate, save and edit with that language. Reopen Log activity and reload it.
+Both the language and activity should stay selected. Branch administrators
+cannot add shared languages.
 
 Logging and contest submission are separate steps, so creating a log does not
 prove it reached a contest leaderboard. Years, dates and eligible contests

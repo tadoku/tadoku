@@ -13,7 +13,7 @@ export const formatLastLogged = ({ languageCode, activityId }: LastLogged) => `$
 
 /** The remembered choices, or undefined for anything `formatLastLogged` doesn't write. */
 export function parseLastLogged(value: string | undefined): LastLogged | undefined {
-  const [, languageCode, activityId] = value?.match(/^([a-z]{3})\.(\d{1,9})$/) ?? []
+  const [, languageCode, activityId] = value?.match(/^([a-zA-Z0-9_-]{1,10})\.(\d{1,9})$/) ?? []
   return languageCode && activityId ? { languageCode, activityId } : undefined
 }
 
@@ -34,7 +34,7 @@ const activityKey = 'log-form-v2:last-logged-activity'
 export function adoptStoredChoices(): LastLogged | undefined {
   if (readLastLogged()) return undefined
   try {
-    const stored = parseLastLogged(`${localStorage.getItem(languageKey)}.${localStorage.getItem(activityKey)}`)
+    const stored = parseLastLogged(`${localStorage.getItem(languageKey) ?? ''}.${localStorage.getItem(activityKey)}`)
     if (!stored) return undefined
     document.cookie = `${lastLoggedCookie}=${formatLastLogged(stored)}; path=/; max-age=${lastLoggedMaxAge}; samesite=lax; secure`
     localStorage.removeItem(languageKey)

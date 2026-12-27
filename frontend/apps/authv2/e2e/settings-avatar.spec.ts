@@ -137,6 +137,25 @@ test('a hydrated Fetch latest refreshes through the API and reloads the image', 
   await page.screenshot({ path: test.info().outputPath('fetched.png') })
 })
 
+test('fetching the avatar again returns focus even when the address stays the same', async ({ page }) => {
+  await answerBrowser(page)
+  await page.goto('/settings?saved=avatar')
+  await waitForHydration(page)
+  const button = settingRow(page, 'Avatar').getByRole('button', { name: 'Fetch latest avatar' })
+  let finish!: () => void
+  const pending = new Promise<void>(resolve => { finish = resolve })
+  await page.route(`https://tadoku.lab${refresh}`, async route => {
+    if (route.request().method() === 'POST') await pending
+    await route.fallback()
+  })
+  await button.press('Enter')
+  await expect(settingRow(page, 'Avatar').getByRole('button')).toBeDisabled()
+  finish()
+  await expect(button).toBeEnabled()
+  await page.screenshot({ path: test.info().outputPath('refetched.png') })
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+})
+
 test('a hydrated Fetch latest whose image reload fails says other pages may show the old avatar', async ({ page }) => {
   await answerBrowser(page)
   await page.route(avatar, route => route.abort())

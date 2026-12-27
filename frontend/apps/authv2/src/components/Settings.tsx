@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   continuation, displayNameProblem, emailProblem, passwordProblem, problemFor, withReturnTo, type Code,
 } from '../lib/identity'
+import { focusPageHeading } from '../lib/focus'
 import { navigate, useAccountForm } from '../lib/account-form'
 import {
   settingsView, type AccountSearch, type SettingsEditor, type SettingsSaved, type SettingsTab, type SettingsView,
@@ -167,7 +168,9 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
         description: 'We fetched your latest avatar, but other Tadoku pages may show your old one for a while.',
       }))
       setFetchedAt(Date.now())
-      return showSaved('avatar')
+      await showSaved('avatar')
+      // A second refresh leaves the address unchanged, so the router skips its focus handler.
+      if (saved) focusPageHeading()
     },
   })
   const version = fetchedAt ?? (saved ? fetched : undefined)

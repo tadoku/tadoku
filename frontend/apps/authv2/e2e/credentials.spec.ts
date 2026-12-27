@@ -55,8 +55,11 @@ test('credentials typed before hydration are kept and sent straight to the ident
     ['/register', 'Create account', '/api/internal/identity/registration'],
     ['/login', 'Log in', '/api/internal/identity/login'],
   ] as const) {
+    // Vite can reload the first document while optimizing dependencies. Type into the next one.
+    await page.goto(path, { waitUntil: 'commit' })
+    await waitForHydration(page)
     const scripts = await holdScripts(page)
-    await page.goto(path, { waitUntil: 'domcontentloaded' })
+    await page.reload({ waitUntil: 'domcontentloaded' })
     if (path === '/register') await page.getByLabel('Display name').fill('Early Reader')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)

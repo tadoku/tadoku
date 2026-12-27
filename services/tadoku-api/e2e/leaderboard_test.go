@@ -78,6 +78,7 @@ func TestImmersionFetchLeaderboardForYear(t *testing.T) {
 		{description: []string{"invalid", "utf8", "language", "code"}, want: http.StatusBadRequest},
 		{description: []string{"tag", "filtered"}, want: http.StatusOK},
 		{description: []string{"tag", "filtered", "score", "above", "zero"}, want: http.StatusOK},
+		{description: []string{"halfway", "score"}, want: http.StatusOK},
 	}
 	for _, test := range tests {
 		name := APITestName("ImmersionFetchLeaderboardForYear", test.want, test.description...)
@@ -203,7 +204,7 @@ func runLeaderboardCase(t *testing.T, name string, want int, cache, cacheKey str
 			if err != nil {
 				t.Fatal(err)
 			}
-			previous := strings.TrimSuffix(marker, ":4dp")
+			previous := strings.TrimSuffix(marker, "-even")
 			if err := client.Do(t.Context(), client.B().Set().Key(key).Value(previous).Build()).Error(); err != nil {
 				t.Fatal(err)
 			}
@@ -246,7 +247,7 @@ func seedLeaderboardCache(t *testing.T, tenantKey, cacheKey, cache string) {
 	version := strconv.FormatInt(leaderboardVersion(t, tenantKey, board), 10)
 	marker := client.B().Set().
 		Key(key + ":last_updated").
-		Value("version:" + version + ":" + strconv.FormatInt(size, 10) + ":4dp").
+		Value("version:" + version + ":" + strconv.FormatInt(size, 10) + ":4dp-even").
 		Build()
 	if err := client.Do(t.Context(), marker).Error(); err != nil {
 		t.Fatal(err)
@@ -274,7 +275,7 @@ func verifyRebuiltLeaderboardCache(t *testing.T, tenantKey, key string) {
 	cacheKey := "tenant:" + tenantKey + ":" + key
 	client := leaderboardValkey.client
 	marker, err := client.Do(t.Context(), client.B().Get().Key(cacheKey+":last_updated").Build()).ToString()
-	if err != nil || !strings.HasSuffix(marker, ":4dp") {
+	if err != nil || !strings.HasSuffix(marker, ":4dp-even") {
 		t.Fatalf("leaderboard rebuild marker = %q, err = %v", marker, err)
 	}
 	entries, err := client.Do(

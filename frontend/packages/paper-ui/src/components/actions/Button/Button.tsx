@@ -24,6 +24,9 @@ export interface ButtonRecipeOptions {
   readonly className?: string;
 }
 
+const contentTransition = "transition-swap duration-quick ease-out";
+const hiddenContent = "opacity-0 blur-swap";
+
 export const button = tv({
   slots: {
     base: [
@@ -35,12 +38,13 @@ export const button = tv({
       "not-disabled:not-aria-disabled:active:scale-press",
       "disabled:cursor-default disabled:bg-disabled disabled:text-muted aria-disabled:cursor-default aria-disabled:bg-disabled aria-disabled:text-muted",
     ],
-    icon: "paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full",
+    icon: ["paper-button__icon inline-grid size-icon flex-none place-items-center *:size-full", contentTransition],
     spinner: [
       "paper-button__spinner absolute inset-0 m-auto size-icon",
-      "rounded-full border-edge border-current border-e-transparent animate-spin motion-reduce:animate-none",
+      "rounded-full border-edge border-current border-e-transparent",
+      "opacity-0 pointer-events-none transition-opacity duration-quick ease-out",
     ],
-    label: "paper-button__label",
+    label: ["paper-button__label", contentTransition],
     status: "paper-visually-hidden sr-only",
   },
   variants: {
@@ -86,7 +90,14 @@ export const button = tv({
     },
     fullWidth: { true: { base: "paper-button--full-width w-full" } },
     /** The spinner covers the content, which keeps its space so the button does not change size. */
-    loading: { true: { base: "paper-button--loading", icon: "opacity-0", label: "opacity-0" } },
+    loading: {
+      true: {
+        base: "paper-button--loading",
+        icon: hiddenContent,
+        label: hiddenContent,
+        spinner: "opacity-full motion-safe:animate-spin",
+      },
+    },
   },
   defaultVariants: { variant: "default" },
 });
@@ -147,7 +158,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       }
       className={buttonClassName({ variant, fullWidth, loading, className })}
     >
-      {loading ? <span className={slots.spinner()} aria-hidden="true" /> : null}
+      <span className={slots.spinner()} aria-hidden="true" />
       {leadingIcon ? (
         <span className={slots.icon()} aria-hidden="true">
           {leadingIcon}

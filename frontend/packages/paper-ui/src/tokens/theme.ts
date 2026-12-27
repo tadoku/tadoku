@@ -391,6 +391,7 @@ const translate = {
 /** Tailwind's `scale-*` and `translate-*` set their own properties, so movement lists them beside `transform`. */
 const transitionProperty = {
   enter: 'opacity, transform, translate, scale',
+  swap: 'opacity, filter',
   feedback: 'color, background-color, border-color, text-decoration-color, transform, translate, scale',
 } as const
 const ease = {
@@ -399,7 +400,7 @@ const ease = {
   sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
 } as const
 const gridTemplateRows = { docs: 'auto 1fr' } as const
-const blur = { scrim: '0.375rem', spoiler: '0.75rem' } as const
+const blur = { swap: travel('2px', '0px'), scrim: '0.375rem', spoiler: '0.75rem' } as const
 
 const zIndex = {
   behind: '-1',

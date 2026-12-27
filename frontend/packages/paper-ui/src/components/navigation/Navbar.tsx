@@ -1,4 +1,3 @@
-import { Menu } from "@base-ui/react/menu";
 import {
   useId,
   useRef,
@@ -9,7 +8,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Bars3Icon, ChevronDownIcon, XMarkIcon, iconClassName } from "../../icons";
+import { Bars3Icon, XMarkIcon, iconClassName } from "../../icons";
 import {
   disabledLinkClick,
   linkIsCurrent,
@@ -17,27 +16,18 @@ import {
   type NavigationItem,
   type NavigationLinkRenderer,
 } from "./navigation";
-import { surface } from "../../foundations/recipes";
-import { cn } from "../../foundations/variants";
-import { navbar, navigationIcon, type NavbarSlot } from "./styles";
+import { navbar, type NavbarSlot } from "./styles";
 
 
 function noSubscription() {
   return () => {};
 }
 
-export interface NavigationDropdown {
-  readonly type: "dropdown";
-  readonly id: string;
-  readonly label: string;
-  readonly links: readonly NavigationItem[];
-}
-
 export interface NavigationDirectLink extends NavigationItem {
   readonly type: "link";
 }
 
-export type NavbarItem = NavigationDirectLink | NavigationDropdown;
+export type NavbarItem = NavigationDirectLink;
 
 export interface NavbarProps {
   readonly navigation: readonly NavbarItem[];
@@ -59,76 +49,6 @@ export interface NavbarProps {
   readonly contained?: boolean;
   /** Classes merged over a part's own, for the application shell's layout. */
   readonly classNames?: Partial<Record<NavbarSlot, string>>;
-}
-
-function NavbarDropdownMenu({
-  item,
-  currentPath,
-  renderLink,
-}: {
-  readonly item: NavigationDropdown;
-  readonly currentPath?: string;
-  readonly renderLink?: NavigationLinkRenderer;
-}) {
-  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
-  const slots = navbar();
-
-  return (
-    <Menu.Root>
-      <Menu.Trigger
-        ref={(node: HTMLElement | null) => {
-          if (node && node.ownerDocument.body !== portalContainer) {
-            setPortalContainer(node.ownerDocument.body);
-          }
-        }}
-        className={slots.trigger()}
-      >
-        <span>{item.label}</span>
-        <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />
-      </Menu.Trigger>
-      <Menu.Portal container={portalContainer}>
-        <Menu.Positioner className={slots.positioner()} sideOffset={6} align="end">
-          <Menu.Popup className={cn(surface({ tone: "overlay", elevation: "floating" }), slots.dropdown())}>
-            {item.links.map((link) => {
-              const current = linkIsCurrent(link, currentPath);
-              if (link.disabled) {
-                return (
-                  <Menu.Item
-                    key={link.id}
-                    className={slots.item()}
-                    disabled
-                    label={link.label}
-                  >
-                    {link.icon ? <span className={navigationIcon} aria-hidden="true">{link.icon}</span> : null}
-                    <span>{link.label}</span>
-                  </Menu.Item>
-                );
-              }
-              return (
-                <Menu.LinkItem
-                  key={link.id}
-                  className={slots.item()}
-                  label={link.label}
-                  closeOnClick
-                  aria-current={current ? "page" : undefined}
-                  onClick={link.onSelect}
-                  render={renderNavigationLink(renderLink, {
-                    href: link.href,
-                    children: (
-                      <>
-                        {link.icon ? <span className={navigationIcon} aria-hidden="true">{link.icon}</span> : null}
-                        <span>{link.label}</span>
-                      </>
-                    ),
-                  })}
-                />
-              );
-            })}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
-    </Menu.Root>
-  );
 }
 
 export function Navbar({
@@ -189,9 +109,6 @@ export function Navbar({
         {navigation.length > 0 ? (
           <div className={slots.links({ className: classNames.links })}>
             {navigation.map((item) => {
-              if (item.type === "dropdown") {
-                return <NavbarDropdownMenu key={item.id} item={item} currentPath={currentPath} renderLink={renderLink} />;
-              }
               const current = linkIsCurrent(item, currentPath);
               return renderNavigationLink(renderLink, {
                 href: item.href,
@@ -243,8 +160,7 @@ export function Navbar({
           // Paper hides [hidden] with !important, so the server panel relies on its classes, which :target overrides.
           hidden={hydrated ? !mobileOpen : undefined}
         >
-          {navigation.map((item) =>
-          item.type === "link" ? (
+          {navigation.map((item) => (
             <div key={item.id}>
               {renderNavigationLink(renderLink, {
                 href: item.href,
@@ -259,31 +175,7 @@ export function Navbar({
                 children: item.label,
               })}
             </div>
-          ) : (
-            <section className="paper-navbar__mobile-group" key={item.id} aria-labelledby={`${menuId}-${item.id}`}>
-              <h2 id={`${menuId}-${item.id}`} className={slots.groupTitle()}>{item.label}</h2>
-              {item.links.map((link) =>
-                renderNavigationLink(renderLink, {
-                  href: link.href,
-                  className: slots.mobileLink({ className: classNames.mobileLink }),
-                  "aria-current": linkIsCurrent(link, currentPath) ? "page" : undefined,
-                  "aria-disabled": link.disabled || undefined,
-                  tabIndex: link.disabled ? -1 : undefined,
-                  onClick: link.disabled ? disabledLinkClick : () => {
-                    link.onSelect?.();
-                    closeMobile();
-                  },
-                  children: (
-                    <>
-                      {link.icon ? <span className={navigationIcon} aria-hidden="true">{link.icon}</span> : null}
-                      <span>{link.label}</span>
-                    </>
-                  ),
-                }, link.id),
-              )}
-            </section>
-          ),
-          )}
+          ))}
           {mobileFooter?.(closeMobile)}
         </div>
       ) : null}

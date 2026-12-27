@@ -195,7 +195,6 @@ export {
   type NavbarItem,
   type NavbarProps,
   type NavigationDirectLink,
-  type NavigationDropdown,
   type NavigationItem,
   type NavigationLinkProps,
   type NavigationLinkRenderer,

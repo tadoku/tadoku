@@ -23,15 +23,6 @@ const renderRouterLink: NavigationLinkRenderer = (props) => (
 const navbarItems = [
   { type: "link", id: "home", label: "Home", href: "/", current: true },
   { type: "link", id: "contests", label: "Contests", href: "/contests" },
-  {
-    type: "dropdown",
-    id: "account",
-    label: "Account",
-    links: [
-      { id: "profile", label: "Profile", href: "/profile" },
-      { id: "settings", label: "Settings", href: "/settings" },
-    ],
-  },
 ] as const;
 
 describe("router-neutral navigation", () => {
@@ -60,7 +51,7 @@ describe("router-neutral navigation", () => {
     const trigger = screen.getByRole("button", { name: "Open menu" });
     await user.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Profile" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Contests" })).toHaveLength(2);
     await user.keyboard("{Escape}");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
@@ -90,7 +81,7 @@ describe("router-neutral navigation", () => {
     const user = userEvent.setup();
     const signOut = vi.fn();
     render(
-      <Navbar brand="Tadoku" brandHref="/" navigation={navbarItems.slice(0, 2)}
+      <Navbar brand="Tadoku" brandHref="/" navigation={navbarItems}
         mobileFooter={(closeMenu) => <>
           <a href="/profile" onClick={(event) => { event.preventDefault(); closeMenu(); }}>My profile</a>
           <button type="button" onClick={() => { signOut(); closeMenu(); }}>Log out</button>
@@ -129,40 +120,6 @@ describe("router-neutral navigation", () => {
     expect(navigation.querySelector(".paper-navbar__actions")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Open menu" })).not.toBeInTheDocument();
     expect(navigation.querySelector(".paper-navbar__mobile-panel")).toBeNull();
-  });
-
-  it("uses Base UI keyboard behavior for the Navbar account dropdown", async () => {
-    const user = userEvent.setup();
-    render(<Navbar brand="Tadoku" brandHref="/" navigation={navbarItems} />);
-
-    const trigger = screen.getByRole("button", { name: "Account" });
-    trigger.focus();
-    await user.keyboard("{Enter}");
-    const profile = await screen.findByRole("menuitem", { name: "Profile" });
-    expect(profile).toHaveFocus();
-    await user.keyboard("{ArrowDown}");
-    expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveFocus();
-    await user.keyboard("{Escape}");
-    expect(trigger).toHaveFocus();
-  });
-
-  it("keeps Navbar dropdown portals in the trigger owner document", async () => {
-    const frame = document.createElement("iframe");
-    document.body.append(frame);
-    const frameDocument = frame.contentDocument!;
-    const container = frameDocument.createElement("div");
-    frameDocument.body.append(container);
-    const user = userEvent.setup({ document: frameDocument });
-    const { unmount } = render(
-      <Navbar brand="Tadoku" brandHref="/" navigation={navbarItems} />,
-      { container, baseElement: frameDocument.body },
-    );
-
-    await user.click(within(frameDocument.body).getByRole("button", { name: "Account" }));
-    expect(await within(frameDocument.body).findByRole("menu")).toBeInTheDocument();
-    expect(document.body.querySelector('[role="menu"]')).toBeNull();
-    unmount();
-    frame.remove();
   });
 
   it("marks Sidebar current state and removes disabled links from keyboard activation", async () => {

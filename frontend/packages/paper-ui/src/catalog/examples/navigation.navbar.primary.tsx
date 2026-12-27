@@ -4,15 +4,6 @@ import { Navbar, stack } from 'paper-ui'
 const navbarNavigation = [
   { type: 'link', id: 'home', label: 'Home', href: '#home' },
   { type: 'link', id: 'contests', label: 'Contests', href: '#contests' },
-  {
-    type: 'dropdown',
-    id: 'guides',
-    label: 'Guides',
-    links: [
-      { id: 'start', label: 'Start here', href: '#start' },
-      { id: 'scoring', label: 'Scoring and rules', href: '#scoring' },
-    ],
-  },
 ] as const
 
 export default function NavbarExample() {

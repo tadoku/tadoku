@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
+import { watchToast } from './contest-announcement'
 import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, register, submitLog, type Contest, type Logs, type NewLog, day } from './contest-profile'
 import { accountId, activityEntries, admin, api, expect, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score, standingRows } from './standings'
@@ -213,6 +214,7 @@ test('an administrator removes a log from a contest with a reason; a participant
   const notifications = page.getByRole('region', { name: 'Notifications' })
   for (const remaining of [1, 0]) {
     await expect(removeButtons(page).first()).toBeEnabled()
+    const announced = await watchToast(page, 'Log removed from contest.')
     await removeButtons(page).first().press('Enter')
     await dialog.getByLabel('Reason').fill('Duplicate entry from the Webv3 moderation journey')
     await expect(dialog).toBeVisible()
@@ -224,8 +226,7 @@ test('an administrator removes a log from a contest with a reason; a participant
     await expect(dialog).toHaveCount(0)
     await expect(removeButtons(page)).toHaveCount(remaining)
     await expect(page.getByRole('region', { name: 'Activity' })).toBeFocused()
-    const message = notifications.getByText('Log removed from contest.')
-    await expect(message).toBeVisible()
+    const message = await announced()
     if (remaining === 1) {
       await notifications.getByRole('button', { name: 'Dismiss notification' }).click()
       await expect(message).toHaveCount(0)

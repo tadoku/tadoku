@@ -308,8 +308,8 @@ check "and reports the stale digest in the summary" grep -qxF -- "- prod: \`$sta
 check "tagged refuses a tag that stays unreadable" says "names nothing readable, not the tested $candidate" tagged 0 ''
 check "and reports that in the summary" grep -qxF -- '- prod: `unreadable`' "$STUB/summary"
 check "tagged refuses a failed read that prints the digest" says "names nothing readable" tagged 0 "failed $candidate"
-check "and still refuses it after retrying" says "names nothing readable" tagged 1 "failed $candidate"
-check "and read more than once" test "$(wc -l <"$STUB/read-count")" -gt 1
+check "and reads again after one" prints "example.test/webv3:prod names $candidate" tagged 60 "failed $candidate" "$candidate"
+check "which takes two reads" reads 2
 check "tagged never accepts a near match" says "not the tested $candidate" tagged 0 "${candidate}0"
 malformed() { WANT=sha256:short tagged 0 "$candidate"; }
 check "tagged refuses a malformed digest" says "is not an image digest" malformed

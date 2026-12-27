@@ -1,9 +1,9 @@
 export const routeAnnouncerId = 'route-announcer'
 
 /** `retried` is the Try again button that reloaded the page in place, when one did. */
-export function scheduleArrival(retried?: Element) {
+export function scheduleArrival(retried?: Element, heading = 'main h1') {
   // oxlint-disable-next-line paper/no-effect -- Defer focus and announcement until the resolved route has painted.
-  requestAnimationFrame(() => setTimeout(() => arrive(retried)))
+  requestAnimationFrame(() => setTimeout(() => arrive(retried, heading)))
 }
 
 /**
@@ -12,8 +12,8 @@ export function scheduleArrival(retried?: Element) {
  * and so does a control inside `data-keeps-focus` that stays on the page, such as a leaderboard's Filters trigger.
  * A retry also leaves focus wherever the reader moved it while the page loaded, such as the open phone menu.
  */
-function arrive(retried?: Element) {
-  const target = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main')
+function arrive(retried: Element | undefined, heading: string) {
+  const target = document.querySelector<HTMLElement>(heading) ?? document.querySelector<HTMLElement>('main')
   if (target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   const active = document.activeElement
   const moved = retried && active && active !== retried && active !== document.body

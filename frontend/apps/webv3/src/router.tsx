@@ -38,10 +38,19 @@ export function getRouter() {
     if (route.id.startsWith('/admin/')) route.update({ pendingMs: Infinity })
   }
   setupRouterSsrQueryIntegration({ router, queryClient })
-  if (typeof document !== 'undefined') router.subscribe('onResolved', ({ fromLocation, pathChanged }) => {
-    if (fromLocation && pathChanged) scheduleArrival()
+  if (typeof document !== 'undefined') router.subscribe('onResolved', ({ fromLocation, toLocation, pathChanged }) => {
+    if (!fromLocation) return
+    if (pathChanged) scheduleArrival()
+    else if (toLocation.hash === 'profile-contests' && contestPage(fromLocation.search) !== contestPage(toLocation.search)
+      && router.state.matches.some(match => match.routeId === '/_site/profile/$id/statistics/{-$year}')) {
+      scheduleArrival(undefined, '#profile-contests')
+    }
   })
   return router
+}
+
+function contestPage({ contests }: Record<string, unknown>) {
+  return typeof contests === 'number' && Number.isSafeInteger(contests) && contests > 0 ? contests : 1
 }
 
 /**

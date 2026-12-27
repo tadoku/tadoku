@@ -165,6 +165,7 @@ test('native Settings forms send only what the visitor changed', async ({ browse
   // replays it as the account host so the server's Origin check applies.
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, javaScriptEnabled: false })
   const page = await context.newPage()
+  await stubAvatars(page)
   let posted: { path: string; type?: string; body: string } | undefined
   await page.route('**/actions/*', async route => {
     const submitted = route.request()

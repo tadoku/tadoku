@@ -58,6 +58,7 @@ const tabs = tv({
       "rounded-none border-0 border-b-edge border-b-transparent bg-transparent bg-clip-padding px-field-x py-field-y",
       "font-semibold leading-none text-muted",
       "not-disabled:not-data-active:hover:bg-neutral-hover not-disabled:not-data-active:hover:text-ink",
+      "not-disabled:not-data-disabled:active:bg-neutral-hover not-disabled:not-data-disabled:active:text-ink",
       "data-active:border-b-link data-active:bg-transparent data-active:text-ink",
       "focus-visible:z-lift focus-visible:outline-ring focus-visible:outline-focus focus-visible:-outline-offset-ring",
       "disabled:cursor-default disabled:text-muted disabled:opacity-disabled",

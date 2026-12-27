@@ -32,7 +32,8 @@ const modal = tv({
     close: [
       "paper-modal__icon-close grid size-control flex-none cursor-pointer place-items-center",
       "border border-transparent bg-transparent p-0 text-2xl text-muted",
-      "hover:border-rule hover:bg-raised hover:text-ink",
+      "not-disabled:hover:border-rule not-disabled:hover:bg-raised not-disabled:hover:text-ink",
+      "not-disabled:active:border-rule not-disabled:active:bg-raised not-disabled:active:text-ink",
     ],
     content: "paper-modal__content p-5",
     failure: "paper-modal__failure",

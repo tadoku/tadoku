@@ -18,6 +18,7 @@ const maxWebhookBody = 1 << 20
 type webhookEvent struct {
 	body     []byte
 	delivery string
+	image    string
 }
 
 type packageEvent struct {
@@ -76,6 +77,7 @@ func (g *gateway) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	event := webhookEvent{
 		body:     body,
 		delivery: r.Header.Get("X-GitHub-Delivery"),
+		image:    eventPayload.Package.Owner.Login + "/" + eventPayload.Package.Name,
 	}
 	select {
 	case g.queue <- event:

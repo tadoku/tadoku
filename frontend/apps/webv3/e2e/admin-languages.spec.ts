@@ -260,15 +260,14 @@ test.describe('successful changes', () => {
   async function openEnglishDuringSave(page: Page, submit: () => Promise<void>) {
     let hold!: (route: Route) => void
     const pending = new Promise<Route>(resolve => { hold = resolve })
-    const serverFunctions = '**/_serverFn/**'
-    await page.route(serverFunctions, route => isSaveRequest(route.request()) ? hold(route) : route.continue())
+    // The route stays: removing it can leave the list reread that follows the save paused for good.
+    await page.route('**/_serverFn/**', route => isSaveRequest(route.request()) ? hold(route) : route.continue())
     await submit()
     const save = await pending
     await languageList(page).getByRole('link', { name: /English/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'English', exact: true })).toBeVisible()
     await save.continue()
     expect((await save.request().response())?.ok()).toBe(true)
-    await page.unroute(serverFunctions)
   }
 
   test('a save finishing after its language was left confirms without moving or offering an Undo', async ({ adminContext }) => {

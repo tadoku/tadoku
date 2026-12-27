@@ -253,7 +253,7 @@ test('an administrator drafts, publishes and activates a contest rule set', asyn
   await publish.click()
   await dialog.getByRole('button', { name: 'Publish' }).click()
   await expect(versionTags(version)).toHaveText(['Published'])
-  const announced = await watchToast(page, 'Scoring version activated.')
+  const announced = await watchToast(page, 'Scoring version activated.', 'activation', 1)
   await version.getByRole('button', { name: `Activate version ${draft.version}` }).click()
   await page.getByRole('dialog', { name: `Activate version ${draft.version}?` }).getByRole('button', { name: 'Activate' }).click()
   await expect(versionTags(version)).toHaveText(['Published', 'Active'])

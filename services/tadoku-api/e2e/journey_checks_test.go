@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"context"
 	"net/http"
 	"os"
 	"os/exec"
@@ -8,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
 )
@@ -22,6 +24,10 @@ func TestJourneyRunnerGuards(t *testing.T) {
 		name string
 		want []string
 	}{
+		{
+			name: "TestProbeLeakedConnection",
+			want: []string{"probe leaked a connection", "timed out closing test database pools"},
+		},
 		{name: "TestProbeJourneyResetTwice", want: []string{"a serial journey is reset once"}},
 		{name: "TestProbeJourneyLeavesFault", want: []string{"remove a fault afterReset installs in its cleanup"}},
 		{
@@ -30,7 +36,9 @@ func TestJourneyRunnerGuards(t *testing.T) {
 		},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
-			command := exec.Command(os.Args[0], "-test.run=^"+probe.name+"$", "-test.v")
+			ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+			defer cancel()
+			command := exec.CommandContext(ctx, os.Args[0], "-test.run=^"+probe.name+"$", "-test.v")
 			command.Env = []string{journeyProbeEnv + "=1"}
 			for _, variable := range os.Environ() {
 				if !strings.HasPrefix(variable, "XML_OUTPUT_FILE=") && !strings.HasPrefix(variable, "TEST_SHARD_") &&
@@ -40,11 +48,22 @@ func TestJourneyRunnerGuards(t *testing.T) {
 			}
 			output, err := command.CombinedOutput()
 			missing := func(want string) bool { return !strings.Contains(string(output), want) }
-			if err == nil || slices.ContainsFunc(probe.want, missing) {
+			if ctx.Err() != nil || err == nil || slices.ContainsFunc(probe.want, missing) {
 				t.Fatalf("probe error = %v, want a failure containing %q\n%s", err, probe.want, output)
 			}
 		})
 	}
+}
+
+func TestProbeLeakedConnection(t *testing.T) {
+	if os.Getenv(journeyProbeEnv) == "" {
+		return
+	}
+	serialtest.Require(t, "a connection held through teardown")
+	if _, err := api.db.AppPool.Acquire(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	t.Fatal("probe leaked a connection")
 }
 
 func TestProbeJourneyResetTwice(t *testing.T) {

@@ -166,7 +166,7 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
     if (branch.includes('existing')) {
       prepareBranch(branch, true)
       const refusal = fs.readFileSync(path.join(evidence, report.steps.at(-1).log), 'utf8')
-      if (!refusal.includes('phase 4.6')) throw new Error('Legacy-owned retained databases must fail closed and point to approved phase 4.6 removal')
+      if (!refusal.includes('not owned by tadoku_owner with the dev-cli marker comment; removing a retained database needs approval')) throw new Error('Legacy-owned retained databases must fail closed, name the failed ownership check and say removal needs approval')
       const unchangedOwner = run('docker', ['exec', db, 'psql', '-X', '-U', 'postgres', '-Atc', `select pg_get_userbyid(datdba) from pg_database where datname = 'tadoku-${branch}'`])
       if (unchangedOwner !== 'tadoku') throw new Error('Refused branch provisioning must preserve legacy database ownership')
     }

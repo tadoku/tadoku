@@ -37,7 +37,7 @@ spec:
                 \if :owned
                   \echo 'branch database already provisioned'
                 \else
-                  do $guard$ begin raise exception 'refusing existing database without matching dev-cli ownership; retained legacy databases require approved removal in phase 4.6'; end $guard$;
+                  do $guard$ begin raise exception 'refusing existing database: it is not owned by tadoku_owner with the dev-cli marker comment; removing a retained database needs approval'; end $guard$;
                 \endif
               \else
                 select format('create database %I owner tadoku_owner', :'database') \gexec

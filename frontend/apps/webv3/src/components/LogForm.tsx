@@ -298,9 +298,15 @@ const ScoreEstimate = withPaperForm({
     const draft = useStore(form.store, state => state.values)
     const input = schema.safeParse(draft).success ? JSON.stringify(toScorePreview(draft, options)) : undefined
     const settled = useDebouncedValue(input, 300)
-    const { data } = useQuery(scorePreviewQuery(settled === undefined ? undefined : JSON.parse(settled)))
+    const { data, isPending } = useQuery(scorePreviewQuery(settled === undefined ? undefined : JSON.parse(settled)))
 
-    const score = input !== undefined && data?.ok ? data.data.platform.score : undefined
+    // Keep the displayed estimate between valid drafts, but forget it as soon as the draft is incomplete.
+    const [previous, setPrevious] = useState<number>()
+    const pending = input !== settled || isPending
+    const current = data?.ok ? data.data.platform.score : undefined
+    const score = input === undefined ? undefined : pending ? previous : current
+    if (score !== previous) setPrevious(score)
+
     return (
       <p className="m-0 tabular-nums max-sm:basis-full" aria-live="polite" aria-atomic="true">
         Estimated score: <strong className="inline-block min-w-measure-label-sm data-pending:text-muted" data-pending={score === undefined ? '' : undefined}>{score === undefined ? '—' : score ? scoreFormat.format(score) : 'N/A'}</strong>

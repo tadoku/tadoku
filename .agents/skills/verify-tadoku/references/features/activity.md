@@ -35,8 +35,9 @@ leaderboard values; don't edit seed logs or another run's records.
    Add two tags with Enter and refocus the field. Its accessible description
    should include both tags. Press Backspace twice in the empty input and check
    the live status for the remaining tag, then "None chosen".
-   Change the amount and check that the estimate's live region is atomic, so a
-   screen reader says "Estimated score" with each new number.
+   Check that the estimate's paragraph is a polite, atomic live region. Clear
+   the amount and type a different one. The dash should stay until the new
+   estimate arrives, with no repeat of the old score.
    At 1280 and 900 px, check that the title and form, with the tag sidebar when
    it is beside the form, sit together in the middle of the page.
    At 320 and 390 px, check that a long Description wraps on create and edit.

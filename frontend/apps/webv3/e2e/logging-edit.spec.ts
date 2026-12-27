@@ -1,4 +1,4 @@
-import type { BrowserContext, Page, Request } from '@playwright/test'
+import type { BrowserContext, Page, Request, Route } from '@playwright/test'
 import {
   addTags,
   createLog,
@@ -79,7 +79,9 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
   })
   await expect(estimate(page)).toHaveText(expected)
   // A screen reader announces the label with the number, not the changed number alone.
-  await expect(page.getByText(/^Estimated score:/)).toHaveAttribute('aria-atomic', 'true')
+  const live = page.getByText(/^Estimated score:/)
+  await expect(live).toHaveAttribute('aria-atomic', 'true')
+  await expect(live).toHaveAttribute('aria-live', 'polite')
   await page.screenshot({ path: testInfo.outputPath('edit-form.png'), fullPage: true })
 
   let saves = 0
@@ -338,7 +340,7 @@ test('visitors see no owner actions and cannot open the edit page for another le
   }
 })
 
-test('score preview shows the API estimate, and a dash while incomplete or failed', async ({ page, readerContext }) => {
+test('score preview shows the API estimate, and a dash while incomplete or failed', async ({ page, readerContext }, testInfo) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   await page.setViewportSize({ width: 1280, height: 900 })
   await openForm(page)
@@ -366,8 +368,21 @@ test('score preview shows the API estimate, and a dash while incomplete or faile
   await expect(estimate(page)).toHaveText('—')
   await page.unroute('**/*')
 
+  const preview = page.waitForRequest(isPreviewRequest)
   await amountInput(page).fill('9')
+  const path = new URL((await preview).url()).pathname
   await expect(estimate(page)).toHaveText(await apiEstimate(page, readerContext, await body(9)))
   await amountInput(page).fill('')
   await expect(estimate(page)).toHaveText('—')
+
+  let hold!: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => url.pathname === path, hold, { times: 1 })
+  await amountInput(page).fill('10')
+  expect(await estimate(page).innerText()).toBe('—')
+  const request = await pending
+  await page.screenshot({ path: testInfo.outputPath('pending-score.png'), fullPage: true })
+  expect(await estimate(page).innerText()).toBe('—')
+  await request.continue()
+  await expect(estimate(page)).toHaveText(await apiEstimate(page, readerContext, await body(10)))
 })

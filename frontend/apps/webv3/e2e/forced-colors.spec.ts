@@ -12,6 +12,26 @@ test.beforeEach(() => {
   test.skip(!webv3 || !api || !admin.email, 'Set development URLs and fixture credentials')
 })
 
+test('the home link stays legible in forced colors regardless of the app theme', async ({ returningLearner }, testInfo) => {
+  test.setTimeout(90_000)
+  const { context } = returningLearner
+  const page = await context.newPage()
+  const header = page.getByRole('banner')
+  const brand = header.getByRole('link', { name: 'Tadoku', exact: true })
+  for (const theme of palettes) {
+    await context.addCookies([{ name: 'tadoku-theme', value: theme, url: webv3! }])
+    for (const colorScheme of palettes) {
+      await page.emulateMedia({ colorScheme, forcedColors: 'active' })
+      await page.goto('/')
+      await hydrated(page)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await expect(brand).toHaveAttribute('href', '/')
+      await header.screenshot({ path: testInfo.outputPath(`brand-${theme}-on-${colorScheme}.png`) })
+      await expect.soft(brand.getByText('Tadoku', { exact: true })).toBeVisible()
+    }
+  }
+})
+
 test('the forced-color border follows the current admin icon', async ({ adminContext }, testInfo) => {
   await adminContext.addCookies([{ name: 'admin_sidebar', value: 'collapsed', url: webv3! }])
   const page = await adminContext.newPage()

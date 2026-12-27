@@ -18,6 +18,9 @@ go_library(
 
 go_test(
     name = "bot_test",
-    srcs = ["link_test.go"],
+    srcs = [
+        "link_me_test.go",
+        "link_test.go",
+    ],
     deps = [":bot"],
 )

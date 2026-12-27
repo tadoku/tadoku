@@ -126,13 +126,36 @@ func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.
 	if err != nil {
 		return User{}, err
 	}
-	var user User
-	if err := b.call(ctx, token, "GET", "/me", nil, http.StatusOK, &user); err != nil {
+	user, err := b.linkedUser(ctx, token, started.Expiry)
+	if err != nil {
 		return User{}, err
 	}
 	unlock, _ := b.lock(context.WithoutCancel(ctx), discordID)
 	defer unlock()
 	return user, b.store.save(ctx, discordID, user, token)
+}
+
+// linkedUser asks Tadoku whose tokens these are. Tadoku already lists the app as connected, so after a 429, a 5xx or
+// a failed request it asks again, less often each time, until the code would have expired. It then reports the last
+// failure as text, so a request that timed out does not read as the code expiring.
+func (b *Bot) linkedUser(ctx context.Context, token *oauth2.Token, until time.Time) (User, error) {
+	var user User
+	for wait := 5 * time.Second; ; wait = min(2*wait, time.Minute) {
+		err := b.call(ctx, token, "GET", "/me", nil, http.StatusOK, &user)
+		if err == nil || ctx.Err() != nil {
+			return user, err
+		}
+		status, answered := errors.AsType[statusError](err)
+		refused := answered && status != http.StatusTooManyRequests && status < http.StatusInternalServerError
+		if refused || time.Until(until) < wait {
+			return user, fmt.Errorf("read the linked user: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return user, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
 }
 
 // DeviceAccessToken forgets slow_down when a transient error ends its loop. Exchange makes one request at a time,

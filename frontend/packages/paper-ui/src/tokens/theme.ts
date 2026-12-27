@@ -433,6 +433,7 @@ const keyframes = {
 } as const
 
 const breakpoint = {
+  '3xs': '20rem',
   '2xs': '23rem',
   xs: '25rem',
   sm: '30rem',

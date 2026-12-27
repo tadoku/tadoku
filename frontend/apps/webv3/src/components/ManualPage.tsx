@@ -66,13 +66,13 @@ export function ManualPage() {
       </nav>
     <article className="min-w-0 max-w-article lg:col-start-1 lg:row-start-1">
       <PageHeader title="Guide" />
-      <details className="sticky top-guide-menu z-lift mb-8 border-y border-rule bg-canvas py-3 lg:hidden">
+      <details className="sticky top-guide-menu z-lift -mx-1 mb-8 max-h-guide-list overflow-y-auto border-y border-rule bg-canvas px-1 py-3 lg:hidden print:static print:max-h-none print:overflow-visible">
         <summary className="cursor-pointer text-ui font-semibold">On this page</summary>
         <ol className="mb-0 mt-3 list-none columns-1 gap-x-8 p-0 text-ui leading-175 tablet:columns-2">
           {sections.map(([id, label]) => <li key={id} className="break-inside-avoid"><a className="inline-block py-1 text-link no-underline hover:text-link-hover hover:underline" href={`#${id}`} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>{label}</a></li>)}
         </ol>
       </details>
-      <div className={prose({ className: 'content-prose sm:max-lg:[&_:is(h2,h3,h4)]:scroll-mt-16' })}>
+      <div className={prose({ className: 'content-prose max-3xs:[&_:is(h2,h3,h4)]:scroll-mt-16 sm:max-lg:[&_:is(h2,h3,h4)]:scroll-mt-16' })}>
         <h2 id="signing-up-for-a-contest">Signing up for a contest</h2>
         <p>
           A contest is open for registration before it starts. A contest also has

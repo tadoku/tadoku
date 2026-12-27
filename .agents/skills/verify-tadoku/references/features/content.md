@@ -16,6 +16,10 @@
   render as content.
 - In the Guide's Ebooks example, check that こころ has `lang="ja"` and
   the surrounding paragraph still inherits English.
+- At 640 × 360 on the Guide, scroll into the article, open **On this page**
+  and Tab through it. Every link and its focus outline should come into view.
+  At 300 px wide, the summary should clear the wrapped header. In print
+  preview the open list should show every link without scrolling.
 - For announcement changes, verify visibility, style and destination for the
   relevant active or inactive window using an owned fixture; absence alone does
   not prove a renderer bug. Dismiss with Enter and check focus moves to the

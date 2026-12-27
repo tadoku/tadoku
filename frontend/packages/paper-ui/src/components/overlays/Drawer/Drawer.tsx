@@ -9,17 +9,20 @@ import { buttonClassName } from "../../actions/Button";
 import { motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 
+const timing = "duration-deliberate data-ending-style:duration-standard";
+
 const drawer = tv({
   slots: {
     backdrop: [
       "paper-drawer__backdrop fixed inset-0 z-backdrop bg-scrim opacity-full",
-      motion(),
+      motion({ className: timing }),
       "forced-colors:bg-forced-scrim forced-colors:forced-color-adjust-none",
     ],
     viewport: "paper-drawer__viewport pointer-events-none fixed inset-0 z-dialog flex",
     popup: [
       "paper-drawer pointer-events-auto flex h-full w-drawer flex-col overflow-hidden pb-safe-bottom",
-      "font-body text-body leading-body text-ink transition-enter duration-standard ease-sheet",
+      "font-body text-body leading-body text-ink transition-enter ease-sheet",
+      timing,
       "motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
       "forced-colors:border-forced-ink",
     ],

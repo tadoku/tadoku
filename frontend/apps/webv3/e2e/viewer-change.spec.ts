@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
+import { serverFunctionId } from '../server-function-id.mjs'
 import { admin, api, expect, hydrated, joinedContest, logDescription, reader, signIn, test, webv3 } from './logging-fixtures'
 
 const errorStates = ['This contest could not be loaded', 'Activity unavailable', 'Activity not available to your account']
@@ -44,6 +45,34 @@ test('signing in from another tab swaps the contest page without an error state'
   await expect(accountMenu(page, loginLearner.name)).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('heading', { level: 1, name: contest.title })).toBeVisible({ timeout: 15_000 })
   expect(await errorsSeen(page)).toEqual([])
+})
+
+test('signing in from another tab keeps exports hidden until the log total is known', async ({ page, context, newcomer }) => {
+  await open(page, `/profile/${newcomer.id}/updates/1`)
+  const downloads = page.getByRole('link', { name: /^Download (CSV|JSON)$/ })
+  await expect(downloads).toHaveCount(0)
+
+  // Hold the first total read so even a flash of both links is visible.
+  const ids = [
+    serverFunctionId('src/lib/profile.ts', 'getRecentLogs'),
+    Buffer.from(JSON.stringify({ file: '/src/lib/profile.ts?tss-serverfn-split', export: 'getRecentLogs_createServerFn_handler' })).toString('base64url'),
+  ]
+  const total = (url: URL) => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`))
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(total, async route => {
+    await held
+    await route.abort('failed')
+  })
+  await signIn(await context.newPage(), newcomer)
+  const read = page.waitForRequest(request => total(new URL(request.url())))
+  await returnToTab(page)
+  await read
+  await expect(accountMenu(page, newcomer.name)).toBeVisible()
+  await expect(downloads).toHaveCount(0)
+  release()
+  // A failed read must not block a download.
+  await expect(downloads).toHaveCount(2)
 })
 
 test('switching accounts swaps the registration page without an error state', async ({ page, readerContext, adminCookies }) => {

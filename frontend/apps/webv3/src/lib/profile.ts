@@ -105,7 +105,7 @@ export const recentLogsQuery = (userId: string) => queryOptions({
  */
 export async function prefetchOwnLogs(queryClient: QueryClient, profileId: string) {
   const viewer = await queryClient.ensureQueryData(viewerQueryOptions())
-  if (viewer.status === 'signed-in' && viewer.userId === profileId) await queryClient.prefetchQuery(recentLogsQuery(profileId))
+  if (viewer.status === 'signed-in' && viewer.userId === profileId.toLowerCase()) await queryClient.prefetchQuery(recentLogsQuery(viewer.userId))
 }
 
 export const profileActivityQuery = (input: z.infer<typeof activityInput>) => queryOptions({

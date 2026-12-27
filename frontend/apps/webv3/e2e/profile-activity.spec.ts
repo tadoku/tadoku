@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { accountId, activityEntries, api, branch, expect, hydrated, linkTo, logDescription, logLinks, reader, test, webv3 } from './logging-fixtures'
+import { accountId, activityEntries, api, branch, createLog, expect, fillDraft, hydrated, linkTo, logDescription, logLinks, reader, test, webv3 } from './logging-fixtures'
 
 const pageSize = 25
 
@@ -181,10 +181,11 @@ test('a new account’s activity shows the empty state to its owner and to visit
   const exports = /^Download (CSV|JSON)$/
   const html = await browser.newContext({ baseURL: webv3, javaScriptEnabled: false, storageState: await owner.storageState() })
   const document = await html.newPage()
-  for (const path of [`/profile/${userId}/updates/1`, `/profile/${userId}/statistics`]) {
+  for (const path of [`/profile/${userId.toUpperCase()}/updates/1`, `/profile/${userId}/statistics`]) {
     for (const view of [document, page]) {
       await view.goto(path)
       await expect(view.getByRole('heading', { level: 1, name: newcomer.name })).toBeVisible()
+      await expect(view.getByRole('main').getByRole('link', { name: 'Log activity' })).toBeVisible()
       if (view === page) await hydrated(page)
       await expect(view.getByRole('link', { name: exports }), path).toHaveCount(0)
     }
@@ -197,6 +198,25 @@ test('a new account’s activity shows the empty state to its owner and to visit
   await expect(anonymous.getByRole('heading', { name: 'No activity yet' })).toBeVisible()
   await expect(anonymous.getByRole('main').getByRole('link', { name: 'Log activity' })).toHaveCount(0)
   await visitor.close()
+})
+
+test('saving the first log makes both exports available without reloading', async ({ learner }, testInfo) => {
+  const page = await learner.context.newPage()
+  await page.goto(`/profile/${learner.id}/statistics`)
+  await hydrated(page)
+  const downloads = page.getByRole('link', { name: /^Download (CSV|JSON)$/ })
+  await expect(downloads).toHaveCount(0)
+  const documents: string[] = []
+  page.on('request', request => { if (request.resourceType() === 'document') documents.push(request.url()) })
+  await page.getByRole('main').getByRole('link', { name: 'Log activity' }).click()
+  await page.getByLabel('Language', { exact: true }).selectOption('jpn')
+  await fillDraft(page, '5', 'First reading session')
+  await createLog(page)
+  await page.getByRole('button', { name: learner.name, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Profile', exact: true }).click()
+  await expect(downloads).toHaveCount(2)
+  expect(documents).toEqual([])
+  await page.screenshot({ path: testInfo.outputPath('first-exports.png') })
 })
 
 test('an unknown or malformed profile’s activity is not found', async ({ page }) => {

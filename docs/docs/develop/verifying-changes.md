@@ -54,11 +54,10 @@ GitHub attachments showing the before and after states. The checker makes one
 exception. In an existing `.ts` file under
 `frontend/packages/paper-ui/src/tokens/`, a change only to comments that stand
 on their own lines before a top-level statement is not a runtime change, so it
-needs no `## Verification` section and no attachments. Everything else still
-counts: a comment inside a declaration, after code on the same line or at the
-end of the file, a comment that starts with `///` or has `@`, `#` or `!` after
-whitespace, `*` or `/` (such as `@ts-nocheck`, `@deprecated` or `#fff`), text
-inside a template literal, and any other runtime file in the pull request.
+needs no `## Verification` section and no attachments. Compiler directives,
+annotated comments, any other edit to those files and any other runtime file in
+the pull request still count; `tools/ci/paper_comments.mjs` holds the exact
+filter.
 
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.

@@ -484,7 +484,15 @@ func TestExpireCredentialsPurgesSignInsAfterTheCredentialPass(t *testing.T) {
 		logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	done := make(chan struct{})
-	t.Cleanup(func() { <-done })
+	waitForPurge := func(phase string) {
+		t.Helper()
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("credential expiry and sign-in purge did not finish %s", phase)
+		}
+	}
+	t.Cleanup(func() { waitForPurge("during cleanup") })
 	go func() {
 		defer close(done)
 		runtime.expireCredentials(t.Context())
@@ -518,7 +526,7 @@ func TestExpireCredentialsPurgesSignInsAfterTheCredentialPass(t *testing.T) {
 	if err := lock.Rollback(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	<-done
+	waitForPurge("after releasing the sign_ins lock")
 
 	var backlog, prod int
 	err = f.db.QueryRow(t.Context(), `select

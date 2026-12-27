@@ -68,6 +68,10 @@ export async function waitForLoginForm(page: Page, link?: Locator) {
       }
     }, { timeout: 15_000 }).toBe('hydrated')
   } catch (error) {
+    if (link && !document) {
+      console.error('Login navigation did not start')
+      throw error
+    }
     // CI output is public. Print only known routes and headings, script file names, statuses and counts.
     const pending = document !== committed
     const path = URL.parse(document && (pending || document.failure()) ? document.url() : page.url())?.pathname

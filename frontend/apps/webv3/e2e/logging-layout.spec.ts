@@ -7,11 +7,17 @@ const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Suggest
 async function expectCentred(page: Page) {
   const box = async (locator: Locator) => (await locator.boundingBox())!
   const form = await box(page.locator('form', { has: page.getByLabel('Description (optional)') }))
-  const end = await sidebar(page).isVisible() ? await box(sidebar(page)) : form
+  expect(form.width, 'the form stays within 40rem').toBeLessThanOrEqual(640)
+  const aside = await sidebar(page).isVisible() ? await box(sidebar(page)) : null
+  if (aside) {
+    const gap = aside.x - (form.x + form.width)
+    expect(gap, 'the sidebar does not overlap the form').toBeGreaterThanOrEqual(0)
+    expect(gap, 'the sidebar stays next to the form').toBeLessThanOrEqual(48 + 1)
+  }
+  const end = aside ?? form
   const title = await box(page.getByRole('heading', { level: 1 }))
   // A visible scrollbar takes its width from the page.
   const pageWidth = await page.evaluate(() => document.documentElement.clientWidth)
-  expect(end.x - form.x - form.width, 'the sidebar stays next to the form').toBeLessThanOrEqual(48)
   expect(Math.abs(form.x - (pageWidth - end.x - end.width)), 'equal space on both sides').toBeLessThanOrEqual(1)
   expect(Math.abs(title.x - form.x), 'the title starts where the form does').toBeLessThanOrEqual(1)
 }
@@ -36,6 +42,7 @@ test('the new and edit forms sit in the middle of the page, with the tag sidebar
   const id = await createLog(page)
   await page.goto(`/logs/${id}/edit`)
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled({ timeout: 15_000 })
+  await expect(sidebar(page)).toBeHidden()
   await expect(() => expectCentred(page)).toPass({ timeout: 5_000 })
   await page.setViewportSize({ width: 1280, height: 900 })
   await expect(sidebar(page)).toBeVisible()

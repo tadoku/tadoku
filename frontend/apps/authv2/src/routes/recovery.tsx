@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Recovery } from '../components/Recovery'
+import { RecoverySent } from '../components/StatusViews'
 import { accountSearch } from '../lib/search'
 
 export const Route = createFileRoute('/recovery')({
@@ -11,5 +12,6 @@ export const Route = createFileRoute('/recovery')({
 })
 
 function RouteComponent() {
-  return <Recovery search={Route.useSearch()} />
+  const search = Route.useSearch()
+  return search.sent ? <RecoverySent search={search} /> : <Recovery search={search} />
 }

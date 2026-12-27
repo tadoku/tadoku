@@ -16,7 +16,7 @@ limit 30;
 
 -- name: YearlyActivityForUser :many
 select
-  sum(coalesce(computed_score, score))::real as score,
+  (round(sum(coalesce(computed_score, score)::float8) * 10000) / 10000)::real as score,
   count(id) as update_count,
   created_at::date as "date"
 from logs
@@ -32,7 +32,7 @@ select scores.language_code, scores.score, languages.name as language_name
 from (
   select
     language_code,
-    sum(coalesce(logs.computed_score, logs.score))::real as score
+    (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as score
   from logs
   where user_id = sqlc.arg('user_id')
     and year = sqlc.arg('year')
@@ -49,7 +49,7 @@ order by scores.score desc, scores.language_code asc;
 
 -- name: YearlyActivitySplitForUser :many
 select
-  sum(coalesce(logs.computed_score, logs.score))::real as score,
+  (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as score,
   logs.log_activity_id
 from logs
 where
@@ -62,7 +62,7 @@ order by score desc;
 -- name: FetchScoresForContestProfile :many
 select
   logs.language_code,
-  sum(coalesce(contest_logs.computed_score, contest_logs.score))::real as score
+  (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as score
 from contest_logs
 inner join logs
   on logs.id = contest_logs.log_id
@@ -90,7 +90,7 @@ with eligible_logs as (
 select
   "date",
   language_code,
-  sum(eligible_logs.score)::real as score
+  (round(sum(eligible_logs.score::float8) * 10000) / 10000)::real as score
 from eligible_logs
 group by language_code, "date"
 order by "date" asc;

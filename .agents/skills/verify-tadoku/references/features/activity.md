@@ -49,6 +49,10 @@ leaderboard values; don't edit seed logs or another run's records.
    the same log in Profile → Activity, including its tag chips, and the
    applicable Overview year, and compare a fresh API read. The detail shows
    the UTC date alone, even when the API includes a time. Inspect real API errors.
+   Under Score, check the saved score divided by the amount. For 20 manga
+   pages worth 4 points, expect `20 pages × 0.2 modifier` (× 1 for 20 points
+   in shadow mode). For 600,000 English characters worth 500 points, expect
+   `600,000 characters × 0.0008333 modifier`. A timed log has no multiplier.
    For a log tagged `nsfw`, use harmless sample text. Check that the accessibility
    tree omits it until reveal, shows it as text beside the Hide button after
    Enter, and omits it again after Space. In Activity, click to reveal it, drag

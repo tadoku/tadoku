@@ -33,6 +33,10 @@ const learnerLogs = Array.from({ length: 51 }, (_, index) => ({
   tags: index === 2 ? ['nsfw'] : [], amount: 4, modifier: 1, score: 4,
   created_at: new Date(Date.parse('2024-03-01T08:00:00Z') + (51 - index) * 3_600_000).toISOString(), deleted: false,
 }))
+Object.assign(learnerLogs[0], { tags: ['manga'], amount: 20 })
+Object.assign(learnerLogs[1], {
+  language: { code: 'eng', name: 'English' }, unit_name: 'Character', amount: 600_000, modifier: 1 / 1200, score: 500,
+})
 // Twelve published posts, newest first, so the blog has two pages; the CMS page holds markup DOMPurify must remove.
 const posts = Array.from({ length: 12 }, (_, index) => ({
   id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`, slug: `fixture-post-${12 - index}`,
@@ -150,6 +154,17 @@ function answer(request, response) {
 }
 await new Promise(resolve => fixture.listen(0, '0.0.0.0', resolve))
 export const apiPort = fixture.address().port
+
+export async function checkLogRates(base) {
+  for (const [log, expected] of [
+    [learnerLogs[0], '20 pages × 0.2 modifier'],
+    [learnerLogs[1], '600,000 characters × 0.0008333 modifier'],
+  ]) {
+    const response = await fetch(`${base}/logs/${log.id}`, { signal: AbortSignal.timeout(15_000) })
+    assert.equal(response.status, 200)
+    assert.equal((await response.text()).match(/[\d,]+ \w+ × [\d.]+ modifier/)?.[0], expected)
+  }
+}
 
 /** Proves both null and array language allow-list shapes render without running the whole container smoke twice. */
 export async function checkLanguageShapes(base) {

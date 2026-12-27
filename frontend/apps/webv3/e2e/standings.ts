@@ -5,6 +5,7 @@ export interface Entry { rank: number; user_id: string; user_display_name: strin
 export interface Board { entries: Entry[]; total_size: number }
 
 export const score = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+export const rate = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 })
 const count = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
 
 /** The standings table's participant rows: its header row holds only column headers. */

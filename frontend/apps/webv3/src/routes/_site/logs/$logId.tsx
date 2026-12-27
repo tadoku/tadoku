@@ -4,7 +4,7 @@ import { Link, createFileRoute, notFound } from '@tanstack/react-router'
 import { DescriptionList, EmptyState, entryLink, Modal, PageHeader, SectionHeading, StatGrid, Surface } from 'paper-ui'
 import { useState } from 'react'
 import { z } from '../../../lib/zod'
-import { formatAmount, formatDate, formatDuration, logDay, numberFormat, pointsUnit, scoreFormat } from '../../../lib/format'
+import { formatAmount, formatDate, formatDuration, logDay, numberFormat, pointsUnit, rateFormat, scoreFormat } from '../../../lib/format'
 import { useLinks } from '../../../lib/links'
 import { logQuery, useDeleteLog, type ImmersionLog, type LogFailure } from '../../../lib/logs'
 import { viewerQueryOptions } from '../../../lib/session'
@@ -204,7 +204,8 @@ function measure(log: ImmersionLog) {
   return log.activity.input_type === 'time_primary' || !log.unit_key ? [duration] : [amount, duration]
 }
 
-/** An amount log's amount times its modifier, for example `12 pages × 1.5 modifier`. */
+/** The unit modifier excludes tag rules. The saved score includes them. */
 function breakdown(log: ImmersionLog) {
-  return log.unit_name ? `${formatAmount(log.amount, log.unit_name)} × ${log.modifier} modifier` : undefined
+  if (!log.unit_name || !log.amount) return undefined
+  return `${formatAmount(log.amount, log.unit_name)} × ${rateFormat.format(log.score / log.amount)} modifier`
 }

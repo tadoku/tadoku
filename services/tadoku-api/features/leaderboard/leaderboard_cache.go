@@ -3,6 +3,7 @@ package leaderboard
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -43,8 +44,9 @@ type Cache struct {
 	operationTimeout time.Duration
 
 	mu sync.Mutex
-	// remembered holds the production boards this process read, by key. A version names one board, so pages are cut
-	// from it until the board's version moves on, with no Valkey command: Upstash bills each command a script runs.
+	// remembered holds the production boards this process read or rebuilt, by key. A version names one board, so pages
+	// are cut from it until the board's version moves on, with no Valkey command: Upstash bills each command a script
+	// runs.
 	// ponytail: once they hold more than rememberedScores scores, every board is forgotten; evict the least recently
 	// read board instead if boards outgrow the bound.
 	remembered map[string]rememberedBoard
@@ -152,12 +154,17 @@ func (c *Cache) fetchBoard(ctx context.Context, key string, version int64) ([]sc
 	if err != nil || !exists || !production {
 		return scores, exists, err
 	}
+	c.remember(key, version, scores)
+	return scores, true, nil
+}
 
+// remember keeps scores, in the cache's order, as the board built from version, unless a later one is remembered.
+func (c *Cache) remember(key string, version int64, scores []score) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	previous, ok := c.remembered[key]
 	if ok && previous.version > version || len(scores) > rememberedScores {
-		return scores, true, nil
+		return
 	}
 	c.rememberedCount += max(1, len(scores))
 	if ok {
@@ -168,7 +175,6 @@ func (c *Cache) fetchBoard(ctx context.Context, key string, version int64) ([]sc
 		c.rememberedCount = max(1, len(scores))
 	}
 	c.remembered[key] = rememberedBoard{version: version, scores: scores}
-	return scores, true, nil
 }
 
 func (c *Cache) readScores(ctx context.Context, key string, version int64) ([]score, bool, error) {
@@ -205,6 +211,7 @@ func (c *Cache) readScores(ctx context.Context, key string, version int64) ([]sc
 
 // rebuild publishes scores, with no expiry, as the board built from version, unless the cache holds a board built
 // from a later one. The script compares versions as decimal strings, so it stays exact beyond float precision.
+// A production board it publishes is remembered.
 func (c *Cache) rebuild(ctx context.Context, key string, scores []score, version int64) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.operationTimeout)
 	defer cancel()
@@ -217,6 +224,11 @@ func (c *Cache) rebuild(ctx context.Context, key string, scores []score, version
 	published, err := rebuildScript.Exec(ctx, c.client, []string{key, key + ":last_updated"}, args).ToInt64()
 	if err != nil {
 		return false, fmt.Errorf("rebuild leaderboard %s: %w", key, err)
+	}
+	if tenantKey, _ := tenant.FromContext(ctx); published == 1 && tenantKey == tenant.Production() {
+		board := slices.Clone(scores)
+		sortBoard(board)
+		c.remember(key, version, board)
 	}
 	return published == 1, nil
 }

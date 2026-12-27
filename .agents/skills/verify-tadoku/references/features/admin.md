@@ -27,7 +27,7 @@ Contests, Logs, Sign-ins and Audit log tabs at `…/contests`, `…/logs`,
 `…/sign-ins` and `…/audit`; the bare address redirects to Contests. Its
 inspector holds the account's details and renames it, until its deletion is
 filed. Its Access section bans
-or lifts the ban of a non-admin user, and its foot files the account's deletion;
+or lifts the ban of a non-admin user, also until then, and its foot files the account's deletion;
 administrators get neither of those two.
 
 ## Verify

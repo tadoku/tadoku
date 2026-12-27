@@ -126,6 +126,7 @@ export function IdRow({ id, label = 'ID' }: { id: string; label?: string }) {
 }
 
 const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], string> = {
+  'deletion-filed': 'This account’s deletion is filed, so its access can’t change. Nothing changed.',
   forbidden: adminRefused,
   'not-found': 'This account no longer exists.',
   unavailable: 'The change couldn’t be saved. Try again.',
@@ -133,12 +134,15 @@ const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], s
 
 const accessLabels = { admin: 'Administrator', banned: 'Banned', user: 'Active' } as const
 
-/** The account's access, with the ban or unban that changes it. Administrators are never banned here. */
-export function AccessRow({ user }: { user: AdminUser }) {
+/**
+ * The account's access, with the ban or unban that changes it. Administrators are never banned here, and a locked
+ * account, whose deletion is filed, offers neither.
+ */
+export function AccessRow({ user }: { user: ActiveAccount }) {
   const banned = user.role === 'banned'
 
   return (
-    <InspectorRow label="Access" actions={user.role === 'admin' ? null : <RoleChangeDialog user={user} />}>
+    <InspectorRow label="Access" actions={user.role === 'admin' || user.deletionFiled ? null : <RoleChangeDialog user={user} />}>
       <p className="m-0 flex items-center gap-2 font-semibold">
         <span
           aria-hidden="true"

@@ -200,10 +200,11 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await lateRead
   await page.waitForTimeout(500)
   await page.unroute(accountRead)
-  // A locked account's name can't change, so the rename is gone with the deletion, and the late read doesn't bring it back.
+  // A locked account's name and access can't change, so the rename and the ban are gone with the deletion, and the late
+  // read doesn't bring them back.
   await expect(locked).toBeVisible()
   await expect(nameRow).toContainText(renamed)
-  await expect(account(page).getByRole('button', { name: /^(Rename|Delete account)/ })).toHaveCount(0)
+  await expect(account(page).getByRole('button', { name: /^(Rename|Ban|Delete account)/ })).toHaveCount(0)
 
   // The worker deletes a filed account within seconds; the list stops showing it once it has.
   await expect.poll(async () => {

@@ -265,8 +265,9 @@ export async function saveRoleChange({ userId, to, reason }: RoleChange): Promis
     body: { role: to, reason },
   }).catch(() => failed)
   if (response?.ok) return { ok: true }
-  if (response?.status === 403) return { ok: false, reason: 'forbidden' }
+  if (response?.status === 401 || response?.status === 403) return { ok: false, reason: 'forbidden' }
   if (response?.status === 404) return { ok: false, reason: 'not-found' }
+  if (response?.status === 409) return { ok: false, reason: 'deletion-filed' }
   return { ok: false, reason: 'unavailable' }
 }
 

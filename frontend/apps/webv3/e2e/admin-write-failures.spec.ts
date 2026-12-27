@@ -1,4 +1,6 @@
+import { join } from 'node:path'
 import type { BrowserContext, Locator, Page } from '@playwright/test'
+import { faultyWebv3, type Fault } from './fault-server'
 import { admin, api, branch, expect, test, webv3 } from './logging-fixtures'
 
 const refused =
@@ -165,4 +167,35 @@ test('a ban, a rename and an account deletion name an outage and a lost admin se
     await deletion.getByRole('button', { name: 'Delete account', exact: true }).click()
   })
   await expect(account.getByText('Deletion filed. The account is locked.')).toBeVisible()
+})
+
+test('a ban the API refuses for a filed deletion says so, and one it refuses for an ended session reads as a lost admin session', async ({ adminContext, learner }, testInfo) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(240_000)
+  await proveBranch(adminContext)
+  // The worker deletes a filed account within seconds, so a local Webv3 gets the API's answer for one in its place.
+  // The page is served over plain HTTP, so its writes come from an `http:` origin.
+  const server = await faultyWebv3(join(testInfo.project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
+  try {
+    // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
+    const origin = server.url.replace('127.0.0.1', 'localhost')
+    await adminContext.addCookies((await adminContext.cookies()).filter(cookie => cookie.name.startsWith('tadoku_session'))
+      .map(({ name, value }) => ({ name, value, url: origin })))
+    const page = await adminContext.newPage()
+    await page.goto(`${origin}/admin/users/${learner.id}`)
+    await adminHydrated(page)
+    await page.getByRole('complementary', { name: 'Account' }).getByRole('button', { name: 'Ban…' }).click()
+    const ban = page.getByRole('dialog', { name: /^Ban / })
+    await ban.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: ban an account being deleted')
+    const refusal: Fault & { kind: 'status' } = { path: /^\/authz\/users\/[^/]+\/role$/, kind: 'status', status: 409 }
+    server.faults.push(refusal)
+    await ban.getByRole('button', { name: 'Ban user' }).click()
+    await expect(ban.getByRole('alert')).toHaveText('This account’s deletion is filed, so its access can’t change. Nothing changed.')
+    // A session can end after Webv3's own admin check passes.
+    refusal.status = 401
+    await ban.getByRole('button', { name: 'Ban user' }).click()
+    await expect(ban.getByRole('alert')).toHaveText(refused)
+  } finally {
+    await server.close()
+  }
 })

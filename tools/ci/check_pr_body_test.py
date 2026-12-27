@@ -99,8 +99,7 @@ case("BUILD change without visibility", "pass",
      {"services/tadoku-api/features/logs/BUILD.bazel": BASE_FILES["services/tadoku-api/features/logs/BUILD.bazel"]
       + "# deps\n"}, title="build(tadoku-api): x")
 
-# Verification: a runtime change names the tested commit and its checks; a frontend change needs the full
-# verify-tadoku evidence block on a branch host.
+# Runtime verification
 web = {"frontend/apps/webv3/src/page.tsx": "export const a = 2\n"}
 
 
@@ -231,6 +230,8 @@ case("a Paper compiler directive", "fail", {paper: "// @ts-nocheck\n" + theme},
 for listed in (False, True):
     case(f"Paper comment after verification {listed}", "pass", go, before={paper: theme},
          after={paper: updated}, title="fix(repo): x", body=checks, commits=listed)
+    case(f"Reverted Paper comment after verification {listed}", "fail", go, before={paper: theme},
+         after=[{paper: updated}, {paper: theme}], body=checks, message="rerun", commits=listed)
     case(f"Paper code after verification {listed}", "fail", {paper: theme}, after={paper: updated + "export {}\n"},
          title="fix(paper): x", body=lambda sha: verification(sha, shots=2), message="rerun", commits=listed)
 

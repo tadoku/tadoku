@@ -155,7 +155,10 @@ test('activity titles use the log language for non-Latin letters only', async ({
   const titles = [
     { code: 'jpn', text: `Book 日本語 ${suffix}`, lang: 'ja' },
     { code: 'ara', text: `كتاب ${suffix}`, lang: 'ar' },
+    { code: 'kor', text: `Book 한글 ${suffix}`, lang: 'ko' },
     { code: 'jpn', text: `Café ☕ ${suffix}`, lang: 'en' },
+    { code: 'jpn', text: `Book ℹ️ ${suffix}`, lang: 'en' },
+    { code: 'jpn', text: `Hawaiʻi ${suffix}`, lang: 'en' },
   ]
   for (const { code, text } of titles) {
     const response = await readerContext.request.post(`${api}/immersion/logs`, {

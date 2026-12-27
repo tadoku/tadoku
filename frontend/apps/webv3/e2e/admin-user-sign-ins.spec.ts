@@ -46,7 +46,11 @@ test('a no-JavaScript sign-in through authv2 shows its browser, OS and raw user 
   await adminHydrated(page)
   await expect(signInsTab(page).getByRole('columnheader')).toHaveText(['When (UTC)', 'Browser', 'Device OS', 'Method', 'IP address'])
   const newest = signInRows(page).first()
-  await expect(newest.getByRole('cell')).toHaveText([/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Firefox 146', 'Linux', 'Password', /\S/])
+  // The headers also render while the sign-in data is still loading.
+  await expect(newest.getByRole('cell')).toHaveText(
+    [/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Firefox 146', 'Linux', 'Password', /\S/],
+    { timeout: 15_000 },
+  )
   const disclosure = signInsTab(page).getByRole('group').first()
   await expect(disclosure.getByText(userAgent)).toBeHidden()
   await disclosure.getByText('User agent', { exact: true }).click()

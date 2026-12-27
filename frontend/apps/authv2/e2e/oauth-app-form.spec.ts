@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { waitForHydration } from './support'
-import { forwarded, id, nativePage, state, serveOAuthFixture, watchErrors } from './oauth-fixture'
+import { forwarded, host, id, nativePage, state, serveOAuthFixture, watchErrors } from './oauth-fixture'
 
 // Create app: scope-first permissions, the client type, and the redirect URL editor.
 // Failure modes: a scope card that leads with prose instead of its identifier or misstates what it grants; logs:write
@@ -139,6 +139,32 @@ test('a row message follows its current value, and a fixed form sends at once', 
   const sent = { name: 'Shiori Two', scopes: ['profile:read'], server: false, redirect_uris: [loopback, 'https://app.example.test/callback'] }
   expect(state.writes.map(write => write.body)).toEqual([sent, sent])
   expect(errors).toEqual([])
+})
+
+test('oversized app forms without JavaScript explain the refusal in Settings', async ({ browser }, testInfo) => {
+  const native = await nativePage(browser, testInfo)
+  const uris = Array.from({ length: 10 }, (_, n) => `https://app.example.test/${n}/`.padEnd(2040, ':'))
+  await native.page.goto('/apps/new')
+  await native.page.getByRole('textbox', { name: 'Name' }).fill('Long callbacks')
+  await native.page.getByRole('checkbox', { name: 'profile:read' }).check()
+  await native.page.getByRole('radio', { name: /Runs on your server/ }).check()
+  await native.page.getByRole('textbox', { name: 'Redirect URLs' }).fill(uris.join('\n'))
+  const { to, posted } = await native.submit('Create app')
+  expect(Buffer.byteLength(posted.toString())).toBeGreaterThan(32_768)
+  expect(to).toBe('/settings?tab=apps&app_form_too_large=1')
+  await native.page.goto(to)
+  await expect(native.page.getByText('The app form is too large. Nothing changed.', { exact: true })).toBeVisible()
+  for (const action of ['app-update', 'app-secret', 'app-delete']) {
+    const response = await native.page.request.post(`/actions/${action}`, {
+      headers: { Host: host, Origin: `https://${host}` },
+      form: { id: id(1), redirect_uris: uris.join('\n') },
+      maxRedirects: 0,
+    })
+    expect(response.status()).toBe(303)
+    expect(response.headers().location).toBe(`https://${host}${to}`)
+  }
+  expect(state.writes).toEqual([])
+  await native.context.close()
 })
 
 // The API takes 10 redirect URLs of 2,048 bytes each, which is more than 16 KiB of form.

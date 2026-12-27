@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate, useRouter } from '@tanstack/react-router'
 import type { IdentityOAuthApp, IdentityOAuthAppList, IdentityOAuthConnection, IdentityOAuthConnectionList } from 'api-client'
-import { Button, EmptyState, PageHeader, SectionHeading, Surface, Table, buttonClassName, useToast, type NavigationLinkProps, type TableColumn } from 'paper-ui'
-import { PlusIcon, iconClassName } from 'paper-ui/icons'
+import { Button, EmptyState, Flash, PageHeader, SectionHeading, Surface, Table, buttonClassName, useToast, type NavigationLinkProps, type TableColumn } from 'paper-ui'
+import { ExclamationCircleIcon, PlusIcon, iconClassName } from 'paper-ui/icons'
 import type { MouseEvent, ReactNode } from 'react'
 import { allScopes, appsHref, clientType, connectedUsers, isActive, lastUsed, standing, type Read } from '../lib/oauth'
 import type { AccountSearch } from '../lib/search'
@@ -278,6 +278,11 @@ export function AppsTab({ connections, apps, search, readAt }: {
 
   return (
     <div className="grid gap-10">
+      {search.app_form_too_large ? (
+        <Flash variant="danger" icon={<ExclamationCircleIcon className={iconClassName()} />}>
+          The app form is too large. Nothing changed.
+        </Flash>
+      ) : null}
       <section aria-labelledby="connected-apps-heading" className="grid gap-3">
         <SectionHeading level={2} id="connected-apps-heading" title="Connected apps" className="mb-0" />
         <AppsTable caption="Connected apps" columns={connectionColumns(readAt, removing.opener)} rows={connections} getRowKey={connection => connection.app_id} empty="No connected apps" />

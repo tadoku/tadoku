@@ -27,6 +27,7 @@ export type AccountSearch = {
   readonly form?: Operation
   /** The Settings tab a tab link opened. */
   readonly tab?: SettingsTab
+  readonly app_form_too_large?: 1
   /** The Settings editor a Change link opened. */
   readonly edit?: SettingsEditor
   /** Set by a Settings save that succeeded. */
@@ -51,6 +52,7 @@ export function accountSearch(search: Record<string, unknown>): AccountSearch {
     error: isCode(search.error) ? search.error : undefined,
     form: typeof search.form === 'string' && isOperation(search.form) ? search.form : undefined,
     tab: settingsTabs.find(value => value === search.tab),
+    app_form_too_large: [true, 1, '1'].includes(search.app_form_too_large as never) ? 1 : undefined,
     edit: settingsEditors.find(value => value === search.edit),
     saved: search.saved === 'avatar' ? 'avatar' : settingsEditors.find(value => value === search.saved),
     fetched: /^\d+$/.test(String(search.fetched)) ? String(search.fetched) : undefined,

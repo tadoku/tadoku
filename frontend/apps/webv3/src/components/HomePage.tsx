@@ -207,7 +207,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
       `${formatPeriod(contest)} · ${ended ? 'Final results' : `Day ${dayNumber(contest.contest_start, today)} of ${length}`}`,
       <AppLink href={links.contest(contest.id)} className="text-link hover:text-link-hover">{ended ? 'See final board' : 'Full leaderboard'}</AppLink>,
     )}
-    <StatGrid className="px-ledger-inset py-4.5" stats={[
+    <StatGrid className="px-ledger-inset py-4.5 max-sm:grid-cols-halves tablet:max-lg:grid-cols-halves" stats={[
       { label: 'Participants', value: numberFormat.format(standings.total_size) },
       { label: 'Languages', value: numberFormat.format(summary.language_count) },
       { label: 'Points logged', value: scoreFormat.format(summary.total_score) },

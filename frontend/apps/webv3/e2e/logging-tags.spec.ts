@@ -3,6 +3,7 @@ import {
   api,
   branch,
   contestStepUrl,
+  createLog,
   expect,
   fillDraft,
   openForm,
@@ -58,3 +59,18 @@ for (const action of ['Tab', 'the matching sidebar button', 'Log activity']) {
     await expect(statValue(page, 'Score')).toContainText(score.format(saved.score))
   })
 }
+
+test('tags that save as the same text only take one slot each', async ({ returningLearner }, testInfo) => {
+  const page = await returningLearner.context.newPage()
+  await openForm(page)
+  await fillDraft(page, '2', 'Tag spelling')
+  await addTags(page, ['İ', 'i', 'ΟΣ', 'οσ'])
+  await page.getByRole('combobox', { name: /^Tags \(/ }).press('Escape')
+  await page.screenshot({ path: testInfo.outputPath('tag-chips.png') })
+  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(2)
+
+  await createLog(page)
+  await page.reload()
+  await expect(statValue(page, 'Tags')).toHaveText('i, οσ')
+  await page.screenshot({ path: testInfo.outputPath('saved-tags.png') })
+})

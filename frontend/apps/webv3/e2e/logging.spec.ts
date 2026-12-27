@@ -138,10 +138,10 @@ test('text limits follow the API: description and normalized tags count Unicode 
   await expect(logFormAlert(page)).toHaveCount(0)
 
   // Go trims U+0085, maps 'İ' to 'i' and lowercases 'Σ' to 'σ' wherever it stands.
-  await addTags(page, ['Book', 'book', 'BOOK', 'Fiction', '\u0085fiction\u2003', 'İ'.repeat(17), 'ΟΣ', 'ος'])
+  await addTags(page, ['Book', 'book', 'BOOK', 'Fiction', '\u0085fiction\u2003', 'İ'.repeat(17), 'ΟΣ', 'οσ'])
   // The last entry is a duplicate, so its suggestions stay open until dismissed.
   await tags.press('Escape')
-  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(6)
+  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(5)
   const id = await createLog(page)
 
   const record = await (await readerContext.request.get(`${api}/immersion/logs/${id}`)).json()

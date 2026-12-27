@@ -227,3 +227,49 @@ func captureLogs(t *testing.T) *strings.Builder {
 	t.Cleanup(func() { slog.SetDefault(previous) })
 	return logs
 }
+
+// TestLinkAfterLostTokenAnswer drives /link through handle when Tadoku redeems the device code and the connection
+// drops before its answer arrives. It covers these failure modes:
+//   - a poll that goes on after Tadoku refuses the redeemed code, or an answer that doesn't say to run /link again;
+//   - a connection saved without the tokens;
+//   - a later /link that doesn't connect the user.
+func TestLinkAfterLostTokenAnswer(t *testing.T) {
+	tadoku := fakeTadoku(t)
+	shiori := newShiori(t, tadoku.URL)
+	d := fakeDiscord(t)
+
+	link := func(name, want string) {
+		t.Helper()
+		handle(t.Context(), shiori, d.session, []byte(`{"id":"i","application_id":"app","type":2,"token":"t",`+
+			`"member":{"user":{"id":"bob"}},"data":{"id":"c","name":"link","type":1}}`))
+		var edits []any
+		for deadline := time.Now().Add(15 * time.Second); len(edits) < 2 && time.Now().Before(deadline); {
+			time.Sleep(50 * time.Millisecond)
+			for _, call := range d.take() {
+				if call.Method == "PATCH" {
+					edits = append(edits, call.Body["content"])
+				}
+			}
+		}
+		if len(edits) != 2 || edits[1] != want {
+			t.Fatalf("%s: edits %v, want the code and then %q", name, edits, want)
+		}
+	}
+	log := func(name, want string) {
+		t.Helper()
+		handle(t.Context(), shiori, d.session, []byte(slash("bob", `[{"name":"language","type":3,"value":"jpn"},`+
+			`{"name":"activity","type":3,"value":"Reading"},{"name":"minutes","type":4,"value":5}]`)))
+		calls := d.take()
+		if len(calls) != 2 || calls[1].Body["content"] != want {
+			t.Fatalf("%s: calls %+v, want %q", name, calls, want)
+		}
+	}
+
+	tadoku.mu.Lock()
+	tadoku.loseToken = true
+	tadoku.mu.Unlock()
+	link("lost answer", "Linking didn't finish. Run /link to try again.")
+	log("log after the lost answer", "Link your Tadoku account first with /link.")
+	link("next /link", "Linked to Alice on Tadoku.")
+	log("log after the next /link", "[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 1.0")
+}

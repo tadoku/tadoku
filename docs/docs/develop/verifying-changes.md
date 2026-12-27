@@ -50,7 +50,14 @@ the rules or the head's tree.
 If you only delete frontend runtime files, list the tested commit and each
 check's result under `## Verification`. No attachments are required. If you
 add or edit a runtime file in an app or `paper-ui`, include at least two
-GitHub attachments showing the before and after states.
+GitHub attachments showing the before and after states. The checker makes one
+exception. In an existing `.ts` file under
+`frontend/packages/paper-ui/src/tokens/`, a change only to comments that stand
+on their own lines before a top-level statement is not a runtime change, so it
+needs no `## Verification` section and no attachments. Compiler directives,
+annotated comments, any other edit to those files and any other runtime file in
+the pull request still count; `tools/ci/paper_comments.mjs` holds the exact
+filter.
 
 When a TypeScript service's `package.json` changes, run `pnpm install` at the
 repository root and commit `pnpm-lock.yaml`.

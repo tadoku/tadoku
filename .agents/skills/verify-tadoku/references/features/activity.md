@@ -83,7 +83,8 @@ leaderboard values; don't edit seed logs or another run's records.
    only this run's log through the supported UI and verify its removal from the
    relevant lists and scores; otherwise record retained IDs.
 5. Check an empty account with JavaScript off and the profile ID in capitals.
-   Sign in from another tab and hold the log count read. Downloads should
+   Check the empty summary for the current year and for all time with a
+   language filter. Sign in from another tab and hold the log count read. Downloads should
    stay hidden while it loads, and appear if it fails or after the first log.
    For export changes, download both formats from your own profile and compare
    the exported count with the unfiltered Activity total across all pages.

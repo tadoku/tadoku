@@ -50,7 +50,7 @@ const getProfileStatistics = createServerFn({ method: 'GET' })
 
 /** Key prefixes of one account's profile reads, for the changes to its logs and registrations. */
 export const profileKeys = {
-  statistics: (userId: string) => ['profile-statistics', userId],
+  statistics: (userId: string) => ['profile-statistics', userId.toLowerCase()],
   activity: (userId: string) => ['profile-activity', userId],
   recentLogs: (userId: string) => ['recent-logs', userId],
 }

@@ -76,6 +76,20 @@ async function expectYear(page: Page, request: APIRequestContext, userId: string
   return expected
 }
 
+test('uppercase profile links show the summary before hydration', async ({ browser, newcomer }, testInfo) => {
+  const page = await browser.newPage({ baseURL: webv3, javaScriptEnabled: false })
+  try {
+    const path = `/profile/${newcomer.id.toUpperCase()}/statistics`
+    await page.goto(path)
+    await page.screenshot({ path: testInfo.outputPath('uppercase-summary.png') })
+    await expect(page.getByRole('heading', { name: `No activity recorded in ${year}` })).toBeVisible()
+    await page.goto(`${path}/all?language=jpn`)
+    await expect(page.getByRole('heading', { name: 'No logs match these filters' })).toBeVisible()
+  } finally {
+    await page.close()
+  }
+})
+
 test('an owner sees API totals, switches years and gets the export and day links', async ({ readerContext }, testInfo) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const page = await readerContext.newPage()

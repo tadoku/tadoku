@@ -19,7 +19,7 @@ async function readForm(request: Request) {
     // An app's ten redirect URLs of 2,048 bytes each are 20 KiB before they are encoded.
     if (length > 32_768) {
       await reader.cancel()
-      return
+      return null
     }
     chunks.push(value)
   }
@@ -104,6 +104,7 @@ export async function handleNativeAction(request: Request, name: string) {
     const query = `error=${code}&form=${name}${reauth}${line ? `&line=${line}` : ''}`
     return redirect(withReturnTo(`${page}${page.includes('?') ? '&' : '?'}${query}`, next))
   }
+  if (form === null && name.startsWith('app-')) return redirect('/settings?tab=apps&app_form_too_large=1')
   if (!form) return failure('invalid_origin')
 
   if (name === 'recover') values.return_to = next ?? urls.webUrl

@@ -192,6 +192,11 @@ test('the removal dialog hides tagged descriptions and wraps long titles at 320p
       })).toBeGreaterThan(2)
       expect(await text.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
       expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
+      expect(await dialog.evaluate(node => {
+        const viewport = node.parentElement!
+        const { left, right } = node.getBoundingClientRect()
+        return viewport.scrollWidth === viewport.clientWidth && viewport.scrollLeft === 0 && left >= 0 && right <= innerWidth
+      })).toBe(true)
       expect(await fitsViewport(page)).toBe(true)
       await dialog.getByRole('button', { name: 'Yes, remove it' }).click({ trial: true })
     }

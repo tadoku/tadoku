@@ -37,7 +37,10 @@ export const navbar = tv({
       "not-data-disabled:active:bg-action-active not-data-disabled:active:text-on-action",
       "data-disabled:cursor-default data-disabled:opacity-faded",
     ],
-    panel: "paper-navbar__mobile-panel hidden border-t border-rule-subtle p-2",
+    panel: [
+      "paper-navbar__mobile-panel hidden border-t border-rule-subtle p-2",
+      "transition-enter duration-standard ease-out starting:opacity-0 starting:-translate-y-enter",
+    ],
     mobileLink: [
       "paper-navbar__mobile-link w-full", ...barLink,
       "aria-[current=page]:shadow-current-bar-start aria-[current=page]:text-link",

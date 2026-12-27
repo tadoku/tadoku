@@ -103,7 +103,7 @@ test('on a phone held sideways the whole signed-in menu can be reached', async (
   // At the menu's end another scroll must not move the page behind it. Scrolling back up shows both wheels were handled.
   await logOutButton.hover()
   await page.mouse.wheel(0, 200)
-  await page.mouse.wheel(0, -2000)
+  await page.mouse.wheel(0, -75)
   await expect(logOutButton).not.toBeInViewport()
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })

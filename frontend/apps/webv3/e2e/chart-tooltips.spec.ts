@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { BrowserContext, Locator, Page } from '@playwright/test'
+import { runningTotalStrokes } from '../../../packages/paper-ui/tests/paint'
 import { activityChart as chart, createLog, day, profilePath, profileSummary, register, type Contest } from './contest-profile'
 import { api, expect, hydrated, linkTo, test, webv3 } from './logging-fixtures'
 
@@ -67,6 +68,10 @@ test('a learner reads each day’s points in a styled tooltip by pointer, keyboa
   const page = await learner.context.newPage()
   await page.goto(profilePath(contest.id, learner.id))
   await hydrated(page)
+  const strokes = await chart(page).evaluate(runningTotalStrokes)
+  expect(strokes).toHaveLength(2)
+  expect(strokes[0].length).toBeGreaterThan(0)
+  expect(strokes[1].length).toBe(strokes[0].length)
   await chartDay(page, today).hover()
   await expect(tooltip(page)).toBeVisible()
   await expect(tooltip(page)).toContainText(dateLabel(today))

@@ -12,48 +12,42 @@ export interface SpoilerProps {
   readonly className?: string;
 }
 
-/** Text the reader reveals with a click, or previews while a mouse rests on it. Before hydration it stays hidden. */
+/** Text stays hidden until the reader reveals it. */
 export function Spoiler({ children, label, badge, className }: SpoilerProps) {
   const id = useId();
   const [revealed, setRevealed] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const visible = revealed || hovered;
 
   return (
-    <span
-      className={cn("paper-spoiler relative inline-block text-start", className)}
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse") setHovered(true);
-      }}
-      onPointerLeave={() => setHovered(false)}
-    >
+    <span className={cn("paper-spoiler relative inline-block text-start", className)}>
       <button
         id={id}
         type="button"
         className={cn("absolute inset-0 m-0 size-full cursor-pointer select-text border-0 bg-transparent p-0", focusRing())}
         aria-label={`${revealed ? "Hide" : "Reveal"} ${label}`}
-        aria-expanded={visible}
+        aria-expanded={revealed}
         onClick={() => setRevealed(!revealed)}
       />
       {/* Once revealed, the label lets readers drag to select and forwards a click to the button. */}
       <label
         htmlFor={id}
-        aria-hidden={!visible}
+        aria-hidden={!revealed}
         className={cn(
-          revealed ? "relative cursor-pointer" : "pointer-events-none",
-          visible ? "select-text" : "select-none blur-spoiler",
+          "transition-swap duration-standard ease-out motion-reduce:transition-none",
+          revealed ? "relative cursor-pointer select-text" : "pointer-events-none select-none blur-spoiler",
         )}
       >
         {children}
       </label>
-      {visible ? null : (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center text-fine font-bold"
-        >
-          {badge}
-        </span>
-      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 flex select-none items-center justify-center text-fine font-bold",
+          "transition-opacity duration-standard ease-out motion-reduce:transition-none",
+          revealed && "opacity-0",
+        )}
+      >
+        {badge}
+      </span>
     </span>
   );
 }

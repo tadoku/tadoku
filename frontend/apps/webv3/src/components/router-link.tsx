@@ -7,13 +7,14 @@ import { parseSearch } from '../lib/search'
  * plain links. The router marks a link current only when the whole path and search match, as it would otherwise also
  * mark a link on every page under it.
  */
-export function renderLink({ href, ...props }: NavigationLinkProps) {
+export function renderLink({ href, preload, ...props }: NavigationLinkProps & { preload?: false }) {
   if (!href.startsWith('/') || href.startsWith('//')) return <a href={href} {...props} />
 
   const url = new URL(href, 'http://same-host')
   return (
     <Link
       to={url.pathname}
+      preload={preload}
       search={parseSearch(url.search)}
       hash={url.hash.slice(1) || undefined}
       activeOptions={{ exact: true }}
@@ -24,3 +25,8 @@ export function renderLink({ href, ...props }: NavigationLinkProps) {
 
 /** A link written in JSX, rendered as `renderLink` renders it. */
 export const AppLink = renderLink
+
+/** Reading a series of day tooltips should not load each day's activity list. */
+export function renderDayLink(props: NavigationLinkProps) {
+  return renderLink({ ...props, preload: false })
+}

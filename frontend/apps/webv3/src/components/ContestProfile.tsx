@@ -33,7 +33,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
   const { contest, user_id: userId, user_display_name: name, languages } = registration
   const total = scores.reduce((sum, score) => sum + score.score, 0)
   const entry = useQuery(contestEntryQuery(contest.id, userId)).data
-  const rank = entry?.ok ? entry.data?.rank : undefined
+  const rank = entry?.ok && entry.data ? `${entry.data.is_tie ? 'Tied for ' : ''}${place(entry.data.rank)}` : undefined
   const filtered = filterCount(filters) > 0
   const input = { contestId: contest.id, userId }
   const summary = useQuery(contestSummaryQuery({ ...input, filters: toLogFilters(filters) }))
@@ -59,7 +59,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
         backLink={{ href: links.contest(contest.id), label: contest.title }}
         renderLink={renderLink}
         title={name}
-        lead={`${rank ? `${place(rank)} · ` : ''}${scoreFormat.format(total)} ${pointsUnit(total)} in ${contest.title}`}
+        lead={`${rank ? `${rank} · ` : ''}${scoreFormat.format(total)} ${pointsUnit(total)} in ${contest.title}`}
         classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim' }}
         actions={<PageActions label="Profile actions" primary={[{ id: 'profile', label: 'View profile', href: links.profile(userId) }]} />}
       />
@@ -131,7 +131,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
 }
 
 /** Score, active days, logs and the best day. Filtered, the score reads as a share of the whole contest score. */
-function Figures({ summary, filtered, total, rank }: { summary: Summary; filtered: boolean; total: number; rank?: number }) {
+function Figures({ summary, filtered, total, rank }: { summary: Summary; filtered: boolean; total: number; rank?: string }) {
   const { score, active_days: days, best_day: best } = summary
   const share = total ? score / total * 100 : 0
   return (
@@ -144,7 +144,7 @@ function Figures({ summary, filtered, total, rank }: { summary: Summary; filtere
           value: scoreFormat.format(score),
           detail: filtered
             ? `${share > 0 && share < 1 ? 'under 1' : Math.round(share)}% of ${scoreFormat.format(total)}`
-            : rank ? `${place(rank)} place` : undefined,
+            : rank ? `${rank} place` : undefined,
         },
         { label: 'Active days', value: numberFormat.format(days), detail: days ? `${scoreFormat.format(score / days)} per active day` : undefined },
         { label: 'Logs', value: numberFormat.format(summary.log_count) },

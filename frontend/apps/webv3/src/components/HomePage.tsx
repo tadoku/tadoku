@@ -219,7 +219,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
         minWidth="0"
         linkedRows
         columns={[
-          { id: 'rank', header: 'Rank', width: '4.5rem', headerClassName: 'ps-ledger-inset', cellClassName: 'ps-ledger-inset text-muted', cell: row => <Rank rank={row.rank} /> },
+          { id: 'rank', header: 'Rank', width: '4.5rem', headerClassName: 'ps-ledger-inset', cellClassName: 'ps-ledger-inset text-muted', cell: row => <Rank rank={row.rank} tied={row.is_tie} /> },
           {
             id: 'person',
             header: 'Participant',

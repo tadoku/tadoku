@@ -30,7 +30,7 @@ test('a signed-in learner’s home shows their past 30 days, their board row and
 
   const activity = (of: number) => apiJson<{ scores: { date: string; score: number }[] }>(request, `/immersion/users/${userId}/activity/${of}`)
   const [entry, lastYear, thisYear, recent] = await Promise.all([
-    apiJson<{ rank: number; score: number }>(request, `/immersion/contests/${latest.id}/leaderboard/${userId}`),
+    apiJson<{ rank: number; is_tie: boolean; score: number }>(request, `/immersion/contests/${latest.id}/leaderboard/${userId}`),
     // In January the 30 days reach back into last year.
     activity(year - 1),
     activity(year),
@@ -74,7 +74,7 @@ test('a signed-in learner’s home shows their past 30 days, their board row and
 
   // The board, not the column beside it, carries the learner's place.
   const you = page.getByRole('region', { name: latest.title, exact: true }).locator('tr[aria-current="true"]')
-  await expect(you.getByRole('cell').first()).toHaveText(String(entry.rank))
+  await expect(you.getByRole('cell').first()).toHaveText(`${entry.is_tie ? 'T' : ''}${entry.rank}`)
   await expect(you.getByRole('cell').last()).toHaveText(score.format(entry.score))
 
   const newest = page.getByRole('region', { name: 'Recent activity', exact: true }).getByRole('listitem').getByRole('link')

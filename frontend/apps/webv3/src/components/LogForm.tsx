@@ -73,6 +73,16 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   const pending = useStore(form.store, state => state.isSubmitting)
   const languageCode = useStore(form.store, state => state.values.languageCode)
   const activityId = useStore(form.store, state => state.values.activityId)
+  const timed = isTimed(options, activityId)
+  // Text in the time field that is not a number yet gives the form no value. A browser can drop badInput on blur.
+  const unfinishedTime = useRef(false)
+  const [timeRestarts, setTimeRestarts] = useState(0)
+  // After an activity change, a time field with nothing to keep starts over; a kept time also keeps its error.
+  const restartTime = (cleared: boolean) => {
+    if (!cleared && (unfinishedTime.current || !Number.isNaN(form.getFieldValue('minutes')))) return
+    unfinishedTime.current = false
+    setTimeRestarts(count => count + 1)
+  }
 
   const units = unitsFor(options, languageCode, activityId).map(unit => ({ value: unit.unit_key, label: unit.name }))
   const disabled = !hydrated || pending
@@ -96,8 +106,15 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
             <Surface className="min-w-0 overflow-hidden p-0 wrap-anywhere">
               <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0 p-record-inset" disabled={disabled}>
                 {/* An edit can't change the activity, nor the language once submitted to a contest; the header states them. */}
-                <ChoiceFields form={form} options={options} showLanguage={!editing || languageEditable(editing)} showActivity={!editing} />
-                <MeasureField key={activityId} form={form} timed={isTimed(options, activityId)} units={units} />
+                <ChoiceFields
+                  form={form}
+                  options={options}
+                  showLanguage={!editing || languageEditable(editing)}
+                  showActivity={!editing}
+                  onActivityChange={restartTime}
+                />
+                {timed ? null : <AmountField key={`amount-${activityId}`} form={form} units={units} />}
+                <TimeField key={`time-${timeRestarts}`} form={form} timed={timed} unfinished={unfinishedTime} />
                 <form.AppField name="description">
                   {field => <field.TextArea label="Description (optional)" placeholder="e.g. One Piece volume 45" rows={4} />}
                 </form.AppField>
@@ -170,19 +187,16 @@ const TagsField = withPaperForm({
   },
 })
 
-/** An amount in one of the activity's units, unless the activity is timed, and the time spent, which timed ones require. */
-const MeasureField = withPaperForm({
+/** The time spent, which timed activities require. */
+const TimeField = withPaperForm({
   defaultValues: {} as LogDraft,
-  props: { timed: false, units: [] as Option[] },
-  render: function MeasureField({ form, timed, units }) {
-    const amountOptional = useStore(form.store, state => state.values.amountOptional)
+  props: { timed: false, unfinished: { current: false } },
+  render: function TimeField({ form, timed, unfinished }) {
     const timeRequired = useStore(form.store, state => usesDuration(state.values, timed))
-    const invalidAmount = useRef(false)
-    const invalidMinutes = useRef(false)
-    const timeSpent = (
+    return (
       <form.AppField
         name="minutes"
-        validators={{ onSubmit: ({ value }) => Number.isNaN(value) && invalidMinutes.current ? 'Enter minutes.' : undefined }}
+        validators={{ onSubmit: ({ value }) => Number.isNaN(value) && unfinished.current ? 'Enter minutes.' : undefined }}
       >
         {field => (
           <field.Input
@@ -191,10 +205,9 @@ const MeasureField = withPaperForm({
             type="number"
             inputMode="decimal"
             onInput={({ currentTarget }) => {
-              // A browser can drop badInput on blur, before the form submits.
-              invalidMinutes.current = currentTarget.validity.badInput
+              unfinished.current = currentTarget.validity.badInput
               // Clearing an invalid number leaves the DOM value at "", so React skips onChange.
-              if (currentTarget.value === '' && !invalidMinutes.current && field.state.meta.errorMap.onSubmit) {
+              if (currentTarget.value === '' && !unfinished.current && field.state.meta.errorMap.onSubmit) {
                 void field.validate('change')
               }
             }}
@@ -204,40 +217,45 @@ const MeasureField = withPaperForm({
         )}
       </form.AppField>
     )
-    if (timed) return timeSpent
+  },
+})
 
+/** An amount in one of the activity's units. */
+const AmountField = withPaperForm({
+  defaultValues: {} as LogDraft,
+  props: { units: [] as Option[] },
+  render: function AmountField({ form, units }) {
+    const amountOptional = useStore(form.store, state => state.values.amountOptional)
+    const invalidAmount = useRef(false)
     // The amount field must be the innermost, because AmountWithUnit binds the field it is rendered in.
     return (
-      <>
-        <form.AppField name="unitKey">
-          {unitField => (
-            <form.AppField
-              name="amount"
-              validators={{ onSubmit: ({ value }) => amountOptional && Number.isNaN(value) && invalidAmount.current ? 'Enter an amount.' : undefined }}
-            >
-              {field => (
-                <field.AmountWithUnit
-                  label={amountOptional ? 'Amount (optional)' : 'Amount'}
-                  required={!amountOptional}
-                  onInput={({ currentTarget }) => {
-                    invalidAmount.current = currentTarget.validity.badInput
-                    if (currentTarget.value === '' && !invalidAmount.current && field.state.meta.errorMap.onSubmit) {
-                      void field.validate('change')
-                    }
-                  }}
-                  unitsLabel="Unit"
-                  units={units.length ? units : [{ value: '', label: 'No units available' }]}
-                  unitField={unitField}
-                  inputMode="decimal"
-                  step="any"
-                  min={0}
-                />
-              )}
-            </form.AppField>
-          )}
-        </form.AppField>
-        {timeSpent}
-      </>
+      <form.AppField name="unitKey">
+        {unitField => (
+          <form.AppField
+            name="amount"
+            validators={{ onSubmit: ({ value }) => amountOptional && Number.isNaN(value) && invalidAmount.current ? 'Enter an amount.' : undefined }}
+          >
+            {field => (
+              <field.AmountWithUnit
+                label={amountOptional ? 'Amount (optional)' : 'Amount'}
+                required={!amountOptional}
+                onInput={({ currentTarget }) => {
+                  invalidAmount.current = currentTarget.validity.badInput
+                  if (currentTarget.value === '' && !invalidAmount.current && field.state.meta.errorMap.onSubmit) {
+                    void field.validate('change')
+                  }
+                }}
+                unitsLabel="Unit"
+                units={units.length ? units : [{ value: '', label: 'No units available' }]}
+                unitField={unitField}
+                inputMode="decimal"
+                step="any"
+                min={0}
+              />
+            )}
+          </form.AppField>
+        )}
+      </form.AppField>
     )
   },
 })
@@ -248,8 +266,8 @@ const MeasureField = withPaperForm({
  */
 const ChoiceFields = withPaperForm({
   defaultValues: {} as LogDraft,
-  props: { options: {} as LogOptions, showLanguage: true, showActivity: true },
-  render: function ChoiceFields({ form, options, showLanguage, showActivity }) {
+  props: { options: {} as LogOptions, showLanguage: true, showActivity: true, onActivityChange: (() => {}) as (timeCleared: boolean) => void },
+  render: function ChoiceFields({ form, options, showLanguage, showActivity, onActivityChange }) {
     const selectDependents = (language: string, activity: string) => {
       form.setFieldValue('unitKey', unitFor(options, language, activity))
     }
@@ -276,7 +294,9 @@ const ChoiceFields = withPaperForm({
               // Activities count in different units: a quantity for the previous one doesn't carry over.
               form.setFieldValue('amount', Number.NaN)
               // An optional time stays, as it would be lost unnoticed; a required one is asked for again.
-              if (usesDuration(form.state.values, isTimed(options, value))) form.setFieldValue('minutes', Number.NaN)
+              const timeCleared = usesDuration(form.state.values, isTimed(options, value))
+              if (timeCleared) form.setFieldValue('minutes', Number.NaN)
+              onActivityChange(timeCleared)
             },
           }}
         >

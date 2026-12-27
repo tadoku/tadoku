@@ -11,7 +11,7 @@ export const siteNavigationFixtures = [
   defineCatalogFixture({
   "id": "navigation.navbar.primary",
   "name": "Primary Tadoku navigation",
-  "description": "Choose a destination, open Guides, or switch to Phone and open Menu. Your profile appears at the bottom of the mobile menu. A second bar demonstrates loading.",
+  "description": "Choose a destination, or switch to Phone and open Menu. Your profile appears at the bottom of the mobile menu. A second bar demonstrates loading.",
   "tags": [
     "navigation",
     "navbar",

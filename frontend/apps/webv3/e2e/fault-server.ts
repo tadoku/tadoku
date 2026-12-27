@@ -10,7 +10,7 @@ export type Fault = { path: RegExp; hits?: number; bodies?: string[] } & (
   | { kind: 'status'; status: number }
   | { kind: 'reset' }
   | { kind: 'malformed'; body: string }
-  | { kind: 'json'; body: unknown; delayMs?: number }
+  | { kind: 'json'; body: unknown; delayMs?: number; rejectSession?: boolean }
   | { kind: 'slow'; delayMs: number }
 )
 
@@ -46,6 +46,9 @@ export async function faultyWebv3(appDir: string, upstream: string, env: Record<
     if (fault?.kind === 'json') {
       fault.bodies = [...fault.bodies ?? [], (await read(request)).toString()]
       await new Promise(resolve => setTimeout(resolve, fault.delayMs ?? 0))
+      if (fault.rejectSession && request.headers.cookie) {
+        return response.writeHead(401, { 'Content-Type': 'application/json' }).end('{}')
+      }
       return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(fault.body))
     }
     if (fault?.kind === 'slow') await new Promise(resolve => setTimeout(resolve, fault.delayMs))

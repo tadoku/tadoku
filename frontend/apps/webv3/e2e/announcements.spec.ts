@@ -92,6 +92,43 @@ test('an announcement shows from the first frame without moving the page, and a 
   }
 })
 
+test('dismissing the middle announcement focuses the next, then the previous, then main', async ({ adminContext }) => {
+  test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
+  const run = `Keyboard check ${Date.now().toString(36)}`
+  const ids: string[] = []
+  try {
+    for (const topic of ['Reading', 'Listening', 'Writing']) ids.push(await announce(adminContext, `${run} ${topic}`))
+    const page = await adminContext.newPage()
+    await page.goto('/pages/manual')
+    await hydrated(page)
+    const main = page.getByRole('main')
+    const banners = main.getByRole('status').filter({ hasText: run })
+    await expect(banners).toHaveCount(3)
+    const dismiss = { name: 'Dismiss announcement' }
+    // Error announcements are alerts. Dismiss every unrelated banner in this browser.
+    const others = main.getByRole('status').or(main.getByRole('alert')).filter({ hasNotText: run }).getByRole('button', dismiss)
+    for (let count = await others.count(); count > 0; count--) await others.first().click()
+
+    // Follow the displayed order, which can differ from creation order.
+    const [first, middle, last] = (await banners.allTextContents()).map(text =>
+      banners.filter({ hasText: text }).getByRole('button', dismiss))
+    await expect(middle).toBeEnabled()
+    await middle.press('Enter')
+    await expect(middle).toHaveCount(0)
+    await expect(last).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(last).toHaveCount(0)
+    await expect(first).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(banners).toHaveCount(0)
+    await expect(main).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(main.getByRole('link').first()).toBeFocused()
+  } finally {
+    for (const id of ids) await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
+  }
+})
+
 test('dismissing announcements in separate tabs keeps both dismissed after reload', async ({ adminContext, page, context }, testInfo) => {
   test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
   const run = Date.now().toString(36)

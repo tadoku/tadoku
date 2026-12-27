@@ -146,6 +146,8 @@ deploy() {
   printf 'ROUTE=%s\nWEBV3_BASE_URL=%s\nTADOKU_API_URL=%sapi/internal\n' "$route" "${webv3%/}" "$app" >"$evidence/route.env"
   cat "$evidence/route.env"
 
+  kubectl --context "$context" -n tdk-dev-frontend-auth rollout status deployment/frontend-authv2 --timeout=120s
+
   # verify requires these exact pods after the suite, so no rollout can come and go unseen.
   state="$(base_state)"
   jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null ||

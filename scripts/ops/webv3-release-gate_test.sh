@@ -203,6 +203,11 @@ verify_case "verify refuses an unreadable suite result" fail 'not json'
 mkdir -p "$STUB/deploy-bin"
 cat >"$STUB/deploy-bin/kubectl" <<EOF
 #!/usr/bin/env bash
+if [[ " \$* " == *" rollout status "* ]]; then
+  [[ " \$* " == *" -n tdk-dev-frontend-auth rollout status deployment/frontend-authv2 --timeout="[1-9]*s" " ]] || exit 2
+  if [[ -f "$STUB/auth-rolling" ]]; then echo "account rollout timed out" >&2; exit 1; fi
+  exit 0
+fi
 if [[ " \$* " == *" get jobs "* ]]; then
   [[ " \$* " == *" -n tdk-dev-data "* && " \$* " == *"dev-cli.io/route=r1,dev-cli.io/service=tenant "* ]] || exit 2
   cat "$STUB/jobs"
@@ -238,6 +243,9 @@ deploy() {
   PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=${3:-0} \
     "$tool" deploy "$candidate" "$(mktemp -d "$STUB/evidence.XXXX")"
 }
+touch "$STUB/auth-rolling"
+check "deploy refuses an unfinished account rollout" says "account rollout timed out" deploy "$candidate"
+rm "$STUB/auth-rolling"
 check "deploy starts the branch before the base settles" prints "The development base runs $candidate" deploy "$candidate"
 tenant_failure() {
   local out code=0

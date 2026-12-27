@@ -31,9 +31,9 @@ func (a *Application) OAuthCheckToken(ctx context.Context, branch, token string)
 
 // AdmitAccessToken lets a request with an access token reach a /api/v1 operation that needs one of anyOf, or any
 // token when anyOf is empty. It refuses a request without a token, hides the API while oauth-apps is off for the
-// token's user, refuses a suspended app's token and charges the rate limits. A logWrite also spends one of the user's
-// log writes, but only once the scope admits it, so an app without logs:write cannot use up the budget the user's
-// other apps share.
+// token's user, refuses a suspended app's token, refuses a banned or BanUnknown caller before charging, and charges
+// the rate limits. A logWrite also spends one of the user's log writes, but only once the scope admits it, so an app
+// without logs:write cannot use up the budget the user's other apps share.
 func (a *Application) AdmitAccessToken(ctx context.Context, anyOf []string, logWrite bool) error {
 	user := identity.FromContext(ctx)
 	if user == nil || user.Token == nil {
@@ -43,6 +43,9 @@ func (a *Application) AdmitAccessToken(ctx context.Context, anyOf []string, logW
 		return errx.NewNotFoundError("not found")
 	}
 	if err := a.oauth.RefuseSuspended(ctx, user.Token.AppID); err != nil {
+		return err
+	}
+	if err := a.permissions.RequireAuthenticated(ctx); err != nil {
 		return err
 	}
 	if err := a.oauth.ChargeRequest(ctx, user.Token.ID, user.Token.AppID); err != nil {

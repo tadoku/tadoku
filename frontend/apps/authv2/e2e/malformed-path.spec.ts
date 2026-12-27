@@ -18,6 +18,8 @@ function send(baseURL: string | undefined, target: string, method = 'GET') {
   })
 }
 
+const rejected = { status: 400, cacheControl: 'no-store', body: 'Bad Request\n' }
+
 for (const target of [
   '/assets/%FF',
   '/assets/%E0%A4',
@@ -26,21 +28,20 @@ for (const target of [
   '//user:%FF@example.com/ok',
   '/\\%FF@example.com/ok',
   '//%FF@localhost/healthz',
-  'http://example.com/%FF',
 ]) {
   test(`an undecodable path returns a non-cacheable 400 for ${target}`, async ({ baseURL }) => {
-    expect(await send(baseURL, target)).toEqual({ status: 400, cacheControl: 'no-store', body: 'Bad Request\n' })
+    expect(await send(baseURL, target)).toEqual(rejected)
   })
 }
 
-for (const [method, target, status] of [
-  ['GET', 'http://example.com/healthz', 200],
-  ['OPTIONS', '*', 404],
-] as const) {
-  test(`a target that is not a path reaches the app for ${method} ${target}`, async ({ baseURL }) => {
-    expect((await send(baseURL, target, method)).status).toBe(status)
-  })
-}
+test('an undecodable path in an absolute request target returns a non-cacheable 400', async ({ baseURL }) => {
+  expect(await send(baseURL, new URL('/assets/%FF', baseURL).href)).toEqual(rejected)
+})
+
+test('a request target that is not a path reaches the app', async ({ baseURL }) => {
+  expect((await send(baseURL, new URL('/healthz', baseURL).href)).status).toBe(200)
+  expect((await send(baseURL, '*', 'OPTIONS')).status).toBe(404)
+})
 
 // The built server redirects these. The development server still answers 500 for another reason (#3271).
 for (const target of ['//foo:bar', '//%25']) {

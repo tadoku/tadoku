@@ -29,6 +29,7 @@ export {
 export { bodyClassName, documentClassName } from './foundations/document'
 export { prose } from './foundations/prose'
 export { initials } from './foundations/initials'
+export { rememberFocus } from './foundations/focus'
 export { formFooter } from './components/forms/styles'
 export {
   BUTTON_VARIANTS,

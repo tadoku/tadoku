@@ -87,7 +87,8 @@ export function useSavedContent(kind: ContentKind, namespace: string, item: Cont
   ) => exclusive(async () => {
     started?.()
     const result = await saveContent({ kind, namespace, mode: 'update', ...document, ...changes })
-    if (result.ok) adopt(result.data, unsaved)
+    // Shows the written document before focus returns to the action that wrote it.
+    if (result.ok) flushSync(() => adopt(result.data, unsaved))
     return result
   })
   /**

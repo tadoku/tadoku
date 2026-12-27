@@ -49,7 +49,9 @@ administrators get neither of those two.
   Pages use HTML content; posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.
   Submit a new post with a duplicate slug using Enter on Save draft. Check
-  that the slug error appears and Save draft has focus.
+  that the slug error appears and Save draft has focus. With the keyboard,
+  press Publish now, Unschedule and Unpublish: focus stays in the Status row,
+  on the action that failed or on the one that replaced it.
 - In Users, Posts, Pages and Announcements with more than 20 records, follow
   Next and open page 2 directly. Check that the tab title includes page 2.
   Open a record and check its own title, then go Back to the list. Page 1

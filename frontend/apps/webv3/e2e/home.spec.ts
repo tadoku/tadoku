@@ -44,28 +44,39 @@ test.describe('home with dates the tenant cannot supply on demand', () => {
   const signIn = async (context: BrowserContext) => context.addCookies((await context.cookies())
     .filter(cookie => cookie.name.startsWith('tadoku_session')).map(({ name, value }) => ({ name, value, url: origin })))
 
-  test('December logs before a January signup count on home and have a profile tab', async ({ newcomer }, testInfo) => {
-    const { id, name, context } = newcomer
-    // Far enough back that the recent activity map never reads these five days on its own.
-    const year = new Date().getUTCFullYear() - 2
-    const scores = [26, 27, 28, 29, 30].map(day => ({ date: `${year}-12-${day}`, score: 1 }))
-    server.faults.splice(0, server.faults.length,
-      { path: new RegExp(`^/immersion/users/${id}/profile$`), kind: 'json',
-        body: { id, display_name: name, created_at: `${year + 1}-01-02T12:00:00Z` } },
-      { path: new RegExp(`^/immersion/users/${id}/activity/${year}$`), kind: 'json', body: { total_updates: scores.length, scores } },
-    )
-    await signIn(context)
-    const page = await context.newPage()
-    await page.goto(`${origin}/`)
-    await hydrated(page)
-    await page.screenshot({ path: testInfo.outputPath('home.png') })
-    await expect.soft(page.getByRole('heading', { level: 1 })).toHaveText('Past 30 days')
-    await page.getByRole('link', { name: 'Your profile', exact: true }).click()
-    const periods = page.getByRole('navigation', { name: 'Statistics period' })
-    await expect(periods).toBeVisible()
-    await page.screenshot({ path: testInfo.outputPath('periods.png') })
-    await expect(periods.getByRole('link', { name: String(year) })).toHaveAttribute('href', `/profile/${id}/statistics/${year}`)
-  })
+  for (const [signup, includesDecember] of [
+    ['01-02T12:00:00Z', true],
+    ['01-07T23:59:59Z', true],
+    ['01-08T00:00:00Z', false],
+  ] as const) {
+    test(`December activity on home and profile for a January signup at ${signup}`, async ({ newcomer }, testInfo) => {
+      const { id, name, context } = newcomer
+      // Outside the recent activity map. December 31 is the fifth active day only for signups before January 8.
+      const year = new Date().getUTCFullYear() - 1
+      const january = [2, 4, 6, 8].map(day => ({ date: `${year}-01-0${day}`, score: 1 }))
+      server.faults.splice(0, server.faults.length,
+        { path: new RegExp(`^/immersion/users/${id}/profile$`), kind: 'json',
+          body: { id, display_name: name, created_at: `${year}-${signup}` } },
+        { path: new RegExp(`^/immersion/users/${id}/activity/${year}$`), kind: 'json',
+          body: { total_updates: january.length, scores: january } },
+        { path: new RegExp(`^/immersion/users/${id}/activity/${year - 1}$`), kind: 'json',
+          body: { total_updates: 1, scores: [{ date: `${year - 1}-12-31`, score: 1 }] } },
+      )
+      await signIn(context)
+      const page = await context.newPage()
+      await page.goto(`${origin}/`)
+      await hydrated(page)
+      await page.screenshot({ path: testInfo.outputPath('home.png') })
+      await expect.soft(page.getByRole('heading', { level: 1 })).toHaveText(includesDecember ? 'Past 30 days' : 'Get started')
+      await page.getByRole('link', { name: 'Your profile', exact: true }).click()
+      const periods = page.getByRole('navigation', { name: 'Statistics period' })
+      await expect(periods.getByRole('link', { name: String(year) })).toHaveAttribute('href', `/profile/${id}/statistics/${year}`)
+      await page.screenshot({ path: testInfo.outputPath('periods.png') })
+      const priorYear = periods.getByRole('link', { name: String(year - 1) })
+      if (includesDecember) await expect(priorYear).toHaveAttribute('href', `/profile/${id}/statistics/${year - 1}`)
+      else await expect(priorYear).toHaveCount(0)
+    })
+  }
 
   test('home and the admin dashboard count a learner who joined but hasn’t logged', async ({ learner, adminContext }, testInfo) => {
     // Its first day: one learner registered, nobody has logged.

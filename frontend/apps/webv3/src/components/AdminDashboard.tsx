@@ -61,7 +61,7 @@ function TopFive({ standings }: { standings: ImmersionLeaderboard | null }) {
     <ol className={rows.root()}>
       {entries.map(entry => (
         <li key={entry.user_id} className={rows.item({ class: 'flex gap-inline' })}>
-          <span className="text-muted tabular-nums">{entry.rank}.</span>
+          <span className="text-muted tabular-nums">{entry.is_tie ? <abbr title="Tied rank">T</abbr> : null}{entry.rank}.</span>
           <span className="flex-1">{entry.user_display_name}</span>
           <span className="tabular-nums">{scoreFormat.format(entry.score)}</span>
         </li>

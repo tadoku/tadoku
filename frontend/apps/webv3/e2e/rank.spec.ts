@@ -1,5 +1,6 @@
 import type { BrowserContext } from '@playwright/test'
-import { api, expect, reader, test, webv3 } from './logging-fixtures'
+import { createContest, submitLog } from './contest-profile'
+import { accountId, admin, api, expect, reader, test, webv3 } from './logging-fixtures'
 
 const ordinal = new Intl.PluralRules('en-US', { type: 'ordinal' })
 const suffix: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' }
@@ -31,16 +32,32 @@ test('a participant ranked below the first standings page sees their rank on hom
 
   // The API's answer, whichever rank the field above leaves the learner, must be beyond the first page of 50.
   await expect.poll(async () => (await context.request.get(`${api}/immersion/contests/${contest.id}/leaderboard/${userId}`)).status(), { timeout: 20_000 }).toBe(200)
-  const { rank } = await (await context.request.get(`${api}/immersion/contests/${contest.id}/leaderboard/${userId}`)).json() as { rank: number }
+  const { rank, is_tie } = await (await context.request.get(`${api}/immersion/contests/${contest.id}/leaderboard/${userId}`)).json() as { rank: number; is_tie: boolean }
   expect(rank, 'the seeded field ranks above the learner').toBeGreaterThan(50)
 
   const page = await context.newPage()
   await page.goto('/')
   const you = page.getByRole('region', { name: contest.title, exact: true }).locator('tr[aria-current="true"]')
-  await expect.soft(you.getByRole('cell').first()).toHaveText(String(rank))
+  await expect.soft(you.getByRole('cell').first()).toHaveText(`${is_tie ? 'T' : ''}${rank}`)
   await page.screenshot({ path: testInfo.outputPath('home-rank.png'), fullPage: true })
 
   await page.goto(`/contests/${contest.id}/profile/${userId}/1`)
-  await expect.soft(page.getByText(new RegExp(`^${place(rank)} · `))).toBeVisible()
+  await expect.soft(page.getByText(new RegExp(`^${is_tie ? 'Tied for ' : ''}${place(rank)} · `))).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('participant-rank.png'), fullPage: true })
+})
+
+test('a tied participant sees the tie in the profile heading and score', async ({ page, readerContext, adminContext }, testInfo) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set both development fixture identities')
+  const contest = await createContest(adminContext)
+  await submitLog(readerContext, contest.id, 'Tied reader')
+  await submitLog(adminContext, contest.id, 'Tied organizer')
+  const id = await accountId(readerContext)
+  await expect.poll(async () => {
+    const entry = await readerContext.request.get(`${api}/immersion/contests/${contest.id}/leaderboard/${id}`)
+    return entry.ok() && (await entry.json()).is_tie
+  }).toBe(true)
+  await page.goto(`/contests/${contest.id}/profile/${id}/1`)
+  await expect(page.getByText(/^Tied for 1st · /)).toBeVisible()
+  await expect(page.getByText('Tied for 1st place', { exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('tied-profile.png') })
 })

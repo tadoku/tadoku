@@ -10,7 +10,7 @@ const podium = {
  * A participant's rank; the top three sit on gold, silver and bronze marks. A rank under filters never does: the podium
  * stays the mark of the overall result.
  */
-export function Rank({ rank, filtered = false, children }: { rank: number; filtered?: boolean; children?: ReactNode }) {
+export function Rank({ rank, tied, filtered = false }: { rank: number; tied: boolean; filtered?: boolean }) {
   const medal = !filtered && rank >= 1 && rank <= 3 ? podium[rank as 1 | 2 | 3] : null
   return (
     <span
@@ -20,7 +20,7 @@ export function Rank({ rank, filtered = false, children }: { rank: number; filte
       )}
       data-podium={medal ? rank : undefined}
     >
-      {children ?? rank}
+      {tied ? <abbr title="Tied rank">T</abbr> : null}{rank}
     </span>
   )
 }

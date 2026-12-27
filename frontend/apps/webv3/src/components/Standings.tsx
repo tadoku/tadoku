@@ -65,7 +65,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
       headerClassName: 'w-18 ps-5 max-md:w-14 max-md:ps-4 max-md:pe-2',
       cellClassName: 'ps-5 max-md:ps-4 max-md:pe-2',
       cell: row => (
-        <Rank rank={row.rank} filtered={filtered}>{row.is_tie ? <abbr title="Tied rank">T</abbr> : null}{row.rank}</Rank>
+        <Rank rank={row.rank} tied={row.is_tie} filtered={filtered} />
       ),
     },
     {

@@ -237,9 +237,12 @@ test('an Undo closes as soon as the next status change starts, and works only on
   await expect(undo).toBeVisible()
 
   // The second press meets a toast that is closing.
+  const form = page.getByRole('form', { name: 'Edit post' })
   await whileSaving(() => undo.dblclick(), async () => {
+    await expect(form).toHaveAttribute('aria-busy', 'true')
     await expect(page.getByText('Another change is still being saved.')).toHaveCount(0)
   })
+  await expect(form).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
   await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
   await expect(toasts(page).getByText('Unpublished.', { exact: true })).toBeVisible()
   expect(writes, 'the second press wrote nothing').toBe(1)

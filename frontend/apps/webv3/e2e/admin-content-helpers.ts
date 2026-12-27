@@ -65,6 +65,7 @@ export async function draftPost(page: Page, namespace: string, title: string, bo
   await adminHydrated(page)
   await page.getByRole('link', { name: 'New post' }).click()
   await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}/new`)
+  await expect(page.getByRole('form', { name: 'New post' })).toBeVisible({ timeout: 15_000 })
   await expect(publishing(page).getByText('Draft', { exact: true })).toBeVisible()
   await titleBox(page).fill(title)
   await typeContent(page, /^Content/, body)

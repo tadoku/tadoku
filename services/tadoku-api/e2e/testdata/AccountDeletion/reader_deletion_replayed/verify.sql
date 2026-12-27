@@ -4,6 +4,10 @@ select
   users.deleted_at,
   (select count(*) from accounts
     where accounts.tenant = users.tenant and accounts.user_id = users.id) as accounts,
+  (select count(*) from logs
+    where logs.tenant = users.tenant and logs.user_id = users.id) as logs,
+  (select count(*) from contest_registrations as registrations
+    where registrations.tenant = users.tenant and registrations.user_id = users.id) as contest_registrations,
   (select count(*) from permission_relationships
     where permission_relationships.tenant = users.tenant
       and permission_relationships.subject_type = 'user'

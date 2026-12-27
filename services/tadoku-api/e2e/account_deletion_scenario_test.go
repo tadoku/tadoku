@@ -12,7 +12,10 @@ const deletionRole = "deletion"
 func newDeletionScenario(t *testing.T) *scenario {
 	t.Helper()
 	s := newScenario(t, deletionRole)
-	s.seed(t, deletionRole, tenantSeed{relationships: []string{"testdata/ScenarioIsolation/relationships.json"}})
+	s.seed(t, deletionRole, tenantSeed{
+		finalize:      []string{"testdata/AccountDeletion/reader_activity.sql"},
+		relationships: []string{"testdata/AccountDeletion/relationships.json"},
+	})
 	return s
 }
 

@@ -68,6 +68,12 @@ serving service owns the contract and Tadoku API generates a client from it.
   stale. Change the serving service's spec, then regenerate; the serving
   service regenerates its own side in the same pull request.
 - Only the service's adapter in `services/tadoku-api/infra/<name>/` imports
-  the generated client. See `.depolicy.yaml`. Features depend on an interface
-  the adapter implements, with one exception. The email service takes
-  `*emailrender.Renderer` directly. No feature depends on generated client types.
+  the generated client. Bazel `visibility` enforces this. The generated library
+  in `services/tadoku-api/generated/openapi/emailrender/BUILD.bazel` is visible
+  only to `//services/tadoku-api/infra/emailrender:__pkg__`. `.depolicy.yaml`
+  does not narrow the import to the adapter. It denies the import to features
+  and `app/`, but its `infrastructure` policy allows every infrastructure
+  package, and broader policies such as `transport` and `construction` allow
+  it too. Features depend on an interface the adapter implements, with one
+  exception. The email service takes `*emailrender.Renderer` directly. No
+  feature depends on generated client types.

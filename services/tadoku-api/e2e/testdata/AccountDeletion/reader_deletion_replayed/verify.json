@@ -4,6 +4,8 @@
     "deletion_locked_at": "2026-09-12T12:00:00",
     "deleted_at": "2026-09-12T12:00:00",
     "accounts": 0,
+    "logs": 0,
+    "contest_registrations": 0,
     "permission_relationships": 0,
     "jobs": [
       {

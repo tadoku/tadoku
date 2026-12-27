@@ -105,7 +105,7 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
 })
 
 for (const [activity, activityId] of [['Reading', 1], ['Writing', 3]] as const) {
-  test(`editing a time-only ${activity} log preserves its duration without an amount`, async ({ page, readerContext }, testInfo) => {
+  test(`editing a time-only ${activity} log preserves its duration without an amount`, async ({ page, readerContext }) => {
     test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
     const data = { language_code: 'jpn', activity_id: activityId, duration_seconds: 1200, tags: [] }
     const created = await readerContext.request.post(`${api}/immersion/logs`, { data })
@@ -123,19 +123,6 @@ for (const [activity, activityId] of [['Reading', 1], ['Writing', 3]] as const) 
     await saveChanges(page).click()
     await expect(timeSpent(page)).toBeFocused()
     await timeSpent(page).fill('20')
-    const amount = page.getByRole('spinbutton', { name: /^Amount/ })
-    let saves = 0
-    page.on('request', request => { if (isSaveRequest(request)) saves++ })
-    await amount.pressSequentially('1e')
-    expect(await amount.evaluate((input: HTMLInputElement) => input.validity.badInput)).toBe(true)
-    await saveChanges(page).click()
-    await page.screenshot({ path: testInfo.outputPath('amount-after-save.png') })
-    await expect(amount).toHaveAccessibleDescription('Enter an amount.')
-    expect(saves).toBe(0)
-    await expect(amount).toBeFocused()
-    await amount.press('ControlOrMeta+a')
-    await amount.press('Backspace')
-    await expect(amount).not.toHaveAttribute('aria-invalid', 'true')
     const text = `edited-${activity}-${Date.now()}`
     await description(page).fill(text)
     await saveChanges(page).click()

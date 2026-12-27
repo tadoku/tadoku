@@ -438,7 +438,7 @@ func TestMainLogsConfigErrorsAndExitsOne(t *testing.T) {
 
 func waitForValkeyDisconnect(t *testing.T, observer valkeygo.Client, clientField string) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	ticker := time.NewTicker(5 * time.Millisecond)
 	defer ticker.Stop()

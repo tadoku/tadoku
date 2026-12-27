@@ -88,6 +88,9 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await expect(page).toHaveURL(/\/admin\/languages\/new-language\?q=jpn$/)
   await expect(detailTitle(page)).toHaveText('New language')
   const form = page.getByRole('form', { name: 'New language' })
+  // The ISO trigger changes from a combobox to a button when this form hydrates.
+  const showOptions = form.getByRole('button', { name: 'Show search iso 639-3 languages options' })
+  await expect(showOptions).toBeVisible({ timeout: 30_000 })
 
   await inspector(page).getByRole('button', { name: 'Add language' }).click()
   await expect(form.getByText('Enter a code.')).toBeVisible()
@@ -101,7 +104,7 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await expect(form.getByRole('textbox', { name: 'Display name' })).toHaveValue('Welsh')
   await expect(form.getByText('Can’t be changed once added.')).toBeVisible()
   // Reopening after a choice lists the languages again rather than searching for the chosen label.
-  await form.getByRole('button', { name: 'Show search iso 639-3 languages options' }).click()
+  await showOptions.click()
   await expect(page.getByRole('option')).toHaveCount(50)
   await page.keyboard.press('Escape')
 

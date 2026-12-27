@@ -22,6 +22,10 @@ and an unbreakable name don't break the layout.
   **Activity** tabs, then follow a participant to their contest profile;
   **Scoring rules** is a contest option for administrators only. Test pagination only if the data has multiple
   pages; don't manufacture a pagination pass from a single page.
+- At 390px, open a contest with a 255-character title on **Leaderboard** and
+  **Activity**. The full heading wraps at the smaller section size. At 768px
+  it uses the normal page size again. Titles of 80 characters or fewer keep
+  the page size at both widths.
 - Every board's header counts who it ranks beside **Filters**. On filtered
   boards, check that the count reads as a share of the field on contest boards,
   **Filters (n)** counts the chosen values, the table's accessible name lists

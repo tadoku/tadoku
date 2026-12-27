@@ -52,6 +52,7 @@ export function ContestNotFound() {
 function ContestBoardPage({ board, readAt, view, page, filters }: { board: ContestBoard; readAt: number; view: ContestView; page: number; filters: ProfileFilters }) {
   const links = useLinks()
   const { contest } = board
+  const longTitle = [...contest.title].length > 80
   const phase = contestPhase(contest, readDay(readAt))
   const { viewer, registered } = useParticipation(contest.id)
   const banned = viewer?.status === 'banned'
@@ -83,7 +84,12 @@ function ContestBoardPage({ board, readAt, view, page, filters }: { board: Conte
         lead={`${formatPeriod(contest)}${phase.registrationOpen ? ` · Registration closes ${formatDate(contest.registration_end)}` : ''}`}
         status={<><RoundStatus phase={phase} />{contest.private ? <StatusTag>Unlisted</StatusTag> : null}</>}
         className="mb-5"
-        classNames={{ main: 'flex-nowrap', actions: 'max-md:my-page-actions-trim', lead: 'tablet:hidden' }}
+        classNames={{
+          main: 'flex-nowrap',
+          title: longTitle ? 'max-tablet:text-section max-tablet:leading-section max-tablet:tracking-section' : undefined,
+          actions: 'max-md:my-page-actions-trim',
+          lead: 'tablet:hidden',
+        }}
         actions={actions}
       />
       <Tabbar

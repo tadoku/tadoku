@@ -263,11 +263,10 @@ function cacheDraft<T extends Result<ImmersionLog, SaveLogFailure>>(queryClient:
   return result
 }
 
-/** The API's estimate for a complete draft. The previous estimate stays visible while the next one loads. */
+/** The API's estimate for a complete draft. */
 export const scorePreviewQuery = (input: ScorePreviewInput | undefined) => queryOptions({
   queryKey: ['score-preview', input],
   queryFn: input ? () => getScorePreview({ data: input }) : skipToken,
-  placeholderData: keepPreviousData,
   retry: false,
   staleTime: Infinity,
 })

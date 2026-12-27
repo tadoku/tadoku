@@ -43,7 +43,7 @@ authenticated the same way.
 | `access_denied` | The user chose Deny. Stop. |
 | `expired_token` | 10 minutes passed. Stop, and start again if the user wants. |
 | `invalid_grant` | The device code is unknown or already used. Stop. |
-| `temporarily_unavailable` | You reached a [rate limit](./tokens.md#rate-limits); the status is `429`. Wait the seconds in `Retry-After`, or `interval` if that is longer, then poll again. |
+| `temporarily_unavailable` | With status `429`, you reached a [rate limit](./tokens.md#rate-limits). Wait the seconds in `Retry-After`, or `interval` if that is longer, then poll again. |
 
 Once the user allows, the next poll returns an access token and a refresh
 token. From then on, [refresh and revoke](./tokens.md) them as any other app

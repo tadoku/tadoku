@@ -282,7 +282,10 @@ export function TagsInput({
   const chipsRef = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   const atLimit = maxSelections !== undefined && values.length >= maxSelections;
-  const tagKey = (value: string) => value.trim().toLocaleLowerCase();
+  // Unicode simple lowercase keeps comparison independent of the locale and surrounding letters.
+  const tagKey = (value: string) => [...value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "")]
+    .map(character => String.fromCodePoint(character.toLowerCase().codePointAt(0)!))
+    .join("");
   const candidate = query.trim();
   const knownTags = [...new Map(options.filter(value => value.trim()).map(value => [tagKey(value), value.trim()])).values()];
   const alreadySelected = values.some(value => tagKey(value) === tagKey(candidate));

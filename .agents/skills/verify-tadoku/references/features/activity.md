@@ -20,6 +20,8 @@ leaderboard values; don't edit seed logs or another run's records.
    A tag with 49 Japanese characters and one emoji should save and survive a
    description-only edit. Adding one more character should focus Tags on submit
    and leave the saved log unchanged.
+   Enter `İ`, `i`, `ΟΣ` and `οσ` as tags. Check for two chips before saving and
+   two tags, `i` and `οσ`, on the reloaded log.
    In Tags, type `pod` and press ArrowUp before suggestions load. When `podcast`
    appears, Add “pod” stays highlighted and Enter creates the `pod` chip.
    For 100 pages of Reading, type `manga` and press Tab. Check the chip and

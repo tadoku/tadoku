@@ -47,7 +47,7 @@ page load with status 200 and immutable caching.
 ## Sweep and maintenance
 
 Open suggestions in Log activity (Tags), Create contest (Allowed languages)
-and New language (Search ISO 639-3 languages). Check that each listbox has
+and New language (Search ISO 639-3 languages). Check that each focused input keeps its name while open, each listbox has
 the field's accessible name and Escape dismisses it.
 
 For broad application changes, cover anonymous home/content → real login/return →

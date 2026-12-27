@@ -118,6 +118,10 @@ For a learner with Listening and Writing in one month, the two parts of that
 month's bar under All time should differ in lightness in the light and the dark
 theme, not only in hue.
 
+In a year with over 50 contests, follow Next and Previous in Contests.
+Check the title and one announcement per page, with focus on Contests.
+Compare a direct visit to page 2. See `profile-contests.spec.ts`.
+
 Open All time beside the years, or use `/profile/<id>/statistics/all`. Compare
 the score, logs, active days and best day with `/immersion/users/<id>/summary`
 without a year and with `?year=<year>`. Include a personal log outside contests.

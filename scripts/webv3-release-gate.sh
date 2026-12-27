@@ -77,6 +77,23 @@ base_state() {
         and $digest != null and ($live | all(.digest == $digest)))}'
 }
 
+# The tenant can time out before dev up prints its route. Keep raw Job fields,
+# including condition messages and unrecognised reasons, out of the public log.
+tenant_status() {
+  local url route
+  url=$(dev url --owner "$owner" --host next.tadoku.lab / | tail -n 1) || return 1
+  [[ $url =~ ^https://([a-z0-9-]+)\.next\.tadoku\.lab/$ ]] || return 1
+  route=${BASH_REMATCH[1]}
+  kubectl --context "$context" -n tdk-dev-data get jobs --request-timeout=10s \
+    -l "dev-cli.io/route=$route,dev-cli.io/service=tenant" -o json |
+    jq -ce '.items | max_by(.metadata.creationTimestamp) | select(.) | .status |
+      {active: (.active // 0), ready: (.ready // 0), succeeded: (.succeeded // 0), failed: (.failed // 0),
+       conditions: [.conditions[]? | select(.status == "True") |
+         select(.type == "Failed" or .type == "FailureTarget" or .type == "Complete") |
+         {type, reason: (if (.reason | IN("DeadlineExceeded", "BackoffLimitExceeded", "PodFailurePolicy",
+                                           "CompletionsReached", "FailedCreate")) then .reason else "Other" end)}]}'
+}
+
 # The gate needs a deployable to create the route and its tenant. Comparing
 # with HEAD selects none from the commit's own changes. tadoku-api, which also
 # starts the worker, is the only deployable that is not a frontend: dev-cli
@@ -89,7 +106,14 @@ deploy() {
   use_cluster
   deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
   # The branch reaches Webv3 only through the base's route, so it starts while the base still rolls out.
-  dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log"
+  dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log" || {
+    local code=$?
+    if grep -q 'dev: task tenant ' "$evidence/dev-up.log"; then
+      state=$(tenant_status 2>/dev/null) || state=unavailable
+      echo "Tenant job $state" | tee -a "$evidence/dev-up.log"
+    fi
+    return "$code"
+  }
   until state="$(base_state)" && jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null; do
     if ((SECONDS >= deadline)); then
       fail "The development base never settled on $candidate: ${state:-unreadable}"

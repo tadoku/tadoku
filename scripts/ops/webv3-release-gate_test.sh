@@ -203,6 +203,11 @@ verify_case "verify refuses an unreadable suite result" fail 'not json'
 mkdir -p "$STUB/deploy-bin"
 cat >"$STUB/deploy-bin/kubectl" <<EOF
 #!/usr/bin/env bash
+if [[ " \$* " == *" get jobs "* ]]; then
+  [[ " \$* " == *" -n tdk-dev-data "* && " \$* " == *"dev-cli.io/route=r1,dev-cli.io/service=tenant "* ]] || exit 2
+  cat "$STUB/jobs"
+  exit
+fi
 base=sha256:$(printf '%064d' 2)
 [[ ! -e $STUB/dev-up ]] || base=\$(<$STUB/settles-on)
 "$STUB/verify-bin/kubectl" "\$@" | sed "s/$candidate/\$base/"
@@ -214,7 +219,8 @@ EOF
 cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
 case "\$*" in
-  up*) touch "$STUB/dev-up" ;;
+  up*) touch "$STUB/dev-up"
+    if [[ -f "$STUB/jobs" ]]; then echo 'dev: task tenant did not complete within 5m'; exit 7; fi ;;
   *next.tadoku.lab*) echo https://r1.next.tadoku.lab/ ;;
   url*) echo https://r1.tadoku.lab/ ;;
 esac
@@ -233,6 +239,19 @@ deploy() {
     "$tool" deploy "$candidate" "$(mktemp -d "$STUB/evidence.XXXX")"
 }
 check "deploy starts the branch before the base settles" prints "The development base runs $candidate" deploy "$candidate"
+tenant_failure() {
+  local out code=0
+  echo "$1" >"$STUB/jobs"
+  out=$(deploy "$candidate" 2>&1) || code=$?
+  rm "$STUB/jobs"
+  [[ $code == 7 && $out == *'task tenant did not complete'* && $out == *"$2"* && $out != *private* ]]
+}
+check "a missing tenant job preserves the setup failure" tenant_failure '{"items":[]}' 'Tenant job unavailable'
+check "pending setup reports active jobs without a failure" tenant_failure \
+  '{"items":[{"status":{"active":1}}]}' '"active":1,"ready":0,"succeeded":0,"failed":0'
+check "a failed tenant reports only safe reasons" tenant_failure \
+  '{"items":[{"status":{"failed":1,"conditions":[{"type":"Failed","status":"True","reason":"DeadlineExceeded","message":"private"},{"type":"FailureTarget","status":"True","reason":"private"}]}}]}' \
+  'DeadlineExceeded'
 check "deploy refuses a base that settles on another image" says "never settled on $candidate" \
   deploy "sha256:$(printf '%064d' 3)"
 

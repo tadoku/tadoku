@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import { checkLanguageSearch } from './contest-languages'
 import { watchToast } from './contest-announcement'
 import { accountId, admin, api, contestRows, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { platformFallback, ruleSets } from './scoring-rule-sets'
@@ -123,12 +124,7 @@ test('an organizer gets each invalid field focused, then creates a contest and l
   await page.getByRole('option', { name: 'Reading', exact: true }).click()
   await page.keyboard.press('Escape')
   const languages = page.getByRole('combobox', { name: 'Allowed languages' })
-  await languages.press('ArrowDown')
-  await expect(page.getByRole('option', { name: 'Vietnamese', exact: true })).toBeVisible()
-  await languages.fill('Chinese (Mandarin)')
-  await expect(page.getByRole('option', { name: 'Chinese (Mandarin)', exact: true })).toBeVisible()
-  await languages.fill('Japanese ')
-  await expect(page.getByRole('listbox', { name: 'Allowed languages' }).getByRole('option', { name: 'Japanese', exact: true })).toBeVisible()
+  await checkLanguageSearch(page, languages, testInfo.outputPath('language-search.png'))
   await languages.press('Enter')
   await expect(languages).toHaveAccessibleDescription('Chosen: Japanese')
   await page.keyboard.press('Escape')

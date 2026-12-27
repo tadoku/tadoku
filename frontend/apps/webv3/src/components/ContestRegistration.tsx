@@ -3,6 +3,7 @@ import { useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionContestView, ImmersionLanguage } from 'api-client'
 import { Button, buttonClassName, EmptyState, Flash, formFooter, PageHeader, Surface, typography, usePaperForm, useStore } from 'paper-ui'
 import { useId, useState } from 'react'
+import { matchesLanguage } from '../lib/contest-form'
 import { contestBoardQuery, contestPhase, readDay, type ContestPhase } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import {
@@ -191,6 +192,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
                   options={options}
                   maxResults={options.length}
                   format={language => language.name}
+                  match={matchesLanguage}
                   getId={language => language.code}
                   placeholder="Add a language"
                   disabled={disabled}

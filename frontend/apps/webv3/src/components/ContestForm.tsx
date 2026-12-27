@@ -2,7 +2,7 @@ import { Link, useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionContestConfigurationOptions } from 'api-client'
 import { Button, buttonClassName, formFooter, PageHeader, Surface, usePaperForm, useStore } from 'paper-ui'
 import { useMemo, useState } from 'react'
-import { contestDraftSchema, firstContestDraft, isOfficial, toNewContest } from '../lib/contest-form'
+import { contestDraftSchema, firstContestDraft, isOfficial, matchesLanguage, toNewContest } from '../lib/contest-form'
 import { contestsHref, useCreateContest } from '../lib/contests'
 import { useLinks } from '../lib/links'
 import type { LogFailure } from '../lib/logs'
@@ -94,6 +94,7 @@ export function ContestForm({ options, viewerId, today, admin }: {
                       maxResults={options.languages.length}
                       getId={language => language.code}
                       format={language => language.name}
+                      match={matchesLanguage}
                     />
                   )}
                 </form.AppField>

@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test as base, type Browser, type BrowserContext, type Cookie, type Locator, type Page, type Request } from '@playwright/test'
-import { serverFunctionId } from '../server-function-id.mjs'
+import { serverFunctionIds } from './server-function-ids'
 import { env } from './env'
 import { waitForLoginForm } from './login-form'
 
@@ -28,11 +28,8 @@ export const hydrated = (page: Page, timeout = 15_000) =>
   expect(page.getByRole('button', { name: /^(Open|Close) menu$/, includeHidden: true })).toBeAttached({ timeout })
 
 /** The viewer read, by its built ID or the development server's encoded source location. */
-export const viewerRead = (url: string) => [
-  serverFunctionId('src/lib/session.ts', 'getViewer'),
-  Buffer.from(JSON.stringify({ file: '/src/lib/session.ts?tss-serverfn-split', export: 'getViewer_createServerFn_handler' }))
-    .toString('base64url'),
-].some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
+const viewerIds = serverFunctionIds('src/lib/session.ts', 'getViewer')
+export const viewerRead = (url: string) => viewerIds.some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
 
 export async function authenticate(page: Page, account = reader, link?: Locator) {
   const email = await waitForLoginForm(page, link)

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { findAdminServerFunctions } from '../admin-server-functions.mjs'
-import { serverFunctionId } from '../server-function-id.mjs'
+import { serverFunctionIds } from './server-function-ids'
 import { admin, expect, hydrated, reader, test, viewerRead, webv3 } from './logging-fixtures'
 
 /** The headers TanStack Start's client sends with every server function call. */
@@ -68,11 +68,7 @@ test('admin server functions refuse every caller but an administrator', async ({
     }
     // A build knows the function by its hash; the development server by its encoded source location. Use the one
     // this server knows, which never answers 409.
-    const candidates = [
-      serverFunctionId(file, variable),
-      Buffer.from(JSON.stringify({ file: `/${file}?tss-serverfn-split`, export: `${variable}_createServerFn_handler` }))
-        .toString('base64url'),
-    ]
+    const candidates = serverFunctionIds(file, variable)
     // A development server may still be compiling a module on its first call, so ask again until it answers.
     let known: string[] = []
     await expect.poll(async () => {

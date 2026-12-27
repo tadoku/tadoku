@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { BrowserContext, Locator } from '@playwright/test'
-import { serverFunctionId } from '../server-function-id.mjs'
+import { serverFunctionIds } from './server-function-ids'
 import { admin, api, expect, hydrated, test, webv3 } from './logging-fixtures'
 
 const title = '静かな森を歩く'
@@ -61,11 +61,7 @@ test('non-Latin descriptions stay isolated without a usable language code', asyn
     activity: { id: 1, name: 'Reading' }, amount: '5 pages', score: 5, tags: [], contests: [],
     nsfwDescription: null, createdAt: '2025-01-01T00:00:00Z', deleted: false,
   }))
-  const reads = [
-    serverFunctionId('src/lib/admin-users.ts', 'getUserLogs'),
-    Buffer.from(JSON.stringify({ file: '/src/lib/admin-users.ts?tss-serverfn-split', export: 'getUserLogs_createServerFn_handler' }))
-      .toString('base64url'),
-  ]
+  const reads = serverFunctionIds('src/lib/admin-users.ts', 'getUserLogs')
   await page.route(url => reads.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), route =>
     route.fulfill({ json: { result: { ok: true, data: { logs, page: 1, total: logs.length } } } }))
   await page.goto(`/admin/users/${returningLearner.id}/contests`)

@@ -1,5 +1,5 @@
 import type { BrowserContext } from '@playwright/test'
-import { expectHighlight } from './focus-colors'
+import { expectColors, expectHighlight, restingColors } from './focus-colors'
 import { admin, api, authenticate, createLog, expect, fillDraft, hydrated, logOut, openForm, test, webv3 as base } from './logging-fixtures'
 
 const branch = base ? new URL(base).hostname.includes('.next.') : false
@@ -118,18 +118,24 @@ test('a contrast theme distinguishes the active account action and tag suggestio
   const settings = page.getByRole('menuitem', { name: 'Account settings' })
   await expect(profile).toBeFocused()
   await expectHighlight(profile)
-  const inactive = await settings.evaluate(item => getComputedStyle(item).color)
+  const resting = await restingColors(settings)
   await page.keyboard.press('ArrowDown')
   await expect(settings).toBeFocused()
   await expectHighlight(settings)
-  await expect(profile).toHaveCSS('color', inactive)
+  await expectColors(profile, resting)
   await page.keyboard.press('Escape')
 
   const tags = page.getByRole('combobox', { name: /^Tags \(/ })
-  await tags.fill('contrast')
-  const suggestion = page.getByRole('option', { name: 'Add “contrast”' })
+  await tags.fill('pod')
+  const known = page.getByRole('option', { name: 'podcast' })
+  const add = page.getByRole('option', { name: 'Add “pod”' })
+  const restingKnown = await restingColors(known)
   await tags.press('ArrowDown')
-  await expectHighlight(suggestion)
+  await expectHighlight(known)
+  await restingColors(add)
+  await tags.press('ArrowDown')
+  await expectHighlight(add)
+  await expectColors(known, restingKnown)
 })
 
 test('a contrast theme highlights Delete log without activating it', async ({ returningLearner }) => {

@@ -302,13 +302,13 @@ tagged() {
   local ref=$1 want=$2 wait=${GATE_TAG_WAIT_SECONDS:-120} got
   local deadline=$((SECONDS + wait))
   require_digest "$want"
-  until got=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' | jq -r .) &&
-    [[ $got == "$want" ]]; do
-    ((SECONDS < deadline)) || break
+  while :; do
+    got=$(timeout 30 docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' | jq -r .) || got=''
+    if [[ $got == "$want" ]] || ((SECONDS >= deadline)); then break; fi
     echo "$ref names ${got:-nothing readable}; waiting for $want."
     sleep 5
   done
-  [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "- ${ref##*:}: \`$got\`" >>"$GITHUB_STEP_SUMMARY"
+  [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "- ${ref##*:}: \`${got:-unreadable}\`" >>"$GITHUB_STEP_SUMMARY"
   [[ $got == "$want" ]] || fail "$ref names ${got:-nothing readable}, not the tested $want, after ${wait}s."
   echo "$ref names $want."
 }

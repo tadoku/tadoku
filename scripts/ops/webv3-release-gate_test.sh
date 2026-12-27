@@ -271,7 +271,8 @@ for resource in deployment pods; do
 done
 
 # tagged reads a tag until it names the digest. Its docker serves one line of $STUB/reads per read and repeats the
-# last; an empty line is a failed read. Nothing here reaches a registry.
+# last; an empty line is a failed read and "failed <digest>" one that still prints a digest. Nothing here reaches a
+# registry.
 mkdir -p "$STUB/tag-bin"
 cat >"$STUB/tag-bin/docker" <<'EOF'
 #!/usr/bin/env bash
@@ -280,7 +281,8 @@ echo read >>"$STUB/read-count"
 digest=$(head -n 1 "$STUB/reads")
 [[ $(wc -l <"$STUB/reads") == 1 ]] || sed -i 1d "$STUB/reads"
 [[ -n $digest ]] || { echo "unauthorized" >&2; exit 1; }
-printf '"%s"\n' "$digest"
+printf '"%s"\n' "${digest#failed }"
+[[ $digest != failed* ]]
 EOF
 chmod +x "$STUB/tag-bin/docker"
 ln -s "$(type -P true)" "$STUB/tag-bin/sleep"
@@ -292,7 +294,7 @@ tagged() {
   printf '%s\n' "$@" >"$STUB/reads"
   rm -f "$STUB/read-count" "$STUB/summary"
   PATH="$STUB/tag-bin:$PATH" GATE_TAG_WAIT_SECONDS=$wait GITHUB_STEP_SUMMARY=$STUB/summary \
-    "$tool" tagged example.test/webv3:prod "$candidate"
+    "$tool" tagged example.test/webv3:prod "${WANT:-$candidate}"
 }
 reads() { [[ $(wc -l <"$STUB/read-count") == "$1" ]]; }
 check "tagged passes a tag that names the digest" prints "example.test/webv3:prod names $candidate" tagged 60 "$candidate"
@@ -304,9 +306,14 @@ check "tagged waits out a failed first read" prints "example.test/webv3:prod nam
 check "tagged refuses a persistent mismatch" says "names $stale, not the tested $candidate" tagged 0 "$stale"
 check "and reports the stale digest in the summary" grep -qxF -- "- prod: \`$stale\`" "$STUB/summary"
 check "tagged refuses a tag that stays unreadable" says "names nothing readable, not the tested $candidate" tagged 0 ''
+check "and reports that in the summary" grep -qxF -- '- prod: `unreadable`' "$STUB/summary"
+check "tagged refuses a failed read that prints the digest" says "names nothing readable" tagged 0 "failed $candidate"
+check "and still refuses it after retrying" says "names nothing readable" tagged 1 "failed $candidate"
+check "and read more than once" test "$(wc -l <"$STUB/read-count")" -gt 1
 check "tagged never accepts a near match" says "not the tested $candidate" tagged 0 "${candidate}0"
-check "tagged refuses a malformed digest before reading" says "is not an image digest" \
-  "$tool" tagged example.test/webv3:prod sha256:short
+malformed() { WANT=sha256:short tagged 0 "$candidate"; }
+check "tagged refuses a malformed digest" says "is not an image digest" malformed
+check "and reads nothing" test ! -e "$STUB/read-count"
 
 if ((failures)); then
   echo "$failures webv3-release-gate checks failed" >&2

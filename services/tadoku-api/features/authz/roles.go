@@ -50,7 +50,7 @@ func (r *Roles) IsAdminOrFalse(ctx context.Context) bool {
 	return err == nil && allowed
 }
 
-// RequireProductionAdmin guards writes to data shared by every tenant, such as languages and log units.
+// RequireProductionAdmin guards writes to data shared by every tenant, such as languages.
 func (r *Roles) RequireProductionAdmin(ctx context.Context) error {
 	if err := r.RequireAdmin(ctx); err != nil {
 		return err

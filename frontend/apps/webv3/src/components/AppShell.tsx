@@ -21,10 +21,11 @@ const frame = appFrame()
 /** The header's mark and wordmark, in the theme's colours. */
 export function HeaderBrand() {
   return <>
-    <img className="block h-auto w-brand-mark dark:hidden" src={mark} width="40" height="40" alt="" />
-    <img className="block h-auto w-brand-mark hidden dark:block" src={reversedMark} width="40" height="40" alt="" />
-    <img className="block h-auto w-brand dark:hidden" src={wordmark} width="158" height="29" alt="Tadoku" />
-    <img className="block h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
+    <img className="block forced-colors:hidden! h-auto w-brand-mark dark:hidden" src={mark} width="40" height="40" alt="" />
+    <img className="block forced-colors:hidden! h-auto w-brand-mark hidden dark:block" src={reversedMark} width="40" height="40" alt="" />
+    <img className="block forced-colors:hidden! h-auto w-brand dark:hidden" src={wordmark} width="158" height="29" alt="Tadoku" />
+    <img className="block forced-colors:hidden! h-auto w-brand hidden dark:block" src={reversedWordmark} width="158" height="29" alt="Tadoku" />
+    <span className="hidden font-bold forced-colors:block">Tadoku</span>
   </>
 }
 

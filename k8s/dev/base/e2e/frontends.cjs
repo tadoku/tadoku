@@ -33,6 +33,7 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
     const dir = path.join(evidence, deployment.metadata.name)
     fs.mkdirSync(dir)
     for (const [file, content] of Object.entries(config.data)) fs.writeFileSync(path.join(dir, file), content)
+    fs.chmodSync(path.join(dir, 'ca.crt'), 0o644)
     // No external network: this checks server/asset startup, not
     // login or API acceptance, and cannot accidentally contact production.
     const runtime = docs.find(d => d.kind === 'ConfigMap' && d.metadata.namespace === deployment.metadata.namespace && d.metadata.name === container.envFrom[0].configMapRef.name)

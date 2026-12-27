@@ -12,11 +12,6 @@ function shown(section: FilterMenuSection, count: number, expanded: boolean) {
 export const inapplicable = (section: FilterMenuSection, value: FilterMenuValue) =>
   value.points <= 0 && !section.selected.includes(value.value);
 
-export function toggled(section: FilterMenuSection, value: string, checked: boolean) {
-  const rest = section.selected.filter((item) => item !== value);
-  return checked ? [...rest, value] : rest;
-}
-
 export function useSections(visibleCount: number, onChange: FilterMenuProps["onChange"]) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const expand = (id: string) => setExpanded((current) => new Set(current).add(id));
@@ -66,5 +61,11 @@ export function useSections(visibleCount: number, onChange: FilterMenuProps["onC
     onChange(section.id, []);
   }
 
-  return { valuesFor, showAll, clear, expanded };
+  function toggle(section: FilterMenuSection, value: FilterMenuValue, checked: boolean) {
+    if (!checked && section.values.indexOf(value) >= visibleCount) expand(section.id);
+    const rest = section.selected.filter((item) => item !== value.value);
+    onChange(section.id, checked ? [...rest, value.value] : rest);
+  }
+
+  return { valuesFor, showAll, clear, toggle, expanded };
 }

@@ -55,7 +55,9 @@ administrators get neither of those two.
   Open a record and check its own title, then go Back to the list. Page 1
   should omit the number and no list title should include the search query.
 - Announcements: verify title/body/style/link and start/end window, reload the
-  edit form, then observe the matching public display. Use owned records only.
+  edit form, then observe the matching public display. Change one through the
+  API while its editor is open and check that the fields without unsaved edits
+  show the change after the editor's next read. Use owned records only.
 - Languages: search by name/code, check no-match and clear, open a language and
   check its ISO 639-3 reference, then Rename and New language. A branch tenant
   refuses every language change inline, keeping what was typed; only

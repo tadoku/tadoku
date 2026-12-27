@@ -168,6 +168,48 @@ test('saving another field keeps a window that another administrator changed whi
   }
 })
 
+test('an open editor takes up a change made elsewhere, keeps its own edits and saves both', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(90_000)
+  await proveBranch(adminContext)
+  const title = `Webv3 refill ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const url = `${api}/content/announcements/tadoku/${item.split('/').pop()}`
+  const page = await adminContext.newPage()
+  try {
+    await page.clock.install()
+    await page.goto(item)
+    await adminHydrated(page)
+    await titleBox(page).fill(`${title} renamed`)
+    await statusRow(page).getByRole('button', { name: 'Edit window' }).click()
+    const endsAt = field(900 * hour)
+    await publishing(page).getByLabel('Ends at (UTC)').fill(endsAt)
+    const current = await (await adminContext.request.get(url)).json() as Record<string, unknown>
+    const elsewhere = { title: `${title} elsewhere`, content: `Newer ${title}`, href: '/pages/manual' }
+    const startsAt = new Date(Date.now() + 700 * hour)
+    startsAt.setUTCSeconds(0, 0)
+    const changed = await adminContext.request.put(url, { data: { ...current, ...elsewhere, starts_at: startsAt.toISOString() } })
+    expect(changed.ok(), `the other administrator's change answered ${changed.status()}`).toBe(true)
+    // The editor's read goes stale after 30 seconds and refreshes when the page regains focus.
+    await page.clock.fastForward(31_000)
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    await expect(preview(page).getByText(elsewhere.content)).toBeVisible({ timeout: 15_000 })
+    await expect(publishing(page).getByRole('textbox', { name: /^Link/ })).toHaveValue(elsewhere.href)
+    await expect(publishing(page).getByLabel('Starts at (UTC)')).toHaveValue(startsAt.toISOString().slice(0, 16))
+    await expect(titleBox(page), 'a field with an unsaved edit keeps it').toHaveValue(`${title} renamed`)
+    await expect(publishing(page).getByLabel('Ends at (UTC)'), 'a time being edited stays').toHaveValue(endsAt)
+    await publishing(page).getByLabel('Style').selectOption('warning')
+    await publishing(page).getByRole('button', { name: 'Save changes' }).click()
+    await expect(toasted(page, 'Saved.')).toBeVisible()
+    const saved = await (await adminContext.request.get(url)).json() as Record<string, string>
+    expect(saved).toMatchObject({ ...elsewhere, title: `${title} renamed`, style: 'warning' })
+    expect(Date.parse(saved.starts_at)).toBe(startsAt.getTime())
+    expect(Date.parse(saved.ends_at)).toBe(Date.parse(`${endsAt}Z`))
+  } finally {
+    await adminContext.request.delete(url)
+  }
+})
+
 test('on a phone the list and an announcement are separate pages, with a way back', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(60_000)

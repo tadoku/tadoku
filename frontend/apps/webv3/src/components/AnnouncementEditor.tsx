@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Button, buttonClassName, cn, EmptyState, Flash, Modal, usePaperForm, useStore, useToast } from 'paper-ui'
 import { ChevronLeftIcon, TrashIcon, iconClassName } from 'paper-ui/icons'
-import { lazy, Suspense, useId, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   announcementHref,
@@ -141,6 +141,18 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
       if (invalid('startsAt') || invalid('endsAt')) flushSync(() => setEditingWindow(true))
       if (!invalid('title') && invalid('content')) document.getElementById(formId)?.querySelector<HTMLElement>('.cm-content')?.focus()
     },
+  })
+  // The fields still showing the previous saved announcement follow it to the new one.
+  const shown = useRef(announcement)
+  // oxlint-disable-next-line paper/no-effect -- The form's store is outside React.
+  useEffect(() => {
+    if (announcement === shown.current) return
+    const before = announcementFields(shown.current)
+    const next = announcementFields(announcement)
+    shown.current = announcement
+    for (const name of Object.keys(next) as (keyof typeof next)[]) {
+      if (form.state.values[name] === before[name]) form.setFieldValue(name, next[name], { dontUpdateMeta: true, dontRunListeners: true })
+    }
   })
   const pending = useStore(form.store, state => state.isSubmitting)
   const preview = useStore(form.store, state => state.values)

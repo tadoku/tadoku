@@ -333,7 +333,11 @@ func addLog(
 	}
 	amount := ""
 	if saved.Amount != nil && saved.Unit != nil {
-		amount = bot.FormatAmount(*saved.Amount) + " " + saved.Unit.Name + ", "
+		amount = bot.FormatAmount(*saved.Amount) + " " + saved.Unit.Name
+		if *saved.Amount != 1 {
+			amount += "s"
+		}
+		amount += ", "
 	}
 	if saved.DurationSeconds > 0 {
 		amount += fmt.Sprintf("%d min, ", saved.DurationSeconds/60)

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { submitLog } from './contest-profile'
-import { admin, api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, hydrated, isSaveRequest, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson, board, expectRows, expectTotal, standingRows } from './standings'
 
 interface Contest {
@@ -204,13 +204,16 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await languages.press('ArrowDown')
   await expect(page.getByRole('option', { name: 'Vietnamese', exact: true })).toBeVisible()
   await chooseLanguage(page, 'Japanese')
-  await page.getByRole('button', { name: 'Register' }).click()
+  const [registration] = await Promise.all([
+    page.waitForResponse(response => isSaveRequest(response.request())),
+    page.getByRole('button', { name: 'Register' }).click(),
+  ])
+  expect(registration.ok()).toBe(true)
+  expect(await registeredLanguages(readerContext, contest.id)).toEqual(['Japanese'])
   await expect(page).toHaveURL(new RegExp(`${contestPath(contest.id)}$`))
   await expect(joinLinks(page)).toHaveCount(0)
-  // A wide header shows Update registration as a button and needs no menu.
   await expect(updateRegistration(page)).toBeVisible()
   await expect(contestOptions(page)).toHaveCount(0)
-  expect(await registeredLanguages(readerContext, contest.id)).toEqual(['Japanese'])
 
   // On a phone the menu holds it, on the title's row below the back link, centred on the title's first line.
   await page.setViewportSize({ width: 390, height: 844 })

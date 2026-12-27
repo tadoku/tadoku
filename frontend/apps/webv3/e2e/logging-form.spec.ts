@@ -104,8 +104,22 @@ test('Add stays highlighted when tag suggestions arrive before Enter', async ({ 
 test('the tag sidebar toggles tags, stops at ten and follows the activity, beside or below the form', async ({ readerContext }, testInfo) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const page = await readerContext.newPage()
-  await page.setViewportSize({ width: 1280, height: 900 })
+  const expectTagsFit = async (count: number) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(count)
+    // The bordered field only has a toolbar role when it contains chips.
+    const right = await tagsInput(page).evaluate(input => {
+      for (let field = input.parentElement; field && field.tagName !== 'FORM'; field = field.parentElement) {
+        if (parseFloat(getComputedStyle(field).borderRightWidth) > 0) return field.getBoundingClientRect().right
+      }
+      throw new Error('No border around the Tags input')
+    })
+    expect(right).toBeCloseTo(await page.getByLabel(/^Description/).evaluate(field => field.getBoundingClientRect().right), 0)
+    await page.screenshot({ path: testInfo.outputPath(`tags-${count}-320.png`), fullPage: true })
+  }
   await openForm(page)
+  await expectTagsFit(0)
+  await page.setViewportSize({ width: 1280, height: 900 })
   await activity(page).selectOption({ label: 'Reading' })
   const aside = page.getByRole('complementary', { name: 'Suggested tags' })
   const modifiers = aside.getByRole('region', { name: 'Score modifiers' })
@@ -148,10 +162,7 @@ test('the tag sidebar toggles tags, stops at ten and follows the activity, besid
   expect(await fitsViewport(page)).toBe(true)
   await page.screenshot({ path: testInfo.outputPath('new-390.png'), fullPage: true })
 
-  // On the narrowest phones the tags field still ends where the other fields do.
-  await page.setViewportSize({ width: 320, height: 800 })
-  const right = async (control: Locator) => control.evaluate(element => element.getBoundingClientRect().right)
-  expect(await right(tagsInput(page).locator('..'))).toBeCloseTo(await right(page.getByLabel(/^Description/)), 0)
+  await expectTagsFit(9)
 })
 
 test('the last logged language and activity are restored for the next log, and `?amount=` still prefills', async ({ page, readerContext, browser }) => {

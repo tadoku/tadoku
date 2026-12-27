@@ -24,7 +24,7 @@ export const navbar = tv({
     actions: "paper-navbar__actions flex items-center gap-inline",
     mobileTrigger: ["paper-navbar__mobile-trigger disabled:cursor-progress", mobileTrigger],
     /** Before hydration: a link to the panel, which `:target` opens without JavaScript. */
-    mobileFallback: ["paper-navbar__mobile-fallback", mobileTrigger],
+    mobileFallback: ["paper-navbar__mobile-fallback select-none", mobileTrigger],
     positioner: "paper-navbar__positioner z-popover outline-none",
     dropdown: [
       "paper-navbar__dropdown min-w-menu py-1.5",

@@ -50,6 +50,13 @@ func TestOAuthV1Writes(t *testing.T) {
 			created_at, updated_at)
 		values ($1, $2, $3, 'Owner', false, $4, $5, $5, 'Gate contest',
 			'{jpn}', '{1}', true, now(), now())`, contest, other, start, end)
+	contestRules := uuid.New()
+	seed(`insert into scoring_rule_sets (tenant, id, scope, contest_id, version, status, mode, fallback_rule_set_id,
+			created_at, published_at)
+		values ($1, $2, 'contest', $3, 1, 'published', 'override', $4, now(), now())`, contestRules, contest, ruleSet)
+	seed(`insert into scoring_rules (tenant, id, rule_set_id, priority, stackable, activity_id, tag, score_source, rate)
+		values ($1, gen_random_uuid(), $2, 10, false, 1, 'novel', 'duration_minutes', 4)`, contestRules)
+	seed(`update contests set scoring_rule_set_id = $2 where tenant = $1 and id = $3`, contestRules, contest)
 	seed(`insert into contest_registrations (tenant, id, contest_id, user_id, language_codes)
 		values
 			($1, $2, $3, $4, '{jpn}'),
@@ -153,7 +160,7 @@ func TestOAuthV1Writes(t *testing.T) {
 		`{"language_code":"jpn","activity_id":1,"duration_seconds":600,"tags":["novel"],
 			"registration_ids":["`+writerRegistration.String()+`"]}`, 200, "")
 	sameJSON("score preview", preview, fmt.Sprintf(`{"score":30,"registrations":[
-		{"registration_id":%q,"contest_id":%q,"score":30}]}`, writerRegistration, contest))
+		{"registration_id":%q,"contest_id":%q,"score":40}]}`, writerRegistration, contest))
 	if got := writes(); got != "3" {
 		t.Errorf("log writes after a refused create, a create, an update and a preview=%s, want 3", got)
 	}

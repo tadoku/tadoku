@@ -197,7 +197,16 @@ func amountAndUnit(options bot.Options, draft bot.Draft) (string, string) {
 			return draft.Amount, u.Key
 		}
 	}
-	return strings.TrimSpace(draft.Amount + " " + draft.Unit), ""
+	amount := draft.Amount
+	if len(amount)+1+len([]rune(draft.Unit)) > bot.MaxAmountLength {
+		if value, err := strconv.ParseFloat(amount, 64); err == nil {
+			compact := strconv.FormatFloat(value, 'g', -1, 64)
+			if len(compact) < len(amount) {
+				amount = compact
+			}
+		}
+	}
+	return strings.TrimSpace(amount + " " + draft.Unit), ""
 }
 
 // unitActivities names the activities a unit is for.

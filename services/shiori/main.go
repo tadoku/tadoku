@@ -338,9 +338,16 @@ func addLog(
 	if saved.DurationSeconds > 0 {
 		amount += fmt.Sprintf("%d min, ", saved.DurationSeconds/60)
 	}
-	score := math.Round(saved.Score*10) / 10
-	edit(s, interaction, fmt.Sprintf("[Logged %s%s in %s](<%s>). Score: %.1f",
-		amount, saved.Activity.Name, saved.Language.Name, saved.URL, score),
+	score := saved.Score
+	if math.Trunc(score) != score {
+		score = math.Round(score*10) / 10
+	}
+	display := strconv.FormatFloat(score, 'f', -1, 64)
+	if !strings.Contains(display, ".") {
+		display += ".0"
+	}
+	edit(s, interaction, fmt.Sprintf("[Logged %s%s in %s](<%s>). Score: %s",
+		amount, saved.Activity.Name, saved.Language.Name, saved.URL, display),
 		button("Log again", discordID, draft))
 }
 

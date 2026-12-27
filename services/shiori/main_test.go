@@ -189,6 +189,18 @@ func TestLog(t *testing.T) {
 	expect("listening minutes", slash("alice", `[{"name":"activity","type":3,"value":"Listening"},`+
 		`{"name":"minutes","type":4,"value":5}]`),
 		"[Logged 5 min, Listening in Japanese](<"+tadoku.URL+"/logs/log-10>). Score: 2.0", "Log again")
+
+	unit := strings.Repeat("x", 60)
+	fix = expect("tiny amount and unknown unit", slash("alice", `[{"name":"activity","type":3,"value":"Reading"},`+
+		`{"name":"amount","type":10,"value":1e-40},`+
+		`{"name":"unit","type":3,"value":"`+unit+`"}]`), `"`+unit+`" isn't a unit for Reading in Japanese.`, "Fix")
+	wantValues(t, "Fix keeps the whole unknown unit", modal("fix", fix, "alice"),
+		map[string]string{"amount": "1e-40 " + unit})
+	const large = "100000000000000000000000"
+	expect("large score", slash("alice", `[{"name":"activity","type":3,"value":"Reading"},`+
+		`{"name":"amount","type":10,"value":1e23},{"name":"unit","type":3,"value":"pages"}]`),
+		"[Logged "+large+" Page, Reading in Japanese](<"+tadoku.URL+"/logs/log-11>). Score: "+large+".0",
+		"Log again")
 }
 
 // TestDialog checks the log dialog that /log without options, Fix and Log again open. It covers these failure modes:

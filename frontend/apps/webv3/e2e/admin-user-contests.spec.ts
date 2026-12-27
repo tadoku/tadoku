@@ -106,8 +106,14 @@ test('the Contests tab’s Organizing filter lists a user’s own contests and k
   const tabPath = `/admin/users/${adminUser}/contests`
 
   const page = await openTab(adminContext, `${tabPath}?page=2`, 1920)
+  // The shell and headers can render before the tab read finishes. The filter counts appear with the result.
+  const expectLoaded = () => expect(filters(page).getByRole('link')).toHaveText([
+    `Participating · ${organized.counts.participating}`,
+    `Organizing · ${organized.counts.organizing}`,
+  ], { timeout: 15_000 })
   await filters(page).getByRole('link', { name: /^Organizing/ }).click()
   await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?page=2&filter=organizing')
+  await expectLoaded()
   await expect(contestsTab(page).getByRole('columnheader')).toHaveText(['Contest', 'Visibility', 'Registered', 'Dates (UTC)'])
   await expect(contestRows(page)).toHaveCount(organized.contests.length)
   const dates = `${first!.contest_start} – ${first!.contest_end}`
@@ -115,6 +121,7 @@ test('the Contests tab’s Organizing filter lists a user’s own contests and k
     .toHaveText([first!.title, visibility(first!), first!.registered_count!.toLocaleString('en'), dates])
   await page.reload()
   await adminHydrated(page)
+  await expectLoaded()
   await expect(filters(page).getByRole('link', { name: /^Organizing/ })).toHaveAttribute('aria-current', 'page')
   await expect(contestRows(page)).toHaveCount(organized.contests.length)
 
@@ -128,19 +135,18 @@ test('the Contests tab’s Organizing filter lists a user’s own contests and k
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto(`${tabPath}?page=2&filter=organizing&tabPage=999`)
   await adminHydrated(page)
+  await expectLoaded()
   const pastEnd = contestsTab(page).getByRole('heading', { level: 3, name: 'This page is past the end of the contests' })
   await expect(pastEnd).toBeVisible()
   await page.reload()
   await adminHydrated(page)
+  await expectLoaded()
   await expect(pastEnd).toBeVisible()
   const total = organized.counts.organizing.toLocaleString('en')
   await expect(contestsTab(page).getByText(new RegExp(`^This user organizes ${total} contests?\\.$`))).toBeVisible()
-  await expect(filters(page).getByRole('link')).toHaveText([
-    `Participating · ${organized.counts.participating}`,
-    `Organizing · ${organized.counts.organizing}`,
-  ])
   await contestsTab(page).getByRole('link', { name: 'Back to first page' }).click()
   await expect(page).toHaveURL(url => url.pathname === tabPath && url.search === '?page=2&filter=organizing')
+  await expectLoaded()
   await expect(contestEntries(page)).toHaveCount(organized.contests.length)
 })
 

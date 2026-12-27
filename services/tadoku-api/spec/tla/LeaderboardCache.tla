@@ -42,8 +42,9 @@
 \* it) and runs rebuildScript, which publishes the board under the version the
 \* request read unless the marker names a later version. Reading the version
 \* before the board is what keeps a published board at least as new as the
-\* version its marker names. Each Lua script is one atomic step that keeps the
-\* writes it made before an error. rebuildScript deletes the marker and the
+\* version its marker names. The process remembers a board it published, unless
+\* Valkey answers with an error. Each Lua script is one atomic step that keeps
+\* the writes it made before an error. rebuildScript deletes the marker and the
 \* set before it adds the scores, and only a NaN score fails after the DELs,
 \* leaving a truncated set without a marker. Any Valkey error sends a request
 \* to PostgreSQL, which changes no cache state. Filtered boards only read
@@ -141,15 +142,17 @@ Load(r) ==
     /\ Set(r, [req[r] EXCEPT !.pc = "rebuild", !.load = pg])
     /\ UNCHANGED <<pg, data, marker, faults, memo, staleServe>>
 
-\* rebuildScript. The request serves its PostgreSQL board either way.
+\* rebuildScript. The request serves its PostgreSQL board either way, and the
+\* process remembers a board it published.
 RebuildScript(r) ==
     /\ req[r].pc = "rebuild"
     /\ IF MayPublish(req[r].version)
        THEN /\ data' = req[r].load
             /\ marker' = <<req[r].version, Size(req[r].load)>>
-       ELSE UNCHANGED <<data, marker>>
+            /\ memo' = [memo EXCEPT ![r] = <<req[r].version, req[r].load>>]
+       ELSE UNCHANGED <<data, marker, memo>>
     /\ Set(r, ReqIdle)
-    /\ UNCHANGED <<pg, faults, memo, staleServe>>
+    /\ UNCHANGED <<pg, faults, staleServe>>
 
 \* A NaN score stops rebuildScript after its DELs and some chunks.
 RebuildScriptTruncates(r) ==
@@ -164,14 +167,20 @@ RebuildScriptTruncates(r) ==
     /\ UNCHANGED <<pg, memo, staleServe>>
 
 \* A Valkey error or timeout: the request reads PostgreSQL instead. A rebuild
-\* that errors after its script applied is RebuildScript.
+\* may error after its script applied: the board is published, but the process
+\* does not remember it.
 ValkeyError(r) ==
     /\ req[r].pc \in {"page", "rebuild"}
     /\ "error" \in Faults
     /\ faults < MaxFaults
     /\ faults' = faults + 1
+    /\ \/ UNCHANGED <<data, marker>>
+       \/ /\ req[r].pc = "rebuild"
+          /\ MayPublish(req[r].version)
+          /\ data' = req[r].load
+          /\ marker' = <<req[r].version, Size(req[r].load)>>
     /\ Set(r, ReqIdle)
-    /\ UNCHANGED <<pg, data, marker, memo, staleServe>>
+    /\ UNCHANGED <<pg, memo, staleServe>>
 
 Request(r) == BoardVersion(r) \/ PageScript(r) \/ Load(r) \/ RebuildScript(r)
 

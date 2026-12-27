@@ -46,6 +46,8 @@ STEPS = {
         "node --test scripts/check-client-bundle.test.mjs",
         "check-client-bundle.mjs /app/public => apps/authv2/.output/public"],
     "build-frontend-authv2.yaml check: Test account forms in Chromium on the built image @793f480d": "ci-only: image build",
+    "build-frontend-authv2.yaml check: Test undecodable paths on the development server @cd8eaa7f":
+        "ci-only: starts a server on the port a local development server holds",
     "build-frontend-paper-styleguide.yaml quality: pnpm install --frozen-lockfile --filter frontend --filter paper-styleguide... @ccb08ff1": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui typecheck @a3fa057e": [

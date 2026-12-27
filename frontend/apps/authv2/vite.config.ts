@@ -2,10 +2,32 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+// Nitro's dev middleware throws on a path that does not decode before server/plugins/malformed-path.ts can answer.
+const rejectUndecodablePath: Plugin = {
+  name: 'authv2:reject-undecodable-path',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      try {
+        decodeURI(new URL(req.url ?? '/', 'http://localhost').pathname)
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('Bad Request\n')
+        return
+      }
+      next()
+    })
+  },
+}
 
 export default defineConfig({
-  plugins: [tanstackStart(), nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' } }), react(), tailwindcss()],
+  plugins: [
+    rejectUndecodablePath,
+    tanstackStart(),
+    nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' } }),
+    react(),
+    tailwindcss(),
+  ],
   resolve: {
     dedupe: ['react', 'react-dom'],
   },

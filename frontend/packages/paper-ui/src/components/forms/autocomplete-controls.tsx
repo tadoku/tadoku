@@ -131,6 +131,7 @@ export function AutocompleteInput<Value>({
         <div className={slots.group()}>
           <Combobox.Input
             id={id}
+            aria-labelledby={`${id}-label`}
             name={field.name}
             onKeyDown={selectOnEnter}
             onBlur={field.handleBlur}
@@ -223,6 +224,7 @@ export function AutocompleteMultiInput<Value>({
           ))}
           <Combobox.Input
             id={id}
+            aria-labelledby={`${id}-label`}
             name={field.name}
             onKeyDown={selectOnEnter}
             onBlur={field.handleBlur}
@@ -357,6 +359,7 @@ export function TagsInput({
           ))}
           <Combobox.Input
             id={id}
+            aria-labelledby={`${id}-label`}
             name={field.name}
             onBlur={field.handleBlur}
             onCompositionStart={() => { composing.current = true; }}

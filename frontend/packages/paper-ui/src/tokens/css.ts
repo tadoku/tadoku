@@ -103,9 +103,9 @@ const block = (selector: string, lines: string[]) => `${selector} {\n${lines.map
 
 /**
  * The stylesheet a Paper application imports after Tailwind. It registers Paper's tokens as Tailwind's whole theme,
- * declares the `dark:` and `compact:` variants, declares every token on the root with its light, comfortable, widest
- * and full-motion value, re-declares what changes inside each `data-theme` and `data-density` scope, below each
- * breakpoint and under reduced motion, registers Paper's built components as a Tailwind source and loads Paper's
+ * declares the `dark:`, `compact:`, `hover:` and `pointer-hover:` variants, declares every token on the root with its light,
+ * comfortable, widest and full-motion value, re-declares what changes inside each `data-theme` and `data-density` scope,
+ * below each breakpoint and under reduced motion, registers Paper's built components as a Tailwind source and loads Paper's
  * fonts and their fallbacks. An application that renders the catalogue adds `@source` for `paper-ui/dist/catalog.js` itself.
  */
 export function themeCss(): string {

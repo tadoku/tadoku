@@ -104,6 +104,7 @@ async function answerBrowser(route: Route) {
   sent.push({ method: request.method(), type: await request.headerValue('content-type') ?? undefined, body: request.postDataJSON() })
   if (answer === 'reset') return route.abort('connectionreset')
   const headers: Record<string, string> = { ...cors }
+  if (answer.status === 201 && answer.body === created) session = created
   if (answer.cookie) headers['Set-Cookie'] = answer.cookie
   return route.fulfill({ status: answer.status, contentType: answer.type ?? 'application/json', headers, body: answer.body })
 }
@@ -205,8 +206,9 @@ test('hydrated registration shows each answer and only leaves the form on succes
   }
 
   await test.step('201 with a session continues to the account', async () => {
+    await stubAvatars(page)
     await submit({ status: 201, body: created, cookie })
-    await page.waitForURL(url => url.pathname !== '/register')
+    await expect(page.getByRole('heading', { name: 'Account settings', exact: true })).toBeVisible()
     expect.soft(sent).toEqual([{ method: 'POST', type: 'application/json', body: values }])
   })
 })

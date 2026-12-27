@@ -68,7 +68,8 @@ func (a *Application) UpdateRole(ctx context.Context, parameters RoleUpdateParam
 		if err := a.profile.LockUser(ctx, parameters.UserID); err != nil {
 			return err
 		}
-		if err := a.authorization.UpdateRole(ctx, update); err != nil {
+		changed, err := a.authorization.UpdateRole(ctx, update)
+		if err != nil || !changed {
 			return err
 		}
 		return a.audit.Record(ctx, event)

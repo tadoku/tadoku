@@ -64,18 +64,23 @@ func (s *Service) PrepareRoleUpdate(ctx context.Context, parameters RoleUpdatePa
 	return RoleUpdate{userID: parameters.UserID, banned: parameters.Role == RoleBanned}, nil
 }
 
-func (s *Service) UpdateRole(ctx postgres.TxContext, update RoleUpdate) error {
+// UpdateRole reports whether the user's ban changed. Hold the user's users row lock.
+func (s *Service) UpdateRole(ctx postgres.TxContext, update RoleUpdate) (bool, error) {
 	roles, err := s.roles.UserRoles(ctx, []uuid.UUID{update.userID})
 	if err != nil {
-		return errx.NewUnavailableError("fetch target claims", err)
+		return false, errx.NewUnavailableError("fetch target claims", err)
 	}
-	if roles[update.userID] == RoleAdmin {
-		return ErrAdminRoleProtected
+	role := roles[update.userID]
+	if role == RoleAdmin {
+		return false, ErrAdminRoleProtected
+	}
+	if (role == RoleBanned) == update.banned {
+		return false, nil
 	}
 
 	if err := s.roles.SetBanned(ctx, update.userID, update.banned); err != nil {
-		return fmt.Errorf("update banned role: %w", err)
+		return false, fmt.Errorf("update banned role: %w", err)
 	}
 
-	return nil
+	return true, nil
 }

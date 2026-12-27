@@ -174,7 +174,8 @@ func TestRoleUpdateKeepsStorageErrorKind(t *testing.T) {
 			service := NewService(roles, nil)
 
 			err = postgres.RunInTransaction(productionContext(t), db.Pool, func(ctx postgres.TxContext) error {
-				return service.UpdateRole(ctx, RoleUpdate{userID: uuid.New(), banned: true})
+				_, err := service.UpdateRole(ctx, RoleUpdate{userID: uuid.New(), banned: true})
+				return err
 			})
 			if !errors.Is(err, test.err) || errx.KindOf(err) != test.want {
 				t.Errorf("UpdateRole() error = %v (kind %v), want kind %v", err, errx.KindOf(err), test.want)

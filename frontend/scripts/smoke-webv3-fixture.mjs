@@ -1,6 +1,9 @@
 // The synthetic, GET-only Tadoku API that scripts/smoke-webv3-image.mjs runs the image against.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { createServer } from 'node:http'
+import { connect } from 'node:net'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 export const contest = {
   id: '11111111-1111-4111-8111-111111111111', title: 'Container fixture contest',
@@ -164,6 +167,27 @@ export async function checkLogRates(base) {
     assert.equal(response.status, 200)
     assert.equal((await response.text()).match(/[\d,]+ \w+ × [\d.]+ modifier/)?.[0], expected)
   }
+}
+
+/**
+ * The gateway reuses a connection idle for up to 3 seconds. A request it sends into a stalled server is answered once
+ * the server runs again: Node's default keep-alive timeout closed the connection unread instead, a 503.
+ */
+export async function checkStall(base, container) {
+  const idle = connect(Number(new URL(base).port), '127.0.0.1').on('error', () => {})
+  const answer = () => new Promise(resolve => {
+    idle.once('data', data => resolve(String(data).split('\r\n')[0]))
+    idle.once('close', () => resolve('a closed connection'))
+    idle.write('GET /healthz HTTP/1.1\r\nHost: next.tadoku.app\r\n\r\n')
+  })
+  assert.match(await answer(), /^HTTP\/1\.1 200/)
+  await sleep(1_000)
+  execFileSync('docker', ['pause', container])
+  const stalled = answer()
+  await sleep(7_000)
+  execFileSync('docker', ['unpause', container])
+  assert.match(await stalled, /^HTTP\/1\.1 200/, 'A request waiting on an idle connection got no answer after a stall')
+  idle.destroy()
 }
 
 /** Proves both null and array language allow-list shapes render without running the whole container smoke twice. */

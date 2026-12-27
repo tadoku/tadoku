@@ -39,7 +39,7 @@ test('login and registration work without JavaScript', async ({ browser }, testI
   await emailSection.getByRole('textbox', { name: 'New email' }).fill(readerEmail)
   await emailSection.getByRole('button', { name: 'Save email' }).click()
   await expect(emailSection.getByRole('alert')).toContainText('already registered')
-  await expect(settingRow(page, 'Display name').getByRole('alert')).toHaveCount(0)
+  await expect(page.getByText('already registered')).toHaveCount(1)
   await page.screenshot({ path: testInfo.outputPath('settings-without-javascript.png'), fullPage: true })
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
   await page.context().close()

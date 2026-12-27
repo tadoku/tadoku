@@ -19,9 +19,9 @@ forwards each `prod` event a second time, `repeatDelay` (`worker.go`) after its
 reconciliation finishes, so Image Updater reads the tag again. The first
 delivery is not delayed.
 
-The repeat goes through the same FIFO slot. The gateway keeps one pending
-repeat per package: a newer event for the same package replaces it, and a
-repeat is never repeated.
+The repeat goes through the same FIFO slot, after every event already in the
+queue. The gateway keeps one pending repeat per package: a newer event for the
+same package replaces it, and a repeat is never repeated.
 
 ## Scope
 

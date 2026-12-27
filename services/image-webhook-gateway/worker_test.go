@@ -135,24 +135,40 @@ func TestWorkerRepeatsProdEventOnce(t *testing.T) {
 func TestWorkerRepeatsOnlyTheLastEventOfEachPackage(t *testing.T) {
 	updater := newStandInUpdater(t)
 	g := updater.gateway(50 * time.Millisecond)
-	postPackageEvent(t, g, "app", "prod", "1")
+	first := postPackageEvent(t, g, "app", "prod", "1")
 	app := postPackageEvent(t, g, "app", "prod", "2")
 	web := postPackageEvent(t, g, "web", "prod", "1")
 	close(g.queue)
 
 	g.runWorker(context.Background())
 
-	var repeats []string
-	for _, forward := range updater.received()[3:] {
-		repeats = append(repeats, forward.body)
-	}
-	if want := []string{string(app), string(web)}; !slices.Equal(repeats, want) {
-		t.Errorf("repeats = %q, want %q", repeats, want)
+	want := []string{string(first), string(app), string(web), string(app), string(web)}
+	if got := updater.bodies(); !slices.Equal(got, want) {
+		t.Errorf("forwards = %q, want %q", got, want)
 	}
 	updater.mu.Lock()
 	defer updater.mu.Unlock()
 	if updater.maxActive != 1 {
 		t.Errorf("updater.maxActive = %d, want 1", updater.maxActive)
+	}
+}
+
+func TestWorkerTakesQueuedEventsBeforeDueRepeats(t *testing.T) {
+	updater := newStandInUpdater(t)
+	g := updater.gateway(time.Millisecond)
+	var want []string
+	for version := range 4 {
+		for _, name := range []string{"app", "web"} {
+			want = append(want, string(postPackageEvent(t, g, name, "prod", fmt.Sprint(version))))
+		}
+	}
+	want = append(want, want[6:]...)
+	close(g.queue)
+
+	g.runWorker(context.Background())
+
+	if got := updater.bodies(); !slices.Equal(got, want) {
+		t.Errorf("forwards = %q, want %q", got, want)
 	}
 }
 
@@ -237,7 +253,7 @@ func (u *standInUpdater) gateway(repeatAfter time.Duration) *gateway {
 		cfg:         Config{ImageUpdaterWebhookURL: u.server.URL, GHCRWebhookSecret: "secret"},
 		http:        u.server.Client(),
 		kube:        u.kube,
-		queue:       make(chan webhookEvent, 3),
+		queue:       make(chan webhookEvent, 8),
 		pollEvery:   time.Millisecond,
 		repeatAfter: repeatAfter,
 	}
@@ -249,6 +265,14 @@ func (u *standInUpdater) received() []forward {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	return slices.Clone(u.forwards)
+}
+
+func (u *standInUpdater) bodies() []string {
+	var bodies []string
+	for _, forward := range u.received() {
+		bodies = append(bodies, forward.body)
+	}
+	return bodies
 }
 
 func (u *standInUpdater) waitForForwards(t *testing.T, want int) {

@@ -34,8 +34,9 @@ type repeat struct {
 	due   <-chan time.Time
 }
 
-// runWorker processes queued events until the queue closes and the repeats are delivered. Cancelling ctx abandons
-// the current event and drops the rest of the queue and the pending repeats.
+// runWorker processes queued events until the queue closes and the repeats are delivered. A queued event goes
+// before a due repeat. Cancelling ctx abandons the current event and drops the rest of the queue and the pending
+// repeats.
 func (g *gateway) runWorker(ctx context.Context) {
 	queue := g.queue
 	var repeats []repeat
@@ -45,25 +46,35 @@ func (g *gateway) runWorker(ctx context.Context) {
 		if len(repeats) > 0 {
 			due, deadline = repeats[0].due, ctx.Done()
 		}
+		var event webhookEvent
+		open, repeated := true, false
 		select {
-		case event, open := <-queue:
-			if !open {
-				queue = nil
-				continue
-			}
-			if !g.deliver(ctx, event) {
-				continue
-			}
-			repeats = slices.DeleteFunc(repeats, func(r repeat) bool { return r.event.image == event.image })
-			repeats = append(repeats, repeat{event: event, due: time.After(g.repeatInterval())})
-		case <-due:
-			event := repeats[0].event
-			repeats = repeats[1:]
-			slog.Info("repeating webhook event", "delivery", event.delivery, "image", event.image)
-			g.deliver(ctx, event)
+		case event, open = <-queue:
 		case <-deadline:
 			slog.Error("drain deadline passed; abandoning repeats", "repeats", len(repeats))
 			repeats = nil
+			continue
+		default:
+			select {
+			case event, open = <-queue:
+			case <-due:
+				event, repeated = repeats[0].event, true
+				repeats[0] = repeat{}
+				repeats = repeats[1:]
+			case <-deadline:
+				continue
+			}
+		}
+
+		switch {
+		case !open:
+			queue = nil
+		case repeated:
+			slog.Info("repeating webhook event", "delivery", event.delivery, "image", event.image)
+			g.deliver(ctx, event)
+		case g.deliver(ctx, event):
+			repeats = slices.DeleteFunc(repeats, func(r repeat) bool { return r.event.image == event.image })
+			repeats = append(repeats, repeat{event: event, due: time.After(g.repeatInterval())})
 		}
 	}
 }

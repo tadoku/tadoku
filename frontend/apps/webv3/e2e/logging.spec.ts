@@ -244,8 +244,11 @@ test('a description keeps its line breaks on the log\'s page, NSFW ones too once
 
   await page.goto(`/logs/${await save(['nsfw'])}`)
   await hydrated(page)
+  const badge = logDescription(page).getByText('NSFW', { exact: true })
+  await expect(badge).toBeVisible()
   await page.getByRole('button', { name: 'Reveal NSFW description', exact: true }).click()
   await expect.poll(() => logDescription(page).innerText()).toBe(description)
+  await expect(badge).toBeHidden()
 })
 
 test('`?amount=` prefills a positive whole amount and ignores anything else', async ({ readerContext }) => {

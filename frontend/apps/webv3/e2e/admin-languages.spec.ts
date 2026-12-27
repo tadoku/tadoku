@@ -1,9 +1,9 @@
 import { join } from 'node:path'
-import type { BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext, Page, Route } from '@playwright/test'
 import type { ImmersionLanguage } from 'api-client'
 import { pressWhileClosing } from './admin-content-helpers'
 import { faultyWebv3, type Fault } from './fault-server'
-import { admin, api, branch, expect, test, webv3 } from './logging-fixtures'
+import { admin, api, branch, expect, isSaveRequest, test, webv3 } from './logging-fixtures'
 
 const refusal = 'Every tenant shares the language list, so only an administrator in production can change it. Nothing changed.'
 
@@ -257,20 +257,33 @@ test.describe('successful changes', () => {
     expect(write.bodies, 'the late press wrote nothing').toEqual([JSON.stringify({ name: 'Japanese (renamed)' })])
   })
 
+  async function openEnglishDuringSave(page: Page, submit: () => Promise<void>) {
+    let hold!: (route: Route) => void
+    const pending = new Promise<Route>(resolve => { hold = resolve })
+    const serverFunctions = '**/_serverFn/**'
+    await page.route(serverFunctions, route => isSaveRequest(route.request()) ? hold(route) : route.continue())
+    await submit()
+    const save = await pending
+    await languageList(page).getByRole('link', { name: /English/ }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'English', exact: true })).toBeVisible()
+    await save.continue()
+    expect((await save.request().response())?.ok()).toBe(true)
+    await page.unroute(serverFunctions)
+  }
+
   test('a save finishing after its language was left confirms without moving or offering an Undo', async ({ adminContext }) => {
     await proveBranch(adminContext)
     const { page, origin, languages } = await localAdmin(adminContext)
     await openLanguages(page, `${origin}/admin/languages/jpn`)
 
     await inspector(page).getByRole('button', { name: 'Rename' }).click()
-    inject({ path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {}, delayMs: 1500 })
+    inject({ path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} })
     await inspector(page).getByRole('textbox', { name: 'Display name' }).fill('Japanese (renamed)')
-    await inspector(page).getByRole('textbox', { name: 'Display name' }).press('Enter')
-    await languageList(page).getByRole('link', { name: /English/ }).click()
-    await expect(detailTitle(page)).toHaveText('English')
+    await openEnglishDuringSave(page, () => inspector(page).getByRole('textbox', { name: 'Display name' }).press('Enter'))
     await expect(page.getByText('Renamed to Japanese (renamed)')).toBeVisible()
     // Counted once, as a toast left unhovered closes on its own.
     expect(await page.getByRole('button', { name: 'Undo' }).count()).toBe(0)
+    await expect(detailTitle(page)).toHaveText('English')
 
     await openLanguages(page, `${origin}/admin/languages/new-language`)
     const form = page.getByRole('form', { name: 'New language' })
@@ -280,10 +293,8 @@ test.describe('successful changes', () => {
       path: /^\/immersion\/languages$/,
       kind: 'json',
       body: { languages: [...languages, { code: 'cym', name: 'Welsh' }] },
-      delayMs: 1500,
     })
-    await inspector(page).getByRole('button', { name: 'Add language' }).click()
-    await languageList(page).getByRole('link', { name: /English/ }).click()
+    await openEnglishDuringSave(page, () => inspector(page).getByRole('button', { name: 'Add language' }).click())
     await expect(page.getByText('Welsh added')).toBeVisible()
     await expect(page).toHaveURL(`${origin}/admin/languages/eng`)
   })

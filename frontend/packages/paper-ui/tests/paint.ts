@@ -28,7 +28,24 @@ export function barFill(column: Element, series: number) {
 }
 
 export function totalStroke(chart: Element) {
-  const line = Array.from(chart.querySelectorAll('path')).find(path => path.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && path.getTotalLength() > 0)
+  const line = Array.from(chart.querySelectorAll<SVGPathElement>('.paper-stacked-bar-chart__total'))
+    .find(path => path.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && path.getTotalLength() > 0)
   if (!line) throw new Error('No visible running total')
   return getComputedStyle(line).stroke
+}
+
+export function tooltipSwatch(item: Element) {
+  const sample = item.firstElementChild
+  if (!sample?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) throw new Error(`No visible swatch for ${item.textContent}`)
+  const style = getComputedStyle(sample)
+  return { fill: style.backgroundColor, edge: parseFloat(style.borderTopWidth) ? style.borderTopColor : style.backgroundColor }
+}
+
+export function runningTotalStrokes(chart: Element) {
+  return Array.from(chart.querySelectorAll('path'))
+    .filter(path => path.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+    .map(path => {
+      const style = getComputedStyle(path)
+      return { path: path.getAttribute('d'), color: style.stroke, width: parseFloat(style.strokeWidth), length: path.getTotalLength() }
+    })
 }

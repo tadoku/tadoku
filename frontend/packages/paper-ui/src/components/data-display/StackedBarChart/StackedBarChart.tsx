@@ -14,6 +14,7 @@ const chart = tv({
     grid: "stroke-rule-subtle stroke-hairline",
     axis: "paper-stacked-bar-chart__axis absolute whitespace-nowrap font-body text-2xs leading-none text-muted tabular-nums",
     day: "paper-stacked-bar-chart__day group/day outline-none",
+    totalHalo: "pointer-events-none fill-none stroke-paper stroke-halo",
     total: "paper-stacked-bar-chart__total pointer-events-none fill-none stroke-ink stroke-ring",
     hover: "fill-transparent group-data-active/day:fill-rule-subtle group-focus-visible/day:stroke-ink group-focus-visible/day:stroke-ring",
     legend: "paper-stacked-bar-chart__legend m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-fine text-muted",
@@ -127,7 +128,7 @@ function DayTooltip({ slot, series, runningTotal }: {
         <ul className={slots.tipList()}>
           {parts.map((item) => (
             <li key={item.id} className={slots.tipItem()}>
-              <span className={slots.swatch()} style={{ background: item.color }} />
+              <span className={slots.swatch({ className: "border border-paper" })} style={{ background: item.color }} />
               {item.label}
               <span className={slots.tipValue()}>{number.format(slot.values[item.id])}</span>
             </li>
@@ -343,7 +344,12 @@ function Drawing({
               className="pointer-events-none fill-ink text-2xs tabular-nums"
             >{thousands(day.total)}</text>
           )) : null}
-          {runningTotal ? <path className={slots.total()} d={path} vectorEffect="non-scaling-stroke" /> : null}
+          {runningTotal ? (
+            <>
+              <path className={slots.totalHalo()} d={path} vectorEffect="non-scaling-stroke" />
+              <path className={slots.total()} d={path} vectorEffect="non-scaling-stroke" />
+            </>
+          ) : null}
         </svg>
         <div className={slots.gutter({ className: runningTotal ? undefined : "w-2" })}>
           {runningTotal

@@ -378,7 +378,7 @@ const shadow = {
 } as const
 
 const opacity = { backdrop: '0.35', disabled: '0.56', faded: '0.5', full: '1' } as const
-const strokeWidth = { hairline: '1px', ring: '2px', check: '2.5' } as const
+const strokeWidth = { hairline: '1px', ring: '2px', halo: '4px', check: '2.5' } as const
 const scale = { enter: travel('0.95', '1'), press: '0.97', mirror: '-1' } as const
 const rotate = { eighth: '45deg', quarter: '90deg', flip: '180deg', 'chevron-up': '225deg' } as const
 const translate = {

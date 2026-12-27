@@ -11,14 +11,16 @@ for (const [path, label, query] of [
     await page.goto(path)
     await hydrated(page)
     const input = page.getByRole('combobox', { name: label })
-    await input.focus()
     const session = await adminContext.newCDPSession(page)
     async function focusedName() {
       const { nodes } = await session.send('Accessibility.getFullAXTree')
       return nodes.find(node => node.role?.value === 'combobox'
         && node.properties?.some(property => property.name === 'focused' && property.value.value))?.name?.value
     }
-    await expect.poll(focusedName).toMatch(label)
+    await expect.poll(async () => {
+      await input.focus()
+      return focusedName()
+    }).toMatch(label)
     const name = await focusedName()
     await input.fill(query)
     const list = page.getByRole('listbox', { name, exact: true })

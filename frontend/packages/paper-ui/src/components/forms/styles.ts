@@ -303,7 +303,7 @@ export const combobox = tv({
     ],
     chipRemove: [
       "inline-grid min-h-chip-target min-w-chip-target pointer-coarse:min-h-target pointer-coarse:min-w-target shrink-0 cursor-pointer place-items-center rounded-chip",
-      "border-0 bg-transparent p-0 text-ink not-disabled:hover:bg-chip-remove-hover not-disabled:active:bg-chip-remove-hover",
+      "border-0 bg-transparent p-0 text-ink not-disabled:not-aria-disabled:hover:bg-chip-remove-hover not-disabled:not-aria-disabled:active:bg-chip-remove-hover",
       "focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring",
     ],
     chipInput: [

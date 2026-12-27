@@ -62,17 +62,8 @@ func (a *Application) CreateContest(ctx context.Context, parameters CreateContes
 	}
 
 	user := identity.FromContext(ctx)
-	at := timex.Now(ctx)
-	creatorID, err := a.profile.SynchronizeUser(ctx, user, at)
+	creatorID, err := a.profile.SynchronizeUser(ctx, user, timex.Now(ctx))
 	if err != nil {
-		return nil, err
-	}
-
-	contest, err := a.prepareContest(ctx, parameters, creatorID, user.DisplayName, admin, at)
-	if err != nil {
-		return nil, err
-	}
-	if err := a.languages.RequireExistingLanguages(ctx, parameters.LanguageCodeAllowList); err != nil {
 		return nil, err
 	}
 
@@ -82,9 +73,16 @@ func (a *Application) CreateContest(ctx context.Context, parameters CreateContes
 			return err
 		}
 
-		var createErr error
-		result, createErr = a.contests.CreateContest(ctx, contest)
-		return createErr
+		contest, err := a.prepareContest(ctx, parameters, creatorID, user.DisplayName, admin, timex.Now(ctx))
+		if err != nil {
+			return err
+		}
+		if err := a.languages.RequireExistingLanguages(ctx, parameters.LanguageCodeAllowList); err != nil {
+			return err
+		}
+
+		result, err = a.contests.CreateContest(ctx, contest)
+		return err
 	})
 	if err != nil {
 		return nil, err

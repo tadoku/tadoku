@@ -21,7 +21,21 @@ func TestContestRegistrationEditWaitingPastContestEndIsRefused(t *testing.T) {
 	}
 	request := readHTTPRequest(t, journey+"/01_remove_language_after_end")
 	authorize(request, user, tokens)
-	holder := holdRow(t, "select 1 from users where id = $1 for update", readerUserID)
+	checkMidnightWait(t, request, lastSecond, "select 1 from users where id = $1 for update", http.StatusForbidden)
+	checkVerifyGolden(t, api, journey+"/03_logs_and_registration_kept")
+}
+
+func TestCreateContestWaitingPastRegistrationEndIsRefused(t *testing.T) {
+	const directory = "testdata/CreateContest/400_member_registration_ended_yesterday"
+	resetJourney(t, api, directory)
+	request := readHTTPRequest(t, directory)
+	lastSecond := time.Date(2026, 9, 11, 23, 59, 59, 0, time.UTC)
+	checkMidnightWait(t, request, lastSecond, "select 1 from users where id = $1 for key share", http.StatusBadRequest)
+}
+
+func checkMidnightWait(t *testing.T, request *http.Request, lastSecond time.Time, query string, status int) {
+	t.Helper()
+	holder := holdRow(t, query, readerUserID)
 
 	theWorld(t, lastSecond, func() {
 		served := make(chan *httptest.ResponseRecorder, 1)
@@ -44,8 +58,6 @@ func TestContestRegistrationEditWaitingPastContestEndIsRefused(t *testing.T) {
 		if err := holder.Commit(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		requireBody(t, <-served, http.StatusForbidden, "")
+		requireBody(t, <-served, status, "")
 	})
-
-	checkVerifyGolden(t, api, journey+"/03_logs_and_registration_kept")
 }

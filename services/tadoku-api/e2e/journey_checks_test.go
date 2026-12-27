@@ -32,7 +32,7 @@ func TestJourneyRunnerGuards(t *testing.T) {
 		{name: "TestProbeJourneyLeavesFault", want: []string{"remove a fault afterReset installs in its cleanup"}},
 		{
 			name: "TestProbeFailureLeavesSharedState",
-			want: []string{"production baseline subjects hold []", "the Flipt fixture is unavailable"},
+			want: []string{"probe failure", "production baseline subjects hold []", "the Flipt fixture is unavailable"},
 		},
 	} {
 		t.Run(probe.name, func(t *testing.T) {

@@ -22,7 +22,11 @@ leaderboard values; don't edit seed logs or another run's records.
    and leave the saved log unchanged.
    Enter `İ`, `i`, `ΟΣ` and `οσ` as tags. Check for two chips before saving and
    two tags, `i` and `οσ`, on the reloaded log.
-   In Tags, type `pod` and press ArrowUp before suggestions load. When `podcast`
+   On touch, hold the suggestions response while typing `bo` in Tags. Release
+   it and tap where Add “bo” was. Check for the `bo` chip with the menu both
+   above and below the field. Repeat on edit and with `book`, where the
+   exact match replaces Add in the same spot.
+   Type `pod` and press ArrowUp before suggestions load. When `podcast`
    appears, Add “pod” stays highlighted and Enter creates the `pod` chip.
    For 100 pages of Reading, type `manga` and press Tab. Check the chip and
    the 20-point estimate. Repeat in a fresh draft, clicking **Log activity**

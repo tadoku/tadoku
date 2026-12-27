@@ -393,12 +393,26 @@ export function TagsInput({
           </Combobox.Trigger>
         </Combobox.Chips>
         <Combobox.Portal container={portalContainer}>
-          <Combobox.Positioner anchor={chipsRef} align="start" className={slots.positioner()} sideOffset={4}>
-            <Combobox.Popup className={popupClassName}>
+          <Combobox.Positioner
+            anchor={chipsRef}
+            align="start"
+            className={cn(slots.positioner(), "pointer-events-none flex h-popup max-h-(--available-height) flex-col data-[side=top]:justify-end")}
+            sideOffset={4}
+          >
+            <Combobox.Popup className={cn(popupClassName, "group/tags pointer-events-auto scroll-py-control")}>
               <Combobox.Empty className={slots.empty()}>{alreadySelected ? "This tag is already added." : "Type to add a tag."}</Combobox.Empty>
-              <Combobox.List aria-labelledby={`${id}-label`}>
+              <Combobox.List aria-labelledby={`${id}-label`} className="grid">
                 {items.map((value, index) => (
-                  <Combobox.Item key={value} value={value} index={index} className={cn(slots.item(), slots.option())}>
+                  <Combobox.Item
+                    key={value}
+                    value={value}
+                    index={index}
+                    className={cn(
+                      slots.item(),
+                      slots.option(),
+                      value === typedTag && "sticky inset-y-0 order-first bg-overlay group-data-[side=top]/tags:order-last",
+                    )}
+                  >
                     {canCreate && value === candidate ? `Add “${value}”` : formatOption(value)}
                   </Combobox.Item>
                 ))}

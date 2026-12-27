@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E test for scripts/webv3-release-gate.sh's deploy, test, preflight and verify commands. pnpm is a stand-in that writes a
+# E2E test for scripts/webv3-release-gate.sh's deploy, test, preflight, verify and tagged commands. pnpm is a stand-in that writes a
 # Playwright report; certutil, openssl and curl are real, against a throwaway NSS database and a loopback TLS server.
 set -euo pipefail
 
@@ -269,6 +269,44 @@ for resource in deployment pods; do
   check "deploy retries a failed $resource read" prints "Waiting for the development base" \
     deploy "$candidate" "$resource" 30
 done
+
+# tagged reads a tag until it names the digest. Its docker serves one line of $STUB/reads per read and repeats the
+# last; an empty line is a failed read. Nothing here reaches a registry.
+mkdir -p "$STUB/tag-bin"
+cat >"$STUB/tag-bin/docker" <<'EOF'
+#!/usr/bin/env bash
+[[ "$*" == "buildx imagetools inspect example.test/webv3:prod --format {{json .Manifest.Digest}}" ]] || exit 2
+echo read >>"$STUB/read-count"
+digest=$(head -n 1 "$STUB/reads")
+[[ $(wc -l <"$STUB/reads") == 1 ]] || sed -i 1d "$STUB/reads"
+[[ -n $digest ]] || { echo "unauthorized" >&2; exit 1; }
+printf '"%s"\n' "$digest"
+EOF
+chmod +x "$STUB/tag-bin/docker"
+ln -s "$(type -P true)" "$STUB/tag-bin/sleep"
+stale=sha256:$(printf '%064d' 4)
+# tagged <wait seconds> <reads...>
+tagged() {
+  local wait=$1
+  shift
+  printf '%s\n' "$@" >"$STUB/reads"
+  rm -f "$STUB/read-count" "$STUB/summary"
+  PATH="$STUB/tag-bin:$PATH" GATE_TAG_WAIT_SECONDS=$wait GITHUB_STEP_SUMMARY=$STUB/summary \
+    "$tool" tagged example.test/webv3:prod "$candidate"
+}
+reads() { [[ $(wc -l <"$STUB/read-count") == "$1" ]]; }
+check "tagged passes a tag that names the digest" prints "example.test/webv3:prod names $candidate" tagged 60 "$candidate"
+check "and reads it once" reads 1
+check "and reports the digest in the summary" grep -qxF -- "- prod: \`$candidate\`" "$STUB/summary"
+check "tagged waits out a stale first read" prints "example.test/webv3:prod names $candidate" tagged 60 "$stale" "$candidate"
+check "and stops at the first match" reads 2
+check "tagged waits out a failed first read" prints "example.test/webv3:prod names $candidate" tagged 60 '' "$candidate"
+check "tagged refuses a persistent mismatch" says "names $stale, not the tested $candidate" tagged 0 "$stale"
+check "and reports the stale digest in the summary" grep -qxF -- "- prod: \`$stale\`" "$STUB/summary"
+check "tagged refuses a tag that stays unreadable" says "names nothing readable, not the tested $candidate" tagged 0 ''
+check "tagged never accepts a near match" says "not the tested $candidate" tagged 0 "${candidate}0"
+check "tagged refuses a malformed digest before reading" says "is not an image digest" \
+  "$tool" tagged example.test/webv3:prod sha256:short
 
 if ((failures)); then
   echo "$failures webv3-release-gate checks failed" >&2

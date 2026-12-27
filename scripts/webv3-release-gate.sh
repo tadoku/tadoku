@@ -7,6 +7,7 @@
 #   webv3-release-gate.sh handoff <evidence-dir>  (CI only)
 #   webv3-release-gate.sh down <evidence-dir>
 #   webv3-release-gate.sh preflight
+#   webv3-release-gate.sh tagged <image:tag> <sha256:digest>  (reads the registry, never writes)
 #
 # Run from the repository root, on a local branch (not a detached HEAD) at the candidate's commit, with dev-cli
 # installed, the frontend dependencies installed and paper-ui built. deploy, verify, handoff and down use the
@@ -296,6 +297,22 @@ handoff() {
     "${kube[@]}" create -f - | tee "$evidence/teardown-request.log"
 }
 
+# A registry can serve a tag's previous manifest for a while after a push.
+tagged() {
+  local ref=$1 want=$2 wait=${GATE_TAG_WAIT_SECONDS:-120} got
+  local deadline=$((SECONDS + wait))
+  require_digest "$want"
+  until got=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest.Digest}}' | jq -r .) &&
+    [[ $got == "$want" ]]; do
+    ((SECONDS < deadline)) || break
+    echo "$ref names ${got:-nothing readable}; waiting for $want."
+    sleep 5
+  done
+  [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "- ${ref##*:}: \`$got\`" >>"$GITHUB_STEP_SUMMARY"
+  [[ $got == "$want" ]] || fail "$ref names ${got:-nothing readable}, not the tested $want, after ${wait}s."
+  echo "$ref names $want."
+}
+
 case ${1:-} in
   -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" ;;
   preflight) preflight ;;
@@ -303,9 +320,10 @@ case ${1:-} in
   test) test_suite "$2" ;;
   verify) verify "$2" "$3" ;;
   handoff) handoff "$2" ;;
+  tagged) tagged "$2" "$3" ;;
   down)
     use_cluster
     dev down --owner "$owner" 2>&1 | tee "$2/dev-down.log"
     ;;
-  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|handoff|down <evidence-dir>, or preflight; see --help" ;;
+  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|handoff|down <evidence-dir>, tagged <image:tag> <sha256:digest>, or preflight; see --help" ;;
 esac

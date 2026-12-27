@@ -126,6 +126,12 @@ jobs:
           JOURNEY: ${{ needs.canary.outputs.journey }}
           FINISHED: ${{ needs.canary.outputs.finished }}
         run: |
+          case "$FINISHED" in
+            '' | *[!0-9]*)
+              echo "::error::The canary job gave no usable finish time (got '$FINISHED'), so no result was published."
+              exit 1
+              ;;
+          esac
           if test "$JOURNEY" = success; then value=1; else value=0; fi
           echo "Journey finished at $FINISHED"
           jq --null-input --compact-output \

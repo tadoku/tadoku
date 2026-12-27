@@ -32,6 +32,28 @@ async function becomeAdmin(page: Page, cookies: Cookie[]) {
   await openForm(page)
 }
 
+test('an interrupted save leaves focus on Cancel when the learner has moved there', async ({ returningLearner }) => {
+  const page = await returningLearner.context.newPage()
+  await openForm(page)
+  await fillNewDraft(page, '12', 'Pending save')
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/*', async route => {
+    if (!isSaveRequest(route.request())) return route.continue()
+    await pending
+    await route.abort()
+  })
+  const saving = page.waitForRequest(isSaveRequest)
+  await saveButton(page).press('Enter')
+  await saving
+  const cancel = page.getByRole('link', { name: 'Cancel', exact: true })
+  await page.keyboard.press('Tab')
+  await expect(cancel).toBeFocused()
+  release()
+  await expect(logFormAlert(page)).toContainText(/check your activity/i)
+  await expect(cancel).toBeFocused()
+})
+
 test('expired session keeps draft, rejects save and recovers through authv2 login', async ({ page, readerContext }) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const description = `expired-session-${Date.now()}`

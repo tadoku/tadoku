@@ -96,6 +96,31 @@ test('login continues to an allowed return_to and never to a foreign one', async
   await page.context().close()
 })
 
+test('Enter retries an interrupted login without tabbing back to Log in', async ({ browser }, testInfo) => {
+  const page = await newPage(browser, testInfo)
+  const email = `w2-retry-${randomUUID()}@example.test`
+  const password = `Retry-${randomUUID()}`
+  await page.goto('/register')
+  await page.getByLabel('Display name').fill('Retry Reader')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expectSettings(page)
+  await page.getByRole('button', { name: 'Log out', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Log in' })).toBeVisible()
+  await waitForHydration(page)
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.route('**/api/internal/identity/login', route => route.abort(), { times: 1 })
+  const login = page.getByRole('button', { name: 'Log in', exact: true })
+  await login.press('Enter')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(login).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expectSettings(page)
+  await page.context().close()
+})
+
 test('login explains wrong passwords and throttling', async ({ browser }, testInfo) => {
   const page = await newPage(browser, testInfo)
   const unknown = `w2-throttle-${randomUUID()}@example.test`

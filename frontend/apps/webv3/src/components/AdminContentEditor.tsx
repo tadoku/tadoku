@@ -308,7 +308,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
                         className={buttonClassName({ variant: 'ghost', className: '-me-2 ms-auto w-target min-h-target min-w-target p-0' })}
                       >
                         {formatting
-                          ? <ArrowPathIcon className={iconClassName('default', 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
+                          ? <ArrowPathIcon className={iconClassName('default', 'animate-spin')} aria-hidden="true" />
                           : <Bars3BottomLeftIcon className={iconClassName()} aria-hidden="true" />}
                       </button>
                     )}

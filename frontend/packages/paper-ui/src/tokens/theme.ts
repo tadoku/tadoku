@@ -423,12 +423,15 @@ const transitionDuration = {
   deliberate: '240ms',
 } as const
 
+const pulse = 'paper-pulse 1.4s ease-in-out infinite'
 const animate = {
-  spin: 'paper-spin 700ms linear infinite',
-  progress: 'paper-progress 1.2s linear infinite',
+  spin: travel('paper-spin 700ms linear infinite', pulse),
+  progress: travel('paper-progress 1.2s linear infinite', pulse),
 } as const
 
 const keyframes = {
+  /** A filter, because animating opacity would cancel the transition a spinner fades in and out with. */
+  'paper-pulse': { '50%': 'filter: opacity(var(--opacity-faded));' },
   'paper-spin': { to: 'transform: rotate(1turn);' },
   'paper-progress': { from: 'transform: translateX(-100%);', to: 'transform: translateX(350%);' },
 } as const

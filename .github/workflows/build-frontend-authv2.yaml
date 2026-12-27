@@ -139,7 +139,7 @@ jobs:
             -e TADOKU_WEB_URL=https://tadoku.lab -e TADOKU_API_URL=http://127.0.0.1:5195/api/internal authv2:ci)
           trap 'docker rm -f "$container"' EXIT
           curl -fsS --retry 15 --retry-delay 1 --retry-connrefused http://127.0.0.1:5184/healthz
-          specs=(e2e/registration.spec.ts e2e/settings-{email,rows,avatar,appearance}.spec.ts)
+          specs=(e2e/malformed-path.spec.ts e2e/registration.spec.ts e2e/settings-{email,rows,avatar,appearance}.spec.ts)
           pnpm --filter authv2 exec playwright test --forbid-only --reporter=list,json "${specs[@]}"
           jq -e --argjson count "${#specs[@]}" \
             '(.suites | length) == $count and .stats.expected > 0 and .stats.skipped == 0' "$PLAYWRIGHT_JSON_OUTPUT_FILE"

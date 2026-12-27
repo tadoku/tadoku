@@ -15,9 +15,10 @@ async function search(page: Page, query: string) {
   await page.getByRole('searchbox', { name: 'Name or email' }).fill(query)
   await page.getByRole('searchbox', { name: 'Name or email' }).press('Enter')
   await expect(page).toHaveURL(url => url.searchParams.get('q') === query)
-  // The address changes a moment before the list does, and the old list's links don't carry the search.
+  // The address changes a moment before the list does, and the old list's links don't carry the search. The old
+  // list stays until the search answers, which a busy development cluster can stretch.
   await expect(page.getByRole('list', { name: `Users matching “${query}”` }).or(page.getByText('No users match this search.')))
-    .toBeVisible()
+    .toBeVisible({ timeout: 15_000 })
 }
 
 async function openUsers(page: Page) {

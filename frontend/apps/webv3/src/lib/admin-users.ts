@@ -31,7 +31,7 @@ export type UserAccount =
     deletedOn: string
   }
 
-/** An account that isn't deleted. Once its deletion is filed it is locked: its name can't change until it is gone. */
+/** An account that isn't deleted. Once its deletion is filed it is locked: its name and access can't change until it is gone. */
 export type ActiveAccount = { state: 'active'; deletionFiled: boolean } & AdminUser
 
 export interface UserPage {
@@ -177,7 +177,7 @@ export interface RoleChange {
   reason: string
 }
 
-export type RoleChangeResult = { ok: true } | { ok: false; reason: 'forbidden' | 'not-found' | 'unavailable' }
+export type RoleChangeResult = { ok: true } | { ok: false; reason: 'deletion-filed' | 'forbidden' | 'not-found' | 'unavailable' }
 
 /** A new display name for an account, with an optional reason the audit log keeps. */
 export interface Rename {

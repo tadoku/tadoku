@@ -278,4 +278,6 @@ announcement as separate pages on a phone.
 page's save, publish and delete, an announcement's save and delete, a ban, a rename and
 an account deletion once as an outage and once after the session ends behind
 the open page, checks that each names the difference and keeps what was
-entered, then retries each to success.
+entered, then retries each to success. It also answers a ban with the API's
+`409` for an account whose deletion is filed and checks that the dialog says so,
+then with its `401` and checks that the dialog names the lost admin session.

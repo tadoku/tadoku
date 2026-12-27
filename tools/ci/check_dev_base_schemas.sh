@@ -14,6 +14,10 @@ for delay in 2 5 10 0; do
     -schema-location 'https://raw.githubusercontent.com/yannh/kubernetes-json-schema/d1c4696e4196b30341bd6831f1eaead0585ce936/master-standalone-strict/{{.ResourceKind}}{{.KindSuffix}}.json' \
     <<<"$manifests" 2>&1); then
     echo "$output"
+    if ! grep -q '^Summary: .* - Valid: [1-9]' <<<"$output"; then
+      echo "kubeconform validated no resources" >&2
+      exit 1
+    fi
     exit 0
   else
     status=$?

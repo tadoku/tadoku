@@ -264,6 +264,7 @@ func TestEmailWorkerDelivery(t *testing.T) {
 						t.Error(err)
 					}
 				}()
+				var lastWait time.Duration
 				deadline := time.Now().Add(12 * time.Second)
 				for {
 					synctest.Wait()
@@ -293,6 +294,9 @@ func TestEmailWorkerDelivery(t *testing.T) {
 						t.Fatalf("delivery timeout status=%s job=%s attempts=%d", status, state, attempts)
 					}
 					if tc.reject && state == "pending" {
+						if tc.status == "failed" && attempts == 4 && next.After(clock.Now()) {
+							lastWait = next.Sub(clock.Now())
+						}
 						clock.Set(next)
 						if tc.status == "sent" && next.After(start.Add(30*time.Second)) {
 							fixture.mu.Lock()
@@ -301,6 +305,10 @@ func TestEmailWorkerDelivery(t *testing.T) {
 						}
 					}
 					time.Sleep(500 * time.Millisecond)
+				}
+				if tc.status == "failed" &&
+					(lastWait < 150*time.Second-time.Microsecond || lastWait > 5*time.Minute+time.Microsecond) {
+					t.Errorf("wait before fifth SMTP attempt = %v, want 150–300 seconds", lastWait)
 				}
 				cancel()
 				if err := <-done; err != nil {

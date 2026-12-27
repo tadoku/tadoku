@@ -203,6 +203,20 @@ it.each(["annual", "recent"])("tabs once through the %s map and moves between lo
 });
 
 describe("HeatmapChart", () => {
+  it("keeps future records out of keyboard navigation even when they are the only records", async () => {
+    const user = userEvent.setup();
+    const future = { date: "2023-01-03", value: 5, tooltip: "Tomorrow" };
+    const props = { ...heatmapProps, today: "2023-01-02", getHref: (date: string) => `/day/${date}` };
+    const { rerender } = render(<HeatmapChart {...props} data={[heatmapProps.data[0], future]} />);
+    await user.tab();
+    expect(screen.getByLabelText(/^0 points on January 1/)).toHaveFocus();
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+
+    rerender(<HeatmapChart {...props} data={[future]} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByLabelText("Tomorrow")).toBeNull();
+  });
+
   it.each([2026, 2012])("puts December 31 in the last week of %i", (year) => {
     render(<HeatmapChart {...heatmapProps} year={year} data={[]} />);
 

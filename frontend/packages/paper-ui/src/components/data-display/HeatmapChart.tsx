@@ -179,6 +179,7 @@ export function HeatmapChart({ id, data, year, getHref, renderLink, today, surfa
   const tooltips = new Map<string, string>();
 
   for (const datum of data) {
+    if (today && datum.date > today) continue;
     values.set(datum.date, datum.value);
     if (datum.tooltip) tooltips.set(datum.date, datum.tooltip);
   }

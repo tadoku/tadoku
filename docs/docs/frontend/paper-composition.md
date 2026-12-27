@@ -46,7 +46,7 @@ Put a component in its own file when its API, examples, tests, or consumers warr
 | The current state of a contest, record or service | `StatusTag`, which requires visible text and maps its tone to the status colours |
 | An empty, filtered, failed or not-found state | `EmptyState` with an explicit `headingLevel`; `surface` stands alone and `plain` sits inside a container |
 | Headline figures | `StatGrid`; `variant="sheet"` boxes them in one ruled row, such as a summary above a chart |
-| Points per day, month or year across a date range, stacked by series, with an optional running total | `StackedBarChart`, which renders on the server and carries an accessible name and description |
+| Points per day, month or year across a date range, stacked by series, with an optional running total | `StackedBarChart`, which renders on the server. `label` is required and gives the chart its accessible name; `description` is optional and, when passed, adds an accessible description |
 | Facts about one subject | `DescriptionList`, `stacked` or `inline` |
 | Filters for one list | `FilterMenu` beside the section heading, and `AppliedFilters` with `variant="removable"` below it. See [Filters](#filters) |
 | Page links for a long list | `Pagination`, once, below the list it pages. It isn't designed to sit above a list. In a narrow column, such as a list beside its detail, pass `compact` for one line of Previous, Page X of Y and Next |

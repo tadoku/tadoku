@@ -57,6 +57,12 @@ func TestOAuthAccountApps(t *testing.T) {
 	for _, test := range []struct{ name, body, code string }{
 		{"blank name", `{"name":"  ","scopes":["logs:read"],"server":false,"redirect_uris":[]}`,
 			`"code":"app_name_required"`},
+		{"Hangul fillers", `{"name":"\u3164\u3164\u3164","scopes":["logs:read"],"server":false,"redirect_uris":[]}`,
+			`"code":"app_name_required"`},
+		{"zero-width spaces", `{"name":"\u200b\u200b\u200b","scopes":["logs:read"],"server":false,` +
+			`"redirect_uris":[]}`, `"code":"app_name_required"`},
+		{"Braille blanks", `{"name":"\u2800\u2800\u2800","scopes":["logs:read"],"server":false,"redirect_uris":[]}`,
+			`"code":"app_name_required"`},
 		{"short name", `{"name":"ab","scopes":["logs:read"],"server":false,"redirect_uris":[]}`,
 			`"code":"invalid_app_name"`},
 		{"long name", `{"name":"` + strings.Repeat("あ", 41) + `","scopes":["logs:read"],"server":false,` +

@@ -29,6 +29,7 @@ go_library(
     ],
     deps = [
         "//services/tadoku-api/domain/mail",
+        "//services/tadoku-api/domain/names",
         "//services/tadoku-api/generated/sqlc/identity",
         "//services/tadoku-api/generated/sqlc/identity/reads",
         "//services/tadoku-api/infra/postgres",

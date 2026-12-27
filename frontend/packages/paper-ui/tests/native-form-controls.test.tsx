@@ -10,12 +10,12 @@ const LANGUAGES = [
   { id: "ko", label: "Korean" },
 ] as const;
 
-function NativeControls({ onSubmit }: { onSubmit: (values: unknown) => void }) {
+function NativeControls({ onSubmit, disableNotes = false }: { disableNotes?: boolean; onSubmit: (values: unknown) => void }) {
   const methods = usePaperForm({ defaultValues: { notes: "", language: "", public: false, pace: "", format: "" }, onSubmit: ({ value }) => onSubmit(value) });
   return (
     <methods.AppForm>
       <methods.Form>
-        <methods.AppField name="notes" validators={{ onChange: ({ value }) => { if (!value) return "This field is required."; } }}>{field => <field.TextArea label="Notes" hint="Keep spoilers out." required />}</methods.AppField>
+        <methods.AppField name="notes" validators={{ onChange: ({ value }) => { if (!value) return "This field is required."; } }}>{field => <field.TextArea label="Notes" hint="Keep spoilers out." disabled={disableNotes} required />}</methods.AppField>
         <methods.AppField name="language" validators={{ onChange: ({ value }) => { if (!value) return "Choose an option."; } }}>{field => <field.Select label="Language" options={LANGUAGES.map(({ id, label }) => ({ value: id, label }))} placeholder="Choose language" required />}</methods.AppField>
         <methods.AppField name="public">{field => <field.Checkbox label="Show on my profile" />}</methods.AppField>
         <methods.AppField name="pace" validators={{ onChange: ({ value }) => { if (!value) return "Choose an option."; } }}>{field => <field.RadioSelect label="Reading pace" options={[{ value: "pages", label: "Pages" }, { value: "minutes", label: "Minutes" }]} required />}</methods.AppField>
@@ -164,6 +164,14 @@ describe("native TanStack Form controls", () => {
     for (const radio of within(format).getAllByRole("radio")) {
       expect(radio).toHaveAttribute("aria-invalid", "true");
     }
+  });
+
+  it("focuses the first enabled invalid field when an earlier error is on a disabled field", async () => {
+    const user = userEvent.setup();
+    render(<NativeControls disableNotes onSubmit={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Save entry" }));
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("combobox", { name: "Language" })).toHaveFocus();
   });
 
   it("keeps amount and unit as two explicit form fields", () => {

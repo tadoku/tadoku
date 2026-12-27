@@ -20,7 +20,7 @@ function Form({ children, ...props }: Omit<FormHTMLAttributes<HTMLFormElement>, 
     const restoreFocus = rememberFocus(element.ownerDocument)
     await form.handleSubmit()
     if (!form.state.isValid) {
-      element.querySelector<HTMLElement>('input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"], [aria-invalid="true"] button:not(:disabled)')?.focus()
+      element.querySelector<HTMLElement>(':is(input, select, textarea)[aria-invalid="true"]:not(:disabled), [aria-invalid="true"] button:not(:disabled)')?.focus()
     }
     restoreFocus()
   }}>{children}</form>

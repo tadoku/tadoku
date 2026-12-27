@@ -123,8 +123,15 @@ The proxy can also supply a stand-in JSON response
 when the tenant cannot provide the data a page needs on demand. For example,
 `home.spec.ts` supplies a contest on its first day as the latest official round.
 
-Do not fake a successful write. The only exception is a language change in
+In the Webv3 browser suite (`frontend/apps/webv3/e2e/`), do not fake a
+successful write. The only exception is a language change in
 `admin-languages.spec.ts`, which only a production administrator can make.
+The rule does not cover Authv2's browser tests. `registration.spec.ts` and
+`settings-email.spec.ts` in `frontend/apps/authv2/e2e/` run against local
+identity API fixtures that answer writes with success.
+[Authv2 checks](authv2.md#checks-and-manual-browser-smoke) and
+`frontend/apps/authv2/e2e/README.md` describe those fixtures and what they
+leave unverified.
 
 `frontend/apps/webv3/e2e/release-journey.spec.ts` is the signed-in journey a
 release depends on: a newly registered learner logs in through authv2, logs,

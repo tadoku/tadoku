@@ -197,8 +197,8 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
     const result = await write(saved, { publishedAt }, 'keep', closeToast)
     if (!result) return setFailure(writePending)
     if (!result.ok) return setFailure(result.reason === 'forbidden' ? adminRefused : changeFailure(publishedAt))
-    if (publishedAt === 'now') movedPublication(result.data)
-    else setClock(readClock())
+    // The status row shows the new status's actions before one of them takes focus.
+    flushSync(() => publishedAt === 'now' ? movedPublication(result.data) : setClock(readClock()))
     notify(
       // Undo restores the earlier time, which may already have passed.
       publishedAt ? (publishedAt !== 'now' && Date.parse(publishedAt) > readClock() ? 'Scheduled.' : 'Published.')

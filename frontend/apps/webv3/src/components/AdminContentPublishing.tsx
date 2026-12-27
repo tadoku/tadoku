@@ -1,4 +1,4 @@
-import { Button, Flash, useStore, withPaperForm } from 'paper-ui'
+import { Button, Flash, rememberFocus, useStore, withPaperForm } from 'paper-ui'
 import { ArrowPathIcon, ArrowTopRightOnSquareIcon, iconClassName } from 'paper-ui/icons'
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -68,6 +68,7 @@ export const AdminContentPublishing = withPaperForm({
     const editSlug = useRef<HTMLButtonElement>(null)
     const slugInput = useRef<HTMLInputElement>(null)
     const timeInput = useRef<HTMLInputElement>(null)
+    const statusAction = useRef<HTMLButtonElement>(null)
     const confirming = useRef(false)
     const [timing, setTiming] = useState(false)
     // A written or newer saved document closes the time field, whose value follows it.
@@ -104,13 +105,22 @@ export const AdminContentPublishing = withPaperForm({
         {pending === intent ? pendingText : text}
       </Button>
     )
+    const change = async (publishedAt: PublicationChange) => {
+      // A click that leaves focus on the page, as Safari's does, has none to keep.
+      const focused = document.activeElement !== document.body
+      const restoreFocus = rememberFocus(document)
+      await changePublication(publishedAt)
+      restoreFocus()
+      // Unschedule is gone once the document is a draft, so the action that replaced it takes the focus.
+      if (focused && document.activeElement === document.body) statusAction.current?.focus({ preventScroll: true })
+    }
     const statusActions = !saved || timing ? null
-      : status === 'draft' ? <InspectorAction disabled={writing} onClick={() => setTiming(true)}>Schedule…</InspectorAction>
+      : status === 'draft' ? <InspectorAction ref={statusAction} disabled={writing} onClick={() => setTiming(true)}>Schedule…</InspectorAction>
       : status === 'scheduled' ? <>
-        <InspectorAction disabled={writing} onClick={() => void changePublication('now')}>Publish now</InspectorAction>
-        <InspectorAction disabled={writing} onClick={() => void changePublication(null)}>Unschedule</InspectorAction>
+        <InspectorAction ref={statusAction} disabled={writing} onClick={() => void change('now')}>Publish now</InspectorAction>
+        <InspectorAction disabled={writing} onClick={() => void change(null)}>Unschedule</InspectorAction>
       </>
-      : <InspectorAction disabled={writing} onClick={() => void changePublication(null)}>Unpublish</InspectorAction>
+      : <InspectorAction ref={statusAction} disabled={writing} onClick={() => void change(null)}>Unpublish</InspectorAction>
 
     return (
       <>

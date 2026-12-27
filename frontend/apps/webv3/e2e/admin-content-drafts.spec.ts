@@ -19,7 +19,7 @@ import {
   toasts,
   unique,
 } from './admin-content-helpers'
-import { admin, api, expect, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, isSaveRequest, test, webv3 } from './logging-fixtures'
 
 test('an editor keeps unsaved changes until the administrator discards them, and survives a failed refresh', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
@@ -263,4 +263,51 @@ test('an Undo closes as soon as the next status change starts, and works only on
   expect(writes, 'the late press wrote nothing').toBe(0)
   await deleteOpen(page, 'post')
   await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
+})
+
+test('the keyboard stays in the Status row when a publication change fails or works', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  test.setTimeout(90_000)
+  await proveBranch(adminContext)
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await draftPost(page, 'tadoku', `Webv3 focus ${unique()}`, 'Focus body.')
+  const action = (name: string) => statusRow(page).getByRole('button', { name, exact: true })
+  await changeStatus(page, 'Schedule…')
+  await publishAt(page).fill('2099-01-01T09:00')
+  await publishAt(page).press('Enter')
+  // A press doesn't wait for the action, which stays disabled until the write has settled.
+  await expect(action('Unschedule')).toBeEnabled()
+
+  // No change reaches the server. A click that leaves focus on the page, as Safari's does, moves it nowhere.
+  let failing = true
+  await page.route('**/_serverFn/**', route => failing && isSaveRequest(route.request()) ? route.abort() : route.continue())
+  await action('Unschedule').dispatchEvent('click')
+  await expect(page.getByRole('alert')).toHaveText('It couldn’t be made a draft. Try again.')
+  await expect(page.locator('body')).toBeFocused()
+  // An action pressed with Enter keeps the keyboard, and Enter tries again. It is enabled again once the change
+  // has failed; until then the browser may not have taken focus off it yet.
+  await action('Unschedule').press('Enter')
+  await expect(action('Unschedule')).toBeEnabled()
+  await expect(action('Unschedule')).toBeFocused()
+  // A change that works replaces its action, and the keyboard moves to the new one.
+  failing = false
+  await page.keyboard.press('Enter')
+  await expect(action('Schedule…')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await publishAt(page).fill('2099-01-01T09:00')
+  await publishAt(page).press('Enter')
+  await expect(action('Publish now')).toBeEnabled()
+  // Publishing stamps a time ahead of the clock the editor read a second ago. A screen reader reads an action's
+  // name when it takes focus, so the action already has its new name by then.
+  await page.waitForTimeout(1_000)
+  await page.evaluate(() => document.addEventListener('focusin', event => {
+    document.body.dataset.focused = (event.target as HTMLElement).textContent ?? ''
+  }))
+  await action('Publish now').press('Enter')
+  await expect(action('Unpublish')).toBeFocused()
+  await expect(page.locator('body')).toHaveAttribute('data-focused', 'Unpublish')
+  await page.keyboard.press('Enter')
+  await expect(action('Schedule…')).toBeFocused()
+  await deleteOpen(page, 'post')
 })

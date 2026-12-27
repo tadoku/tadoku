@@ -72,6 +72,14 @@ create branch ListenerSets and certificates in `tdk-dev-routing`; the platform
 admission policy protects the canonical routes and limits certificate requests
 to branch hostnames.
 
+## Branch setup
+
+`deploy` runs `dev up` again when the API server reports `failed calling
+webhook`, at most twice and 30 seconds apart. The certificate admission webhook
+was restarting, and the API server stored nothing from that write. The output
+of each failed attempt stays in `dev-up-failed-<n>.log`. Any other setup
+failure fails the shard at once.
+
 ## Branch cleanup
 
 After the suite and digest check, each shard asks Devboard to run

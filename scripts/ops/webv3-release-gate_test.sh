@@ -225,7 +225,13 @@ cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
 case "\$*" in
   up*) touch "$STUB/dev-up"
-    if [[ -f "$STUB/jobs" ]]; then echo 'dev: task tenant did not complete within 5m'; exit 7; fi ;;
+    echo up >>"$STUB/dev-up-calls"
+    if [[ -f "$STUB/jobs" ]]; then echo 'dev: task tenant did not complete within 5m'; exit 7; fi
+    if ((\$(wc -l <"$STUB/dev-up-calls") <= \$(cat "$STUB/webhook-outage" 2>/dev/null || echo 0))); then
+      echo 'dev: kubectl create -f -: exit status 1: Error from server (InternalError): Internal error occurred:' \\
+        'failed calling webhook "webhook.cert-manager.io": failed to call webhook: connect: no route to host' >&2
+      exit 1
+    fi ;;
   *next.tadoku.lab*) echo https://r1.next.tadoku.lab/ ;;
   url*) echo https://r1.tadoku.lab/ ;;
 esac
@@ -237,7 +243,7 @@ EOF
 chmod +x "$STUB/deploy-bin/kubectl" "$STUB/deploy-bin/dev" "$STUB/deploy-bin/curl"
 ln -s "$(type -P true)" "$STUB/deploy-bin/sleep"
 deploy() {
-  rm -f "$STUB/dev-up" "$STUB/fail-read"
+  rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/fail-read"
   if [[ -n ${2:-} ]]; then echo "$2" >"$STUB/fail-read"; fi
   echo "$1" >"$STUB/settles-on"
   PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=${3:-0} \
@@ -252,7 +258,17 @@ tenant_failure() {
   echo "$1" >"$STUB/jobs"
   out=$(deploy "$candidate" 2>&1) || code=$?
   rm "$STUB/jobs"
-  [[ $code == 7 && $out == *'task tenant did not complete'* && $out == *"$2"* && $out != *private* ]]
+  [[ $code == 7 && $out == *'task tenant did not complete'* && $out == *"$2"* && $out != *private* ]] &&
+    dev_up_ran 1
+}
+dev_up_ran() { [[ $(wc -l <"$STUB/dev-up-calls") == "$1" ]]; }
+webhook_outage() {
+  local out code=0
+  echo "$1" >"$STUB/webhook-outage"
+  out=$(deploy "$candidate" 2>&1) || code=$?
+  rm "$STUB/webhook-outage"
+  [[ $code == "$2" && $out == *'failed calling webhook'* && $out == *"$3"* ]] && dev_up_ran "$4" ||
+    { echo "exit $code after $(wc -l <"$STUB/dev-up-calls") dev up calls: $out"; return 1; }
 }
 check "a missing tenant job preserves the setup failure" tenant_failure '{"items":[]}' 'Tenant job unavailable'
 check "pending setup reports active jobs without a failure" tenant_failure \
@@ -260,6 +276,8 @@ check "pending setup reports active jobs without a failure" tenant_failure \
 check "a failed tenant reports only safe reasons" tenant_failure \
   '{"items":[{"status":{"failed":1,"conditions":[{"type":"Failed","status":"True","reason":"DeadlineExceeded","message":"private"},{"type":"FailureTarget","status":"True","reason":"private"}]}}]}' \
   'DeadlineExceeded'
+check "deploy rides out an admission webhook outage that ends" webhook_outage 1 0 "The development base runs $candidate" 2
+check "deploy gives up on an admission webhook outage that lasts" webhook_outage 99 1 'Gave up' 3
 check "deploy refuses a base that settles on another image" says "never settled on $candidate" \
   deploy "sha256:$(printf '%064d' 3)"
 

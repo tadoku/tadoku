@@ -52,8 +52,11 @@ Start the branch with the [dev-cli skill](../dev-cli/SKILL.md), then:
   tenant and its `test/tadoku_<route>` namespace; use its fixture or owned
   disposable accounts, never canonical credentials or roles.
 - For frontend edits, keep the page mounted, edit again and prove HMR without
-  navigation, with an unchanged Pod UID and image. For Go edits, observe the
-  rebuild, restart and readiness, then exercise the changed behavior.
+  navigation, with an unchanged Pod UID and image. A `paper-ui` edit reloads
+  Webv3 instead. Wait for the reload and repeat the interaction, as
+  [Branch routing](../../../docs/docs/frontend/webv3.md#branch-routing)
+  describes. For Go edits, observe the rebuild, restart and readiness, then
+  exercise the changed behavior.
 - Destructive reset or reseed suites use disposable local databases, never the
   shared development server. The [authv2 browser smoke](../../../frontend/apps/authv2/e2e/README.md)
   covers account journeys against an owned branch tenant. Report skipped tests

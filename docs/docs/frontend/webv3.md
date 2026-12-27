@@ -84,6 +84,16 @@ bare host serves only `/api/internal`. From the repository root, run
 Run `pnpm --filter paper-ui build` after changing a Paper component's public
 types; the overlay's watcher does not regenerate declarations.
 
+An edit under `frontend/packages/paper-ui` reloads the page instead of updating
+it in place. Webv3 imports Paper's built bundle, and the overlay's watcher
+rebuilds every component into one module that also exports values such as
+`BUTTON_VARIANTS`, which React Fast Refresh cannot accept. The reload closes
+open menus and drawers and drops unsaved form input. To verify a Paper edit,
+wait for the reload, repeat the interaction and check the change. The Pod UID
+and image must stay the same, and Vite's log names the rebuilt chunk in a
+`page reload` line. To prove HMR without navigation, edit one of Webv3's own
+components.
+
 `frontend/apps/webv3/src/lib/urls.server.ts` resolves the API and sibling hosts
 from the configured origins and the request Host; forwarded-host or branch
 headers cannot choose an upstream. The root loader resolves them once per

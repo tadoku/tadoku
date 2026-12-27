@@ -26,6 +26,7 @@ go_library(
     visibility = ["//services/tadoku-api:feature_consumers"],
     deps = [
         "//services/tadoku-api/domain/jobs",
+        "//services/tadoku-api/domain/names",
         "//services/tadoku-api/generated/sqlc/oauth",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",

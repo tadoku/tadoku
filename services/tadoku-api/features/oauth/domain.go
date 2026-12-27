@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/jobs"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/names"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
@@ -171,12 +172,12 @@ type Connection struct {
 
 func parseAppName(raw string) (string, error) {
 	name := strings.TrimSpace(raw)
-	if name == "" {
-		return "", errx.NewInvalidInputError("app name is required").WithCode("app_name_required", 0)
-	}
 	if strings.ContainsFunc(name, unicode.IsControl) {
 		return "", errx.NewInvalidInputError("app name must not contain control characters").
 			WithCode("app_name_format", 0)
+	}
+	if !names.Visible(name) {
+		return "", errx.NewInvalidInputError("app name is required").WithCode("app_name_required", 0)
 	}
 	if length := utf8.RuneCountInString(name); length < 3 || length > 40 {
 		return "", errx.NewInvalidInputError("app name must be 3 to 40 characters").WithCode("invalid_app_name", 0)

@@ -266,7 +266,7 @@ export function HeatmapChart({ id, data, year, getHref, renderLink, today, surfa
         data-year={year}
         onKeyDown={moveFocus}
       >
-        <title id={titleId}>Daily activity for {year}</title>
+        <title id={titleId}>{`Daily activity for ${year}`}</title>
         {columns.map((column, columnPosition) =>
           column.map((cell, rowPosition) => (
             <Cell

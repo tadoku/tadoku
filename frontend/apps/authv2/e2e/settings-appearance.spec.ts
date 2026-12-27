@@ -1,5 +1,7 @@
 import { createServer } from 'node:http'
 import { test, expect, type Page } from '@playwright/test'
+import { checkFocus } from '../../../e2e/focus-contrast'
+import { invalidRadios } from './invalid-radios'
 import { openSettingsTab, settingRow, stubAvatars, waitForHydration } from './support'
 
 // Failure modes: a theme choice that doesn't apply, isn't shared with other Tadoku pages through the cookie or is
@@ -11,6 +13,10 @@ const session = '{"account":{"authenticated_at":"2026-01-01T00:00:00Z","created_
   + '"display_name":"Reader","email":"reader@example.test","id":"00000000-0000-4000-8000-000000000001"},"recent_login":true}'
 
 const fixture = createServer((request, response) => {
+  if (request.url === '/api/internal/identity/oauth/apps') {
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ apps: [] }))
+    return
+  }
   if (request.url !== '/api/internal/identity/session') return response.writeHead(404).end()
   response.writeHead(200, { 'Content-Type': 'application/json' }).end(session)
 })
@@ -125,3 +131,35 @@ test('without JavaScript, Appearance shows the stored choice and saves a new one
   await page.screenshot({ path: testInfo.outputPath('appearance-no-js.png'), fullPage: true })
   await context.close()
 })
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`radio focus contrast in ${colorScheme}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme })
+    await page.goto('/settings?tab=appearance')
+    await waitForHydration(page)
+    await expect(theme(page)).toHaveAttribute('data-theme', colorScheme)
+    const system = page.getByRole('radio', { name: 'System' })
+    await system.press('Shift+Tab')
+    await checkFocus(system, 'Tab', `theme-${colorScheme}`, testInfo)
+
+    await page.goto('/apps/new')
+    await waitForHydration(page)
+    await expect(theme(page)).toHaveAttribute('data-theme', colorScheme)
+    const device = page.getByRole('radio', { name: /Runs on users/ })
+    await device.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expect(device).toBeFocused()
+    await checkFocus(page.getByRole('radio', { name: /Runs on your server/ }), 'ArrowRight', `client-${colorScheme}`, testInfo)
+
+    await page.evaluate(html => {
+      document.body.innerHTML = html
+      document.body.tabIndex = -1
+      document.body.focus()
+    }, invalidRadios())
+    for (const label of ['Light', 'Device']) {
+      const choice = page.getByRole('radio', { name: new RegExp(label) })
+      await expect(choice).toHaveAttribute('aria-invalid', 'true')
+      await checkFocus(choice, 'Tab', `invalid-${label}-${colorScheme}`, testInfo)
+    }
+  })
+}

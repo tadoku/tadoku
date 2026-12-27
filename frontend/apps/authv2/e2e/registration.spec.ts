@@ -125,6 +125,28 @@ test.beforeEach(() => {
   sent.length = 0
 })
 
+test.describe('account header on a phone with a cutout', () => {
+  test.use({ viewport: { width: 640, height: 360 }, isMobile: true })
+
+  test('Log in opens the account header clear of the cutout', async ({ page }, testInfo) => {
+    await page.goto('/register')
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 48, right: 48, top: 32 } })
+    await page.getByRole('link', { name: 'Log in', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Log in', exact: true })).toBeVisible()
+    await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit=cover/)
+    const brand = page.getByRole('banner').getByRole('link', { name: /Tadoku/ })
+    const { left, top } = await brand.evaluate(node => node.getBoundingClientRect().toJSON())
+    expect(left).toBeGreaterThanOrEqual(48)
+    expect(top).toBeGreaterThanOrEqual(32)
+    await page.screenshot({ path: testInfo.outputPath('login-cutout.png') })
+
+    await session.send('Emulation.setSafeAreaInsetsOverride', { insets: {} })
+    const withoutCutout = await brand.evaluate(node => node.getBoundingClientRect().top)
+    expect(top).toBe(withoutCutout + 32)
+  })
+})
+
 test('hydrated registration shows each answer and only leaves the form on success', async ({ page }, testInfo) => {
   await page.route(api, answerBrowser)
   const form = page.locator('form#register')

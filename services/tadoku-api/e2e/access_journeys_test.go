@@ -15,6 +15,16 @@ func failInserts(t *testing.T, table string) {
 	t.Helper()
 	serialtest.Require(t, "a schema fault")
 
+	_, err := api.db.Pool.Exec(t.Context(), `create function fail_insert() returns trigger language plpgsql as $$
+		begin
+			raise exception 'injected insert failure' using errcode = 'disk_full';
+		end
+		$$;
+		create trigger fail_insert before insert on `+table+` for each row execute function fail_insert()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -25,16 +35,6 @@ func failInserts(t *testing.T, table string) {
 			t.Error(err)
 		}
 	})
-
-	_, err := api.db.Pool.Exec(t.Context(), `create function fail_insert() returns trigger language plpgsql as $$
-		begin
-			raise exception 'injected insert failure' using errcode = 'disk_full';
-		end
-		$$;
-		create trigger fail_insert before insert on `+table+` for each row execute function fail_insert()`)
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestAuthorizationVisibilityJourney(t *testing.T) {

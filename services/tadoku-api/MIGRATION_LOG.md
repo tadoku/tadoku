@@ -17,6 +17,5 @@
 - [ ] Make `wsl_v5` (`after-block`, `after-decl`) a required CI check for handwritten Tadoku API Go, with a local auto-fix command.
 - [ ] Lint that not-found sentinels use `errx`; plain `errors.New` maps to 500.
 - [ ] Lint that `Normalize*` functions never return Internal errors.
-- [ ] Lint that contests SQL never selects catalog-only `from languages` without a contest join or filter.
 - [ ] Lint against private unit→activity maps outside `domain/activities`.
 - [ ] Decide whether pages and posts share content-revision primitives or stay intentional twins.

@@ -118,7 +118,7 @@ jobs:
           node tools/ci/workflowpolicy.mjs
 
       - name: Check rendered development base static policies and Kubernetes schemas
-        shell: bash # -eo pipefail: a failed render must not validate zero resources
+        shell: bash
         run: |
           node k8s/dev/base/e2e/static.cjs
           cache_dir="$HOME/.cache/tadoku-ci-tools"
@@ -131,4 +131,4 @@ jobs:
             mv "$RUNNER_TEMP/kubeconform" "$kubeconform"
             chmod +x "$kubeconform"
           fi
-          kubectl --context homelab-talos-prod kustomize k8s/dev/base | "$kubeconform" -strict -summary -skip Backend,HTTPRoute,postgresql
+          tools/ci/check_dev_base_schemas.sh "$kubeconform"

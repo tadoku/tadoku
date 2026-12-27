@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { expectFocusRing } from './focus-colors'
 import { api, expect, hydrated, test, webv3 } from './logging-fixtures'
 
 test.beforeEach(async ({ page }) => {
@@ -10,6 +11,10 @@ test.beforeEach(async ({ page }) => {
 
 const contents = (page: Page) => page.getByRole('group').filter({ hasText: 'On this page' })
 const scrolled = (page: Page) => page.evaluate(() => scrollY)
+const sections = [
+  'signing-up-for-a-contest', 'submitting-updates', 'frequency-of-submitting-updates', 'submitting-re-reads', 'media',
+  'units-reading', 'units-writing', 'units-listening', 'units-speaking', 'units-study', 'speeding-up-listening', 'ebooks',
+]
 
 for (const width of [640, 300]) {
   test(`the Guide list clears the header and shows every focused link at ${width}px`, async ({ page }, testInfo) => {
@@ -21,14 +26,15 @@ for (const width of [640, 300]) {
     expect((await list.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
     await summary.press('Enter')
     const links = list.getByRole('link')
-    await expect(links).not.toHaveCount(0)
+    await expect.poll(() => links.evaluateAll(items => items.map(item => item.getAttribute('href'))))
+      .toEqual(sections.map(id => `#${id}`))
     await expect.poll(async () => {
       const box = await list.boundingBox()
       return box && Math.round(box.y + box.height)
     }).toBe(360)
     for (const item of [summary, ...await links.all()]) {
       if (item !== summary) await page.keyboard.press('Tab')
-      await expect(item).toBeFocused()
+      await expectFocusRing(item)
       await expect(item).toBeInViewport({ ratio: 1 })
       const clearance = await item.evaluate(element => {
         const box = element.getBoundingClientRect()

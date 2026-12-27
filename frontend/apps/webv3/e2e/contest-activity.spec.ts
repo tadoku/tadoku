@@ -159,6 +159,50 @@ async function readerOwnContest(context: BrowserContext): Promise<Contest> {
     ?? createContest(context, 360)
 }
 
+test('the removal dialog hides tagged descriptions and wraps long titles at 320px', async ({ readerContext, adminContext }, testInfo) => {
+  test.skip(!reader.email || !admin.email, 'Set both development fixture identities')
+  const contest = await createContest(adminContext)
+  const registration = await register(readerContext, contest.id)
+  const listening: NewLog = { language: 'jpn', activity: 2, minutes: 10, tags: [] }
+  const hidden = await createLog(readerContext, registration, { ...listening, tags: ['nsfw'] }, 'Morning radio')
+  const title = 'x'.repeat(240)
+  const long = await createLog(readerContext, registration, listening, title)
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto(updatesPath(contest.id))
+  const dialog = page.getByRole('dialog', { name: 'Remove log from contest', exact: true })
+  for (const [id, name] of [[hidden.id, 'Japanese listening'], [long.id, title]]) {
+    const entry = activityEntries(page).filter({ has: linkTo(page, `/logs/${id}`) })
+    const remove = entry.getByRole('button', { name: 'Remove from contest' })
+    await expect(remove).toHaveAccessibleName(`Remove from contest: ${name}`)
+    await expect(remove).not.toHaveAccessibleDescription(/Morning radio/)
+    await remove.click()
+    const description = `${name} by ${reader.name}`
+    await expect(dialog).toHaveAccessibleDescription(description)
+    const text = dialog.getByText(description, { exact: true })
+    await expect(text).toBeVisible()
+    const cancel = dialog.getByRole('button', { name: 'Cancel' })
+    if (id === long.id) {
+      await page.evaluate(() => document.fonts.ready)
+      expect(await text.evaluate(node => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getClientRects().length
+      })).toBeGreaterThan(2)
+      expect(await text.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
+      expect(await dialog.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
+      expect(await fitsViewport(page)).toBe(true)
+      await dialog.getByRole('button', { name: 'Yes, remove it' }).click({ trial: true })
+    }
+    await page.screenshot({ path: testInfo.outputPath(id === long.id ? 'long-title.png' : 'hidden-title.png'), animations: 'disabled' })
+    await cancel.click()
+    await expect(dialog).toHaveCount(0)
+  }
+  const { logs } = await contestLogs(adminContext.request, contest.id)
+  expect(logs.map(log => log.id).sort()).toEqual([hidden.id, long.id].sort())
+  await page.close()
+})
+
 test('an administrator removes a log from a contest with a reason; a participant sees no such action', async ({ readerContext, adminContext }, testInfo) => {
   test.skip(!reader.email || !admin.email, 'Set both development fixture identities')
   const contest = await createContest(adminContext)

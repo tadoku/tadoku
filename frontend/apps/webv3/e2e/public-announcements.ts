@@ -1,4 +1,21 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type BrowserContext, type Page } from '@playwright/test'
+import { api } from './logging-fixtures'
+
+/** Creates a running announcement and returns its ID; the test deletes it. */
+export async function announce(context: BrowserContext, content: string, href: string | null = null) {
+  const created = await context.request.post(`${api}/content/announcements/tadoku`, {
+    data: {
+      title: 'Announcement check',
+      content,
+      style: 'info',
+      href,
+      starts_at: new Date(Date.now() - 60_000).toISOString(),
+      ends_at: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+  })
+  expect(created.ok(), `announcement creation answered ${created.status()}`).toBe(true)
+  return (await created.json() as { id: string }).id
+}
 
 /**
  * The server can reuse a signed-out visitor's announcement list for ten seconds.

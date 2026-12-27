@@ -13,20 +13,22 @@ async function expectTouchControl(control: Locator) {
   expect(interaction).toEqual({ touchAction: 'manipulation', userSelect: 'none' })
 }
 
-/** The selectors of hover rules that a touch screen could still apply: outside a query for a fine pointer that hovers. */
-const touchHoverRules = (page: Page) => page.evaluate(() => {
-  const found: string[] = []
+const hoverRules = (page: Page) => page.evaluate(() => {
+  let gatedCount = 0
+  const ungated: string[] = []
   const walk = (rules: CSSRuleList, gated: boolean) => {
     for (const rule of rules) {
-      const query = rule instanceof CSSMediaRule ? rule.conditionText : ''
-      const inside = gated || (/hover:\s*hover/.test(query) && /pointer:\s*fine/.test(query))
+      const inside = gated || (rule instanceof CSSMediaRule && rule.conditionText === '(hover: hover) and (pointer: fine)')
       // A phone draws no scrollbar thumb to hover.
-      if (rule instanceof CSSStyleRule && rule.selectorText.includes(':hover') && !rule.selectorText.includes('::-webkit-scrollbar') && !inside) found.push(rule.selectorText)
+      if (rule instanceof CSSStyleRule && rule.selectorText.includes(':hover') && !rule.selectorText.includes('::-webkit-scrollbar')) {
+        if (inside) gatedCount++
+        else ungated.push(rule.selectorText)
+      }
       if ('cssRules' in rule) walk(rule.cssRules as CSSRuleList, inside)
     }
   }
   for (const sheet of document.styleSheets) walk(sheet.cssRules, false)
-  return found
+  return { gatedCount, ungated }
 })
 
 test('a touch screen gets no hover styles, and a mouse still does', async ({ page, browser }, testInfo) => {
@@ -40,7 +42,9 @@ test('a touch screen gets no hover styles, and a mouse still does', async ({ pag
   await page.screenshot({ path: testInfo.outputPath('touch-hover.png'), animations: 'disabled' })
   expect(await colour(rulesLink(page)), 'a tapped footer link keeps its colour').toBe(resting)
   // Chromium cannot emulate a coarse pointer that reports hover, as some Android devices do, so read the rules.
-  expect(await touchHoverRules(page)).toEqual([])
+  const { gatedCount, ungated } = await hoverRules(page)
+  expect(ungated).toEqual([])
+  expect(gatedCount, 'the stylesheets contain hover rules for a fine pointer').toBeGreaterThan(0)
 
   // A new context inherits this file's touch screen unless told otherwise.
   const desktop = await browser.newContext({ baseURL: webv3, viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false })

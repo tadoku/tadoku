@@ -430,7 +430,8 @@ const animate = {
 } as const
 
 const keyframes = {
-  'paper-pulse': { '50%': 'opacity: var(--opacity-faded);' },
+  /** A filter, because animating opacity would cancel the transition a spinner fades in and out with. */
+  'paper-pulse': { '50%': 'filter: opacity(var(--opacity-faded));' },
   'paper-spin': { to: 'transform: rotate(1turn);' },
   'paper-progress': { from: 'transform: translateX(-100%);', to: 'transform: translateX(350%);' },
 } as const

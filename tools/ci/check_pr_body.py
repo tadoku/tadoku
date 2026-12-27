@@ -17,7 +17,7 @@ Checks a pull request's title and body against its diff (base..merge) and its he
 - A runtime change (services/, frontend apps and UI packages; not tests, docs or BUILD files) has a
   "## Verification" section naming the tested commit in backticks, with one line or table row per check and its
   result. Runtime files may not change after the tested commit. A frontend change (an app or paper-ui) that
-  adds or modifies a file needs
+  adds or modifies a file (except standalone Paper token comments) needs
   the full block of .agents/skills/verify-tadoku/references/pr-evidence.md instead: a Check | Result | Proof table,
   a "> [!WARNING]" coverage-limits alert, the branch URLs it used (*.tadoku.lab or *.preview.tadoku.app, never
   localhost) and at least two GitHub attachments, its states before and after.
@@ -28,6 +28,7 @@ base (default: origin/main). It ignores the Review-Stamp entirely. CI rejects a 
 
 import hashlib
 import ipaddress
+import json
 import os
 from pathlib import Path
 import re
@@ -191,15 +192,34 @@ def fetched(commit):
     return True
 
 
-def changed_after(tested, base, head, commits):
+def runtime_changes(tokens, command, *args):
+    """Read each pair of blobs separately, so a later comment cannot hide an earlier code edit."""
+    fields = git(command, "--raw", "-z", "--no-renames", "--no-abbrev", *args).stdout.split("\0")
+    paths, paper = [], []
+    for info, path in zip(fields[::2], fields[1::2]):
+        if not RUNTIME.match(path) or NOT_RUNTIME.search(path):
+            continue
+        old, new, before, after, status = info.split()
+        if path in tokens and status == "M" and old == ":100644" and new == "100644":
+            paper.append([path, before, after])
+        else:
+            paths.append(path)
+    if paper:
+        result = subprocess.run(["node", Path(__file__).with_name("paper_comments.mjs")],
+                                input=json.dumps(paper), text=True, stdout=subprocess.PIPE, check=True)
+        paths.extend(json.loads(result.stdout))
+    return paths
+
+
+def changed_after(tested, base, head, commits, tokens):
     """Paths the pull request's own non-merge commits after tested change; base changes merged in do not count."""
     if not os.environ.get("PR_COMMITS"):
-        return names("log", "--no-merges", "--name-only", "--format=", head, f"^{tested}", f"^{base}")
+        return runtime_changes(tokens, "log", "--no-merges", "--format=", head, f"^{tested}", f"^{base}")
     paths = []
     for commit in commits[commits.index(tested) + 1:]:  # the API lists them oldest first
         parents = re.findall(r"^parent (\w+)", fetched(commit) and git("cat-file", "-p", commit).stdout, re.M)
         if len(parents) == 1 and fetched(parents[0]):  # the raw object names its parent even in a shallow clone
-            paths += names("diff", "--name-only", parents[0], commit)
+            paths += runtime_changes(tokens, "diff", parents[0], commit)
     return paths
 
 
@@ -223,7 +243,10 @@ def names_check(line):
 
 
 def check_verification(body, base, merge, head, changed):
-    runtime = [path for path in changed if RUNTIME.match(path) and not NOT_RUNTIME.search(path)]
+    # Comments in catalog examples are displayed as source. Only inspect token files in the final diff,
+    # the same paths that trigger the parser install in verify-pr-body.yaml.
+    tokens = {path for path in changed if path.startswith("frontend/packages/paper-ui/src/tokens/") and path.endswith(".ts")}
+    runtime = runtime_changes(tokens, "diff", base, merge)
     if not runtime:
         return []
     # Deleted code cannot be shown on a branch, so a frontend change that only deletes needs the plain lines.
@@ -272,8 +295,7 @@ def check_verification(body, base, merge, head, changed):
         if len(matches) != 1:
             errors.append(f"## Verification names {sha}, which is not a commit of this pull request.")
         else:
-            later = sorted({path for path in changed_after(sha, base, head, commits)
-                            if RUNTIME.match(path) and not NOT_RUNTIME.search(path)})
+            later = sorted(set(changed_after(sha, base, head, commits, tokens)))
             if later:
                 errors.append(f"Runtime files changed after the tested commit {sha}: rerun the verification on the "
                               "head and update the block:\n  " + "\n  ".join(later))

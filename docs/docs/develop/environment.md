@@ -101,7 +101,11 @@ dev down --owner alice
   disappear even though the page loads. Check `readyReplicas` in `dev status`.
   The response's `X-Dev-Backend` header tells you which service answered.
   At startup, `dev up` gives the frontend Pod 90 seconds to reach `Running`,
-  including creation time. If the Pod stays Pending, the command times out.
+  including creation time. If no worker has enough memory, the Pod stays
+  Pending and the wait can time out with `kubectl … wait pod …: signal: killed`.
+  The timeout leaves the Pod behind. Run `dev down --owner <owner>` with the
+  same branch and owner to remove it. Take down unused previews you own to free
+  capacity before retrying `dev up`.
 - Without a running `dev up`, replacement pods start from their image, not the
   synced source.
 - For a shared-base failure, inspect the Argo CD application and follow

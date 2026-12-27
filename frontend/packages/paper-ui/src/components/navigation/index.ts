@@ -8,7 +8,6 @@ export {
   type NavbarItem,
   type NavbarProps,
   type NavigationDirectLink,
-  type NavigationDropdown,
 } from "./Navbar";
 export { Sidebar, type SidebarProps, type SidebarRail, type SidebarSection } from "./Sidebar";
 export { Breadcrumb, type BreadcrumbItem, type BreadcrumbProps } from "./Breadcrumb";

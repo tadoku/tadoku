@@ -61,6 +61,7 @@ const changelogGuide: CatalogGuide = {
       caption: "Changes and consumer impact",
       columns: ["When", "Change", "Consumer impact"],
       rows: [
+        ["2026-12-27", "Removed the unused dropdown item from [Navbar](component.navbar), with the `NavigationDropdown` type.", "Pass direct `{type: \"link\"}` items; put account links in `actions` or `mobileFooter`."],
         ["2026-12-26", "`activity-writing` has its own rose steps, apart from `chart-8`: darker in the light theme and lighter in the dark one, so it differs from `activity-listening` in lightness as well as hue.", "Visual change only."],
         ["2026-12-16", "[Drawer](component.drawer) `placement=\"bottom\"` is public, and a Drawer opened by another control needs no `trigger`.", "Existing composition remains valid."],
         ["2026-12-15", "[FilterMenu](component.filter-menu) keeps its result and Clear all in view while a long menu scrolls, and the phone sheet's Clear all is as tall as its other targets.", "Visual change only."],

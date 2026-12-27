@@ -1,4 +1,4 @@
-import { motion, pressable } from "../../foundations/recipes";
+import { pressable } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 export const navigationIcon = "paper-navigation__icon grid size-icon flex-none place-items-center *:size-full";
@@ -23,23 +23,10 @@ export const navbar = tv({
     brandLink: "inline-flex items-center font-bold text-ink no-underline",
     links: "paper-navbar__desktop-links ms-auto flex items-stretch gap-1 max-lg:hidden",
     link: ["paper-navbar__link", ...barLink],
-    trigger: ["paper-navbar__dropdown-trigger", ...barLink],
     actions: "paper-navbar__actions flex items-center gap-inline",
     mobileTrigger: ["paper-navbar__mobile-trigger disabled:cursor-progress", mobileTrigger],
     /** Before hydration: a link to the panel, which `:target` opens without JavaScript. */
     mobileFallback: ["paper-navbar__mobile-fallback select-none", mobileTrigger],
-    positioner: "paper-navbar__positioner z-popover outline-none",
-    dropdown: [
-      "paper-navbar__dropdown min-w-menu py-1.5",
-      motion({ enter: "pop" }),
-    ],
-    item: [
-      pressable(),
-      "paper-navbar__dropdown-item flex min-h-control cursor-default items-center gap-inline px-field-x py-field-y",
-      "text-ink no-underline outline-none data-highlighted:bg-action data-highlighted:text-on-action",
-      "not-data-disabled:active:bg-action-active not-data-disabled:active:text-on-action",
-      "data-disabled:cursor-default data-disabled:opacity-faded",
-    ],
     panel: [
       "paper-navbar__mobile-panel hidden border-t border-rule-subtle p-2",
       "transition-enter duration-standard ease-out starting:opacity-0 starting:-translate-y-enter",
@@ -48,7 +35,6 @@ export const navbar = tv({
       "paper-navbar__mobile-link w-full", ...barLink,
       "aria-[current=page]:shadow-current-bar-start aria-[current=page]:text-link",
     ],
-    groupTitle: "mx-field-x mb-1 mt-4 text-metadata leading-metadata text-muted uppercase",
     loading: [
       "paper-navbar__loading absolute inset-x-0 -bottom-px h-0.5 overflow-hidden bg-rule-subtle",
       "transition-opacity duration-quick ease-out delay-loading starting:opacity-0",

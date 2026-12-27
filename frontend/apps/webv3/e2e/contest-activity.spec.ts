@@ -248,17 +248,43 @@ test('a community contest\'s organizer removes logs from its Activity tab and a 
   const adminId = await accountId(adminContext)
 
   const page = await readerContext.newPage()
-  for (const path of [updatesPath(contest.id), profilePath(contest.id, adminId)]) {
-    const log = await submitLog(adminContext, contest.id, `webv3-organizer-${randomUUID().slice(0, 8)}`)
+  const remove = async (path: string, logId: string) => {
     await page.goto(path)
-    const entry = activityEntries(page).filter({ has: linkTo(page, `/logs/${log.id}`) })
+    const entry = activityEntries(page).filter({ has: linkTo(page, `/logs/${logId}`) })
     await expect(entry, path).toBeVisible()
-    await entry.getByRole('button', { name: 'Remove from contest' }).click()
+    const trigger = entry.getByRole('button', { name: 'Remove from contest' })
+    await expect(trigger).toBeEnabled()
+    await trigger.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Remove log from contest' })
     await dialog.getByLabel('Reason').fill('Organizer moderation check')
-    await dialog.getByRole('button', { name: 'Yes, remove it' }).click()
+    await dialog.getByRole('button', { name: 'Yes, remove it' }).press('Enter')
+    await expect(dialog).toHaveCount(0)
+    await expect(entry).toHaveCount(0)
     await expect(page.getByText('Log removed from contest.')).toBeVisible()
-    expect((await contestLogs(readerContext.request, contest.id)).logs.map(item => item.id)).not.toContain(log.id)
+    expect((await contestLogs(readerContext.request, contest.id)).logs.map(item => item.id)).not.toContain(logId)
   }
+
+  const tag = `organizer-${randomUUID().slice(0, 8)}`
+  const registration = await register(adminContext, contest.id)
+  const listening: NewLog = { language: 'jpn', activity: 2, minutes: 10, tags: [tag] }
+  const update = await createLog(adminContext, registration, listening, 'Remove from Activity')
+  await remove(updatesPath(contest.id), update.id)
+
+  // A unique tag isolates the two profile entries even when the organizer reuses a contest.
+  const first = await createLog(adminContext, registration, listening, 'First matching log')
+  const last = await createLog(adminContext, registration, listening, 'Last matching log')
+  const profile = `${profilePath(contest.id, adminId)}?tag=${tag}`
+  const logs = page.getByRole('heading', { name: 'Logs', exact: true })
+  await remove(profile, first.id)
+  await expect(linkTo(page, `/logs/${last.id}`)).toBeVisible()
+  await expect(logs).toBeVisible()
+  await expect(logs).toBeFocused()
+
+  await remove(profile, last.id)
+  await expect(page.getByRole('heading', { name: 'No logs match these filters' })).toBeVisible()
+  await expect(logs).toHaveCount(0)
+  const activity = page.getByRole('heading', { name: 'Activity', exact: true })
+  await expect(activity).toBeVisible()
+  await expect(activity).toBeFocused()
   await page.close()
 })

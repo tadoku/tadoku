@@ -77,6 +77,8 @@ administrators get neither of those two.
   For moderation changes, use a disposable identity, confirm/cancel the action,
   reload, and verify the affected user's real journey in another context. Record
   both UI state and API result. Do not ban shared fixture users or alter their roles.
+  Open Ban…, Delete account… and an app's moderation dialogs. Cancel should have
+  focus and its accessible description should say what the action does.
 - Delete only accounts you registered in the branch tenant, never fixture
   users. The worker deletes a filed account within seconds; the next list load
   no longer shows it, and filing again answers that it no longer exists. Its

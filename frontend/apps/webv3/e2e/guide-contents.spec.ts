@@ -1,0 +1,81 @@
+import type { Page } from '@playwright/test'
+import { api, expect, hydrated, test, webv3 } from './logging-fixtures'
+
+test.beforeEach(async ({ page }) => {
+  test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto('/pages/manual')
+  await hydrated(page)
+})
+
+const contents = (page: Page) => page.getByRole('group').filter({ hasText: 'On this page' })
+const scrolled = (page: Page) => page.evaluate(() => scrollY)
+
+for (const width of [640, 300]) {
+  test(`the Guide list clears the header and shows every focused link at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 360 })
+    await page.getByRole('heading', { level: 2, name: 'Submitting updates' }).scrollIntoViewIfNeeded()
+    const list = contents(page)
+    const summary = list.getByText('On this page', { exact: true })
+    const headerBottom = await page.getByRole('banner').evaluate(header => header.getBoundingClientRect().bottom)
+    expect((await list.boundingBox())!.y).toBeGreaterThanOrEqual(headerBottom)
+    await summary.press('Enter')
+    const links = list.getByRole('link')
+    await expect(links).not.toHaveCount(0)
+    await expect.poll(async () => {
+      const box = await list.boundingBox()
+      return box && Math.round(box.y + box.height)
+    }).toBe(360)
+    for (const item of [summary, ...await links.all()]) {
+      if (item !== summary) await page.keyboard.press('Tab')
+      await expect(item).toBeFocused()
+      await expect(item).toBeInViewport({ ratio: 1 })
+      const clearance = await item.evaluate(element => {
+        const box = element.getBoundingClientRect()
+        const bounds = element.closest('details')!.getBoundingClientRect()
+        const style = getComputedStyle(element)
+        const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+        return Math.min(box.left - bounds.left, bounds.right - box.right) - ring
+      })
+      expect(clearance).toBeGreaterThanOrEqual(0)
+    }
+    await page.screenshot({ path: testInfo.outputPath(`guide-list-${width}x360.png`) })
+    await page.keyboard.press('Enter')
+    await expect(list).toHaveJSProperty('open', false)
+    const heading = page.getByRole('heading', { name: 'Ebooks', exact: true })
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(await list.evaluate(menu => menu.getBoundingClientRect().bottom))
+  })
+}
+
+test('printing the Guide includes the whole open list on a short page', async ({ page }) => {
+  const list = contents(page)
+  await list.getByText('On this page', { exact: true }).click()
+  await page.emulateMedia({ media: 'print' })
+  await expect(list.getByRole('link').last()).toBeVisible()
+  expect(await list.evaluate(element => element.scrollHeight - element.clientHeight)).toBe(0)
+})
+
+test('scrolling on the Guide’s closed list moves the page', async ({ page }) => {
+  await contents(page).hover()
+  const start = await scrolled(page)
+  await page.mouse.wheel(0, 40)
+  await expect.poll(() => scrolled(page)).toBeGreaterThan(start)
+})
+
+test('scrolling past the end of the Guide list moves the page', async ({ page }) => {
+  const list = contents(page)
+  await list.getByText('On this page', { exact: true }).click()
+  await expect.poll(async () => {
+    const box = await list.boundingBox()
+    return box && box.y + box.height
+  }).toBeGreaterThan(360)
+  const last = list.getByRole('link').last()
+  // Keep the pointer on the summary. Hovering the whole list scrolls the page to fit it first.
+  const start = await scrolled(page)
+  await expect(async () => {
+    await page.mouse.wheel(0, 120)
+    await expect(last).toBeInViewport({ ratio: 1, timeout: 250 })
+  }).toPass()
+  expect(await scrolled(page)).toBeGreaterThan(start)
+})

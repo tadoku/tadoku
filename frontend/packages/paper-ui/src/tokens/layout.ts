@@ -32,7 +32,7 @@ export const layoutSpacing = {
   /** An application or admin frame's header: a contained Navbar's control-high bar, its block padding and the band's bottom rule. */
   'admin-header': 'calc(var(--spacing-safe-top) + var(--spacing-control) + 1rem + 1px)',
   'wrapped-header': 'calc(var(--spacing-safe-top) + var(--spacing-28))',
-  'guide-menu': 'calc(var(--spacing-safe-top) + var(--spacing-16))',
+  'guide-menu': { base: 'calc(var(--spacing-safe-top) + var(--spacing-16))', '3xs': 'var(--spacing-wrapped-header)' } satisfies Responsive,
   'toast-side': 'calc(var(--spacing-safe-side) + var(--spacing-4))',
   'toast-bottom': 'calc(var(--spacing-safe-bottom) + var(--spacing-4))',
   /** The admin sidebar collapsed to its icons, and the inset that centres an icon in it in both states. */
@@ -89,6 +89,8 @@ export const layoutHeight = {
   'admin-sidebar': 'calc(100dvh - var(--spacing-admin-header))',
   /** The phone menu under an application frame's sticky header: the rest of the visible screen. */
   'mobile-menu': 'calc(100dvh - var(--spacing-admin-header) - var(--spacing-safe-bottom))',
+  /** The Guide's contents list under its sticky offset: the rest of the visible screen. */
+  'guide-list': 'calc(100dvh - var(--spacing-guide-menu) - var(--spacing-safe-bottom))',
   code: '32rem',
   'metadata-line': 'var(--leading-metadata)',
   card: '11rem',

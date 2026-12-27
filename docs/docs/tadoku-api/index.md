@@ -108,7 +108,8 @@ exception: its text is in `frontend/apps/webv3/src/components/ManualPage.tsx`.
 - [Import boundaries](./import-boundaries.md): read before changing what a
   feature's repository, cache or store files import.
 - [Runtime configuration](./configuration.md): read before changing
-  environment variables, metrics or production credentials.
+  environment variables, metrics, production credentials or provider
+  connections (TLS, pooling and connection limits).
 - [Job worker configuration](./worker-configuration.md): read before changing
   the job worker's settings, listeners or metrics.
 - [Tenant lifecycle command](./tenant-lifecycle.md): read before changing test

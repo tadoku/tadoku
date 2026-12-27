@@ -13,8 +13,10 @@ while their output differs; see
 
 All workflows live in `.github/workflows/`.
 
-Backend CI runs on the repository-scoped `tadoku-ci` Kubernetes runner
-pool. The build job builds the full target set with `bazel build`, then runs its
+Backend builds for same-repository pull requests run on `tadoku-ci`. Forks use
+GitHub-hosted runners. Main releases use the separate `tadoku-deploy` pool so
+they can start even when all PR runners are busy. Both private pools are scoped
+to this repository. The build job builds the full target set with `bazel build`, then runs its
 tests with `bazel test --nobuild_tests_only`, so that compiling with an empty cache
 doesn't take CPU and memory from tests with short deadlines. The tests use disposable services (with PostgreSQL
 mounted on `tmpfs` and durability disabled); Bazel runs

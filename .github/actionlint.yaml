@@ -1,5 +1,6 @@
 self-hosted-runner:
   labels:
     - tadoku-ci
+    - tadoku-deploy
     - tadoku-prod-branch
     - tadoku-release-gate

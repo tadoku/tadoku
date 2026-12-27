@@ -12,9 +12,9 @@ sidebar_position: 2
   decisions.
 - Compose independent features in the application layer. Features never import
   or call sibling features, except that a feature named exactly in the
-  `features/identity` library's visibility may read accounts through the
-  provider-free `identity.ReadService`; see
-  [Import boundaries](./import-boundaries.md).
+  `visibility` of the `identity` library in
+  `services/tadoku-api/features/identity/BUILD.bazel` may read accounts through
+  the provider-free `identity.ReadService`.
 
 ## Shared domain packages
 

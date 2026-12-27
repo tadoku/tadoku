@@ -15,7 +15,7 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
   overviewHref: string
 }) {
   const links = useLinks()
-  const logs = useQuery({ ...recentLogsQuery(profile.id), enabled: owner }).data
+  const { data: logs, isPending } = useQuery({ ...recentLogsQuery(profile.id), enabled: owner })
   const nothingToExport = logs?.ok && logs.data.total_size === 0
 
   return (
@@ -27,7 +27,7 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
             <h1 className={typography({ role: 'page', className: 'mb-2 mt-0 wrap-anywhere' })}>{profile.display_name}</h1>
           </div>
         </div>
-        {owner && !nothingToExport ? (
+        {owner && !isPending && !nothingToExport ? (
           <p className="m-0 flex items-center gap-1.5 text-sm text-muted max-md:basis-full">
             <ArrowDownTrayIcon className={iconClassName('compact')} aria-hidden="true" />
             Export logs: <a className="inline-block px-1 py-2 text-link hover:text-link-hover" href={links.logExport('csv')} aria-label="Download CSV">CSV</a><a className="inline-block px-1 py-2 text-link hover:text-link-hover" href={links.logExport('json')} aria-label="Download JSON">JSON</a>

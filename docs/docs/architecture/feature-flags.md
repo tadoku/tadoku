@@ -31,4 +31,10 @@ for the owner-scoped commands.
 
 ## Adding a flag
 
+The application layer (`services/tadoku-api/app/`) evaluates the flag, then
+gates the request itself or passes the decision to the feature. Features do not
+evaluate flags. The `feature-flags` rule of gopolicy, which `tools/check` runs,
+rejects any non-test file under `services/tadoku-api/features/` that imports
+`internal/featureflags`.
+
 Verify defaults, provider errors and tenant isolation through the actual API.

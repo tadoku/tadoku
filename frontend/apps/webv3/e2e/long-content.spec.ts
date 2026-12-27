@@ -133,7 +133,7 @@ test.describe('boards with an unbreakable name', () => {
 
     for (const [name, path] of [['home', '/'], ['latest', '/leaderboard/latest/1']]) {
       await page.goto(`${server.url}${path}`)
-      await hydrated(page)
+      await hydrated(page, testInfo.timeout)
       await page.evaluate(() => document.fonts.ready)
       await expect(standingRows(page)).toHaveCount(names.length)
       const region = page.getByRole('region').filter({ has: page.getByRole('table') }).last()

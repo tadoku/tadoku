@@ -1,6 +1,6 @@
 import { Link, useRouter, type ErrorComponentProps } from '@tanstack/react-router'
 import { Button, EmptyState, buttonClassName } from 'paper-ui'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { routeAnnouncerId, scheduleArrival } from '../lib/arrival'
 import { reportClientError } from '../lib/client-errors'
 
@@ -17,15 +17,23 @@ export function NotFoundView() {
 
 export function ErrorView({ error }: ErrorComponentProps) {
   const router = useRouter()
+  const retrying = useRef(false)
   // oxlint-disable-next-line paper/no-effect -- Report a committed route error to browser telemetry.
   useEffect(() => reportClientError('route', error), [error])
 
   async function retry(button: Element) {
-    const href = router.state.location.href
+    if (retrying.current) return
+    retrying.current = true
+    const { pathname } = router.state.location
     // The title can stay the same, so clear the previous announcement before reloading.
     document.getElementById(routeAnnouncerId)?.replaceChildren()
-    await router.invalidate()
-    if (router.state.location.href === href) scheduleArrival(button)
+    try {
+      await router.invalidate()
+      // A path change has its own arrival. Query and fragment changes alone do not.
+      if (router.state.location.pathname === pathname) scheduleArrival(button)
+    } finally {
+      retrying.current = false
+    }
   }
 
   return (

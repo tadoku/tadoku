@@ -50,6 +50,10 @@ administrators get neither of those two.
   fields, cancel and publication state rather than only a success toast.
   Submit a new post with a duplicate slug using Enter on Save draft. Check
   that the slug error appears and Save draft has focus.
+- In Users, Posts, Pages and Announcements with more than 20 records, follow
+  Next and open page 2 directly. Check that the tab title includes page 2.
+  Open a record and check its own title, then go Back to the list. Page 1
+  should omit the number and no list title should include the search query.
 - Announcements: verify title/body/style/link and start/end window, reload the
   edit form, then observe the matching public display. Use owned records only.
 - Languages: search by name/code, check no-match and clear, open a language and

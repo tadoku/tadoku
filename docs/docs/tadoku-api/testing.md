@@ -32,6 +32,19 @@ with no matching test runs none and still reports `PASSED`, often in 0.0s, and
 its log says `testing: warning: no tests to run`. Pass the filter with only the
 targets that contain the test.
 
+Each API E2E shard leases one Valkey database. With `--runs_per_test=2`,
+Bazel can run two copies of the same shard at once and the second lease fails.
+To repeat a journey with the same disposable services, run it twice in sequence
+and disable the test cache each time.
+
+```sh
+(
+  for run in 1 2; do
+    bazel test //services/tadoku-api/e2e:e2e_test --test_filter=TestAccountDeletion --nocache_test_results || exit 1
+  done
+)
+```
+
 ## Test infrastructure
 
 `services/tadoku-api/internal/testpostgres/` provides disposable databases with

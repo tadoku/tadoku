@@ -28,7 +28,6 @@ const description = (page: Page) => page.getByLabel(/^Description/)
 const saveChanges = (page: Page) => page.getByRole('button', { name: 'Save', exact: true })
 const isPreviewRequest = (request: Request) => request.method() === 'GET' && request.url().includes('_serverFn')
 
-/** Saves a reading log through the activity form and returns its ID, leaving the page on its detail. */
 async function createReadingLog(page: Page, text: string, amount = '5') {
   await openForm(page)
   await fillDraft(page, amount, text)
@@ -41,7 +40,6 @@ async function readRecord(context: BrowserContext, id: string) {
   return response
 }
 
-/** The API's own estimate for the draft the form shows, formatted as saved scores are. */
 async function apiEstimate(page: Page, context: BrowserContext, body: Record<string, unknown>) {
   const response = await context.request.post(`${api}/immersion/logs/score-preview`, { data: body })
   expect(response.status()).toBe(200)
@@ -57,7 +55,6 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
   await chooseLogAction(page, 'Edit log')
   await expect(page).toHaveURL(`${webv3}/logs/${id}/edit`)
   await expect(saveChanges(page)).toBeEnabled({ timeout: 15_000 })
-  // The activity can't change on an edit, so the form states it instead of offering a control.
   await expect(page.getByText(`${before.language.name} · ${before.activity.name}`, { exact: true })).toBeVisible()
   await expect(page.getByLabel('Activity', { exact: true })).toHaveCount(0)
   await expect(amountInput(page)).toHaveValue('5')
@@ -78,7 +75,6 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
     tags: ['edited', 'e2e'],
   })
   await expect(estimate(page)).toHaveText(expected)
-  // A screen reader announces the label with the number, not the changed number alone.
   const live = page.getByText(/^Estimated score:/)
   await expect(live).toHaveAttribute('aria-atomic', 'true')
   await expect(live).toHaveAttribute('aria-live', 'polite')
@@ -111,7 +107,11 @@ for (const [activity, activityId] of [['Reading', 1], ['Writing', 3]] as const) 
     const data = { language_code: 'jpn', activity_id: activityId, duration_seconds: 1200, tags: [] }
     const created = await readerContext.request.post(`${api}/immersion/logs`, { data })
     expect(created.status()).toBe(200)
-    const { id } = await created.json()
+    const before = await created.json()
+    const { id } = before
+    expect(before.duration_seconds).toBe(data.duration_seconds)
+    expect(before).not.toHaveProperty('unit_key')
+    expect(before.score).toEqual(expect.any(Number))
     await page.goto(`/logs/${id}`)
     await expect(page.getByText('20 min', { exact: true })).toBeVisible()
     await expect(page.getByText('Amount', { exact: true })).toHaveCount(0)
@@ -132,6 +132,10 @@ for (const [activity, activityId] of [['Reading', 1], ['Writing', 3]] as const) 
     await expect(logDescription(page)).toHaveText(text)
     await expect(page.getByText('20 min', { exact: true })).toBeVisible()
     await expect(page.getByText('Amount', { exact: true })).toHaveCount(0)
+
+    const after = await (await readRecord(readerContext, id)).json()
+    expect(after).toMatchObject({ id, description: text, duration_seconds: before.duration_seconds, score: before.score })
+    expect(after).not.toHaveProperty('unit_key')
   })
 }
 
@@ -159,7 +163,6 @@ test('owner changes the language of a log submitted to no contest', async ({ pag
   await expect(language).toHaveValue(before.language.code)
   const options = await language.locator('option').evaluateAll(nodes => nodes.map(node => (node as HTMLOptionElement).value))
   const target = options.find(code => code !== before.language.code)!
-  // Every language offers Reading's units, so the chosen unit and its amount keep their meaning.
   const unit = page.getByLabel('Unit', { exact: true })
   await unit.selectOption('sentences')
   await language.selectOption(target)

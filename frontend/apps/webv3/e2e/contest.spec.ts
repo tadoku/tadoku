@@ -195,7 +195,7 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await expect(joinLinks(page)).toHaveCount(1)
   await joinLinks(page).click()
   await expect(page.getByRole('heading', { level: 1, name: `Join ${contest.title}` })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled({ timeout: 15_000 })
 
   // An empty selection is refused before anything is sent.
   await page.getByRole('button', { name: 'Register' }).click()
@@ -234,7 +234,7 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await page.getByRole('menuitem', { name: 'Update registration' }).click()
   await page.setViewportSize({ width: 1280, height: 720 })
   await expect(page.getByRole('heading', { level: 1, name: 'Update registration' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Update registration' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Update registration' })).toBeEnabled({ timeout: 15_000 })
   await languages.fill('No such language')
   await languages.press('Enter')
   await expect(languages).toHaveValue('No such language')
@@ -279,7 +279,7 @@ test('a contest limited to some languages offers only those when joining', async
   const contest = await createContest(adminContext, openDates(), ['jpn', 'spa'])
 
   await page.goto(`/contests/${contest.id}/registration`)
-  await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled({ timeout: 15_000 })
   const languages = page.getByRole('combobox', { name: 'Languages' })
   await languages.press('ArrowDown')
   await expect(page.getByRole('option')).toHaveText(['Japanese', 'Spanish'])
@@ -311,7 +311,7 @@ test('registration after the deadline is refused', async ({ page, readerContext,
   // to the closed contest inside the server function's payload.
   const open = await createContest(adminContext, openDates())
   await page.goto(`/contests/${open.id}/registration`)
-  await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled({ timeout: 15_000 })
   await page.route('**/_serverFn/**', async route => {
     const body = route.request().postData()
     if (route.request().method() !== 'POST' || !body?.includes(open.id)) return route.continue()

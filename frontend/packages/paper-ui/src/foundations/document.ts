@@ -4,6 +4,7 @@
  */
 export const documentClassName = [
   'bg-canvas text-ink font-body leading-body [text-size-adjust:100%]',
+  '[-webkit-tap-highlight-color:transparent]',
   '[:where(&,&_*,&_::before,&_::after)]:box-border',
   '[:where(&_:is(button,input,select,textarea))]:text-inherit',
   '[:where(&_:is(button,input,select,textarea))]:[font:inherit]',

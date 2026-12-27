@@ -1,8 +1,10 @@
-package identity
+package identity_test
 
 import (
 	"errors"
 	"testing"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 )
 
 func TestParseDisplayName(t *testing.T) {
@@ -16,7 +18,7 @@ func TestParseDisplayName(t *testing.T) {
 		{"whitespace only", "   ", "", "invalid_display_name"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := ParseDisplayName(tc.raw)
+			got, err := identity.ParseDisplayName(tc.raw)
 			if tc.wantCode == "" {
 				if err != nil {
 					t.Fatalf("ParseDisplayName(%q) error = %v, want %q", tc.raw, err, tc.want)
@@ -26,7 +28,7 @@ func TestParseDisplayName(t *testing.T) {
 				}
 				return
 			}
-			var identityErr *Error
+			var identityErr *identity.Error
 			if !errors.As(err, &identityErr) || identityErr.Code != tc.wantCode {
 				t.Errorf("ParseDisplayName(%q) = %v, want code %q", tc.raw, err, tc.wantCode)
 			}
@@ -67,13 +69,13 @@ func TestAppHostAllowlist(t *testing.T) {
 		{"https://next.tadoku.app:443", false},
 		{"https://user@next.tadoku.app", false},
 	} {
-		originErr := ValidateOrigin(tc.url)
+		originErr := identity.ValidateOrigin(tc.url)
 		if (originErr == nil) != tc.allowed {
 			t.Errorf("ValidateOrigin(%q) = %v, want allowed %v", tc.url, originErr, tc.allowed)
 		}
 
 		destination := tc.url + "/logs/new?language=jpn&note=a%20b#entry"
-		returnErr := ValidateReturnTo(destination)
+		returnErr := identity.ValidateReturnTo(destination)
 		if (returnErr == nil) != tc.allowed {
 			t.Errorf("ValidateReturnTo(%q) = %v, want allowed %v", destination, returnErr, tc.allowed)
 		}

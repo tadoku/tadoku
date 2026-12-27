@@ -122,7 +122,7 @@ export const TagsSidebar = withPaperForm({
               className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-muted pointer-coarse:min-h-target group-open/more:mb-2 [&::-webkit-details-marker]:hidden"
             >
               <ChevronRightIcon
-                className="size-2.5 transition-transform duration-quick group-open/more:rotate-quarter"
+                className="size-2.5 transition-transform duration-quick ease-out group-open/more:rotate-quarter"
                 aria-hidden="true"
               />
               Common tags

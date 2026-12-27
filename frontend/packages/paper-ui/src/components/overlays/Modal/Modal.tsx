@@ -10,7 +10,7 @@ import { flushSync } from "react-dom";
 import { XMarkIcon, iconClassName } from "../../../icons";
 import { buttonClassName, type ButtonVariant } from "../../actions/Button";
 import { rememberFocus } from "../../../foundations/focus";
-import { motion, surface } from "../../../foundations/recipes";
+import { motion, pressable, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 
 const modal = tv({
@@ -30,6 +30,7 @@ const modal = tv({
     title: "paper-modal__title m-0 font-display text-section leading-section",
     description: "paper-modal__description mb-0 mt-1.5 wrap-anywhere text-muted",
     close: [
+      pressable({ scale: true }),
       "paper-modal__icon-close grid size-control flex-none cursor-pointer place-items-center",
       "border border-transparent bg-transparent p-0 text-2xl text-muted",
       "not-disabled:hover:border-rule not-disabled:hover:bg-raised not-disabled:hover:text-ink",

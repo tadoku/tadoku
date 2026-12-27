@@ -18,6 +18,7 @@ export {
   focusRing,
   measure,
   motion,
+  pressable,
   stack,
   surface,
   typography,

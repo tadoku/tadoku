@@ -102,6 +102,15 @@ test('touch controls can add and remove a suggested tag', async ({ page, readerC
   await expect(activity).toHaveCSS('touch-action', 'manipulation')
   await remove.tap()
   await expect(manga).toHaveAttribute('aria-pressed', 'false')
+
+  const resting = await manga.evaluate(element => getComputedStyle(element).backgroundColor)
+  await manga.hover()
+  await page.mouse.down()
+  await expect(manga).not.toHaveCSS('scale', 'none')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(manga).toHaveCSS('scale', 'none')
+  await expect(manga).not.toHaveCSS('background-color', resting)
+  await page.mouse.up()
 })
 
 /** Whether a fingertip 44 px across lands on the control wherever it touches around the control's centre. */

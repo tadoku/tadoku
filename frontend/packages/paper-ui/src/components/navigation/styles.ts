@@ -1,12 +1,14 @@
-import { motion } from "../../foundations/recipes";
+import { motion, pressable } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 export const navigationIcon = "paper-navigation__icon grid size-icon flex-none place-items-center *:size-full";
 
-const mobileTrigger =
-  "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink not-disabled:active:bg-neutral-hover max-lg:grid";
+const mobileTrigger = pressable({
+  className: "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink not-disabled:active:bg-neutral-hover max-lg:grid",
+});
 
 const barLink = [
+  pressable(),
   "inline-flex min-h-control cursor-pointer select-none items-center gap-inline border-0 bg-transparent px-field-x",
   "font-semibold text-ink no-underline aria-disabled:cursor-default aria-disabled:opacity-faded",
   "not-aria-disabled:hover:bg-neutral-hover not-aria-disabled:active:bg-neutral-hover",
@@ -32,6 +34,7 @@ export const navbar = tv({
       motion({ enter: "pop" }),
     ],
     item: [
+      pressable(),
       "paper-navbar__dropdown-item flex min-h-control cursor-default items-center gap-inline px-field-x py-field-y",
       "text-ink no-underline outline-none data-highlighted:bg-action data-highlighted:text-on-action",
       "not-data-disabled:active:bg-action-active not-data-disabled:active:text-on-action",
@@ -158,6 +161,7 @@ export const tabbar = tv({
     root: "paper-tabbar",
     list: "paper-tabbar__list m-0 list-none p-0",
     link: [
+      pressable(),
       "paper-tabbar__link relative flex min-h-control cursor-pointer items-center gap-inline whitespace-nowrap",
       "border-0 bg-transparent px-field-x font-semibold text-muted no-underline max-sm:px-2",
       "not-aria-disabled:not-aria-[current=page]:hover:bg-tab-hover",
@@ -185,6 +189,7 @@ export const tabbar = tv({
 export type TabbarSlot = keyof typeof tabbar.slots;
 
 const paginationItem = [
+  pressable(),
   "inline-flex min-h-control min-w-control cursor-pointer items-center justify-center gap-1.5",
   "border-0 bg-transparent px-2 text-ink no-underline",
 ];

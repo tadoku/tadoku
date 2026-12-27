@@ -6,6 +6,7 @@ import {
   type HTMLAttributes,
   type KeyboardEvent,
 } from "react";
+import { pressable } from "../../../foundations/recipes";
 import { tv } from "../../../foundations/variants";
 
 export type TabsValue = string;
@@ -54,6 +55,7 @@ const tabs = tv({
       "group-data-[orientation=vertical]/tabs:forced-colors:border-e",
     ],
     tab: [
+      pressable(),
       "paper-tabs__tab relative inline-flex min-h-control flex-none cursor-pointer select-none items-center justify-center",
       "rounded-none border-0 border-b-edge border-b-transparent bg-transparent bg-clip-padding px-field-x py-field-y",
       "font-semibold leading-none text-muted",

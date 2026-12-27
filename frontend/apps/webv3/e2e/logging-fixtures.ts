@@ -24,8 +24,8 @@ export const admin: Account = { ...env.admin, name: 'Dev Admin' }
  * Waits until a Webv3 page has hydrated, when Paper's navbar replaces its link to the menu with a button, which wide
  * viewports hide with CSS. Leaving a page before then cancels its module requests.
  */
-export const hydrated = (page: Page) =>
-  expect(page.getByRole('button', { name: /^(Open|Close) menu$/, includeHidden: true })).toBeAttached({ timeout: 15_000 })
+export const hydrated = (page: Page, timeout = 15_000) =>
+  expect(page.getByRole('button', { name: /^(Open|Close) menu$/, includeHidden: true })).toBeAttached({ timeout })
 
 /** The viewer read, by its built ID or the development server's encoded source location. */
 export const viewerRead = (url: string) => [

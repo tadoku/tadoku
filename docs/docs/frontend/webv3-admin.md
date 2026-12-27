@@ -229,7 +229,8 @@ page.
   which shows Learn more for an HTTPS address or a path on Tadoku. The foot's
   Delete announcement… deletes it after a dialog that names it. Leaving it with
   unsaved changes asks first, and a new announcement's save lands on its
-  editor. `frontend/apps/webv3/src/lib/admin-announcements.ts` owns the reads
+  editor. When the open editor reads a newer copy, the fields without unsaved
+  edits show it. `frontend/apps/webv3/src/lib/admin-announcements.ts` owns the reads
   and writes.
 
 ## Checks
@@ -270,8 +271,9 @@ read after a save that fails or never answers keeping the editor open, and
 every other write and field waiting while Publish is pending. `frontend/apps/webv3/e2e/admin-announcements.spec.ts` covers an
 announcement from creation to showing to members, its window validation, link
 preview and an edit kept across a reload and the old edit address, until its
-deletion hides it; leaving unsaved changes; and the list and an announcement as
-separate pages on a phone.
+deletion hides it; leaving unsaved changes; a change made elsewhere reaching the
+open editor's unedited fields and surviving its save; and the list and an
+announcement as separate pages on a phone.
 `frontend/apps/webv3/e2e/admin-write-failures.spec.ts` fails a
 page's save, publish and delete, an announcement's save and delete, a ban, a rename and
 an account deletion once as an outage and once after the session ends behind

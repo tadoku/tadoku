@@ -258,7 +258,7 @@ test('an administrator removes a log from a contest with a reason; a participant
   const notifications = page.getByRole('region', { name: 'Notifications' })
   for (const remaining of [1, 0]) {
     await expect(removeButtons(page).first()).toBeEnabled()
-    const announced = await watchToast(page, 'Log removed from contest.')
+    const announced = await watchToast(page, 'Log removed from contest.', 'removal', 2 - remaining)
     await removeButtons(page).first().press('Enter')
     await dialog.getByLabel('Reason').fill('Duplicate entry from the Webv3 moderation journey')
     await expect(dialog).toBeVisible()

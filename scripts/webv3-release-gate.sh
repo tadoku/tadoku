@@ -102,19 +102,31 @@ tenant_status() {
 # ServiceAccount may not do. Webv3 then comes from the base, and the branch
 # tenant's API and worker run the candidate commit's code.
 deploy() {
-  local candidate=$1 evidence=$2 deadline webv3 app headers route state
+  local candidate=$1 evidence=$2 deadline webv3 app headers route state attempt code
   require_digest "$candidate"
   use_cluster
   deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
   # The branch reaches Webv3 only through the base's route, so it starts while the base still rolls out.
-  dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log" || {
-    local code=$?
+  # A write the API server could not show to an admission webhook is not stored, and dev up resumes a route
+  # it has already marked, so a restarting webhook gets two more attempts.
+  for attempt in 1 2 3; do
+    code=0
+    dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log" || code=$?
+    ((code)) || break
     if grep -q 'dev: task tenant ' "$evidence/dev-up.log"; then
       state=$(tenant_status 2>/dev/null) || state=unavailable
       echo "Tenant job $state" | tee -a "$evidence/dev-up.log"
     fi
-    return "$code"
-  }
+    if ! grep -q '^dev: .*failed calling webhook' "$evidence/dev-up.log"; then
+      return "$code"
+    elif ((attempt == 3)); then
+      echo "::error::Gave up: the admission webhook was unreachable on all $attempt attempts." >&2
+      return "$code"
+    fi
+    mv "$evidence/dev-up.log" "$evidence/dev-up-failed-$attempt.log"
+    echo "::warning::dev up could not reach an admission webhook (attempt $attempt of 3); retrying in 30 seconds."
+    sleep 30
+  done
   until state="$(base_state)" && jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null; do
     if ((SECONDS >= deadline)); then
       fail "The development base never settled on $candidate: ${state:-unreadable}"

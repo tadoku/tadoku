@@ -76,7 +76,6 @@ services/tadoku-api/features/identity/identity_recovery_service_test.go
 services/tadoku-api/features/identity/identity_repository_test.go
 services/tadoku-api/features/identity/identity_service_test.go
 services/tadoku-api/features/identity/identity_usability_repository_test.go
-services/tadoku-api/features/identity/identity_values_test.go
 services/tadoku-api/features/jobqueue/jobqueue_fixtures_repository_test.go
 services/tadoku-api/features/jobqueue/jobqueue_operator_repository_test.go
 services/tadoku-api/features/jobqueue/jobqueue_operator_service_test.go

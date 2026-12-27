@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import { watchToast } from './contest-announcement'
 import { accountId, admin, api, contestRows, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { platformFallback, ruleSets } from './scoring-rule-sets'
 
@@ -216,7 +217,7 @@ test('an administrator drafts, publishes and activates a contest rule set', asyn
   await rules.nth(1).getByLabel('Tag matcher').fill('  Webv3 Podcast ')
   await rules.nth(1).getByLabel('Rate').fill('0.5')
   await rules.nth(1).getByLabel('Stackable modifier').check()
-  // Moving the modifier first, then back, keeps each rule's values with it.
+  // Values follow reordered rules.
   await rules.nth(1).getByRole('button', { name: 'Up' }).click()
   await expect(rules.nth(0).getByLabel('Tag matcher')).toHaveValue('  Webv3 Podcast ')
   await rules.nth(0).getByRole('button', { name: 'Down' }).click()
@@ -252,12 +253,13 @@ test('an administrator drafts, publishes and activates a contest rule set', asyn
   await publish.click()
   await dialog.getByRole('button', { name: 'Publish' }).click()
   await expect(versionTags(version)).toHaveText(['Published'])
+  const announced = await watchToast(page, 'Scoring version activated.')
   await version.getByRole('button', { name: `Activate version ${draft.version}` }).click()
   await page.getByRole('dialog', { name: `Activate version ${draft.version}?` }).getByRole('button', { name: 'Activate' }).click()
   await expect(versionTags(version)).toHaveText(['Published', 'Active'])
   await expect(version.getByRole('button')).toHaveCount(0)
   await expect(version.getByRole('heading', { level: 3 })).toBeFocused()
-  await expect(page.getByRole('region', { name: 'Notifications' }).getByText('Scoring version activated.')).toBeVisible()
+  await announced()
   ;[draft] = await ruleSets(adminContext.request, `/immersion/contests/${contest.id}/scoring/rule-sets`)
   expect(draft).toMatchObject({ status: 'published', active: true })
 

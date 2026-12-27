@@ -58,6 +58,8 @@ const toast = tv({
     root: [
       "paper-toast relative grid gap-3 p-3.5",
       motion({ enter: "slide" }),
+      "rtl:data-ending-style:data-[swipe-direction=right]:translate-x-enter",
+      "data-ending-style:data-[swipe-direction=down]:translate-x-0 data-ending-style:data-[swipe-direction=down]:translate-y-enter",
     ],
     icon: "paper-toast__icon grid size-icon place-items-center",
     content: "paper-toast__content grid min-w-0 gap-1 self-center wrap-anywhere",
@@ -328,6 +330,11 @@ function PaperToastViewport() {
           <Toast.Root
             key={toastItem.id}
             toast={toastItem}
+            style={({ transitionStatus, swipeDirection }) =>
+              transitionStatus === "ending" && swipeDirection
+                ? { transform: "translateX(var(--toast-swipe-movement-x)) translateY(var(--toast-swipe-movement-y))" }
+                : {}
+            }
             className={cn(surface({ tone: "overlay", elevation: "floating" }), slots.root())}
           >
             {icon ? <span className={slots.icon()} aria-hidden="true">{icon}</span> : null}

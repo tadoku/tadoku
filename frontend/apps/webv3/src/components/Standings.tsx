@@ -100,7 +100,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
         columns={columns}
         rows={entries}
         getRowKey={row => row.user_id}
-        getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover' } : {})}
+        getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover active:bg-current-row-hover' } : {})}
         minWidth="17rem"
         linkedRows
         tableClassName="tabular-nums border-y-0 [&_tbody_tr:last-child>*]:border-b-0"

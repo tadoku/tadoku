@@ -4,11 +4,12 @@ import { tv } from "../../foundations/variants";
 export const navigationIcon = "paper-navigation__icon grid size-icon flex-none place-items-center *:size-full";
 
 const mobileTrigger =
-  "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink max-lg:grid";
+  "hidden size-target min-h-target min-w-target flex-none cursor-pointer place-items-center border-0 bg-transparent p-0 text-ink not-disabled:active:bg-neutral-hover max-lg:grid";
 
 const barLink = [
   "inline-flex min-h-control cursor-pointer select-none items-center gap-inline border-0 bg-transparent px-field-x",
   "font-semibold text-ink no-underline aria-disabled:cursor-default aria-disabled:opacity-faded",
+  "not-aria-disabled:hover:bg-neutral-hover not-aria-disabled:active:bg-neutral-hover",
   "aria-[current=page]:shadow-current-bar forced-colors:aria-[current=page]:underline",
 ];
 
@@ -19,8 +20,8 @@ export const navbar = tv({
     brand: "paper-navbar__brand flex items-center",
     brandLink: "inline-flex items-center font-bold text-ink no-underline",
     links: "paper-navbar__desktop-links ms-auto flex items-stretch gap-1 max-lg:hidden",
-    link: ["paper-navbar__link", ...barLink, "not-aria-disabled:hover:bg-neutral-hover"],
-    trigger: ["paper-navbar__dropdown-trigger", ...barLink, "hover:bg-neutral-hover"],
+    link: ["paper-navbar__link", ...barLink],
+    trigger: ["paper-navbar__dropdown-trigger", ...barLink],
     actions: "paper-navbar__actions flex items-center gap-inline",
     mobileTrigger: ["paper-navbar__mobile-trigger disabled:cursor-progress", mobileTrigger],
     /** Before hydration: a link to the panel, which `:target` opens without JavaScript. */
@@ -33,11 +34,12 @@ export const navbar = tv({
     item: [
       "paper-navbar__dropdown-item flex min-h-control cursor-default items-center gap-inline px-field-x py-field-y",
       "text-ink no-underline outline-none data-highlighted:bg-action data-highlighted:text-on-action",
+      "not-data-disabled:active:bg-action-active not-data-disabled:active:text-on-action",
       "data-disabled:cursor-default data-disabled:opacity-faded",
     ],
     panel: "paper-navbar__mobile-panel hidden border-t border-rule-subtle p-2",
     mobileLink: [
-      "paper-navbar__mobile-link w-full", ...barLink, "not-aria-disabled:hover:bg-neutral-hover",
+      "paper-navbar__mobile-link w-full", ...barLink,
       "aria-[current=page]:shadow-current-bar-start aria-[current=page]:text-link",
     ],
     groupTitle: "mx-field-x mb-1 mt-4 text-metadata leading-metadata text-muted uppercase",
@@ -157,6 +159,7 @@ export const tabbar = tv({
       "border-0 bg-transparent px-field-x font-semibold text-muted no-underline max-sm:px-2",
       "not-aria-disabled:not-aria-[current=page]:hover:bg-tab-hover",
       "not-aria-disabled:not-aria-[current=page]:hover:text-ink",
+      "not-aria-disabled:active:bg-tab-hover not-aria-disabled:active:text-ink",
       "aria-[current=page]:text-ink forced-colors:aria-[current=page]:underline aria-disabled:cursor-default aria-disabled:opacity-faded",
     ],
   },
@@ -194,12 +197,12 @@ export const pagination = tv({
     control: [
       "paper-pagination__control",
       ...paginationItem,
-      "not-aria-disabled:hover:bg-neutral-hover aria-disabled:cursor-default aria-disabled:text-muted",
+      "not-aria-disabled:hover:bg-neutral-hover not-aria-disabled:active:bg-neutral-hover aria-disabled:cursor-default aria-disabled:text-muted",
     ],
     page: [
       "paper-pagination__page",
       ...paginationItem,
-      "not-aria-[current=page]:hover:bg-neutral-hover",
+      "not-aria-[current=page]:hover:bg-neutral-hover not-aria-[current=page]:active:bg-neutral-hover",
       "aria-[current=page]:cursor-default aria-[current=page]:font-semibold aria-[current=page]:text-ink",
       "aria-[current=page]:shadow-current-bar",
     ],

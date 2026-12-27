@@ -93,7 +93,7 @@ export const choice = tv({
         root: [
           "paper-choice--card grid w-full grid-cols-icon-content-end items-center gap-x-inline gap-y-1",
           "border border-field-edge bg-field px-4 py-3 max-sm:grid-cols-icon-content",
-          "not-has-disabled:hover:bg-neutral-hover",
+          "not-has-disabled:hover:bg-neutral-hover not-has-disabled:active:bg-neutral-hover",
           "has-checked:border-link has-checked:bg-action-soft has-checked:shadow-underline-link",
           "has-disabled:cursor-default has-disabled:border-rule has-disabled:bg-paper",
         ],
@@ -119,6 +119,7 @@ export const segment = tv({
       "border border-field-edge bg-field px-field-x py-field-y",
       "text-body leading-125 font-semibold text-ink",
       "not-has-disabled:not-has-checked:hover:border-field-edge-hover not-has-disabled:not-has-checked:hover:bg-neutral-hover",
+      "not-has-disabled:not-has-checked:active:border-field-edge-hover not-has-disabled:not-has-checked:active:bg-neutral-hover",
       "has-checked:z-lift has-checked:border-link has-checked:bg-action-soft",
       "has-focus-visible:z-lift-2 has-focus-visible:outline-halo has-focus-visible:outline-offset-0",
       "has-disabled:cursor-default has-disabled:border-rule has-disabled:bg-paper has-disabled:text-muted",
@@ -219,7 +220,8 @@ export const toggleSelect = tv({
       "paper-toggle-select__option flex min-h-target min-w-0 grow basis-34 cursor-pointer items-center justify-between gap-2",
       "@max-toggle:basis-auto rounded-none border-0 bg-field px-field-x py-field-y text-start",
       "font-body text-sm leading-125 font-semibold text-ink",
-      "not-disabled:not-aria-pressed:hover:bg-toggle-hover aria-pressed:bg-action-soft",
+      "not-disabled:not-aria-pressed:hover:bg-toggle-hover not-disabled:not-aria-pressed:active:bg-toggle-hover",
+      "aria-pressed:bg-action-soft not-disabled:aria-pressed:active:bg-current-row-hover",
       "focus-visible:relative focus-visible:z-lift focus-visible:outline-ring focus-visible:outline-focus",
       "focus-visible:-outline-offset-ring disabled:cursor-default disabled:text-muted",
       "forced-colors:bg-forced-canvas forced-colors:text-forced-ink",
@@ -253,7 +255,8 @@ export const inputAction = tv({
     action: [
       "paper-input__action absolute end-px top-1/2 z-lift-2 inline-grid size-compound-input -translate-y-1/2 place-items-center",
       "cursor-pointer border-0 bg-transparent p-0 text-muted",
-      "not-disabled:hover:bg-neutral-hover not-disabled:hover:text-ink disabled:cursor-default disabled:opacity-disabled",
+      "not-disabled:hover:bg-neutral-hover not-disabled:hover:text-ink not-disabled:active:bg-neutral-hover not-disabled:active:text-ink",
+      "disabled:cursor-default disabled:opacity-disabled",
     ],
   },
 });
@@ -300,7 +303,7 @@ export const combobox = tv({
     ],
     chipRemove: [
       "inline-grid min-h-chip-target min-w-chip-target pointer-coarse:min-h-target pointer-coarse:min-w-target shrink-0 cursor-pointer place-items-center rounded-chip",
-      "border-0 bg-transparent p-0 text-ink hover:bg-chip-remove-hover",
+      "border-0 bg-transparent p-0 text-ink not-disabled:hover:bg-chip-remove-hover not-disabled:active:bg-chip-remove-hover",
       "focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring",
     ],
     chipInput: [

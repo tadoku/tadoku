@@ -59,7 +59,7 @@ test('a touch screen gets no hover styles, and a mouse still does', async ({ pag
   }
 })
 
-test('menu labels resist selection while page text stays selectable', async ({ page }, testInfo) => {
+test('menu links show a press without selecting text', async ({ page }, testInfo) => {
   test.skip(!webv3, 'Set WEBV3_BASE_URL')
   await page.goto('/')
   await hydrated(page)
@@ -73,6 +73,16 @@ test('menu labels resist selection while page text stays selectable', async ({ p
   await page.screenshot({ path: testInfo.outputPath('menu.png'), animations: 'disabled' })
   await expectTouchControl(link)
   await expectTouchControl(page.getByRole('button', { name: 'Close menu', exact: true }))
+
+  const resting = await link.evaluate(element => getComputedStyle(element).backgroundColor)
+  await link.hover()
+  await expect(link).toHaveCSS('background-color', resting)
+  await page.mouse.down()
+  await expect(link).not.toHaveCSS('background-color', resting)
+  await page.screenshot({ path: testInfo.outputPath('pressed-menu.png') })
+  await page.mouse.move(0, 0)
+  await page.mouse.up()
+  await expect(link).toHaveCSS('background-color', resting)
 })
 
 test('touch controls can add and remove a suggested tag', async ({ page, readerContext }, testInfo) => {

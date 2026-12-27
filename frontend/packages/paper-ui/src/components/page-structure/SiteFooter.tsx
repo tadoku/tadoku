@@ -46,6 +46,7 @@ const siteFooter = tv({
     socialLink: [
       "grid size-10 place-items-center border border-rule text-ink [&_svg]:size-icon",
       "hover:border-link hover:bg-tab-hover hover:text-link-hover",
+      "active:border-link active:bg-tab-hover active:text-link-hover",
     ],
     links: [
       "grid grid-cols-footer-links gap-x-10 gap-y-8",

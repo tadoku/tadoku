@@ -65,7 +65,7 @@ const table = tv({
   variants: {
     captionVisibility: { visible: {}, "screen-reader": { caption: "paper-table__caption--screen-reader sr-only" } },
     linkedRows: {
-      true: { table: "paper-table--linked-rows", row: "relative hover:bg-neutral-hover" },
+      true: { table: "paper-table--linked-rows", row: "relative hover:bg-neutral-hover active:bg-neutral-hover" },
     },
   },
 });

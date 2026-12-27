@@ -235,7 +235,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
         rows={rows}
         getRowKey={row => row.user_id}
         tableClassName="border-y-0 [&_tbody_tr:last-child>*]:border-b-0"
-        getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover' } : {})}
+        getRowProps={row => (row.user_id === viewerId ? { 'aria-current': 'true', className: 'bg-action-soft hover:bg-current-row-hover active:bg-current-row-hover' } : {})}
       />
     ) : (
       <div className="px-ledger-inset">

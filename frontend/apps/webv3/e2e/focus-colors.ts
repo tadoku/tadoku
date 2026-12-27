@@ -13,11 +13,28 @@ async function systemColors(item: Locator, foreground: string, background: strin
   }, [foreground, background])
 }
 
-export async function expectHighlight(item: Locator) {
-  const colors = await systemColors(item, 'HighlightText', 'Highlight')
+type Colors = { color: string; backgroundColor: string }
+
+export async function expectColors(item: Locator, colors: Colors) {
   await expect(item).toHaveCSS('color', colors.color)
   await expect(item).toHaveCSS('background-color', colors.backgroundColor)
+}
+
+export async function expectHighlight(item: Locator) {
+  const colors = await systemColors(item, 'HighlightText', 'Highlight')
+  await expectColors(item, colors)
   return colors.color
+}
+
+/** The item's colors, which must not be the system highlight. */
+export async function restingColors(item: Locator): Promise<Colors> {
+  const highlight = await systemColors(item, 'HighlightText', 'Highlight')
+  await expect(item).not.toHaveCSS('color', highlight.color)
+  await expect(item).not.toHaveCSS('background-color', highlight.backgroundColor)
+  return item.evaluate(node => {
+    const { color, backgroundColor } = getComputedStyle(node)
+    return { color, backgroundColor }
+  })
 }
 
 export async function expectFocusRing(item: Locator, forced = false) {

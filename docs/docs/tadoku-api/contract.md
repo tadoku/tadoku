@@ -68,5 +68,6 @@ serving service owns the contract and Tadoku API generates a client from it.
   stale. Change the serving service's spec, then regenerate; the serving
   service regenerates its own side in the same pull request.
 - Only the service's adapter in `services/tadoku-api/infra/<name>/` imports
-  the client; see `.depolicy.yaml`. Features depend on an interface the adapter
-  implements, never on generated types.
+  the generated client. See `.depolicy.yaml`. Features depend on an interface
+  the adapter implements, with one exception. The email service takes
+  `*emailrender.Renderer` directly. No feature depends on generated client types.

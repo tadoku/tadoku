@@ -136,7 +136,8 @@ The following rules decide where each check belongs.
 ## Dependencies
 
 - Provider-backed feature services may consume an application-owned provider
-  client. Provider types stay in the infrastructure package.
+  client. Provider types stay in the infrastructure package except for
+  `Gravatar`, which the profile feature defines in `features/profile/profile_gravatar.go`.
 - The API-local feature-flag evaluator accepts a verified subject.
 
 ## Errors

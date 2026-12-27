@@ -255,6 +255,14 @@ test('invalid filter values in the address are dropped before the API reads them
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 
+  test('Clear filters is not the current page when no logs match', async ({ page, profile }) => {
+    await page.goto(path(profile, 1, { language: ['kor'], tag: ['podcast'] }))
+    await expect(page.getByRole('heading', { name: 'No logs match these filters' })).toBeVisible()
+    const clear = page.getByRole('link', { name: 'Clear filters' })
+    await expect(clear).toBeVisible()
+    await expect(clear).not.toHaveAttribute('aria-current')
+  })
+
   test('the Filters form submits and filters the page', async ({ page, request, profile }, testInfo) => {
     await page.goto(path(profile, 2))
     await expect(statValue(page, 'Logs')).toHaveText(String(profile.total))

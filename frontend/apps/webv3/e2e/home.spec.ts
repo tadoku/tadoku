@@ -171,9 +171,16 @@ test('preserves the dark theme and opens the blog through mobile navigation', as
   await page.screenshot({ path: testInfo.outputPath('blog-dark-mobile.png'), fullPage: true })
 })
 
-test('Tab past the last phone menu link closes the menu and keeps focus on the page', async ({ page }) => {
+test('Tab past the last phone menu link reaches the first action after dismissing announcements', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await page.goto('/')
+  await hydrated(page)
+  const main = page.getByRole('main')
+  const dismiss = main.getByRole('button', { name: 'Dismiss announcement' })
+  for (let left = await dismiss.count(); left > 0; left--) await dismiss.first().click()
+  await expect(dismiss).toHaveCount(0)
+  const first = main.getByRole('region', { name: /Read more|The next round/ }).getByRole('link', { name: /^(Join |Log activity$)/ })
+  await expect(first).toBeVisible()
   const navigation = page.getByRole('banner').getByRole('navigation')
   const trigger = navigation.getByRole('button', { name: /^(Open|Close) menu$/ })
   await trigger.press('Enter')
@@ -182,7 +189,7 @@ test('Tab past the last phone menu link closes the menu and keeps focus on the p
 
   await navigation.getByRole('link', { name: 'Guide', exact: true }).press('Tab')
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByRole('main').locator(':focus')).toBeVisible()
+  await expect(first).toBeFocused()
 })
 
 test('offers the mobile menu as a link before hydration', async ({ browser }, testInfo) => {

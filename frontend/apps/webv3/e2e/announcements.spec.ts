@@ -1,22 +1,6 @@
 import type { BrowserContext } from '@playwright/test'
 import { admin, api, expect, hydrated, test, webv3 } from './logging-fixtures'
-import { openBlogWithAnnouncement } from './public-announcements'
-
-/** Creates a running announcement and returns its ID; the test deletes it. */
-async function announce(context: BrowserContext, content: string, href: string | null = null) {
-  const created = await context.request.post(`${api}/content/announcements/tadoku`, {
-    data: {
-      title: 'Announcement check',
-      content,
-      style: 'info',
-      href,
-      starts_at: new Date(Date.now() - 60_000).toISOString(),
-      ends_at: new Date(Date.now() + 3_600_000).toISOString(),
-    },
-  })
-  expect(created.ok(), `announcement creation answered ${created.status()}`).toBe(true)
-  return (await created.json() as { id: string }).id
-}
+import { announce, openBlogWithAnnouncement } from './public-announcements'
 
 /**
  * Records, before each frame is painted, whether text containing `content` shows in the page's main region and how far

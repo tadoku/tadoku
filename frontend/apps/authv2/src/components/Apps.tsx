@@ -300,7 +300,7 @@ export function AppsTab({ connections, apps, search, readAt }: {
             <AppList apps={own} />
           </>
         ) : <AppsUnavailable />}
-        <p className="m-0"><a href="https://tadoku.github.io/tadoku/api/">Developer documentation</a></p>
+        <p className="m-0"><a href="https://tadoku.github.io/tadoku/apps/">Developer documentation</a></p>
       </section>
       <ConnectionSheet
         connection={connections.find(each => each.app_id === viewing.target)}

@@ -136,9 +136,12 @@ func (b *Bot) FinishLink(ctx context.Context, discordID string, started *oauth2.
 }
 
 // linkedUser asks Tadoku whose tokens these are. Tadoku already lists the app as connected, so after a 429, a 5xx or
-// a failed request it asks again, less often each time, until the code would have expired. It then reports the last
-// failure as text, so a request that timed out does not read as the code expiring.
+// a failed request it asks again, less often each time, for at least a minute or until the code would have expired,
+// whichever is later. Report the last failure as text so a timeout does not read as the code expiring.
 func (b *Bot) linkedUser(ctx context.Context, token *oauth2.Token, until time.Time) (User, error) {
+	if minimum := time.Now().Add(time.Minute); until.Before(minimum) {
+		until = minimum
+	}
 	var user User
 	for wait := 5 * time.Second; ; wait = min(2*wait, time.Minute) {
 		err := b.call(ctx, token, "GET", "/me", nil, http.StatusOK, &user)

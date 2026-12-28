@@ -86,8 +86,8 @@ api_snapshot() {
       ready: any(.status.conditions[]?; .type == "Ready" and .status == "True"),
       restarts: [.status.containerStatuses[]? | select(.name == "tadoku-api") | .restartCount][0]}]' \
       >"$file" 2>/dev/null; then
-    echo "::warning::Could not read the branch API pods."
-    echo null >"$file"
+    echo "::warning::Branch API pod snapshot unavailable."
+    echo null >"$file" || echo "::warning::Could not write the snapshot file."
   fi
 }
 

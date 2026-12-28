@@ -251,12 +251,17 @@ handoff() {
 }
 echo '{"items":[{"metadata":{"uid":"second"},"status":{"conditions":[{"type":"Ready","status":"False"}],
   "containerStatuses":[{"name":"tadoku-api","restartCount":2}]}}]}' >"$STUB/api"
-check "handoff works without a suite result" handoff
+check "handoff works without a suite result" prints true handoff
 check "handoff records a replacement pod before teardown" jq -e '. == [{"uid":"second","ready":false,"restarts":2}]' \
   "$STUB/handoff/api-after.json"
+echo '{"items":[]}' >"$STUB/api"
+check "teardown with no pods" prints true handoff
+check "empty snapshot" jq -e '. == []' "$STUB/handoff/api-after.json"
 rm "$STUB/api"
-check "an unavailable API snapshot does not prevent teardown" handoff
+check "an unavailable API snapshot does not prevent teardown" prints true handoff
 check "an unavailable snapshot is distinct from no pods" grep -qx null "$STUB/handoff/api-after.json"
+ln -sf /dev/full "$STUB/handoff/api-after.json"
+check "teardown despite a failed snapshot write" prints true handoff
 rm "$STUB/deploy-bin/git"
 tenant_failure() {
   local out code=0

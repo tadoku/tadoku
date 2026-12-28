@@ -43,7 +43,7 @@ that classifies and caps them:
 - **User agent** is stored as valid UTF-8 without NUL, cut to 512 bytes at a
   character boundary. An absent or empty header stores null.
 - **IP address** is the client IP the login throttle uses (see
-  `API_IDENTITY_TRUSTED_PROXY_CIDRS` in [Configuration](./configuration.md)),
+  `API_IDENTITY_TRUSTED_PROXY_CIDRS` in [Runtime configuration](./configuration.md)),
   stored as `inet` without an IPv6 zone and with IPv4-mapped addresses
   unmapped. A peer address that does not parse, such as a Unix socket, stores
   null.

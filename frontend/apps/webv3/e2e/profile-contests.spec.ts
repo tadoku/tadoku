@@ -31,7 +31,10 @@ test('contest pages announce the new title once and keep focus near Contests', a
     const url = `${server.url}/profile/${userId}/statistics/${year}`
     const first = 'Profile statistics · Dev Reader · Tadoku'
     const second = 'Profile statistics · Dev Reader · page 2 · Tadoku'
-    await page.goto(url + '?contests=2')
+    const pageTwo = url + '?contests=2'
+    // Compile the profile outside the journey's API deadline without caching its public reads.
+    await fetch(pageTwo, { headers: { Cookie: 'tadoku_session=expired' } })
+    await page.goto(pageTwo)
     await expect(page).toHaveTitle(second)
     await expect(page.getByRole('link', { name: 'Reading round 51' })).toBeVisible()
     await page.goto(url)

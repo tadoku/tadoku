@@ -197,22 +197,26 @@ test.describe('successful changes', () => {
   test.beforeEach(() => { inject() })
 
   /** A page on the local server signed in as Dev Admin, and the branch's languages. */
-  async function localAdmin(context: BrowserContext) {
+  async function localAdmin(context: BrowserContext, path = '/admin/languages/jpn') {
     // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
     const origin = server.url.replace('127.0.0.1', 'localhost')
     await context.addCookies((await context.cookies()).filter(cookie => cookie.name.startsWith('tadoku_session'))
       .map(({ name, value }) => ({ name, value, url: origin })))
     const { languages } = await (await context.request.get(`${api}/immersion/languages`)).json() as { languages: ImmersionLanguage[] }
-    return { page: await context.newPage(), origin, languages }
+    // Compile the first page outside the journey's API deadline. A signed-out request would redirect to login.
+    const url = origin + path
+    await context.request.get(url)
+    const page = await context.newPage()
+    await openLanguages(page, url)
+    return { page, origin, languages }
   }
 
   test('a rename confirms with a toast whose Undo writes the earlier name back', async ({ adminContext }) => {
     await proveBranch(adminContext)
-    const { page, origin, languages } = await localAdmin(adminContext)
+    const { page, languages } = await localAdmin(adminContext)
     const renamed = languages.map(language => language.code === 'jpn' ? { ...language, name: 'Japanese (renamed)' } : language)
     const write: Fault & { kind: 'json' } = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
     const list: Fault = { path: /^\/immersion\/languages$/, kind: 'json', body: { languages: renamed } }
-    await openLanguages(page, `${origin}/admin/languages/jpn`)
 
     await inspector(page).getByRole('button', { name: 'Rename' }).click()
     inject(write, list)
@@ -240,9 +244,8 @@ test.describe('successful changes', () => {
 
   test('leaving a language uses its Undo up, even while its toast is still closing', async ({ adminContext }) => {
     await proveBranch(adminContext)
-    const { page, origin } = await localAdmin(adminContext)
+    const { page } = await localAdmin(adminContext)
     const write: Fault & { kind: 'json' } = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
-    await openLanguages(page, `${origin}/admin/languages/jpn`)
 
     await inspector(page).getByRole('button', { name: 'Rename' }).click()
     inject(write)
@@ -273,7 +276,6 @@ test.describe('successful changes', () => {
   test('a save finishing after its language was left confirms without moving or offering an Undo', async ({ adminContext }) => {
     await proveBranch(adminContext)
     const { page, origin, languages } = await localAdmin(adminContext)
-    await openLanguages(page, `${origin}/admin/languages/jpn`)
 
     await inspector(page).getByRole('button', { name: 'Rename' }).click()
     inject({ path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} })
@@ -300,10 +302,9 @@ test.describe('successful changes', () => {
 
   test('an added language opens with a toast, and a duplicate code is refused beside what was typed', async ({ adminContext }) => {
     await proveBranch(adminContext)
-    const { page, origin, languages } = await localAdmin(adminContext)
-    expect(languages.map(language => language.code)).not.toContain('cym')
     // A search that would hide the new language is dropped once it is added.
-    await openLanguages(page, `${origin}/admin/languages/new-language?q=jpn`)
+    const { page, origin, languages } = await localAdmin(adminContext, '/admin/languages/new-language?q=jpn')
+    expect(languages.map(language => language.code)).not.toContain('cym')
     const form = page.getByRole('form', { name: 'New language' })
 
     await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill('jpn')

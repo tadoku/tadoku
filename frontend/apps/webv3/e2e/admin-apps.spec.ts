@@ -222,6 +222,7 @@ test('an administrator approves, suspends, unsuspends, rejects and deletes an ap
 
     await moderate(page, 'Delete app…', `Delete ${name}?`, 'Delete app', 'Webv3 admin journey: delete')
     await expect(page).toHaveURL(url => url.pathname === '/admin/apps')
+    await expect(page.getByRole('heading', { level: 1, name: 'Applications' })).toBeFocused()
     await search(page, name)
     await statusSelect(page).selectOption('all')
     await expect(page).toHaveURL(url => url.searchParams.get('status') === 'all')

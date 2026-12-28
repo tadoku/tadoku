@@ -15,7 +15,7 @@ var issuedTokens = regexp.MustCompile(
 )
 
 // TestOAuthRefreshAndRevoke rotates refresh tokens and revokes grants through Oathkeeper in a branch tenant:
-// threat-model rules 5, 12 and 14 at the token and revocation endpoints.
+// threat-model rules 5, 6, 12, 13 and 14 at the token and revocation endpoints.
 func TestOAuthRefreshAndRevoke(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner, user := g.user(true), g.user(true)
@@ -27,11 +27,14 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 	botID, bot := g.clientID("Bot")
 	_, cli := g.clientID("CLI")
 	setSecret(t, botID)
-	basic := http.Header{"Authorization": {"Basic " + basicCredentials(bot, knownSecret)}}
-	connect := func(scope string) (string, string) {
+	basicFor := func(clientID string) http.Header {
+		return http.Header{"Authorization": {"Basic " + basicCredentials(clientID, knownSecret)}}
+	}
+	basic := basicFor(bot)
+	connect := func(clientID, scope string) (string, string) {
 		t.Helper()
-		code := g.authorizationCode(userCookie, bot, botRedirect, scope)
-		return g.tokens("connect", basic, url.Values{"grant_type": {"authorization_code"}, "code": {code},
+		code := g.authorizationCode(userCookie, clientID, botRedirect, scope)
+		return g.tokens("connect", basicFor(clientID), url.Values{"grant_type": {"authorization_code"}, "code": {code},
 			"redirect_uri": {botRedirect}, "code_verifier": {rfc7636Verifier}})
 	}
 	refresh := func(token string, changes ...string) url.Values {
@@ -42,7 +45,7 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 		g.check(name, "GET", "/api/v1/me", "Bearer "+access, "", "", want, "")
 	}
 
-	access1, refresh1 := connect("profile:read logs:read")
+	access1, refresh1 := connect(bot, "profile:read logs:read")
 	access2, refresh2 := g.tokens("rule 5: rotate", basic, refresh(refresh1))
 	me("rule 5: rotation ends the previous access token", access1, 401)
 	me("rule 5: the rotated access token works", access2, 200)
@@ -53,14 +56,14 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 		`"error":"invalid_grant"`)
 	me("rule 5: reuse ends the grant", access3, 401)
 
-	_, refresh4 := connect("profile:read logs:read")
+	_, refresh4 := connect(bot, "profile:read logs:read")
 	access4, _ := g.tokens("rule 5: rotate after a new consent", basic, refresh(refresh4))
 	moveFirstUse(t, g, refresh4, 31)
 	g.tokenBody("rule 5: reuse after the grace window", "", basic, refresh(refresh4).Encode(), 400,
 		`"error":"invalid_grant"`)
 	me("rule 5: late reuse ends the grant", access4, 401)
 
-	_, refresh6 := connect("profile:read")
+	_, refresh6 := connect(bot, "profile:read")
 	g.tokens("rule 5: first use", basic, refresh(refresh6))
 	moveFirstUse(t, g, refresh6, 20)
 	g.tokens("rule 5: retry 20 seconds later", basic, refresh(refresh6))
@@ -68,7 +71,7 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 	g.tokenBody("rule 5: a retry does not restart the grace window", "", basic, refresh(refresh6).Encode(), 400,
 		`"error":"invalid_grant"`)
 
-	_, refresh5 := connect("profile:read logs:read")
+	_, refresh5 := connect(bot, "profile:read logs:read")
 	g.tokenBody("rule 14: a wider scope", "", basic, refresh(refresh5, "scope=profile:read logs:write").Encode(),
 		400, `"error":"invalid_scope"`)
 	_, got := g.tokenBody("rule 14: a narrower scope", "", basic, refresh(refresh5, "scope=profile:read").Encode(),
@@ -88,7 +91,7 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 	me("another app's refresh token is not used up", cliAccess, 200)
 	g.tokenBody("no refresh_token", "", basic, refresh("", "refresh_token=").Encode(), 400,
 		`"error":"invalid_request"`)
-	_, expiring := connect("profile:read")
+	_, expiring := connect(bot, "profile:read")
 	if _, err := api.db.Pool.Exec(t.Context(), `update oauth_tokens
 		set expires_at = now() - interval '1 second'
 		where token_hash = encode(sha256(convert_to($1, 'UTF8')), 'hex')`, expiring); err != nil {
@@ -97,27 +100,32 @@ func TestOAuthRefreshAndRevoke(t *testing.T) {
 	g.tokenBody("refresh token unused for 90 days", "", basic, refresh(expiring).Encode(), 400,
 		`"error":"invalid_grant"`)
 
-	revokeAccess, revokeRefresh := connect("profile:read")
-	revoke := func(name string, header http.Header, token string, want int, wantBody ...string) {
+	g.account("revocation app", "POST", "/api/internal/identity/oauth/apps", ownerCookie,
+		`{"name":"Revoker","scopes":["profile:read"],"server":true,"redirect_uris":["`+botRedirect+`"]}`, 201)
+	revokerID, revoker := g.clientID("Revoker")
+	setSecret(t, revokerID)
+	revokeBasic := basicFor(revoker)
+	revokeAccess, revokeRefresh := connect(revoker, "profile:read")
+	revoke := func(name, token string) {
 		t.Helper()
-		g.revokeBody(name, header, url.Values{"token": {token}}.Encode(), want, wantBody...)
+		g.revokeBody(name, revokeBasic, url.Values{"token": {token}}.Encode(), 200)
 	}
-	withoutSecret := url.Values{"token": {revokeRefresh}, "client_id": {bot}}
+	withoutSecret := url.Values{"token": {revokeRefresh}, "client_id": {revoker}}
 	g.revokeBody("rule 6: revoke without the secret", nil, withoutSecret.Encode(), 401, `"error":"invalid_client"`)
-	revoke("rule 12: revoke the refresh token", basic, revokeRefresh, 200)
+	revoke("rule 12: revoke the refresh token", revokeRefresh)
 	me("rule 12: revoking ends the access token", revokeAccess, 401)
-	revoke("rule 12: revoke again", basic, revokeRefresh, 200)
-	revoke("rule 12: unknown token", basic, "tdk_ort_unknown", 200)
-	revoke("rule 12: another app's token", basic, cliAccess, 200)
+	revoke("rule 12: revoke again", revokeRefresh)
+	revoke("rule 12: unknown token", "tdk_ort_unknown")
+	revoke("rule 12: another app's token", cliAccess)
 	me("rule 12: another app's token keeps working", cliAccess, 200)
-	byAccess, _ := connect("profile:read")
-	revoke("rule 12: revoke an access token", basic, byAccess, 200)
+	byAccess, _ := connect(revoker, "profile:read")
+	revoke("rule 12: revoke an access token", byAccess)
 	me("rule 12: revoking an access token ends it", byAccess, 401)
-	rotatedAccess, rotatedRefresh := connect("profile:read")
-	currentAccess, _ := g.tokens("rotate before revoking", basic, refresh(rotatedRefresh))
-	revoke("rule 12: revoke an access token a rotation already ended", basic, rotatedAccess, 200)
+	rotatedAccess, rotatedRefresh := connect(revoker, "profile:read")
+	currentAccess, _ := g.tokens("rotate before revoking", revokeBasic, refresh(rotatedRefresh))
+	revoke("rule 12: revoke an access token a rotation already ended", rotatedAccess)
 	me("rule 12: revoking a rotated token ends the grant", currentAccess, 401)
-	g.revokeBody("no token", basic, "", 400, `"error":"invalid_request"`)
+	g.revokeBody("no token", revokeBasic, "", 400, `"error":"invalid_request"`)
 
 	var reuses, revocations int
 	err := api.db.Pool.QueryRow(t.Context(), `select

@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import YAML from 'yaml';
-import {parseContract, publicViews, sourceView, v1View} from './api-contract.mjs';
+import {misnamedOperations, parseContract, publicViews, sourceView, v1View} from './api-contract.mjs';
 
 const contractText = await readFile('../services/tadoku-api/spec/openapi.yaml', 'utf8');
 const contract = parseContract(contractText);
@@ -60,6 +60,14 @@ test('operations match server generation', () => {
   ];
   assert.equal(new Set(generated).size, generated.length, 'generated operations must belong to one server');
   assert.deepEqual(owned.sort(), generated.sort());
+});
+
+test('operation names start with their source', () => {
+  assert.deepEqual(misnamedOperations(contract), []);
+  const operation = (operationId, source) => ({operationId, 'x-tadoku-source': source});
+  const seeded = {paths: {'/x': {parameters: [], get: operation('ContentX', 'Content'), post: operation('X', 'Content'),
+    put: operation('ProfileX', 'Content')}}};
+  assert.deepEqual(misnamedOperations(seeded), ['X', 'ProfileX']);
 });
 
 test('v1 reference lists every token-callable operation with the scopes that admit it', () => {

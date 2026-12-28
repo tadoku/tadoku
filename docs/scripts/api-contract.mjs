@@ -42,6 +42,13 @@ export function sourceView(contract, sourceName) {
   return view;
 }
 
+// Operations whose operationId does not start with their x-tadoku-source.
+export function misnamedOperations(contract) {
+  return Object.values(contract.paths).flatMap(item => Object.entries(item))
+    .filter(([method, operation]) => httpMethods.has(method) && !operation.operationId.startsWith(operation['x-tadoku-source']))
+    .map(([, operation]) => operation.operationId);
+}
+
 const httpMethods = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']);
 
 // The public API v1 document as published: without Tadoku's own extensions or the tag list, which would generate tag

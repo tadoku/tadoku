@@ -92,6 +92,7 @@ export const button = tv({
     fullWidth: { true: { base: "paper-button--full-width w-full" } },
     /** The spinner covers the content, which keeps its space so the button does not change size. */
     loading: {
+      false: { spinner: "animate-spin-idle" },
       true: {
         base: "paper-button--loading",
         icon: hiddenContent,

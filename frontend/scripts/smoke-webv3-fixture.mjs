@@ -174,20 +174,34 @@ export async function checkLogRates(base) {
  * the server runs again: Node's default keep-alive timeout closed the connection unread instead, a 503.
  */
 export async function checkStall(base, container) {
-  const idle = connect(Number(new URL(base).port), '127.0.0.1').on('error', () => {})
-  const answer = () => new Promise(resolve => {
-    idle.once('data', data => resolve(String(data).split('\r\n')[0]))
+  const idle = connect(Number(new URL(base).port), '127.0.0.1')
+  // Keep failures between requests and while paused as values until we can check the answer.
+  const failure = new Promise(resolve => {
+    idle.once('error', error => resolve(error.message))
     idle.once('close', () => resolve('a closed connection'))
-    idle.write('GET /healthz HTTP/1.1\r\nHost: next.tadoku.app\r\n\r\n')
+    idle.setTimeout(15_000, () => resolve('the health request timed out'))
   })
-  assert.match(await answer(), /^HTTP\/1\.1 200/)
-  await sleep(1_000)
-  execFileSync('docker', ['pause', container])
-  const stalled = answer()
-  await sleep(7_000)
-  execFileSync('docker', ['unpause', container])
-  assert.match(await stalled, /^HTTP\/1\.1 200/, 'A request waiting on an idle connection got no answer after a stall')
-  idle.destroy()
+  const answer = () => {
+    const status = new Promise(resolve => idle.once('data', data => resolve(String(data).split('\r\n')[0])))
+    idle.write('GET /healthz HTTP/1.1\r\nHost: next.tadoku.app\r\n\r\n')
+    return Promise.race([status, failure])
+  }
+  try {
+    assert.match(await answer(), /^HTTP\/1\.1 200/)
+    await sleep(1_000)
+    assert(idle.readable && idle.writable, 'The idle connection closed before the stall')
+    execFileSync('docker', ['pause', container])
+    let stalled
+    try {
+      stalled = answer()
+      await Promise.race([sleep(7_000, undefined, { ref: false }), failure])
+    } finally {
+      execFileSync('docker', ['unpause', container])
+    }
+    assert.match(await stalled, /^HTTP\/1\.1 200/)
+  } finally {
+    idle.destroy()
+  }
 }
 
 /** Proves both null and array language allow-list shapes render without running the whole container smoke twice. */

@@ -35,5 +35,26 @@ The private metrics port (`API_METRICS_PORT`) serves Prometheus metrics and
 ## Production credentials
 
 Production runtime credentials have only the grants the application requires,
-separate from migration and administrator credentials. Confirm provider TLS,
-pooling and connection limits when changing production configuration.
+separate from migration and administrator credentials.
+
+## Provider connections
+
+Set the PostgreSQL host and port to the provider's direct or pooled endpoint.
+Both ports default to `5432`. Set each TLS mode to match the endpoint's
+requirements.
+
+| PostgreSQL setting | API | Worker |
+| --- | --- | --- |
+| Host | `API_POSTGRES_HOST` | `WORKER_POSTGRES_HOST` |
+| Port | `API_POSTGRES_PORT` | `WORKER_POSTGRES_PORT` |
+| TLS mode (required) | `API_POSTGRES_SSLMODE` | `WORKER_POSTGRES_SSLMODE` |
+| Pool limit per process | `API_POSTGRES_MAX_CONNECTIONS` | `WORKER_POSTGRES_MAX_CONNECTIONS` |
+
+Each pool defaults to 4 connections and accepts a limit of 1 through 32.
+Multiply each limit by its peak replica count, then add the two results.
+For example, three API replicas and two worker replicas at the defaults can
+open up to 20 connections. Keep the total below the provider's connection
+limit for that endpoint, leaving room for migrations and other clients.
+
+Set `API_VALKEY_URL` to a single standalone Valkey endpoint. Use `valkeys://`
+for TLS.

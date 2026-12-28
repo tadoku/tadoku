@@ -71,8 +71,11 @@ test('forced colors distinguish empty, low and high activity on the annual map',
         activities: [], languages: [], tags: [], months: [], years: [],
       } },
     )
+    const url = `${server.url}/profile/${learner.id}/statistics/${year}`
+    // Compile the profile outside the journey's API deadline without caching its public reads.
+    await fetch(url, { headers: { Cookie: 'tadoku_session=expired' } })
     const page = await learner.context.newPage()
-    await page.goto(`${server.url}/profile/${learner.id}/statistics/${year}`)
+    await page.goto(url)
     await hydrated(page)
     const map = page.getByRole('group', { name: `Daily activity for ${year}` })
     for (const colorScheme of palettes) {

@@ -69,9 +69,10 @@ privately with the verification address and user code, and polls with
 from `slow_down`. It waits longer if `Retry-After` asks it to and stops when
 the code expires.
 
-With the tokens, Shiori reads the user's name from `/me`. After a dropped
-connection, 429 or 5xx it asks again, less often each time, until the code
-would have expired, so an approved link is not lost.
+Once it has the tokens, Shiori reads the user's name from `/me`. If the
+connection drops or Tadoku returns 429 or 5xx, Shiori retries with longer
+waits between attempts. The retry window ends when the code would have
+expired or one minute after Shiori received the tokens, whichever is later.
 
 Shiori stores each user's tokens encrypted and lets `golang.org/x/oauth2`
 refresh them. `/unlink` revokes the refresh token. Its source is in

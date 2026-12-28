@@ -5,12 +5,15 @@ import { expect, test } from '@playwright/test'
 // Sends the request target as written: Playwright resolves it against the base URL, which rewrites `//host` and `/\`.
 function send(baseURL: string | undefined, target: string, method = 'GET') {
   const { protocol, hostname, port } = new URL(baseURL!)
-  return new Promise<{ status?: number; cacheControl?: string; body: string }>((resolve, reject) => {
+  return new Promise<{ status?: number; cacheControl?: string; location?: string; body: string }>((resolve, reject) => {
     const request = (protocol === 'https:' ? https : http)({ hostname, port, path: target, method, timeout: 5_000 }, response => {
       let body = ''
       response.setEncoding('utf8')
       response.on('data', chunk => (body += chunk))
-      response.on('end', () => resolve({ status: response.statusCode, cacheControl: response.headers['cache-control'], body }))
+      response.on('end', () => {
+        const { statusCode, headers } = response
+        resolve({ status: statusCode, cacheControl: headers['cache-control'], location: headers.location, body })
+      })
     })
     request.on('timeout', () => request.destroy(new Error(`no answer for ${target}`)))
     request.on('error', reject)
@@ -43,10 +46,15 @@ test('a request target that is not a path reaches the app', async ({ baseURL }) 
   expect((await send(baseURL, '*', 'OPTIONS')).status).toBe(404)
 })
 
-// The built server redirects these. The development server still answers 500 for another reason (#3271).
-for (const target of ['//foo:bar', '//%25']) {
-  test(`a path that decodes is not answered as undecodable for ${target}`, async ({ baseURL }) => {
-    expect((await send(baseURL, target)).status).not.toBe(400)
+for (const [target, destination] of [
+  ['//foo:bar', '/foo:bar'],
+  ['//%25', '/%25'],
+  ['///foo:bar?demo=1', '/foo:bar?demo=1'],
+]) {
+  test(`a decodable path redirects to a single leading slash for ${target}`, async ({ baseURL }) => {
+    const response = await send(baseURL, target)
+    expect(response.status).toBe(308)
+    expect(response.location).toBe(new URL(destination, baseURL).href)
   })
 }
 

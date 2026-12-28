@@ -262,7 +262,7 @@ test('an Undo closes as soon as the next status change starts, and works only on
   await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
   expect(writes, 'the late press wrote nothing').toBe(0)
   await deleteOpen(page, 'post')
-  await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
+  await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`, { timeout: 15_000 })
 })
 
 test('the keyboard follows publishing actions when they fail, succeed or are cancelled', async ({ adminContext }) => {

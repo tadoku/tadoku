@@ -6,8 +6,6 @@ spec:
       env:
         - name: API_PRODUCTION
           value: "false"
-        - name: API_SCORING_ENGINE_ENABLED
-          value: "false"
         - name: API_BRANCH
           value: ${DEV_VAR_TENANT}
         - name: API_PORT

@@ -19,7 +19,6 @@ type config struct {
 	Production              bool   `envconfig:"production" default:"true"`
 	Branch                  string `envconfig:"branch"`
 	deployment              tenant.Deployment
-	ScoringEngineEnabled    bool   `envconfig:"scoring_engine_enabled" required:"true"`
 	Port                    int    `default:"8000"`
 	MetricsPort             int    `envconfig:"metrics_port" default:"9090"`
 	ServiceName             string `envconfig:"service_name" default:"tadoku-api"`

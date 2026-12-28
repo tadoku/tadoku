@@ -15,6 +15,8 @@ sidebar_position: 9
 - `API_IDENTITY_REGISTRATION_LIMIT_DISABLED` lets the browser suites register an
   account per test. Only `.dev/tadoku-api.yaml` sets it; the API refuses to start
   with it in production or without `API_BRANCH`.
+- The scoring engine scores every log. The API ignores the retired
+  `API_SCORING_ENGINE_ENABLED`.
 
 ## Metrics
 

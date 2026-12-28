@@ -51,8 +51,7 @@ func startOAuthGatewayWithScoring(t *testing.T, scoringEngineEnabled bool) *oaut
 	api.reset(t, "")
 
 	key, _ := tenant.Parse("tadoku/gateway-0123abcd")
-	_, err := api.db.Pool.Exec(t.Context(), "insert into tenants(key, kind) values($1, 'test')", key.String())
-	if err != nil {
+	if _, err := api.db.Pool.Exec(t.Context(), registerScenarioTenantSQL, key.String()); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {

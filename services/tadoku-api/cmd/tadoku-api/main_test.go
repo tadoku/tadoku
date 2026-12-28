@@ -479,7 +479,7 @@ func TestHelpListsTheEnvironmentVariables(t *testing.T) {
 	if err != nil {
 		t.Fatalf("help error=%v output=%s", err, output)
 	}
-	wanted := []string{"API_SCORING_ENGINE_ENABLED", "API_JWKS", "API_FLIPT_UPDATE_INTERVAL", "API_POSTGRES_HOST"}
+	wanted := []string{"API_JWKS", "API_FLIPT_UPDATE_INTERVAL", "API_POSTGRES_HOST"}
 	for _, want := range wanted {
 		if !strings.Contains(string(output), want) {
 			t.Errorf("help output lacks %s:\n%s", want, output)

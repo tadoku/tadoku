@@ -104,7 +104,6 @@ services/tadoku-api/infra/flipt/provider_test.go
 services/tadoku-api/infra/flipt/snapshot_refresh_test.go
 services/tadoku-api/infra/fliptmanagement/client_test.go
 services/tadoku-api/infra/observability/handler_test.go
-services/tadoku-api/infra/observability/scoring_test.go
 services/tadoku-api/infra/valkey/client_test.go
 services/tadoku-api/infra/valkey/metrics_test.go
 services/tadoku-api/internal/featureflags/evaluator_test.go

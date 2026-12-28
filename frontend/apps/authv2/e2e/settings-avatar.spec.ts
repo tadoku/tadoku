@@ -5,7 +5,7 @@ import { avatarImage, expectContained, settingRow, waitForHydration } from './su
 // Failure modes: the header showing Webv3's site navigation instead of the account header (brand, Account, name, Log
 // out), or overflowing a phone; the Avatar row missing, pointing at another account's image or missing its Gravatar
 // instructions; Fetch latest not refreshing through the API, without JavaScript or once hydrated, or not keeping
-// return_to; the page still showing the old image after a fetch, or not saying other pages may still show it when the reload fails; an API failure or ended session not shown in the
+// return_to; the page still showing the old image after a fetch, or not saying other pages may still show it when the reload fails, or not reporting that failure once per page load; an API failure or ended session not shown in the
 // Avatar row; half an emoji as the initials of a name that starts with one. Runs on the
 // Settings fixture's server (see e2e/README.md). The browser's calls to the web host's API are answered in the test; the
 // native route's call reaches the fixture below.
@@ -156,14 +156,28 @@ test('fetching the avatar again returns focus even when the address stays the sa
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
 })
 
-test('a hydrated Fetch latest whose image reload fails says other pages may show the old avatar', async ({ page }) => {
+test('a hydrated Fetch latest whose image reload fails says other pages may show the old avatar, and reports it once', async ({ page }) => {
   await answerBrowser(page)
   await page.route(avatar, route => route.abort())
+  const reports: unknown[] = []
+  await page.route('https://tadoku.lab/client-error', async route => {
+    reports.push(route.request().postDataJSON())
+    await route.fulfill({ status: 204 })
+  })
   await page.goto('/settings')
   await waitForHydration(page)
-  await settingRow(page, 'Avatar').getByRole('button', { name: 'Fetch latest avatar' }).click()
+  const button = settingRow(page, 'Avatar').getByRole('button', { name: 'Fetch latest avatar' })
+  await button.click()
   await expect(settingRow(page, 'Avatar').getByRole('status')).toHaveText('Fetched your latest avatar.')
   await expect(page.getByText('We fetched your latest avatar, but other Tadoku pages may show your old one for a while.')).toBeVisible()
+  await expect.poll(() => reports).toEqual([
+    { kind: 'handled', message: expect.stringMatching(/^Account: avatar reload failed: /), path: '/settings', build: expect.any(String) },
+  ])
+  // Another failure of the same kind on this page load sends nothing more.
+  await button.click()
+  await expect(button).toBeEnabled()
+  await expect(page.getByText('We fetched your latest avatar, but other Tadoku pages may show your old one for a while.')).toHaveCount(2)
+  expect(reports).toHaveLength(1)
   await page.screenshot({ path: test.info().outputPath('reload-failed.png') })
 })
 

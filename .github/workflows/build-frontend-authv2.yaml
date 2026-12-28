@@ -184,6 +184,7 @@ jobs:
           context: frontend
           file: frontend/apps/authv2/Dockerfile
           platforms: linux/amd64
+          build-args: VITE_BUILD_ID=${{ github.sha }}
           push: true
           cache-from: type=gha,scope=authv2
           tags: |

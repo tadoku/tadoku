@@ -38,7 +38,11 @@ collects it. When something the user did fails or doesn't stick, tell them in
 plain words what happened and what it means for them, without error codes or
 jargon. A failure the page shows as unavailable belongs in the state the page
 renders. A failure that only loses part of an action, such as blocked browser
-storage, gets a warning toast: Paper's `useToast`. A read of a stored preference
+storage, gets a warning toast: Paper's `useToast`. Report that failure too, so
+the server logs it as a `handled` browser error: Webv3 calls
+`reportClientError('handled', …)` and Authv2 `reportHandledFailure(webUrl, …)`,
+each from its app's `src/lib/client-errors.ts`, with a fixed message that names
+what failed followed by the error. A read of a stored preference
 may fall back to its default when the write that stores it tells the user.
 Otherwise rethrow, or let the error reach a caller that handles it.
 `tadoku-lint` rejects any directive that disables this rule.

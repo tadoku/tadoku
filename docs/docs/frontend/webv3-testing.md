@@ -147,7 +147,8 @@ that the server accepts a report carrying tokens and an email address, and that
 the report endpoint answers 400 to a body it cannot accept. The
 [container smoke](webv3-container.md) then finds the error's `client_error` line
 in the container's log. `outages.spec.ts` checks that a page whose main read
-failed sends no report.
+failed sends no report, and `announcements.spec.ts` that dismissals a browser
+cannot save send one `handled` report per page load.
 
 `frontend/apps/webv3/e2e/mutation-freshness.spec.ts` checks that a page visited
 before a save, an administrator's edit, a registration or a moderation removal

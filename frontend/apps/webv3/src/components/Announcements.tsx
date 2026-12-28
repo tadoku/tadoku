@@ -3,6 +3,7 @@ import { rootRouteId, ScriptOnce, useHydrated, useLoaderData, useRouterState } f
 import { Button, Flash, touchTarget, useToast } from 'paper-ui'
 import { XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
+import { reportClientError } from '../lib/client-errors'
 import { announcementsQuery, learnMoreHref } from '../lib/content'
 
 // The legacy key, so dismissals already saved on the same host carry over.
@@ -53,8 +54,9 @@ export function Announcements() {
     try {
       // Dismissals of announcements that have ended are forgotten here.
       localStorage.setItem(storageKey, JSON.stringify(next.filter(kept => announcements.some(item => item.id === kept))))
-    } catch {
+    } catch (error) {
       toast.add({ variant: 'warning', description: dismissalLost })
+      reportClientError('handled', `Announcement dismissal not saved: ${String(error)}`)
     }
   }
 

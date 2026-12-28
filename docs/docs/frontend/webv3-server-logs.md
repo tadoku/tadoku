@@ -37,6 +37,18 @@ route, so the server, not the browser, validates, rate-limits and redacts
 reports. The message and stack are browser text and can still quote page
 content.
 
+A failure the page handled and told the visitor about is reported with kind
+`handled` and logged as a WARN; every other kind is an ERROR. Authv2 sends its
+handled failures to the same route on the web host, from
+`frontend/apps/authv2/src/lib/client-errors.ts`; their messages start with
+`Account:`, because their paths are the account host's. A branch's bare web
+host serves only `/api/internal`, so on a dev-cli branch they go unrecorded.
+
+A browser that fails the same way on every action, such as one that blocks
+storage, logs one line per page load: a page load sends each message once and
+at most five reports. The route also writes at most 120 lines a minute per
+replica.
+
 ## Querying
 
 Production and its production branches run on the `lke-prod` cluster, whose pod

@@ -1,7 +1,7 @@
 import { isPageUnavailable } from './page-status'
 
 /** What `server/routes/client-error.post.ts` accepts; it logs each report as one `client_error` line. */
-export const clientErrorKinds = ['error', 'unhandledrejection', 'hydration', 'chunk', 'route'] as const
+export const clientErrorKinds = ['error', 'unhandledrejection', 'hydration', 'chunk', 'route', 'handled'] as const
 export type ClientErrorKind = (typeof clientErrorKinds)[number]
 
 export const clientErrorLimits = { message: 500, stack: 4_000, path: 500, build: 64, body: 16_384 }
@@ -20,7 +20,8 @@ const leavingTime = 3_000
 const failedScript = 'Importing a module script failed.'
 
 /**
- * Sends one report of an error the browser met. Each message is sent once per page load, so a chunk error reported by
+ * Sends one report of an error the browser met. A catch that tells the visitor about a failure reports it as `handled`,
+ * with a message that names what failed. Each message is sent once per page load, so a chunk error reported by
  * Vite and again by the route's error view is one report. A page whose main read failed is recorded by the server, so
  * that error is not sent, nor what React reports while hydrating that page around it.
  */

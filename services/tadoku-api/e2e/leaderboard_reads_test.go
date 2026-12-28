@@ -3,6 +3,7 @@ package e2e_test
 import (
 	"context"
 	"crypto/rand"
+	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -118,6 +119,58 @@ func TestLeaderboardReadsCountEachOutcomeOnce(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestImmersionLeaderboardGuardsNewerVersionsAcrossScoreFormats(t *testing.T) {
+	t.Parallel()
+
+	const dir = "testdata/ImmersionFetchLeaderboardGlobal/200_cache_miss"
+	s := newFixtureScenario(t)
+	s.seedFixtures(t, map[string][]string{primaryRole: {filepath.Join(dir, "setup.sql")}}, nil, nil)
+	s.clock.Set(fixtureInstant)
+	impl := implementation{name: "tadoku-api", handler: api.handler}
+	tenantKey := s.tenant(t, primaryRole).String()
+	version := leaderboardVersion(t, tenantKey, "global")
+
+	const cacheKey = "leaderboard:global"
+	const user = "11111111-1111-4111-8111-111111111111"
+	key := "tenant:" + tenantKey + ":" + cacheKey
+	client := leaderboardValkey.client
+	seed := client.B().Zadd().Key(key).ScoreMember().ScoreMember(77, user).Build()
+	if err := client.Do(t.Context(), seed).Error(); err != nil {
+		t.Fatal(err)
+	}
+
+	setMarker := func(marker string) {
+		t.Helper()
+		cmd := client.B().Set().Key(key + ":last_updated").Value(marker).Build()
+		if err := client.Do(t.Context(), cmd).Error(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	checkMarker := func(want string) {
+		t.Helper()
+		marker, err := client.Do(t.Context(), client.B().Get().Key(key+":last_updated").Build()).ToString()
+		if err != nil || marker != want {
+			t.Fatalf("marker after rebuild at version %d = %q, error = %v, want %q", version, marker, err, want)
+		}
+	}
+
+	newer := fmt.Sprintf("version:%d:1:4dp", version+1)
+	setMarker(newer)
+	s.checkCase(t, dir, http.StatusOK, impl)
+
+	checkMarker(newer)
+	board := client.B().Zrange().Key(key).Min("0").Max("-1").Withscores().Build()
+	entries, err := client.Do(t.Context(), board).AsZScores()
+	if err != nil || len(entries) != 1 || entries[0].Member != user || entries[0].Score != 77 {
+		t.Fatalf("board after older rebuild = %v, error = %v, want only %s with 77", entries, err, user)
+	}
+
+	setMarker(fmt.Sprintf("version:%d:1:4dp", version))
+	s.checkCase(t, dir, http.StatusOK, impl)
+	checkMarker(fmt.Sprintf("version:%d:5:4dp-even", version))
+	verifyRebuiltLeaderboardCache(t, tenantKey, cacheKey)
 }
 
 func closedValkey(t *testing.T) valkeygo.Client {

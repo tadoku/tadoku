@@ -36,8 +36,7 @@ leaderboard values; don't edit seed logs or another run's records.
    directly after typing. Also click the matching sidebar tag while the
    popup is open. It should stay selected until clicked again. Compare each
    estimate with Enter. The saved logs should show `manga` and the same
-   score as a log confirmed with Enter. With the scoring engine in shadow
-   mode, the development API stores 100 points despite the 20-point estimate.
+   score as a log confirmed with Enter: the 20-point estimate.
    Pressing Escape before leaving the field should discard the pending tag.
    Add two tags with Enter, then Tab away and Shift+Tab back. The field description
    should include both tags. Press Backspace twice in the empty input and check
@@ -58,8 +57,8 @@ leaderboard values; don't edit seed logs or another run's records.
    applicable Overview year, and compare a fresh API read. The detail shows
    the UTC date alone, even when the API includes a time. Inspect real API errors.
    Under Score, check the saved score divided by the amount. For 20 manga
-   pages worth 4 points, expect `20 pages × 0.2 modifier` (× 1 for 20 points
-   in shadow mode). For 600,000 English characters worth 500 points, expect
+   pages worth 4 points, expect `20 pages × 0.2 modifier`. For 600,000 English
+   characters worth 500 points, expect
    `600,000 characters × 0.0008333 modifier`. A timed log has no multiplier.
    For a log tagged `nsfw`, use harmless sample text. Check that the accessibility
    tree omits it until reveal, shows it as text beside the Hide button after

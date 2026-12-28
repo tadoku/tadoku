@@ -22,7 +22,7 @@ func TestTenantIsolationJourney(t *testing.T) {
 		}
 	})
 
-	runJourneyWithSetup(t, api, scoringEnabledHandler, "TenantIsolation", func(t *testing.T) {
+	runJourneyWithSetup(t, api, api.handler, "TenantIsolation", func(t *testing.T) {
 		parsed, err := tenant.Parse(key)
 		if err != nil {
 			t.Fatal(err)

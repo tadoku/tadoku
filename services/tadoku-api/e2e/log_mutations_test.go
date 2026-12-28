@@ -10,38 +10,34 @@ func TestImmersionLogCreate(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		description          []string
-		want                 int
-		scoringEngineEnabled bool
+		description []string
+		want        int
 	}{
-		{description: []string{"amount", "unit", "tags", "disabled"}, want: http.StatusOK},
-		{description: []string{"language", "specific", "unit", "disabled"}, want: http.StatusOK},
+		{description: []string{"amount", "unit", "tags"}, want: http.StatusOK},
+		{description: []string{"language", "specific", "unit"}, want: http.StatusOK},
 		{description: []string{"generic", "unit", "for", "other", "language"}, want: http.StatusOK},
-		{description: []string{"both", "authoritative", "priority", "modifiers"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"authoritative", "contest", "modes"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"authoritative", "pinned", "fallback"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"authoritative", "unmatched"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"authoritative", "reading", "pages", "key"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"authoritative", "writing", "pages", "key"}, want: http.StatusOK, scoringEngineEnabled: true},
+		{description: []string{"both", "authoritative", "priority", "modifiers"}, want: http.StatusOK},
+		{description: []string{"authoritative", "contest", "modes"}, want: http.StatusOK},
+		{description: []string{"authoritative", "pinned", "fallback"}, want: http.StatusOK},
+		{description: []string{"authoritative", "unmatched"}, want: http.StatusOK},
+		{description: []string{"authoritative", "reading", "pages", "key"}, want: http.StatusOK},
+		{description: []string{"authoritative", "writing", "pages", "key"}, want: http.StatusOK},
 		{
-			description:          []string{"authoritative", "characters", "key", "language", "rate"},
-			want:                 http.StatusOK,
-			scoringEngineEnabled: true,
+			description: []string{"authoritative", "characters", "key", "language", "rate"},
+			want:        http.StatusOK,
 		},
-		{description: []string{"authoritative", "dense", "listening"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"authoritative", "dense", "speaking"}, want: http.StatusOK, scoringEngineEnabled: true},
+		{description: []string{"authoritative", "dense", "listening"}, want: http.StatusOK},
+		{description: []string{"authoritative", "dense", "speaking"}, want: http.StatusOK},
 		{
-			description:          []string{"authoritative", "two", "column", "pages"},
-			want:                 http.StatusOK,
-			scoringEngineEnabled: true,
+			description: []string{"authoritative", "two", "column", "pages"},
+			want:        http.StatusOK,
 		},
 		{
-			description:          []string{"authoritative", "manga", "over", "two", "column"},
-			want:                 http.StatusOK,
-			scoringEngineEnabled: true,
+			description: []string{"authoritative", "manga", "over", "two", "column"},
+			want:        http.StatusOK,
 		},
 		{description: []string{"registration", "within", "grace"}, want: http.StatusOK},
-		{description: []string{"authoritative", "missing", "platform"}, want: http.StatusNotFound, scoringEngineEnabled: true},
+		{description: []string{"authoritative", "missing", "platform"}, want: http.StatusNotFound},
 		{description: []string{"invalid", "tags", "before", "registration"}, want: http.StatusBadRequest},
 		{description: []string{"registration", "not", "owned"}, want: http.StatusBadRequest},
 		{description: []string{"registration", "language"}, want: http.StatusBadRequest},
@@ -66,11 +62,7 @@ func TestImmersionLogCreate(t *testing.T) {
 	for _, test := range tests {
 		name := APITestName("ImmersionLogCreate", test.want, test.description...)
 		t.Run(name, func(t *testing.T) {
-			handler := http.Handler(api.handler)
-			if test.scoringEngineEnabled {
-				handler = scoringEnabledHandler
-			}
-			runScenarioCase(t, name, test.want, implementation{name: "tadoku-api", handler: handler})
+			runScenarioCase(t, name, test.want, implementation{name: "tadoku-api", handler: api.handler})
 		})
 	}
 }
@@ -79,20 +71,23 @@ func TestImmersionLogUpdate(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		description          []string
-		want                 int
-		scoringEngineEnabled bool
-		at                   time.Time
+		description []string
+		want        int
+		at          time.Time
 	}{
-		{description: []string{"owner", "duration", "disabled"}, want: http.StatusOK},
-		{description: []string{"admin", "amount", "disabled"}, want: http.StatusOK},
+		{description: []string{"owner", "duration"}, want: http.StatusOK},
+		{description: []string{"admin", "amount"}, want: http.StatusOK},
 		{description: []string{"owner", "language", "detached"}, want: http.StatusOK},
 		{description: []string{"attached", "same", "language"}, want: http.StatusOK},
-		{description: []string{"authoritative", "ongoing", "and", "ended"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"authoritative", "exact", "contest", "end"}, want: http.StatusOK, scoringEngineEnabled: true, at: time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC)},
-		{description: []string{"authoritative", "ended", "today", "only"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"disabled", "contest", "end", "day"}, want: http.StatusOK},
-		{description: []string{"authoritative", "missing", "platform"}, want: http.StatusNotFound, scoringEngineEnabled: true},
+		{description: []string{"authoritative", "ongoing", "and", "ended"}, want: http.StatusOK},
+		{
+			description: []string{"authoritative", "exact", "contest", "end"},
+			want:        http.StatusOK,
+			at:          time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC),
+		},
+		{description: []string{"authoritative", "ended", "today", "only"}, want: http.StatusOK},
+		{description: []string{"contest", "end", "day"}, want: http.StatusOK},
+		{description: []string{"authoritative", "missing", "platform"}, want: http.StatusNotFound},
 		{description: []string{"nonowner", "before", "invalid", "tags"}, want: http.StatusForbidden},
 		{description: []string{"frozen", "after", "invalid", "tags"}, want: http.StatusBadRequest},
 		{description: []string{"description", "too", "long"}, want: http.StatusBadRequest},
@@ -109,16 +104,12 @@ func TestImmersionLogUpdate(t *testing.T) {
 	for _, test := range tests {
 		name := APITestName("ImmersionLogUpdate", test.want, test.description...)
 		t.Run(name, func(t *testing.T) {
-			handler := http.Handler(api.handler)
-			if test.scoringEngineEnabled {
-				handler = scoringEnabledHandler
-			}
 			at := test.at
 			if at.IsZero() {
 				at = fixtureInstant
 			}
 			runScenarioCaseAt(t, name, test.want, at,
-				implementation{name: "tadoku-api", handler: handler},
+				implementation{name: "tadoku-api", handler: api.handler},
 			)
 		})
 	}

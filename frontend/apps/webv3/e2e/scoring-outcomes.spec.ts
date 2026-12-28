@@ -54,13 +54,9 @@ test('a contest’s own rules score real logs: the base rule, a stacked modifier
   expect(previews[2].platform.score, 'the platform scores listening').toBeGreaterThan(0)
   expect(ruled[2]).toBeCloseTo(previews[2].platform.score, 4)
 
-  // Saved scores follow the rules only where the engine is authoritative; in shadow mode, as on development clusters,
-  // logs and their submissions keep the legacy score and the engine's answer is only previewed.
-  const { scoring_engine_enabled: authoritative } = await apiJson<{ scoring_engine_enabled: boolean }>(request, '/immersion/logs/configuration-options')
-  testInfo.annotations.push({ type: 'scoring engine', description: authoritative ? 'authoritative' : 'shadow' })
   const logs = []
   for (const input of inputs) logs.push(await saveLog(request, { ...input, registration_ids: [registrationId] }))
-  const expected = new Map(logs.map((log, index) => [log.id, authoritative ? ruled[index] : log.score]))
+  const expected = new Map(logs.map((log, index) => [log.id, ruled[index]]))
   for (const log of logs) {
     const saved = log.registrations?.find(registration => registration.contest_id === round.contestId)?.score
     expect(saved, `log ${log.id}`).toBeCloseTo(expected.get(log.id)!, 4)

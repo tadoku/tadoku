@@ -306,6 +306,7 @@ select
   contest_registrations.created_at,
   contest_registrations.updated_at,
   users.display_name as user_display_name,
+  contests.language_code_allow_list,
   contests.contest_start,
   contests.contest_end,
   contests.registration_end,
@@ -334,22 +335,23 @@ type FindContestRegistrationWithContestForUserParams struct {
 }
 
 type FindContestRegistrationWithContestForUserRow struct {
-	ID                   pgtype.UUID
-	ContestID            pgtype.UUID
-	UserID               pgtype.UUID
-	LanguageCodes        []string
-	CreatedAt            pgtype.Timestamp
-	UpdatedAt            pgtype.Timestamp
-	UserDisplayName      string
-	ContestStart         pgtype.Date
-	ContestEnd           pgtype.Date
-	RegistrationEnd      pgtype.Date
-	Title                string
-	Description          pgtype.Text
-	Private              bool
-	Official             bool
-	OwnerUserID          pgtype.UUID
-	OwnerUserDisplayName string
+	ID                    pgtype.UUID
+	ContestID             pgtype.UUID
+	UserID                pgtype.UUID
+	LanguageCodes         []string
+	CreatedAt             pgtype.Timestamp
+	UpdatedAt             pgtype.Timestamp
+	UserDisplayName       string
+	LanguageCodeAllowList []string
+	ContestStart          pgtype.Date
+	ContestEnd            pgtype.Date
+	RegistrationEnd       pgtype.Date
+	Title                 string
+	Description           pgtype.Text
+	Private               bool
+	Official              bool
+	OwnerUserID           pgtype.UUID
+	OwnerUserDisplayName  string
 }
 
 func (q *Queries) FindContestRegistrationWithContestForUser(ctx context.Context, arg FindContestRegistrationWithContestForUserParams) (FindContestRegistrationWithContestForUserRow, error) {
@@ -363,6 +365,7 @@ func (q *Queries) FindContestRegistrationWithContestForUser(ctx context.Context,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UserDisplayName,
+		&i.LanguageCodeAllowList,
 		&i.ContestStart,
 		&i.ContestEnd,
 		&i.RegistrationEnd,

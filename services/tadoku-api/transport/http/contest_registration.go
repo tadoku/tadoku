@@ -133,7 +133,7 @@ func registrationResponse(registration *api.ContestRegistration) openapi.Immersi
 	}
 
 	contest := registration.Contest
-	allowedLanguages := make([]openapi.ImmersionLanguage, 0, len(contest.AllowedLanguages))
+	var allowedLanguages []openapi.ImmersionLanguage
 	for _, language := range contest.AllowedLanguages {
 		allowedLanguages = append(allowedLanguages, openapi.ImmersionLanguage{Code: language.Code, Name: language.Name})
 	}

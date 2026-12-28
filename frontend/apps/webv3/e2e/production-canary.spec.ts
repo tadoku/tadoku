@@ -45,7 +45,10 @@ test('a signed-in member loads home, a contest, their profile and the log form w
 
   const name = (await menu.getAttribute('aria-label'))!
   await menu.click()
+  await page.getByRole('menu').evaluate(element =>
+    Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
   await page.getByRole('menuitem', { name: 'Profile', exact: true }).click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'false')
   await expect(page).toHaveURL(/\/profile\/[a-f0-9-]{36}\/statistics$/)
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
 

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { languageCode, languageFailures, languageHref, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
 import { stringifySearch } from '../lib/search'
+import { failureMessage } from '../lib/result'
 import { IsoReference } from './AdminLanguage'
 import { AdminDetail } from './AdminListDetail'
 import { renderLink } from './router-link'
@@ -45,10 +46,10 @@ export function AdminLanguageNew() {
       if (!mounted.current) {
         toast.add(result.ok
           ? { title: `${name} added`, variant: 'success' }
-          : { title: languageFailures[result.reason], variant: 'danger' })
+          : { title: failureMessage(languageFailures, result.reason), variant: 'danger' })
         return
       }
-      if (!result.ok) return setFailure(languageFailures[result.reason])
+      if (!result.ok) return setFailure(failureMessage(languageFailures, result.reason))
       toast.add({ title: `${name} added`, variant: 'success' })
       // Without the list's search, which could hide the language just added.
       await navigate({ href: languageHref(code) })

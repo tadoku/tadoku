@@ -14,6 +14,7 @@ import {
   type RenameResult,
   type RoleChangeResult,
 } from '../lib/admin-users'
+import { failureMessage } from '../lib/result'
 import { adminRefused } from './admin-refused'
 import { InspectorAction, InspectorRow, inspectorFootAction } from './AdminListDetail'
 
@@ -60,7 +61,7 @@ function RenameDialog({ user }: { user: AdminUser }) {
       setFailure(null)
       const result = await renameUser({ userId: user.id, displayName: value.displayName.trim(), reason: value.reason.trim() })
       if (result.ok) setOpen(false)
-      else setFailure(renameFailures[result.reason])
+      else setFailure(failureMessage(renameFailures, result.reason))
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)
@@ -129,7 +130,7 @@ const roleFailures: Record<Extract<RoleChangeResult, { ok: false }>['reason'], s
   'deletion-filed': 'This account’s deletion is filed, so its access can’t change. Nothing changed.',
   forbidden: adminRefused,
   'not-found': 'This account no longer exists.',
-  unavailable: 'The change couldn’t be saved. Try again.',
+  unavailable: 'Couldn’t confirm the access change. Reload to check before trying again.',
 }
 
 const accessLabels = { admin: 'Administrator', banned: 'Banned', user: 'Active' } as const
@@ -170,7 +171,7 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
       setFailure(null)
       const result = await changeRole({ userId: user.id, to: banning ? 'banned' : 'user', reason: value.reason.trim() })
       if (result.ok) setOpen(false)
-      else setFailure(roleFailures[result.reason])
+      else setFailure(failureMessage(roleFailures, result.reason))
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)
@@ -325,7 +326,7 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
               />
             )}
           </form.AppField>
-          {outcome?.ok === false ? <Flash variant="danger" role="alert">{refusalMessages[outcome.reason]}</Flash> : null}
+          {outcome?.ok === false ? <Flash variant="danger" role="alert">{failureMessage(refusalMessages, outcome.reason)}</Flash> : null}
         </form.Form>
       </form.AppForm>
     </Modal>

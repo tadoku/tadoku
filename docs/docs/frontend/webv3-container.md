@@ -28,6 +28,18 @@ already waiting, and the gateway answered those requests with a 503.
 check. `node frontend/scripts/smoke-webv3-heap.mjs --help` describes the heap
 check, which fails an image that keeps finished requests in memory.
 
+The smoke check also fails when a first visit to the home, contest or profile
+page takes more requests, more KiB of scripts, styles, fonts and images, or
+more milliseconds until it shows its hydrated content than the budget in
+`frontend/scripts/smoke-webv3-budget.mjs`. It contacts only the container. The
+`webv3-container-journeys` artifact's `page-budget.json` keeps every run's
+numbers and lists every request with its size. The size of the HTML itself has
+no budget. The time is the fastest of three cold visits, and its limit is about
+three times what a GitHub runner measures, so a busy runner does not block a
+release but a page that hydrates a second later does. Two pull requests that each fit can exceed the budget
+together on `main`, which blocks the release until one shrinks or the limit is
+raised.
+
 Merging source that matches the Webv3 workflow's paths, including the shared
 lockfile, rolls production once the container journeys, the heap check and the
 [release gate](../develop/webv3-release-gate.md) pass on the published image. Require

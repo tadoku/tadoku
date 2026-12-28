@@ -90,7 +90,7 @@ export function publicViews(contract, v1) {
 }
 
 // Request strings and arrays without maxLength or maxItems, named <Schema><path> or <operationId> <in><path>.
-// Enums, UUIDs and dates decode into bounded values and need neither.
+// Enums, UUIDs and dates need neither: their contract already admits only a fixed or bounded set of values.
 export function unboundedRequestFields(contract) {
   const resolve = ref => ref.slice(2).split('/').reduce((node, key) => node[key], contract);
   const found = new Set();

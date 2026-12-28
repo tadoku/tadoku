@@ -24,21 +24,24 @@ func TestTenancySchemaGuardFindsKeysWithoutTheTenant(t *testing.T) {
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	if _, err := tx.Exec(t.Context(), `
 		create table seeded (tenant text, id int primary key, code text unique, parent int references seeded (id),
-			unique (tenant, code));
+			unique (tenant, code), constraint seeded_excl exclude using btree (id with =),
+			constraint seeded_tenant_excl exclude using btree (tenant with =, parent with =));
 		create unique index seeded_parent_index on seeded (parent);
-		create table seeded_child (tenant text, code text, foreign key (tenant, code) references seeded (tenant, code))
+		create table seeded_child (tenant text, code text, foreign key (tenant, code) references seeded (tenant, code),
+			constraint seeded_swapped foreign key (tenant, code) references seeded (code, tenant))
 	`); err != nil {
 		t.Fatal(err)
 	}
 	violations := tenancyViolations(t, tx)
 	for _, want := range []string{"tenant key: seeded.seeded_pkey", "tenant key: seeded.seeded_code_key",
-		"tenant key: seeded.seeded_parent_fkey", "tenant key: seeded.seeded_parent_index"} {
+		"tenant key: seeded.seeded_parent_fkey", "tenant key: seeded.seeded_parent_index",
+		"tenant key: seeded.seeded_excl", "tenant key: seeded_child.seeded_swapped"} {
 		if !slices.Contains(violations, want) {
 			t.Errorf("violations %v lack %q", violations, want)
 		}
 	}
 	for _, unwanted := range []string{"tenant key: seeded.seeded_tenant_code_key",
-		"tenant key: seeded_child.seeded_child_tenant_code_fkey"} {
+		"tenant key: seeded_child.seeded_child_tenant_code_fkey", "tenant key: seeded.seeded_tenant_excl"} {
 		if slices.Contains(violations, unwanted) {
 			t.Errorf("violations %v include %q", violations, unwanted)
 		}
@@ -138,23 +141,21 @@ func tenancyViolations(t *testing.T, db interface {
 					)
 				)
 			union all
-			select 'tenant key: ' || o.relname || '.' || tenant_key.name
+			select 'tenant key: ' || o.relname || '.' || idx.relname
 			from ordinary o
-			cross join lateral (
-				select unique_index.relname, i.indkey[0]
-				from pg_index i
-				join pg_class unique_index on unique_index.oid = i.indexrelid
-				where i.indrelid = o.oid
-					and i.indisunique
-				union all
-				select con.conname, con.conkey[1]
-				from pg_constraint con
-				where con.conrelid = o.oid
-					and con.contype = 'f'
-					and con.confrelid in (select oid from ordinary)
-			) tenant_key(name, first_column)
+			join pg_index i on i.indrelid = o.oid
+			join pg_class idx on idx.oid = i.indexrelid
 			where o.relname <> 'jobs'
-				and tenant_key.first_column is distinct from o.attnum
+				and (i.indisunique or i.indisexclusion)
+				and i.indkey[0] is distinct from o.attnum
+			union all
+			select 'tenant key: ' || o.relname || '.' || con.conname
+			from ordinary o
+			join pg_constraint con on con.conrelid = o.oid
+			join ordinary target on target.oid = con.confrelid
+			where o.relname <> 'jobs'
+				and con.contype = 'f'
+				and (con.conkey[1] is distinct from o.attnum or con.confkey[1] is distinct from target.attnum)
 			union all
 			select 'startup tenant setting: ' || split_part(setting, '=', 1)
 			from pg_db_role_setting

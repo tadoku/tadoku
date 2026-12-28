@@ -45,10 +45,8 @@ reset() {
   rm -rf "$STUB"/*
   touch "$STUB/calls"
   local db=credentials.postgresql.acid.zalan.do
-  for user in tadoku tadoku-owner; do
-    secret tdk-dev-data "$user.tadoku-dev-db.$db" username=u password=p
-    secret tdk-dev-tadoku-api "$user.tadoku-dev-db.$db" username=u password=p
-  done
+  secret tdk-dev-data "tadoku.tadoku-dev-db.$db" username=u password=p
+  secret tdk-dev-tadoku-api "tadoku.tadoku-dev-db.$db" username=u password=p
   secret tdk-dev-oathkeeper dev-oathkeeper-jwks jwks.json=k
   secret tdk-dev-oathkeeper dev-oathkeeper-authz token=t
   secret tdk-dev-tadoku-api dev-oathkeeper-authz token=t
@@ -76,8 +74,8 @@ check "present runtime Secrets pass" "$doctor" secrets
 secret tdk-dev-data tadoku.tadoku-dev-db.credentials.postgresql.acid.zalan.do username=u password=rotated
 check "a rotated credential fails with the credentials action" says 'development-credentials.md' "$doctor" credentials
 reset
-rm "$STUB/secrets/tdk-dev-data/tadoku-owner.tadoku-dev-db.credentials.postgresql.acid.zalan.do.json"
-check "a missing operator source Secret fails even with its copy present" says 'missing tdk-dev-data/tadoku-owner' \
+rm "$STUB/secrets/tdk-dev-data/tadoku.tadoku-dev-db.credentials.postgresql.acid.zalan.do.json"
+check "a missing operator source Secret fails even with its copy present" says 'missing tdk-dev-data/tadoku.' \
   "$doctor" credentials
 reset
 check "matching credentials pass" "$doctor" credentials

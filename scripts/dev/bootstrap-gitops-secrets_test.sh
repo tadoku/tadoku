@@ -84,9 +84,10 @@ annotated() {
     jq -e '.metadata.annotations["tadoku.app/bootstrap-approved-by"] == "alice"' "$file" >/dev/null || return 1
     n=$((n + 1))
   done
-  ((n == 5))
+  ((n == 4))
 }
 check "every Secret it wrote records the approval" annotated
+check "the schema owner's credential stays out of tdk-dev-tadoku-api" test ! -e "$STUB/secrets/tdk-dev-tadoku-api/tadoku-owner.tadoku-dev-db.credentials.postgresql.acid.zalan.do.json"
 check "the source Secrets are untouched" bash -c "! grep -q annotations '$STUB'/secrets/tdk-dev-data/*.json"
 
 [[ $failures -eq 0 ]] && echo "bootstrap-gitops-secrets: all cases pass"

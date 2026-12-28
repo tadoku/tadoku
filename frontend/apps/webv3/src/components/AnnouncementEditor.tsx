@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useHydrated, useNavigate, useSearch } from '@tanstack/react-router'
 import { Button, buttonClassName, cn, EmptyState, Flash, Modal, usePaperForm, useStore, useToast } from 'paper-ui'
 import { ChevronLeftIcon, TrashIcon, iconClassName } from 'paper-ui/icons'
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
@@ -28,6 +28,7 @@ import { loadCodeEditor } from './code-editor'
 
 // CodeMirror loads only with the editor, so other admin and member pages never fetch it.
 const CodeEditor = lazy(loadCodeEditor)
+const editorPlaceholder = <div className="h-code" />
 
 const styleLabels: Record<AnnouncementStyle, string> = { info: 'Info', success: 'Success', warning: 'Warning', error: 'Error' }
 const tones = { info: 'information', success: 'success', warning: 'warning', error: 'danger' } as const
@@ -88,6 +89,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
   saved?: { announcement: AdminAnnouncement; now: number }
   stale?: string | null
 }) {
+  const hydrated = useHydrated()
   const read = saved?.announcement
   // A write the API acknowledged is the saved copy until a newer read arrives, even when the read after it failed.
   const [written, setWritten] = useState<{ after?: AdminAnnouncement; announcement: AdminAnnouncement }>()
@@ -310,18 +312,20 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
               {field => (
                 <div className="grid flex-1 content-start gap-2">
                   <h2 id={contentLabelId} className="m-0 font-body text-label leading-label text-muted uppercase">Content (Markdown)</h2>
-                  <Suspense fallback={<div className="h-code" />}>
-                    <CodeEditor
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      format="markdown"
-                      readOnly={pending}
-                      label="Content (Markdown)"
-                      placeholder="Write the announcement here…"
-                      size="short"
-                      flat
-                    />
-                  </Suspense>
+                  {hydrated ? (
+                    <Suspense fallback={editorPlaceholder}>
+                      <CodeEditor
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        format="markdown"
+                        readOnly={pending}
+                        label="Content (Markdown)"
+                        placeholder="Write the announcement here…"
+                        size="short"
+                        flat
+                      />
+                    </Suspense>
+                  ) : editorPlaceholder}
                   {field.state.meta.errors.length && form.state.submissionAttempts > 0
                     ? <p role="alert" className="m-0 text-danger">{String(field.state.meta.errors[0])}</p>
                     : null}

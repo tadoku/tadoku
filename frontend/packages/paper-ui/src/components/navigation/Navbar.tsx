@@ -24,6 +24,7 @@ function noSubscription() {
 }
 
 export interface NavigationDirectLink extends NavigationItem {
+  readonly icon?: never;
   readonly type: "link";
 }
 

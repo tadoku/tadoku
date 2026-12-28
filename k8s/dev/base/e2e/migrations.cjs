@@ -153,6 +153,8 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
   const unmarkedRoute = 'owner-split-unmarked-0123abcd'
   run('docker', ['exec', db, 'psql', '-X', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', `create database "tadoku-${unmarkedRoute}" owner tadoku_owner`])
   prepareBranch(unmarkedRoute, true)
+  const unmarkedRefusal = fs.readFileSync(path.join(evidence, report.steps.at(-1).log), 'utf8')
+  if (!unmarkedRefusal.includes('not owned by tadoku_owner with the dev-cli marker comment; removing a retained database needs approval')) throw new Error('Refusal for an unmarked database must mention the marker check and say removal needs approval')
   const unmarkedOwner = run('docker', ['exec', db, 'psql', '-X', '-U', 'postgres', '-Atc', `select pg_get_userbyid(datdba) || '|' || coalesce(shobj_description(oid, 'pg_database'), '') from pg_database where datname = 'tadoku-${unmarkedRoute}'`])
   if (unmarkedOwner !== 'tadoku_owner|') throw new Error('Refused provisioning changed an unmarked database')
   for (const branch of ['owner-split-existing-0123abcd', 'owner-split-fresh-0123abcd']) {

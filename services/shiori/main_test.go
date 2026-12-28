@@ -206,6 +206,9 @@ func TestLog(t *testing.T) {
 	expect("single-precision score just under a half", slash("alice", `[{"name":"amount","type":10,"value":20},`+
 		`{"name":"unit","type":3,"value":"characters"}]`),
 		"[Logged 20 Characters, Reading in Japanese](<"+tadoku.URL+"/logs/log-13>). Score: 0.0", "Log again")
+	expect("amount rounded to single precision", slash("alice", `[{"name":"amount","type":10,"value":16777217},`+
+		`{"name":"unit","type":3,"value":"pages"}]`),
+		"[Logged 16777216 Pages, Reading in Japanese](<"+tadoku.URL+"/logs/log-14>). Score: 16777216.0", "Log again")
 }
 
 // TestDialog checks the log dialog that /log without options, Fix and Log again open. It covers these failure modes:

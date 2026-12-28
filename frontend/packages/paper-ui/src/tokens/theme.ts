@@ -426,6 +426,7 @@ const transitionDuration = {
 const pulse = 'paper-pulse 1.4s ease-in-out infinite'
 const animate = {
   spin: travel('paper-spin 700ms linear infinite', pulse),
+  'spin-idle': travel('none', `${pulse} paused`),
   progress: travel('paper-progress 1.2s linear infinite', pulse),
 } as const
 

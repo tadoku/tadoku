@@ -31,7 +31,7 @@ export default defineConfig({
   plugins: [
     rejectUndecodablePath,
     tanstackStart(),
-    nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' } }),
+    nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' }, traceDeps: ['react'] }),
     react(),
     tailwindcss(),
   ],

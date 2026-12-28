@@ -284,13 +284,13 @@ func TestLoadConfigJWTIssuer(t *testing.T) {
 
 func TestLoadConfigOathkeeperAuthzToken(t *testing.T) {
 	for key, value := range map[string]string{
-		"API_JWKS":                   "http://jwks.test",
-		"API_VALKEY_URL":             "redis://valkey:6379",
-		"API_POSTGRES_HOST":          "localhost",
-		"API_POSTGRES_DATABASE":      "tadoku",
-		"API_POSTGRES_USER":          "tadoku",
-		"API_POSTGRES_PASSWORD":      "synthetic",
-		"API_POSTGRES_SSLMODE":       "disable",
+		"API_JWKS":              "http://jwks.test",
+		"API_VALKEY_URL":        "redis://valkey:6379",
+		"API_POSTGRES_HOST":     "localhost",
+		"API_POSTGRES_DATABASE": "tadoku",
+		"API_POSTGRES_USER":     "tadoku",
+		"API_POSTGRES_PASSWORD": "synthetic",
+		"API_POSTGRES_SSLMODE":  "disable",
 	} {
 		t.Setenv(key, value)
 	}

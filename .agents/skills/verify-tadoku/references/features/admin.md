@@ -49,8 +49,11 @@ administrators get neither of those two.
   Pages use HTML content; posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.
   Submit a new post with a duplicate slug using Enter on Save draft. Check
-  that the slug error appears and Save draft has focus. With the keyboard,
-  press Publish now, Unschedule and Unpublish: focus stays in the Status row,
+  that the slug error appears and Save draft has focus. On a saved draft,
+  Cancel or Escape returns focus to the Schedule… button. Press Enter in the time field
+  or on Schedule. Focus moves to Publish now on success and stays on the
+  original control on failure. Publish moves focus to Save changes.
+  Publish now, Unschedule and Unpublish keep focus in the Status row,
   on the action that failed or on the one that replaced it.
 - In Users, Posts, Pages and Announcements with more than 20 records, follow
   Next and open page 2 directly. Check that the tab title includes page 2.

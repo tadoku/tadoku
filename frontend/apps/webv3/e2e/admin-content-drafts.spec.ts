@@ -265,7 +265,7 @@ test('an Undo closes as soon as the next status change starts, and works only on
   await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
 })
 
-test('the keyboard stays in the Status row when a publication change fails or works', async ({ adminContext }) => {
+test('the keyboard follows publishing actions when they fail, succeed or are cancelled', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(90_000)
   await proveBranch(adminContext)
@@ -273,15 +273,29 @@ test('the keyboard stays in the Status row when a publication change fails or wo
   await page.setViewportSize({ width: 1440, height: 900 })
   await draftPost(page, 'tadoku', `Webv3 focus ${unique()}`, 'Focus body.')
   const action = (name: string) => statusRow(page).getByRole('button', { name, exact: true })
-  await changeStatus(page, 'Schedule…')
-  await publishAt(page).fill('2099-01-01T09:00')
-  await publishAt(page).press('Enter')
-  // A press doesn't wait for the action, which stays disabled until the write has settled.
-  await expect(action('Unschedule')).toBeEnabled()
-
-  // No change reaches the server. A click that leaves focus on the page, as Safari's does, moves it nowhere.
   let failing = true
   await page.route('**/_serverFn/**', route => failing && isSaveRequest(route.request()) ? route.abort() : route.continue())
+  await action('Schedule…').press('Enter')
+  await publishAt(page).press('Escape')
+  await expect(action('Schedule…')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await action('Cancel').press('Enter')
+  await expect(action('Schedule…')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await publishAt(page).fill('2099-01-01T09:00')
+  await publishAt(page).press('Enter')
+  await expect(page.getByRole('alert')).toHaveText('It couldn’t be scheduled. Try again.')
+  await expect(publishAt(page)).toBeFocused()
+  await action('Schedule').press('Enter')
+  await expect(action('Schedule')).toBeEnabled()
+  await expect(action('Schedule')).toBeFocused()
+  failing = false
+  await page.keyboard.press('Enter')
+  await expect(action('Publish now')).toBeFocused()
+
+  // No change reaches the server. A click that leaves focus on the page, as Safari's does, moves it nowhere.
+  failing = true
+  await action('Publish now').blur()
   await action('Unschedule').dispatchEvent('click')
   await expect(page.getByRole('alert')).toHaveText('It couldn’t be made a draft. Try again.')
   await expect(page.locator('body')).toBeFocused()
@@ -297,7 +311,7 @@ test('the keyboard stays in the Status row when a publication change fails or wo
   await page.keyboard.press('Enter')
   await publishAt(page).fill('2099-01-01T09:00')
   await publishAt(page).press('Enter')
-  await expect(action('Publish now')).toBeEnabled()
+  await expect(action('Publish now')).toBeFocused()
   // Publishing stamps a time ahead of the clock the editor read a second ago. A screen reader reads an action's
   // name when it takes focus, so the action already has its new name by then.
   await page.waitForTimeout(1_000)
@@ -309,5 +323,7 @@ test('the keyboard stays in the Status row when a publication change fails or wo
   await expect(page.locator('body')).toHaveAttribute('data-focused', 'Unpublish')
   await page.keyboard.press('Enter')
   await expect(action('Schedule…')).toBeFocused()
+  await publishing(page).getByRole('button', { name: 'Publish', exact: true }).press('Enter')
+  await expect(publishing(page).getByRole('button', { name: 'Save changes' })).toBeFocused()
   await deleteOpen(page, 'post')
 })

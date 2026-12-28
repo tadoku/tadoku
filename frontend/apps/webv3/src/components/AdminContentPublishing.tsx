@@ -89,12 +89,14 @@ export const AdminContentPublishing = withPaperForm({
       const errors = await form.validateField('publishedAt', 'submit')
       confirming.current = false
       if (errors.length) return timeInput.current?.focus()
-      await changePublication(fromFieldTime(form.getFieldValue('publishedAt'))!)
+      await change(fromFieldTime(form.getFieldValue('publishedAt'))!)
     }
     const cancelTime = () => {
       form.setFieldValue('publishedAt', toFieldTime(saved?.publishedAt))
       form.setFieldMeta('publishedAt', meta => ({ ...meta, errorMap: {} }))
-      setTiming(false)
+      const focused = document.activeElement !== document.body
+      flushSync(() => setTiming(false))
+      if (focused) statusAction.current?.focus({ preventScroll: true })
     }
     const closeSlug = () => {
       flushSync(() => setEditingSlug(false))
@@ -111,7 +113,6 @@ export const AdminContentPublishing = withPaperForm({
       const restoreFocus = rememberFocus(document)
       await changePublication(publishedAt)
       restoreFocus()
-      // Unschedule is gone once the document is a draft, so the action that replaced it takes the focus.
       if (focused && document.activeElement === document.body) statusAction.current?.focus({ preventScroll: true })
     }
     const statusActions = !saved || timing ? null
@@ -125,12 +126,10 @@ export const AdminContentPublishing = withPaperForm({
     return (
       <>
         <div className="grid min-w-0 gap-3 pb-4">
-          {status === 'draft' ? (
-            <div className="grid grid-cols-halves gap-2">
-              {submit('save', 'Save draft', 'Saving…', 'outline')}
-              {submit('publish', 'Publish', 'Publishing…')}
-            </div>
-          ) : submit('save', 'Save changes', 'Saving…')}
+          <div className={status === 'draft' ? 'grid grid-cols-halves gap-2' : undefined}>
+            {status === 'draft' ? submit('save', 'Save draft', 'Saving…', 'outline') : null}
+            {status === 'draft' ? submit('publish', 'Publish', 'Publishing…') : submit('save', 'Save changes', 'Saving…')}
+          </div>
           {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
         </div>
 

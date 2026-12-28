@@ -115,9 +115,13 @@ obtain its authv2 link. Changes to a Paper component's public types need a full
 
 ## Checks and manual browser smoke
 
+Use the real API for successful writes in Authv2 browser tests. Simulate a
+write only to test a failure the real stack cannot produce.
+
 Before publication, `build-frontend-authv2` runs sign-up, recovery, Settings
 and account deletion in Chromium on the built image. These tests use local
-identity API fixtures. A skipped test fails the check. See
+API fixtures that still simulate some successful writes, including registration
+and profile updates. A skipped test fails the check. See
 `frontend/apps/authv2/e2e/README.md` for the full list and manual runs.
 Keep TLS verification on, keep reports outside source control and leave
 tracing disabled because payloads contain credentials.

@@ -1,5 +1,8 @@
 # Authv2 browser specs
 
+Use the real API on a [branch tenant](#branch-tenant) for successful writes.
+Simulate a write only to test a failure the real stack cannot produce.
+
 Before publication, `build-frontend-authv2` runs `registration.spec.ts`
 (sign-up, recovery and account deletion) and the Settings email, rows, avatar
 and appearance specs against the built image with local API fixtures.
@@ -43,9 +46,14 @@ creating the file they wait for.
 
 ## Local fixtures
 
-The fixtures substitute only the identity API on `127.0.0.1:5195`; real
-authentication, gateway routing, DNS, TLS and tenant persistence stay
-unverified. Never point them at a shared API or treat them as live
+The fixture server on `127.0.0.1:5195` answers identity and Immersion avatar
+refresh requests from the Authv2 server. The specs also use Playwright's
+`page.route` to answer browser requests for identity (including OAuth),
+Immersion avatar images and avatar refreshes. Some existing fixtures still
+simulate successful writes, including registration and profile updates.
+
+These tests leave real authentication, gateway routing, DNS, TLS and tenant
+persistence unverified. Never point them at a shared API or treat them as live
 authentication. Check ports 5184 and 5195 are free, then start this checkout's
 server:
 

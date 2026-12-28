@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { captureFullPage } from './capture'
 import {
   accountId,
   addTags,
@@ -329,14 +330,14 @@ for (const width of [390, 1280]) {
     await expect(page.getByRole('button', { name: 'Remove keyboard', exact: true })).toBeVisible()
     await tabTo(page, saveButton(page))
     expect(await fitsViewport(page)).toBe(true)
-    await page.screenshot({ path: testInfo.outputPath(`keyboard-${width}-form.png`), fullPage: true })
+    await captureFullPage(page, testInfo.outputPath(`keyboard-${width}-form.png`))
 
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(contestStepUrl)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Submit to contests')
     expect(await fitsViewport(page)).toBe(true)
     expect(errors).toEqual([])
-    await page.screenshot({ path: testInfo.outputPath(`keyboard-${width}-saved.png`), fullPage: true })
+    await captureFullPage(page, testInfo.outputPath(`keyboard-${width}-saved.png`))
   })
 }
 

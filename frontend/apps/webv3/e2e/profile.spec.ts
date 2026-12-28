@@ -1,6 +1,7 @@
 import type { ImmersionProfileSummary } from 'api-client'
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import { captureFullPage } from './capture'
 import {
   accountId,
   createLog,
@@ -218,7 +219,7 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   expect(await calendar.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
   // A swipe past the calendar's edge must not reach the browser's back gesture.
   await expect(calendar).toHaveCSS('overscroll-behavior-x', 'contain')
-  await page.screenshot({ path: testInfo.outputPath('owner-390.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('owner-390.png'))
 })
 
 /** Resolves once `popup` has finished opening, so its boxes are final. */

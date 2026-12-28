@@ -140,10 +140,10 @@ function DayTooltip({ slot, series, runningTotal }: {
 }
 
 /**
- * Points per day across a date range, stacked by series, with an optional running-total line. It renders on the
- * server. By default the tablet breakpoint switches between desktop and phone drawings. Each day is
- * named for assistive technology and shows a tooltip on hover, tap and focus. The days are one tab stop, which
- * starts at the latest day with points; the arrow keys, Home and End move between days.
+ * Points per day, month or year, stacked by series, with an optional running-total line. It renders on the
+ * server. By default the tablet breakpoint switches between desktop and phone drawings. Each interval is
+ * named for assistive technology and shows a tooltip on hover, tap and focus. The intervals share one tab stop,
+ * starting at the latest interval with points. The arrow keys, Home and End move between intervals.
  */
 export function StackedBarChart({
   start,

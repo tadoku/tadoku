@@ -102,11 +102,12 @@ const pointerHover = '(hover: hover) and (pointer: fine)'
 const block = (selector: string, lines: string[]) => `${selector} {\n${lines.map((line) => `  ${line}`).join('\n')}\n}`
 
 /**
- * The stylesheet a Paper application imports after Tailwind. It registers Paper's tokens as Tailwind's whole theme,
+ * The stylesheet a Paper app imports before `@tailwind utilities`. It registers Paper's tokens as Tailwind's whole theme,
  * declares the `dark:`, `compact:`, `hover:` and `pointer-hover:` variants, declares every token on the root with its light,
  * comfortable, widest and full-motion value, re-declares what changes inside each `data-theme` and `data-density` scope,
- * below each breakpoint and under reduced motion, registers Paper's built components as a Tailwind source and loads Paper's
- * fonts and their fallbacks. An application that renders the catalogue adds `@source` for `paper-ui/dist/catalog.js` itself.
+ * below each breakpoint and under reduced motion, emits `@keyframes`, registers the built components as a Tailwind source
+ * and loads Paper's fonts and their fallbacks.
+ * An application that renders the catalogue adds `@source` for `paper-ui/dist/catalog.js` itself.
  */
 export function themeCss(): string {
   const all = declarations()

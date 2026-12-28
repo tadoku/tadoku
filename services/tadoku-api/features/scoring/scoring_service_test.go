@@ -445,7 +445,7 @@ func TestNormalizeTagsCountsCharactersNotBytes(t *testing.T) {
 func TestNormalizeLogInputRejectsLanguageCodeOutsideRuneLimit(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(nil, false, nil)
+	service := NewService(nil)
 	const want = "language_code must be 1 to 10 characters"
 	exactLimit := strings.Repeat("あ", 10)
 	overLimit := strings.Repeat("あ", 11)

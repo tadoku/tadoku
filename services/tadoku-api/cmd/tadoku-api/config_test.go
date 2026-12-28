@@ -175,24 +175,10 @@ func TestLoadConfigUsesValidatedDefaults(t *testing.T) {
 	t.Setenv("API_FLIPT_URL", "http://flipt.test/evaluation")
 	t.Setenv("API_FLIPT_ENVIRONMENT", "local")
 	t.Setenv("API_FLIPT_NAMESPACE", "default")
-	for _, value := range []string{"true", "false"} {
-		t.Setenv("API_SCORING_ENGINE_ENABLED", value)
-		loaded, err := loadConfig()
-		if err != nil || loaded.ScoringEngineEnabled != (value == "true") {
-			t.Fatalf("scoring setting %q: config=%v error=%v", value, loaded.ScoringEngineEnabled, err)
-		}
-	}
 	t.Setenv("API_SCORING_ENGINE_ENABLED", "invalid")
-	if _, err := loadConfig(); err == nil {
-		t.Fatal("malformed scoring setting accepted")
+	if _, err := loadConfig(); err != nil {
+		t.Fatalf("retired scoring setting rejected: %v", err)
 	}
-	if err := os.Unsetenv("API_SCORING_ENGINE_ENABLED"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := loadConfig(); err == nil {
-		t.Fatal("missing scoring setting accepted")
-	}
-	t.Setenv("API_SCORING_ENGINE_ENABLED", "false")
 	t.Setenv("API_JWKS", "")
 	if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "JWKS") {
 		t.Errorf("missing JWKS configuration error=%v", err)

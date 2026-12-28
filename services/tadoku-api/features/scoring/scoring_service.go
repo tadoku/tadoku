@@ -2,34 +2,22 @@ package scoring
 
 import (
 	"context"
-	"errors"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
-	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
 type Service struct {
-	repository        *ScoringRepository
-	logScoringEnabled bool
-	observer          *observability.ScoringObserver
+	repository *ScoringRepository
 }
 
-func NewService(repository *ScoringRepository, logScoringEnabled bool, observer *observability.ScoringObserver) *Service {
-	return &Service{repository: repository, logScoringEnabled: logScoringEnabled, observer: observer}
+func NewService(repository *ScoringRepository) *Service {
+	return &Service{repository: repository}
 }
-
-type LogOperation string
-
-const (
-	LogCreate LogOperation = "create"
-	LogUpdate LogOperation = "update"
-)
 
 func (s *Service) ScoreLog(
 	ctx context.Context,
-	operation LogOperation,
 	input logscore.Input,
 	targets []logscore.Target,
 ) (logscore.Result, error) {
@@ -51,7 +39,10 @@ func (s *Service) ScoreLog(
 	if err != nil {
 		return logscore.Result{}, err
 	}
-	base := legacyTracking(parameters, unit)
+	platform, _, err := s.ScorePlatform(ctx, parameters)
+	if err != nil {
+		return logscore.Result{}, err
+	}
 
 	official := make([]bool, 0, len(targets))
 	for _, target := range targets {
@@ -61,54 +52,9 @@ func (s *Service) ScoreLog(
 		ActivityID:       input.ActivityID,
 		LanguageCode:     input.LanguageCode,
 		Tags:             tags,
-		Tracking:         base,
+		Tracking:         trackingFromEstimate(baseTracking(parameters, unit), platform),
 		EligibleOfficial: logscore.EligibleOfficial(official),
 	}
-
-	platform, matched, scoringErr := s.ScorePlatform(ctx, parameters)
-	mode := "shadow"
-	if s.logScoringEnabled {
-		mode = "authoritative"
-	}
-	comparison := observability.ScoringComparison{
-		Operation:    string(operation),
-		Mode:         mode,
-		ActivityID:   input.ActivityID,
-		LanguageCode: input.LanguageCode,
-		LegacyScore:  base.Score,
-		Matched:      matched,
-	}
-	if base.Amount != nil {
-		comparison.UnitKey = base.Amount.UnitKey
-		comparison.ScoreSource = "amount"
-	} else {
-		comparison.ScoreSource = "duration_minutes"
-	}
-	if scoringErr != nil {
-		comparison.ErrorType = scoringErrorType(scoringErr)
-	} else {
-		comparison.EngineScore = &platform.Score
-		comparison.RuleSetID = platform.RuleSetID
-		for _, rule := range platform.Rules {
-			comparison.AppliedRuleIDs = append(comparison.AppliedRuleIDs, rule.RuleID)
-		}
-	}
-	s.observer.Observe(ctx, comparison)
-	if scoringErr != nil && s.logScoringEnabled {
-		return logscore.Result{}, scoringErr
-	}
-	if !s.logScoringEnabled {
-		for _, target := range targets {
-			result.ContestTrackings = append(result.ContestTrackings, logscore.ContestTracking{
-				RegistrationID: target.RegistrationID,
-				ContestID:      target.ContestID,
-				Tracking:       base,
-			})
-		}
-		return result, nil
-	}
-
-	result.Tracking = trackingFromEstimate(base, platform)
 	for _, target := range targets {
 		estimate, err := s.ScoreContest(ctx, parameters, target.ContestID, platform)
 		if err != nil {
@@ -138,35 +84,16 @@ func (s *Service) NormalizeLogInput(input logscore.Input) (logscore.Input, error
 	return input, nil
 }
 
-func legacyTracking(parameters PreviewParameters, unit *activities.Unit) logscore.Tracking {
+func baseTracking(parameters PreviewParameters, unit *activities.Unit) logscore.Tracking {
 	tracking := logscore.Tracking{DurationSeconds: parameters.DurationSeconds}
-	if unit == nil {
-		rate, _ := activities.LegacyDurationScorePerMinute(parameters.ActivityID)
-		tracking.Score = float32(*parameters.DurationSeconds) / 60 * rate
-		return tracking
+	if unit != nil {
+		tracking.Amount = &logscore.Amount{
+			UnitKey:  unit.Key,
+			Value:    *parameters.Amount,
+			Modifier: unit.Modifier,
+		}
 	}
-
-	tracking.Amount = &logscore.Amount{
-		UnitKey:  unit.Key,
-		Value:    *parameters.Amount,
-		Modifier: unit.Modifier,
-	}
-	tracking.Score = tracking.Amount.Value * unit.Modifier
 	return tracking
-}
-
-func scoringErrorType(err error) string {
-	if errors.Is(err, ErrRuleSetNotFound) {
-		return "scoring_rule_set_not_found"
-	}
-	switch errx.KindOf(err) {
-	case errx.InvalidInput:
-		return "invalid_scoring_input"
-	case errx.Internal:
-		return "invalid_scoring_rule_set"
-	default:
-		return "evaluation_failed"
-	}
 }
 
 func trackingFromEstimate(base logscore.Tracking, estimate Estimate) logscore.Tracking {
@@ -181,24 +108,22 @@ func (s *Service) ScoreLogAttachments(ctx context.Context, log logscore.Input, b
 	attachments := make([]logscore.ContestTracking, 0, len(targets))
 	for _, target := range targets {
 		tracking := base
-		if s.logScoringEnabled {
-			input := scoringInput{
-				activityID:      log.ActivityID,
-				languageCode:    log.LanguageCode,
-				tags:            log.Tags,
-				durationSeconds: base.DurationSeconds,
-			}
-			if base.Amount != nil {
-				input.unitKey = base.Amount.UnitKey
-				input.amount = &base.Amount.Value
-			}
-			estimate, err := s.scoreContest(ctx, input, target.ContestID)
-			if err != nil {
-				return nil, err
-			}
-			if estimate != nil {
-				tracking = trackingFromEstimate(base, *estimate)
-			}
+		input := scoringInput{
+			activityID:      log.ActivityID,
+			languageCode:    log.LanguageCode,
+			tags:            log.Tags,
+			durationSeconds: base.DurationSeconds,
+		}
+		if base.Amount != nil {
+			input.unitKey = base.Amount.UnitKey
+			input.amount = &base.Amount.Value
+		}
+		estimate, err := s.scoreContest(ctx, input, target.ContestID)
+		if err != nil {
+			return nil, err
+		}
+		if estimate != nil {
+			tracking = trackingFromEstimate(base, *estimate)
 		}
 		attachments = append(attachments, logscore.ContestTracking{
 			RegistrationID: target.RegistrationID,

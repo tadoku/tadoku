@@ -255,7 +255,6 @@ go_test(
         "//services/tadoku-api/infra/emailrender",
         "//services/tadoku-api/infra/flipt",
         "//services/tadoku-api/infra/fliptmanagement",
-        "//services/tadoku-api/infra/observability",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/infra/smtp",
         "//services/tadoku-api/internal/errx",

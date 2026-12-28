@@ -41,7 +41,6 @@ import (
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/emailrender"
-	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
@@ -306,7 +305,7 @@ func newTestRouterWithLeaderboardService(
 	announcementsService := announcements.NewService(announcementsRepository)
 	contestsService := contests.NewService(contestsRepository)
 	languagesService := languages.NewService(languagesRepository)
-	logsService := logs.NewService(logsRepository, scoringEngineEnabled)
+	logsService := logs.NewService(logsRepository, true)
 	pagesService := pages.NewService(pagesRepository)
 	postsService := posts.NewService(postsRepository)
 	profileService := featureprofile.NewService(profileRepository, identities)
@@ -318,8 +317,7 @@ func newTestRouterWithLeaderboardService(
 	featureFlagsService := featureflags.NewEvaluator(flipt, nil)
 
 	registry := prometheus.NewRegistry()
-	scoringObserver := observability.NewScoringObserver(registry, logger, scoringEngineEnabled)
-	scoringService := scoring.NewService(scoringRepository, scoringEngineEnabled, scoringObserver)
+	scoringService := scoring.NewService(scoringRepository)
 	identityRepository := identity.NewRepository(pool)
 	identityService := identity.NewService(
 		identityRepository,

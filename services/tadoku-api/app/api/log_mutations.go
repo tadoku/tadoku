@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
-	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -115,7 +114,7 @@ func (a *Application) CreateLog(ctx context.Context, p LogCreateParameters) (*Lo
 			}
 		}
 
-		scored, err := a.scoring.ScoreLog(ctx, scoring.LogCreate, input, eligible)
+		scored, err := a.scoring.ScoreLog(ctx, input, eligible)
 		if err != nil {
 			return err
 		}
@@ -171,7 +170,7 @@ func (a *Application) UpdateLog(ctx context.Context, p LogUpdateParameters) (*Lo
 			Tags:            p.Tags,
 		}
 		eligible := a.logs.RegistrationsForRescoring(current, now)
-		scored, err := a.scoring.ScoreLog(ctx, scoring.LogUpdate, input, eligible)
+		scored, err := a.scoring.ScoreLog(ctx, input, eligible)
 		if err != nil {
 			return err
 		}

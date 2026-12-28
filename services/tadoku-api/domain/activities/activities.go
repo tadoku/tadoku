@@ -10,19 +10,18 @@ const (
 )
 
 var catalog = []Activity{
-	{ID: 1, Name: "Reading", Default: true, InputType: ActivityInputTypeAmountPrimary, legacyDurationRate: .2},
-	{ID: 2, Name: "Listening", Default: true, InputType: ActivityInputTypeTimePrimary, legacyDurationRate: .4},
-	{ID: 3, Name: "Writing", Default: false, InputType: ActivityInputTypeAmountPrimary, legacyDurationRate: .2},
-	{ID: 4, Name: "Speaking", Default: false, InputType: ActivityInputTypeTimePrimary, legacyDurationRate: .5},
-	{ID: 5, Name: "Study", Default: false, InputType: ActivityInputTypeTimePrimary, legacyDurationRate: .5},
+	{ID: 1, Name: "Reading", Default: true, InputType: ActivityInputTypeAmountPrimary},
+	{ID: 2, Name: "Listening", Default: true, InputType: ActivityInputTypeTimePrimary},
+	{ID: 3, Name: "Writing", Default: false, InputType: ActivityInputTypeAmountPrimary},
+	{ID: 4, Name: "Speaking", Default: false, InputType: ActivityInputTypeTimePrimary},
+	{ID: 5, Name: "Study", Default: false, InputType: ActivityInputTypeTimePrimary},
 }
 
 type Activity struct {
-	ID                 int32
-	Name               string
-	Default            bool
-	InputType          ActivityInputType
-	legacyDurationRate float32
+	ID        int32
+	Name      string
+	Default   bool
+	InputType ActivityInputType
 }
 
 func All() []Activity { return append([]Activity(nil), catalog...) }
@@ -33,9 +32,4 @@ func Find(id int32) (Activity, bool) {
 		return Activity{}, false
 	}
 	return catalog[i], true
-}
-
-func LegacyDurationScorePerMinute(id int32) (float32, bool) {
-	activity, ok := Find(id)
-	return activity.legacyDurationRate, ok
 }

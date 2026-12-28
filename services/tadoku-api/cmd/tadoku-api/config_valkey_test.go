@@ -6,7 +6,6 @@ import (
 )
 
 func TestLoadConfigRejectsMalformedValkeyURL(t *testing.T) {
-	t.Setenv("API_SCORING_ENGINE_ENABLED", "false")
 	t.Setenv("API_JWKS", "http://jwks.test")
 	t.Setenv("API_OATHKEEPER_AUTHZ_TOKEN", "callback-token")
 	for key, value := range map[string]string{

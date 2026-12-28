@@ -576,7 +576,7 @@ func TestLogsRepositoryModerateDetachClearsOfficialEligibility(t *testing.T) {
 	}
 
 	now := time.Date(2026, 9, 2, 12, 0, 0, 0, time.UTC)
-	service := NewService(repository, false)
+	service := NewService(repository)
 	if _, err := service.ModerateDetach(tenantCtx, logID, contestID, now); err != nil {
 		t.Fatal(err)
 	}

@@ -20,8 +20,7 @@ import (
 )
 
 type ConfigurationOptions struct {
-	UserLanguageCodes    []string
-	ScoringEngineEnabled bool
+	UserLanguageCodes []string
 }
 
 type TagSuggestion struct {

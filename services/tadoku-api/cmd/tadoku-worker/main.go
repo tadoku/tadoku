@@ -166,7 +166,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
 		IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
 		Profile:          profile.NewService(profile.NewRepository(pool), identity.NewReader(pool)),
-		Logs:             logs.NewService(logs.NewLogsRepository(pool), false),
+		Logs:             logs.NewService(logs.NewLogsRepository(pool)),
 		Contests:         contests.NewService(contests.NewContestsRepository(pool)),
 		Relationships:    permissions.NewRelationships(authz.NewRepository(pool), model),
 		Audit:            audit.NewService(audit.NewRepository(pool)),

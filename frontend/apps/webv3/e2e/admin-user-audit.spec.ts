@@ -133,6 +133,7 @@ test('a ban needs a reason, lifting it restores the site and the Audit log tab l
   await expect(nameRow).toContainText(learner.name)
   await nameRow.getByRole('button', { name: 'Rename…' }).click()
   const rename = page.getByRole('dialog', { name: `Rename ${learner.name}?` })
+  await expect(rename).toHaveAccessibleDescription('The new name shows everywhere their name does, such as leaderboards and their profile.')
   const newName = rename.getByRole('textbox', { name: 'New display name' })
   await expect(newName).toHaveValue(learner.name)
   await newName.fill('\u200b\u200b')

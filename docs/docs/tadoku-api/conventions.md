@@ -23,7 +23,11 @@ sidebar_position: 2
   and provider APIs out of them.
 - Technical support concerns, such as business-time control and request
   identity, stay under `internal/`.
-- Changing a layer boundary follows `.depolicy.yaml`.
+- `.depolicy.yaml` sets the rules for imports between layers. Bazel
+  `visibility` alone determines which sibling features may import `identity`
+  for account reads and which adapter may import the
+  [generated email client](./contract.md#calling-another-service).
+  Update each library's `BUILD.bazel` file when its allowed consumers change.
 
 ## Feature package layout
 

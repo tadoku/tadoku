@@ -117,7 +117,7 @@ deploy() {
       state=$(tenant_status 2>/dev/null) || state=unavailable
       echo "Tenant job $state" | tee -a "$evidence/dev-up.log"
     fi
-    if ! grep -q '^dev: .*failed calling webhook' "$evidence/dev-up.log"; then
+    if ! grep -q 'failed calling webhook' "$evidence/dev-up.log"; then
       return "$code"
     elif ((attempt == 3)); then
       echo "::error::Gave up: the admission webhook was unreachable on all $attempt attempts." >&2

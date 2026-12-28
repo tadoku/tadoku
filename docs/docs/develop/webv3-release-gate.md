@@ -76,8 +76,9 @@ to branch hostnames.
 
 `deploy` runs `dev up` again when the API server reports `failed calling
 webhook`, at most twice and 30 seconds apart. The certificate admission webhook
-was restarting, and the API server stored nothing from that write. The output
-of each failed attempt stays in `dev-up-failed-<n>.log`. Any other setup
+was restarting, and the API server stored nothing from that write. Before
+each retry, the gate saves the failed attempt's output in `dev-up-failed-<n>.log`.
+The last attempt stays in `dev-up.log`, even if it fails. Any other setup
 failure fails the shard at once.
 
 ## Branch cleanup

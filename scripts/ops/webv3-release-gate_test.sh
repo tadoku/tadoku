@@ -200,7 +200,7 @@ verify_case "verify refuses an unreadable suite result" fail 'not json'
 
 # deploy starts the branch while the development base still rolls out. Its kubectl reports a base on another image until
 # dev up ran, then on the image in $STUB/settles-on, and its curl is that base serving the branch's route.
-mkdir -p "$STUB/deploy-bin"
+mkdir -p "$STUB/deploy-bin" "$STUB/deploy"
 cat >"$STUB/deploy-bin/kubectl" <<EOF
 #!/usr/bin/env bash
 if [[ " \$* " == *" rollout status "* ]]; then
@@ -227,8 +227,11 @@ case "\$*" in
   up*) touch "$STUB/dev-up"
     echo up >>"$STUB/dev-up-calls"
     if [[ -f "$STUB/jobs" ]]; then echo 'dev: task tenant did not complete within 5m'; exit 7; fi
-    if ((\$(wc -l <"$STUB/dev-up-calls") <= \$(cat "$STUB/webhook-outage" 2>/dev/null || echo 0))); then
-      echo 'dev: kubectl create -f -: exit status 1: Error from server (InternalError): Internal error occurred:' \\
+    attempt=\$(wc -l <"$STUB/dev-up-calls")
+    if ((attempt <= \$(cat "$STUB/webhook-outage" 2>/dev/null || echo 0))); then
+      printf 'dev: kubectl create -f -: exit status 1: ' >&2
+      if ((attempt == 2)); then echo 'Warning: deprecated API' >&2; fi
+      echo 'Error from server (InternalError): Internal error occurred:' \\
         'failed calling webhook "webhook.cert-manager.io": failed to call webhook: connect: no route to host' >&2
       exit 1
     fi ;;
@@ -243,11 +246,11 @@ EOF
 chmod +x "$STUB/deploy-bin/kubectl" "$STUB/deploy-bin/dev" "$STUB/deploy-bin/curl"
 ln -s "$(type -P true)" "$STUB/deploy-bin/sleep"
 deploy() {
-  rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/fail-read"
+  rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/fail-read" "$STUB/deploy"/dev-up*.log
   if [[ -n ${2:-} ]]; then echo "$2" >"$STUB/fail-read"; fi
   echo "$1" >"$STUB/settles-on"
   PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=${3:-0} \
-    "$tool" deploy "$candidate" "$(mktemp -d "$STUB/evidence.XXXX")"
+    "$tool" deploy "$candidate" "$STUB/deploy"
 }
 touch "$STUB/auth-rolling"
 check "deploy refuses an unfinished account rollout" says "account rollout timed out" deploy "$candidate"
@@ -277,7 +280,10 @@ check "a failed tenant reports only safe reasons" tenant_failure \
   '{"items":[{"status":{"failed":1,"conditions":[{"type":"Failed","status":"True","reason":"DeadlineExceeded","message":"private"},{"type":"FailureTarget","status":"True","reason":"private"}]}}]}' \
   'DeadlineExceeded'
 check "deploy rides out an admission webhook outage that ends" webhook_outage 1 0 "The development base runs $candidate" 2
-check "deploy gives up on an admission webhook outage that lasts" webhook_outage 99 1 'Gave up' 3
+check "deploy keeps the failed attempt after recovery" grep -q 'failed calling webhook' "$STUB/deploy/dev-up-failed-1.log"
+check "deploy retries after a warning and gives up after three webhook failures" webhook_outage 99 1 'Gave up' 3
+check "deploy keeps the warning from the second attempt" grep -q 'Warning:' "$STUB/deploy/dev-up-failed-2.log"
+check "the last failure stays in dev-up.log" grep -q 'failed calling webhook' "$STUB/deploy/dev-up.log"
 check "deploy refuses a base that settles on another image" says "never settled on $candidate" \
   deploy "sha256:$(printf '%064d' 3)"
 

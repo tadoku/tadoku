@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
@@ -19,7 +20,11 @@ func (a *Application) ContestProfileScores(ctx context.Context, userID, contestI
 		return nil, err
 	}
 
-	names, err := a.languages.LanguageNames(ctx, registration.LanguageCodes)
+	codes := slices.Clone(registration.LanguageCodes)
+	for _, language := range registration.Contest.AllowedLanguages {
+		codes = append(codes, language.Code)
+	}
+	names, err := a.languages.LanguageNames(ctx, codes)
 	if err != nil {
 		return nil, err
 	}

@@ -104,7 +104,7 @@ func (r *ContestsRepository) FindRegistrationWithContestForUser(ctx context.Cont
 			OwnerUserDisplayName: row.OwnerUserDisplayName,
 			Private:              row.Private,
 			Official:             row.Official,
-			AllowedLanguages:     []Language{},
+			AllowedLanguages:     unnamedLanguages(row.LanguageCodeAllowList),
 			AllowedActivities:    []Activity{},
 		},
 	}, nil

@@ -13,7 +13,7 @@ CI=true TADOKU_LOCAL_TEST_SERVICES= TADOKU_TEST_EMAIL_GATEWAY_RENDER= \
   --test_output=errors || status=$?
 log=$(bazel info bazel-testlogs)/services/tadoku-api/e2e/e2e_test/test.log
 want='-update-goldens is disabled in CI'
-# Bazel exits 3 when the build succeeded and a test failed; rules_go starts the log with a three-line header.
+# Bazel exits 3 when the build succeeded and a test failed; Bazel's test setup starts the log with a three-line header.
 if [[ $status != 3 ]] || [[ $(tail -n +4 "$log") != "$want" ]]; then
   echo "want bazel exit 3 and only \"$want\" in $log; got exit $status" >&2
   exit 1

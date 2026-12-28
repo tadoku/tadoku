@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { CatalogText } from '../src/documentation/CatalogText'
@@ -45,8 +46,8 @@ describe('catalogue text links', () => {
   })
 
   it('fails loudly for a document the registry does not have', () => {
-    expect(() => renderText('[Popover](component.popover)')).toThrow(
-      'component.popover',
-    )
+    expect(() =>
+      renderToStaticMarkup(<CatalogText text="[Popover](component.popover)" />),
+    ).toThrow(/^Unknown catalogue document "component\.popover"$/)
   })
 })

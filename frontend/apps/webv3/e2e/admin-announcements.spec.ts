@@ -131,7 +131,7 @@ test('leaving an announcement with unsaved changes asks first', async ({ adminCo
   }
 })
 
-test('saving another field keeps a window that another administrator changed while the editor was open', async ({ adminContext }) => {
+test('a style-only save keeps a newer window, title and link after saving surrounding spaces', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(90_000)
   await proveBranch(adminContext)
@@ -145,23 +145,34 @@ test('saving another field keeps a window that another administrator changed whi
     await page.clock.install()
     await page.goto(item)
     await adminHydrated(page)
+    const link = publishing(page).getByRole('textbox', { name: /^Link/ })
+    await titleBox(page).fill(` ${title} renamed `)
+    // URL inputs already strip ordinary spaces. A nonbreaking space reaches the form.
+    await link.fill('/blog/1\u00a0')
+    await publishing(page).getByRole('button', { name: 'Save changes' }).click()
+    await expect(toasted(page, 'Saved.')).toBeVisible()
+    await expect(titleBox(page)).toHaveValue(`${title} renamed`)
+    await expect(link).toHaveValue('/blog/1')
     const opened = await statusRow(page).innerText()
     const current = await (await adminContext.request.get(url)).json() as Record<string, unknown>
-    const changed = await adminContext.request.put(url, { data: { ...current, ends_at: endsAt.toISOString() } })
+    const elsewhere = { title: `${title} elsewhere`, href: '/pages/manual' }
+    const changed = await adminContext.request.put(url, { data: { ...current, ...elsewhere, ends_at: endsAt.toISOString() } })
     expect(changed.ok(), `the other administrator's change answered ${changed.status()}`).toBe(true)
     // The editor's read goes stale after 30 seconds and refreshes when the page regains focus.
     await page.clock.fastForward(31_000)
     await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
     await expect(statusRow(page)).not.toHaveText(opened, { useInnerText: true, timeout: 15_000 })
+    await expect(titleBox(page)).toHaveValue(elsewhere.title)
+    await expect(link).toHaveValue(elsewhere.href)
     // Opening the window starts from the refreshed one.
     await publishing(page).getByRole('button', { name: 'Edit window' }).click()
     await expect(publishing(page).getByLabel('Ends at (UTC)')).toHaveValue(endsAt.toISOString().slice(0, 16))
     await publishing(page).getByRole('button', { name: 'Cancel' }).click()
-    await titleBox(page).fill(`${title} renamed`)
+    await publishing(page).getByLabel('Style').selectOption('warning')
     await publishing(page).getByRole('button', { name: 'Save changes' }).click()
     await expect(toasted(page, 'Saved.')).toBeVisible()
-    const saved = await (await adminContext.request.get(url)).json() as { title: string; ends_at: string }
-    expect(saved.title).toBe(`${title} renamed`)
+    const saved = await (await adminContext.request.get(url)).json() as Record<string, string>
+    expect(saved).toMatchObject({ ...elsewhere, style: 'warning' })
     expect(Date.parse(saved.ends_at)).toBe(endsAt.getTime())
   } finally {
     await adminContext.request.delete(url)

@@ -107,7 +107,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
   const [defaultValues] = useState(() => announcementFields(announcement))
   const form = usePaperForm({
     defaultValues,
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
       setFailure(null)
       const id = announcement?.id ?? crypto.randomUUID()
       const fields = {
@@ -132,6 +132,13 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
       }
       toast.add({ title: announcement ? 'Saved.' : 'Created.', variant: 'success' })
       if (!announcement) return navigate({ href: announcementHref.item(namespace, id), ignoreBlocker: true })
+      // Match the saved copy for the next refresh, unless the field changed during the save.
+      for (const name of ['title', 'href'] as const) {
+        const savedValue = fields[name] ?? ''
+        if (value[name] !== savedValue && formApi.getFieldValue(name) === value[name]) {
+          formApi.setFieldValue(name, savedValue, { dontUpdateMeta: true, dontRunListeners: true })
+        }
+      }
       setWritten({ after: read, announcement: { ...announcement, ...fields } })
       setEditingWindow(false)
     },

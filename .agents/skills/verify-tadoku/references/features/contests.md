@@ -63,6 +63,8 @@ and an unbreakable name don't break the layout.
   Backspace to remove a language and choose a replacement. Check it after reload.
   Cover closed or ineligible registration only with an owned fixture, never by
   rewriting shared dates.
+  Replace a closed registration's refusal reason with an unknown one. Check
+  the save error and selected languages, then retry for the specific refusal.
 - As an administrator, remove two test logs in succession from **Activity**
   by keyboard. Dismiss the first toast. Each removal shows a new toast and
   focuses Activity, even when the list empties. On a participant profile,

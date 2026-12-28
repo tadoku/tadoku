@@ -29,6 +29,7 @@ import {
   type LogOptions,
   type SaveLogFailure,
 } from '../lib/logs'
+import { failureMessage } from '../lib/result'
 import { useLoginUrl } from '../lib/session'
 import { logBackLink } from './log-text'
 import { TagsSidebar, maxTags } from './TagsSidebar'
@@ -123,7 +124,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
                   <TagsSidebar form={form} activityId={activityId} disabled={disabled} compact />
                 </div>
               </fieldset>
-              {failure ? <SaveFailure failure={failure} viewerId={viewerId} editing={editing} /> : null}
+              {failure !== null ? <SaveFailure failure={failure} viewerId={viewerId} editing={editing} /> : null}
               <div className={cn(formFooter().root(), 'mx-record-inset mt-0 pb-record-inset')}>
                 <div className={formFooter().actions()}>
                   <Button type="submit" disabled={disabled} loading={pending} loadingLabel="Saving">
@@ -371,7 +372,8 @@ const failureMessages: Record<SaveLogFailure, string> = {
 }
 
 /** Where an edit's outcome differs: retrying an update cannot duplicate it, and its log can disappear. */
-const editFailureMessages: Partial<Record<SaveLogFailure, string>> = {
+const editFailureMessages: Record<SaveLogFailure, string> = {
+  ...failureMessages,
   invalid: 'Your changes were not saved. Check the amount and unit, then try again.',
   forbidden: 'Your account cannot change this activity. Your entries are kept here.',
   unavailable: 'We could not confirm whether your changes were saved. Saving again is safe.',
@@ -382,7 +384,7 @@ const editFailureMessages: Partial<Record<SaveLogFailure, string>> = {
 function SaveFailure({ failure, viewerId, editing }: { failure: SaveLogFailure; viewerId: string; editing: ImmersionLog | null }) {
   return (
     <div role="alert" className="mx-record-inset mt-4">
-      <p>{(editing && editFailureMessages[failure]) ?? failureMessages[failure]}</p>
+      <p>{failureMessage(editing ? editFailureMessages : failureMessages, failure)}</p>
       {editing ? <EditFailureAction failure={failure} /> : <FailureAction failure={failure} viewerId={viewerId} />}
     </div>
   )

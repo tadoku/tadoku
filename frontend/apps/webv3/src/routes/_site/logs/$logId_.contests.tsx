@@ -22,6 +22,7 @@ import { useLoginUrl, viewerQueryOptions } from '../../../lib/session'
 import { AppLink } from '../../../components/router-link'
 import { pageUnavailable } from '../../../lib/page-status'
 import { noindex } from '../../../lib/page-meta'
+import { failureMessage } from '../../../lib/result'
 export const Route = createFileRoute('/_site/logs/$logId_/contests')({
   head: () => ({ meta: [{ title: 'Submit to contests · Tadoku' }, noindex] }),
   // The legacy `?preselect=1` selects every eligible contest for a log not yet submitted to any.
@@ -204,7 +205,7 @@ function ContestsForm({ log, registrations, viewerId }: {
               )}
             </fieldset>
 
-            {failure ? <SaveFailure failure={failure} /> : null}
+            {failure !== null ? <SaveFailure failure={failure} /> : null}
             <div className={formFooter().root()}>
               <div className={formFooter().actions()}>
                 <Link className={buttonClassName({ variant: 'ghost' })} to="/logs/$logId" params={{ logId: log.id }} activeOptions={{ exact: true }}>{afterLogging ? 'Skip' : 'Cancel'}</Link>
@@ -260,7 +261,7 @@ function SaveFailure({ failure }: { failure: LogFailure }) {
   const loginUrl = useLoginUrl()
   return (
     <div role="alert">
-      <p>{failureMessages[failure]}</p>
+      <p>{failureMessage(failureMessages, failure)}</p>
       {failure === 'signed-out'
         ? <a className="text-link hover:text-link-hover" href={loginUrl} target="_blank" rel="noopener noreferrer">Log in in a new tab</a>
         : null}

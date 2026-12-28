@@ -52,6 +52,9 @@ leaderboard values; don't edit seed logs or another run's records.
    verify the lines after reload and check that a 256th character blocks saving.
    Interrupt a save submitted with Enter from Log activity or Amount.
    Check that the draft and focus stay in place and Enter retries the save.
+   On create, edit and Save submissions, replace a refusal reason with an
+   unknown one. Check the unconfirmed save message for that action and the
+   unchanged draft or contest choices. Retry with the original refusal.
 2. Follow the result to the log details, confirm every field and reload. Check
    the same log in Profile → Activity, including its tag chips, and the
    applicable Overview year, and compare a fresh API read. The detail shows

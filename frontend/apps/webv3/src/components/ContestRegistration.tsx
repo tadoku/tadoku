@@ -206,7 +206,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
               </Flash>
             ) : null}
           </fieldset>
-          {failure ? <SaveFailure failure={failure} registered={previous !== null} /> : null}
+          {failure !== null ? <SaveFailure failure={failure} registered={previous !== null} /> : null}
           <div className={formFooter().root()}>
             <div className={formFooter().actions()}>
               <AppLink className={buttonClassName({ variant: 'ghost' })} href={links.contest(contest.id)}>Cancel</AppLink>
@@ -230,7 +230,7 @@ function failureMessage(failure: RegistrationFailure, registered: boolean) {
     case 'invalid': return 'This contest doesn’t accept that selection of languages. Check them and try again.'
     case 'not-found': return 'This contest no longer exists.'
     case 'deleting': return 'Your account is being deleted, so it cannot join contests.'
-    case 'unavailable': return 'Could not save your registration, please try again later.'
+    default: return 'We could not confirm whether your registration was saved. Reload to check before trying again.'
   }
 }
 

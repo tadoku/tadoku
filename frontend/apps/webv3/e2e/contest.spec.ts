@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
-import { checkLanguageSearch } from './contest-languages'
+import { checkLanguageSearch, checkRegistrationRefusals } from './contest-languages'
 import { submitLog } from './contest-profile'
 import { admin, api, expect, hydrated, isSaveRequest, reader, statValue, test, webv3 } from './logging-fixtures'
 import { apiJson, board, expectRows, expectTotal, standingRows } from './standings'
@@ -315,14 +315,8 @@ test('registration after the deadline is refused', async ({ page, readerContext,
   const open = await createContest(adminContext, openDates())
   await page.goto(`/contests/${open.id}/registration`)
   await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled({ timeout: 15_000 })
-  await page.route('**/_serverFn/**', async route => {
-    const body = route.request().postData()
-    if (route.request().method() !== 'POST' || !body?.includes(open.id)) return route.continue()
-    return route.continue({ postData: body.replaceAll(open.id, closed.id) })
-  })
   await chooseLanguage(page, 'Japanese')
-  await page.getByRole('button', { name: 'Register' }).click()
-  await expect(page.getByText('Registration for this contest has closed.')).toBeVisible()
+  await checkRegistrationRefusals(page, open.id, closed.id)
   await expect(page).toHaveURL(new RegExp(`/contests/${open.id}/registration$`))
   expect(await registeredLanguages(readerContext, closed.id)).toBeNull()
   expect(await registeredLanguages(readerContext, open.id)).toBeNull()

@@ -24,6 +24,11 @@ const rejectUndecodablePath: Plugin = {
   },
 }
 
+// Nitro's `self` runner keeps its SSR module runners on this global, so after a config restart pages would keep
+// running the modules loaded before it.
+const nitroEnvs = (globalThis as { __nitro_vite_envs__?: Record<string, unknown> }).__nitro_vite_envs__
+for (const name in nitroEnvs) nitroEnvs[name] = undefined
+
 export default defineConfig({
   plugins: [
     rejectUndecodablePath,

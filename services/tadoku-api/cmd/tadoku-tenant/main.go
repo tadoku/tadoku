@@ -35,6 +35,8 @@ lifecycle rules live in services/tadoku-api/app/tenantlifecycle.
 Commands:
   provision --tenant <key> --flipt-features <file>
       Register the tenant, copy production platform scoring and published pages, and seed its Flipt namespace.
+  reset-webv3-gate
+      Recreate the six development Webv3 gate tenants in the tenant image, with the gate API and worker stopped.
   teardown --tenant <key>
       Delete the tenant's caches, Flipt namespace and rows.
   override set|clear --tenant <key> --component tadoku-worker
@@ -93,6 +95,12 @@ type command struct {
 func parseCommand(args []string) (command, error) {
 	if len(args) == 0 {
 		return command{}, errors.New("usage: tadoku-tenant <command> [flags]; see tadoku-tenant --help")
+	}
+	if args[0] == "reset-webv3-gate" {
+		if len(args) != 1 {
+			return command{}, errors.New("reset-webv3-gate takes no arguments")
+		}
+		return command{action: args[0], features: "/flipt/features.yaml"}, checkGateEnvironment()
 	}
 	action := args[0]
 	args = args[1:]
@@ -189,7 +197,7 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	var features []fliptmanagement.Resource
-	if command.action == "provision" {
+	if command.features != "" {
 		file, err := os.Open(command.features)
 		if err != nil {
 			return fmt.Errorf("open Flipt features: %w", err)
@@ -241,6 +249,9 @@ func run(ctx context.Context, args []string) error {
 	)
 	if command.action == "provision" {
 		return application.Provision(ctx, command.key, features)
+	}
+	if command.action == "reset-webv3-gate" {
+		return application.ResetWebv3Gate(ctx, features, seedGate)
 	}
 	return application.Teardown(ctx, command.key)
 }

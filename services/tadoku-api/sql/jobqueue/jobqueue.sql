@@ -321,3 +321,12 @@ order by task.id;
 select state, coalesce(last_error, '')::text as last_error
 from jobs
 where id = sqlc.arg('id')::bigint;
+
+-- name: HasActiveClaim :one
+select exists (
+  select 1
+  from jobs
+  where tenant = sqlc.arg('tenant')::text
+    and state = 'running'
+    and lease_expires_at > sqlc.arg('now')::timestamptz
+)::boolean as active;

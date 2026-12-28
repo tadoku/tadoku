@@ -36,10 +36,11 @@ announcement's Dismiss button is enabled. It contacts only the container. The
 `webv3-container-journeys` artifact's `page-budget.json` keeps every run's
 numbers and lists every request with its size. The size of the HTML itself has
 no budget. The time is the fastest of three cold visits. Its limit, 1500 ms, is
-about five times what GitHub runners measured in December 2026 (180 to 330 ms),
-so a busy runner does not block a release, but a page that hydrates 1.2 seconds
-later does. Two pull requests that each fit can exceed the budget together on
-`main`, which blocks the release until one shrinks or the limit is raised.
+more than four times what GitHub runners measured in December 2026 (280 to 330
+ms), so a busy runner does not block a release, but a page that hydrates 1.2
+seconds later does. Two pull requests that each fit can exceed the budget
+together on `main`, which blocks the release until one shrinks or the limit is
+raised.
 
 Merging source that matches the Webv3 workflow's paths, including the shared
 lockfile, rolls production once the container journeys, the heap check and the

@@ -18,6 +18,8 @@ func TestCreatePage(t *testing.T) {
 		{description: []string{"empty", "html"}, want: http.StatusBadRequest},
 		{description: []string{"short", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"slug", "too", "long"}, want: http.StatusBadRequest},
+		{description: []string{"slash", "slug"}, want: http.StatusBadRequest},
+		{description: []string{"backslash", "namespace"}, want: http.StatusBadRequest},
 		{description: []string{"namespace", "too", "long"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "title"}, want: http.StatusBadRequest},

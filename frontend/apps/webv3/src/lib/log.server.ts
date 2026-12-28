@@ -307,7 +307,7 @@ const emailAddress = /(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
 /** Browser text can quote a URL that carries a token, or an email address, so both are redacted from it. */
 const redact = (text: string) => text.replace(urlQuery, '').replace(emailAddress, '[email]')
 
-/** Records an error a browser reported, from a page anyone can load, so its free text is redacted. */
+/** Records an error a browser reported, from a page anyone can load, so its free text is redacted; a handled one is a WARN. */
 export function recordClientError({ kind, message, stack, path, build, userAgent }: ClientError) {
   write('client_error', 'browser error', {
     error_type: kind,
@@ -316,7 +316,7 @@ export function recordClientError({ kind, message, stack, path, build, userAgent
     path: redact(path.split(/[?#]/)[0]),
     build_id: build,
     user_agent: userAgent?.slice(0, 256),
-  })
+  }, kind === 'handled' ? 'WARN' : 'ERROR')
 }
 
 /** The one INFO line: the server passed its startup checks and is about to listen, which marks every rollout in the logs. */

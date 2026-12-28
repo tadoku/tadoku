@@ -1,4 +1,4 @@
-import type { BrowserContext } from '@playwright/test'
+import type { BrowserContext, Request } from '@playwright/test'
 import { admin, api, expect, hydrated, test, webv3 } from './logging-fixtures'
 import { announce, openBlogWithAnnouncement } from './public-announcements'
 
@@ -108,6 +108,42 @@ test('dismissing the middle announcement focuses the next, then the previous, th
     await expect(main).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(main.getByRole('link').first()).toBeFocused()
+  } finally {
+    for (const id of ids) await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
+  }
+})
+
+test('dismissals a browser cannot save each say so, and the page load reports that once', async ({ adminContext }) => {
+  test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
+  const run = `Storage check ${Date.now().toString(36)}`
+  const ids: string[] = []
+  try {
+    for (const topic of ['Reading', 'Listening']) ids.push(await announce(adminContext, `${run} ${topic}`))
+    const page = await adminContext.newPage()
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => { throw new DOMException('The operation is insecure.', 'SecurityError') }
+    })
+    const reports: Request[] = []
+    page.on('request', request => { if (new URL(request.url()).pathname === '/client-error') reports.push(request) })
+    await page.goto('/pages/manual')
+    await hydrated(page)
+    const banners = page.getByRole('main').getByRole('status').filter({ hasText: run })
+    await expect(banners).toHaveCount(2)
+
+    const warning = page.getByText('Couldn’t save that you closed this. It may show up again.')
+    for (const count of [1, 2]) {
+      await banners.first().getByRole('button', { name: 'Dismiss announcement' }).click()
+      await expect(banners).toHaveCount(2 - count)
+      await expect(warning).toHaveCount(count)
+      await expect.poll(() => reports.length).toBe(1)
+    }
+    expect(reports[0].postDataJSON()).toEqual({
+      kind: 'handled',
+      message: 'Announcement dismissal not saved: SecurityError: The operation is insecure.',
+      path: '/pages/manual',
+      build: expect.any(String),
+    })
+    expect((await reports[0].response())?.status()).toBe(204)
   } finally {
     for (const id of ids) await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
   }

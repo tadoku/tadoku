@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   continuation, displayNameProblem, emailProblem, passwordProblem, problemFor, withReturnTo, type Code,
 } from '../lib/identity'
+import { reportHandledFailure } from '../lib/client-errors'
 import { focusPageHeading } from '../lib/focus'
 import { navigate, useAccountForm } from '../lib/account-form'
 import {
@@ -148,7 +149,7 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
   readonly next?: string
   readonly reauthenticate: string
 }) {
-  const { api } = useIdentity()
+  const { api, webUrl } = useIdentity()
   const showSaved = useShowSaved(next)
   const toast = useToast()
   const [fetchedAt, setFetchedAt] = useState<number>()
@@ -163,10 +164,13 @@ function AvatarRow({ account, saved, fetched, error, next, reauthenticate }: {
       // CSS images are no-cors requests with credentials; matching them replaces the same cache entry. This page shows
       // the new image through a fresh URL either way, so a failure only leaves other pages on the cached copy.
       // oxlint-disable-next-line tadoku/no-raw-api-call -- Refreshes the browser's cached avatar image, which the page loads as a CSS image; it reads no API answer.
-      await fetch(url, { cache: 'reload', mode: 'no-cors', credentials: 'include' }).catch(() => toast.add({
-        variant: 'warning',
-        description: 'We fetched your latest avatar, but other Tadoku pages may show your old one for a while.',
-      }))
+      await fetch(url, { cache: 'reload', mode: 'no-cors', credentials: 'include' }).catch((error: unknown) => {
+        toast.add({
+          variant: 'warning',
+          description: 'We fetched your latest avatar, but other Tadoku pages may show your old one for a while.',
+        })
+        reportHandledFailure(webUrl, `Account: avatar reload failed: ${String(error)}`)
+      })
       setFetchedAt(Date.now())
       await showSaved('avatar')
       // A second refresh leaves the address unchanged, so the router skips its focus handler.

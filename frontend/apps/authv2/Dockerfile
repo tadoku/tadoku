@@ -11,6 +11,8 @@ COPY packages/api-client ./packages/api-client
 COPY packages/lint ./packages/lint
 RUN pnpm install --frozen-lockfile --offline --filter authv2...
 ENV NODE_OPTIONS=--max-old-space-size=3072
+# The commit the browser's failure reports name; see docs/docs/frontend/webv3-server-logs.md.
+ARG VITE_BUILD_ID=dev
 RUN pnpm --filter paper-ui build && pnpm --filter authv2 build
 
 FROM docker.io/node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS release

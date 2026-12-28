@@ -19,6 +19,9 @@ merging the PR.
 - A change that adds or modifies a frontend runtime file (an app or `paper-ui`)
   needs at least two GitHub attachments in the block, its states before and
   after; `tools/ci/check_pr_body.py` fails the pull request with fewer.
+  The [checker](../../../../tools/ci/paper_comments.mjs) exempts edits confined
+  to plain, standalone comments before top-level statements in existing `.ts`
+  files under `frontend/packages/paper-ui/src/tokens/`.
 - Use the available browser recorder or Playwright `recordVideo` on the same
   context that exercised the selected environment. Close that context to finalize
   the video before uploading. Wait for observable state, not arbitrary sleeps.

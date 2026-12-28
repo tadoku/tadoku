@@ -59,6 +59,11 @@ sends only the client ID, so an app with a secret adds it to the request:
 response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", config.ClientSecret))
 ```
 
+`DeviceAccessToken` keeps polling only on `authorization_pending` and
+`slow_down`. A `429`, a `5xx` or a dropped connection ends it with an error,
+while the user may still be signing in. To keep the sign-in, poll with
+`Config.Exchange` in your own loop, as [Shiori](#example-shiori) does.
+
 ## Example: Shiori
 
 Shiori, Tadoku's Discord bot, links a Discord user with the device grant. For

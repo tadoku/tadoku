@@ -1,9 +1,10 @@
 # Table owners, checked by tools/ci/sqlstyle.
 #
 # Each table maps to the sql/<feature>/ directories that own it. Only an owner
-# writes the table (insert, update, delete, merge, truncate) or reads it as a
-# query's main table, the first table after from. Other features join it, read
-# it in a subquery expression (exists, in, a scalar subquery) or ask an owner.
+# writes the table or lists its rows. This includes each FROM item, both sides
+# of RIGHT, FULL and CROSS joins, and subqueries when the outer SELECT has no
+# FROM. Other features can join the table to their own rows, use subqueries
+# to filter or annotate those rows, or ask an owner for the list.
 # A CTE may not take a table's name.
 #
 # A table with several owners is a migration in progress towards one owner: a

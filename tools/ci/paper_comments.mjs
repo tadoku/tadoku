@@ -10,8 +10,11 @@ try {
 } catch (error) {
   // A local check may run before the frontend dependencies have been installed.
   if (error.code !== 'MODULE_NOT_FOUND') throw error
-  console.error('TypeScript unavailable. Requiring evidence for all Paper changes.')
+  console.error('TypeScript unavailable. Requiring evidence for all Paper changes. Run: cd frontend && pnpm --filter paper-ui install')
 }
+
+const compilerDirective = /^\/\/\/|@(?:ts-|jsx|internal\b)/i
+const bundlerAnnotation = /^\/[*/]!|[@#](?:__\w+__|\s*source(?:Mapping)?URL\s*=)|@(?:vite-ignore|license|preserve)\b/i
 
 function withoutDocs(path, blob) {
   const text = execFileSync('git', ['cat-file', 'blob', blob], { encoding: 'utf8' })
@@ -26,8 +29,8 @@ function withoutDocs(path, blob) {
       const line = text.lastIndexOf('\n', pos) + 1
       const next = text.indexOf('\n', end)
       if (next < 0 || text.slice(line, pos).trim() || text.slice(end, next).trim()) continue
-      // Keep compiler directives, bundler annotations and reference comments.
-      if (/[\s*/][#@!]|^\/\/\//.test(text.slice(pos, end))) continue
+      const comment = text.slice(pos, end)
+      if (compilerDirective.test(comment) || bundlerAnnotation.test(comment)) continue
       code += text.slice(start, line)
       start = next + 1
     }

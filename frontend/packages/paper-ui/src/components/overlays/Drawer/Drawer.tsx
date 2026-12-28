@@ -124,10 +124,12 @@ function useDragToClose(close: () => void) {
   const drag = useRef<{ pointer: number; start: number; moves: { y: number; time: number }[] } | null>(null);
   const recent = (moves: { y: number; time: number }[], now: number) =>
     moves.filter((move) => now - move.time <= FLICK_WINDOW_MS);
+  const held = (event: PointerEvent<HTMLElement>) =>
+    !!drag.current && event.currentTarget.hasPointerCapture(drag.current.pointer);
   const end = (event: PointerEvent<HTMLElement>) => {
     const current = drag.current;
     const element = event.currentTarget.closest<HTMLElement>('[role="dialog"]');
-    if (current?.pointer !== event.pointerId || !element) return;
+    if (current?.pointer !== event.pointerId || !held(event) || !element) return;
     drag.current = null;
     const moves = recent(current.moves, event.timeStamp);
     const [first, last] = [moves[0], moves[moves.length - 1]];
@@ -139,14 +141,14 @@ function useDragToClose(close: () => void) {
 
   return {
     onPointerDown(event: PointerEvent<HTMLElement>) {
-      if (drag.current || event.button !== 0 || (event.target as Element).closest("button, a")) return;
+      if (held(event) || event.button !== 0 || (event.target as Element).closest("button, a")) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       drag.current = { pointer: event.pointerId, start: event.clientY, moves: [] };
     },
     onPointerMove(event: PointerEvent<HTMLElement>) {
       const current = drag.current;
       const element = event.currentTarget.closest<HTMLElement>('[role="dialog"]');
-      if (current?.pointer !== event.pointerId || !element) return;
+      if (current?.pointer !== event.pointerId || !held(event) || !element) return;
       current.moves = [...recent(current.moves, event.timeStamp), { y: event.clientY, time: event.timeStamp }];
       element.style.transition = "none";
       element.style.transform = `translateY(${Math.max(0, event.clientY - current.start)}px)`;

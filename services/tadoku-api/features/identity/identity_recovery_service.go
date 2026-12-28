@@ -127,22 +127,36 @@ func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken, device
 }
 
 func (s *Service) RecoverySettingsURL(ctx context.Context, returnTo *string) (string, error) {
-	location, err := s.appURL(ctx, "account")
+	location, err := s.accountURL(ctx, "?edit=password", returnTo)
 	if err != nil {
 		return "", err
-	}
-	location += "?edit=password"
-	if returnTo != nil {
-		if err := ValidateReturnTo(*returnTo); err != nil {
-			return "", err
-		}
-		location += "&return_to=" + url.QueryEscape(*returnTo)
 	}
 	if err := ValidateReturnTo(location); err != nil {
 		return "", &Error{
 			"invalid_return_to",
 			errx.NewInvalidInputError("return_to makes the Settings URL invalid or exceed 2048 bytes"),
 		}
+	}
+	return location, nil
+}
+
+// InvalidRecoveryLink redirects to the account page that says a recovery link is invalid and offers a new one.
+func (s *Service) InvalidRecoveryLink(ctx context.Context, returnTo *string) (RecoveryLogin, error) {
+	location, err := s.accountURL(ctx, "recovery?error="+ErrInvalidRecoveryToken.Code, returnTo)
+	return RecoveryLogin{RedirectTo: location}, err
+}
+
+func (s *Service) accountURL(ctx context.Context, page string, returnTo *string) (string, error) {
+	location, err := s.appURL(ctx, "account")
+	if err != nil {
+		return "", err
+	}
+	location += page
+	if returnTo != nil {
+		if err := ValidateReturnTo(*returnTo); err != nil {
+			return "", err
+		}
+		location += "&return_to=" + url.QueryEscape(*returnTo)
 	}
 	return location, nil
 }

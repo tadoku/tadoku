@@ -1,12 +1,14 @@
 package e2e_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,6 +17,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const recoverySettingsURL = "https://identity-a-0123abcd.account.tadoku.lab/?from=recovery#password"
@@ -123,17 +127,33 @@ func TestIdentityRecoveryInvalidTokens(t *testing.T) {
 		{"expired", "identity-a", fixtureInstant, nil},
 		{"used", "identity-a", fixtureInstant.Add(time.Hour), &fixtureInstant},
 		{"other tenant", "identity-b", fixtureInstant.Add(time.Hour), nil},
+		{"unknown", "identity-a", time.Time{}, nil},
+		{"malformed", "identity-a", time.Time{}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newPairedIdentityScenario(t)
 
-			token := s.seedRecoveryToken(t, "identity-a", 'a', tc.expires, tc.used)
-			response := s.identityRequest(t, api.handler, tc.role, "GET", "/identity/recovery/"+token, "", "", nil)
-			requireIdentityStatus(t, response, http.StatusBadRequest)
-			if !strings.Contains(response.Body.String(), `"code":"invalid_recovery_token"`) ||
-				response.Header().Get("Set-Cookie") != "" {
-				t.Fatal("invalid token changed a session or disclosed a different error")
+			token := base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat("u", 32)))
+			switch {
+			case tc.name == "malformed":
+				token = "not-a-token"
+			case !tc.expires.IsZero():
+				token = s.seedRecoveryToken(t, "identity-a", 'a', tc.expires, tc.used)
 			}
+			path := "/identity/recovery/" + token
+			response := s.identityRequest(t, api.handler, tc.role, "GET", path, "", "", nil)
+			requireInvalidRecoveryLink(t, s, tc.role, response, "")
+
+			response = s.identityRequest(t, api.handler, tc.role, "GET",
+				path+"?return_to="+url.QueryEscape(recoverySettingsURL), "", "", func(r *http.Request) {
+					r.Host = "evil.test"
+					r.Header.Set("X-Forwarded-Host", "evil.test")
+				})
+			requireInvalidRecoveryLink(t, s, tc.role, response, recoverySettingsURL)
+
+			response = s.identityRequest(t, api.handler, tc.role, "GET",
+				path+"?return_to=https%3A%2F%2Fevil.test", "", "", nil)
+			requireRecoveryRejected(t, response, http.StatusBadRequest, "invalid_return_to")
 		})
 	}
 }
@@ -162,7 +182,7 @@ func TestIdentityRecoveryConsumeRevokesAndSetsPassword(t *testing.T) {
 	}
 	for _, token := range []string{first, second} {
 		response = s.identityRequest(t, api.handler, "identity-a", "GET", "/identity/recovery/"+token, "", "", nil)
-		requireIdentityStatus(t, response, http.StatusBadRequest)
+		requireInvalidRecoveryLink(t, s, "identity-a", response, "")
 	}
 
 	response = s.identityRequest(t, api.handler, "identity-a", "PUT", "/identity/settings/password",
@@ -200,12 +220,17 @@ func TestIdentityRecoveryConcurrentConsumption(t *testing.T) {
 			close(start)
 			group.Wait()
 
-			statuses := map[int]int{}
+			signedIn := 0
 			for _, response := range responses {
-				statuses[response.Code]++
+				if response.Header().Get("Set-Cookie") != "" {
+					signedIn++
+					requireIdentityStatus(t, response, http.StatusSeeOther)
+					continue
+				}
+				requireInvalidRecoveryLink(t, s, "identity-a", response, "")
 			}
-			if statuses[303] != 1 || statuses[400] != 1 {
-				t.Fatalf("concurrent consume statuses=%v, want one 303 and one 400", statuses)
+			if signedIn != 1 {
+				t.Fatalf("concurrent consume signed in %d times, want once", signedIn)
 			}
 		})
 	}
@@ -297,7 +322,7 @@ func TestIdentityRecoveryRequiresUsableAccount(t *testing.T) {
 				requireIdentityStatus(t, consumed, http.StatusSeeOther)
 				return
 			}
-			requireRecoveryRejected(t, consumed, http.StatusBadRequest, "invalid_recovery_token")
+			requireInvalidRecoveryLink(t, s, "identity-a", consumed, "")
 		})
 	}
 }
@@ -336,12 +361,7 @@ func TestIdentityRecoveryDoesNotWaitForTheDeletionWorker(t *testing.T) {
 			select {
 			case response := <-served:
 				if consume {
-					requireRecoveryRejected(
-						t,
-						response,
-						http.StatusBadRequest,
-						"invalid_recovery_token",
-					)
+					requireInvalidRecoveryLink(t, s, "identity-a", response, "")
 					return
 				}
 				requireRecoveryAccepted(t, response)
@@ -350,6 +370,47 @@ func TestIdentityRecoveryDoesNotWaitForTheDeletionWorker(t *testing.T) {
 				t.Error("recovery waits for the deletion worker holding the account row")
 				_ = worker.Rollback(t.Context())
 				<-served
+			}
+		})
+	}
+}
+
+func TestIdentityRecoveryDependencyFailureIsNotAnInvalidLink(t *testing.T) {
+	t.Parallel()
+	s := newIdentityScenario(t)
+	token := s.seedRecoveryToken(t, "identity-a", 'a', fixtureInstant.Add(time.Hour), &fixtureInstant)
+	path := "/identity/recovery/" + token
+	closed := openClosedPool(t, api.db.AppPool.Config().ConnString())
+	for _, tc := range []struct {
+		name     string
+		database *pgxpool.Pool
+		want     int
+	}{
+		{"database closed", closed, http.StatusInternalServerError},
+		{"used link", api.db.AppPool, http.StatusSeeOther},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			logger := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+			handler, _, err := newTestRouterWithLogger(
+				t.Context(),
+				tc.database,
+				tc.database,
+				logger,
+				withPermissionsPool(api.db.AppPool),
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			response := s.identityRequest(t, handler, "identity-a", "GET", path, "", "", nil)
+			requireIdentityStatus(t, response, tc.want)
+			if redirected := response.Header().Get("Location") != ""; redirected != (tc.want == http.StatusSeeOther) {
+				t.Errorf("redirected=%t with status %d", redirected, tc.want)
+			}
+			logged := logs.String()
+			if !strings.Contains(logged, "consume account recovery") || strings.Contains(logged, token) {
+				t.Errorf("logs omit the refusal or hold the token:\n%s", strings.ReplaceAll(logged, token, "[token]"))
 			}
 		})
 	}

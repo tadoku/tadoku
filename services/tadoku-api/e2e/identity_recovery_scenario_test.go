@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -57,6 +59,29 @@ func recoveryLocation(t *testing.T, s *scenario, role string) string {
 	t.Helper()
 	_, route, _ := strings.Cut(s.tenant(t, role).String(), "/")
 	return "https://" + route + ".account.tadoku.lab/?edit=password"
+}
+
+// requireInvalidRecoveryLink checks that a refused link opens the tenant's recovery page with its message,
+// whatever made the link invalid, and signs nobody in. returnTo is the link's continuation, or empty.
+func requireInvalidRecoveryLink(
+	t *testing.T,
+	s *scenario,
+	role string,
+	response *httptest.ResponseRecorder,
+	returnTo string,
+) {
+	t.Helper()
+	requireIdentityStatus(t, response, http.StatusSeeOther)
+	_, route, _ := strings.Cut(s.tenant(t, role).String(), "/")
+	want := "https://" + route + ".account.tadoku.lab/recovery?error=invalid_recovery_token"
+	if returnTo != "" {
+		want += "&return_to=" + url.QueryEscape(returnTo)
+	}
+	wantHeader := http.Header{"Cache-Control": {"private, no-store"}, "Location": {want}}
+	if !reflect.DeepEqual(response.Header(), wantHeader) || response.Body.Len() != 0 {
+		t.Fatalf("invalid recovery link answered headers %v and body %q, want headers %v and no body",
+			response.Header(), response.Body, wantHeader)
+	}
 }
 
 func serveAsyncIn(t *testing.T, s *scenario, role string, request *http.Request) <-chan *httptest.ResponseRecorder {

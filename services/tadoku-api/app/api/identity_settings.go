@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/mail"
@@ -35,7 +36,7 @@ func (a *Application) IdentityRequestRecovery(ctx context.Context, recovery iden
 }
 
 // IdentityConsumeRecovery signs the account in from a recovery link and, in the same transaction, ends every OAuth
-// grant of the account with an audit record for each.
+// grant of the account with an audit record for each. With ErrInvalidIdentityRecoveryToken, only RedirectTo is set.
 func (a *Application) IdentityConsumeRecovery(
 	ctx context.Context,
 	token identity.RecoveryToken,
@@ -64,6 +65,13 @@ func (a *Application) IdentityConsumeRecovery(
 		}
 		return nil
 	})
+	if errors.Is(err, identity.ErrInvalidRecoveryToken) {
+		invalid, urlErr := a.identity.InvalidRecoveryLink(ctx, returnTo)
+		if urlErr != nil {
+			return identity.RecoveryLogin{}, urlErr
+		}
+		return invalid, err
+	}
 	result.RedirectTo = redirect
 	return result, err
 }

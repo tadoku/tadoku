@@ -15,7 +15,7 @@ import (
 )
 
 // Once Tadoku has handed over the tokens, a busy /me, a dropped connection or a timeout must not end /link: Shiori
-// asks again, less and less often, until Tadoku refuses for good or the code would have expired. A request that
+// asks again, less and less often, until Tadoku refuses for good or the retry window closes. A request that
 // timed out must not read as the code expiring. Use the virtual clock to measure the gap between requests.
 func TestLinkKeepsAskingWhoLinked(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -43,13 +43,13 @@ func TestLinkKeepsAskingWhoLinked(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		started.Expiry = time.Now().Add(time.Minute)
+		started.Expiry = time.Now().Add(6 * time.Second)
 		_, err = shiori.FinishLink(t.Context(), "alice", started)
 		if err == nil || errors.Is(err, context.DeadlineExceeded) {
 			t.Errorf("got %v, want an error that isn't the code expiring", err)
 		}
 		if want := []int{5, 10, 20}; !slices.Equal(api.gaps, want) {
-			t.Errorf("asked again after %v seconds, want %v and no request past the code's expiry", api.gaps, want)
+			t.Errorf("asked again after %v seconds, want %v within a minute of approval", api.gaps, want)
 		}
 	})
 }

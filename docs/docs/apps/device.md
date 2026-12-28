@@ -51,13 +51,24 @@ does.
 
 ## Libraries
 
-[golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2) polls for you
-with `Config.DeviceAuth` and `Config.DeviceAccessToken`. Its `DeviceAuth`
-sends only the client ID, so an app with a secret adds it to the request:
+In [golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2),
+`Config.DeviceAuth` requests a code and sends only the client ID by default.
+If your app has a client secret, include it in that request.
 
 ```go
 response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", config.ClientSecret))
 ```
+
+`Config.DeviceAccessToken` polls for you. Set `config.Endpoint.AuthStyle`
+before polling, even if you write your own loop with `Config.Exchange`.
+
+- If your app has a client secret, use `oauth2.AuthStyleInHeader`.
+- If it has no secret, use `oauth2.AuthStyleInParams`.
+
+With the default `oauth2.AuthStyleAutoDetect`, the library can try a second
+authentication method immediately after `authorization_pending`.
+That second poll arrives too soon, so Tadoku returns `slow_down` and adds
+5 seconds to the polling interval.
 
 ## Example: Shiori
 

@@ -54,8 +54,9 @@ For each new tenant-owned table:
   foreign key to `tenants(key)` with `on delete cascade`.
 - Enable row-level security and the canonical `tenant_isolation` policy for
   both reads and writes.
-- Prefix primary and business-unique keys with `tenant`, and include tenant
-  in foreign keys that need to prevent references across tenants.
+- Start every primary key, unique key or index and foreign key to another
+  tenant-owned table with `tenant`. `TestTenancySchemaGuard` checks this for
+  every table but `jobs`.
 
 The owner role applies migrations, owns relations and bypasses row-level
 security; it is never the application credential. The runtime role has no

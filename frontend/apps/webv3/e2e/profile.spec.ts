@@ -295,6 +295,8 @@ test('personal logs count across periods and filters survive switching years and
   await opened(sheet)
   const sheetLayout = await filterLayout(sheet.getByRole('checkbox'))
   await sheet.getByRole('checkbox', { name: /^podcast/ }).click()
+  await expect(page).toHaveURL(`${webv3}${path}/all?language=jpn&activity=listening`, { timeout: 15_000 })
+  await expect(page.locator('main')).toHaveAttribute('aria-busy', 'false', { timeout: 15_000 })
   await expect(sheet.getByRole('checkbox', { name: /^podcast/ })).not.toBeChecked()
   await expect(sheet.getByRole('checkbox', { name: /^Reading/ })).toBeEnabled()
   expect(await filterLayout(sheet.getByRole('checkbox'))).toEqual(sheetLayout)

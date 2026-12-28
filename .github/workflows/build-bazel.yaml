@@ -39,6 +39,7 @@ on:
       - "tsconfig.base.json"
       # Bazel packages, and the scripts this workflow and //:BUILD.bazel run.
       - "tools/ci/*/**"
+      - "tools/ci/check_e2e_golden_refusal.sh"
       - "tools/ci/check_image_targets.sh"
       - "tools/ci/check_race_tags.sh"
       - "tools/ci/check_tadoku_api_provider_deps.sh"
@@ -277,6 +278,9 @@ jobs:
           bazel test --lockfile_mode=error --nobuild_tests_only --test_output=errors \
             --profile="$RUNNER_TEMP/bazel-tests.profile" --build_event_json_file="$RUNNER_TEMP/bazel-tests.json" \
             -- //... "${excluded[@]/#/-}"
+
+      - name: Require the API E2E suite to refuse -update-goldens in CI
+        run: tools/ci/check_e2e_golden_refusal.sh
 
       - name: Retain HTTP E2E diagnostics after test failure
         if: failure() && steps.tests.outcome == 'failure'

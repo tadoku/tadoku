@@ -19,6 +19,7 @@ on:
       - "tsconfig.base.json"
       # Bazel packages, and the scripts this workflow and //:BUILD.bazel run.
       - "tools/ci/*/**"
+      - "tools/ci/check_e2e_golden_refusal.sh"
       - "tools/ci/check_image_targets.sh"
       - "tools/ci/check_race_tags.sh"
       - "tools/ci/check_tadoku_api_provider_deps.sh"

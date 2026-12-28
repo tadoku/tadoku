@@ -1,27 +1,72 @@
 package postgres_test
 
 import (
+	"context"
+	"slices"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
 
 func TestTenancySchemaGuard(t *testing.T) {
+	if violations := tenancyViolations(t, openDatabase(t).Pool); len(violations) != 0 {
+		t.Fatalf("unprotected tenancy schema: %v", violations)
+	}
+}
+
+func TestTenancySchemaGuardFindsKeysWithoutTheTenant(t *testing.T) {
+	tx, err := openDatabase(t).Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := tx.Exec(t.Context(), `
+		create table seeded (tenant text, id int primary key, code text unique, parent int references seeded (id),
+			unique (tenant, code));
+		create unique index seeded_parent_index on seeded (parent);
+		create table seeded_child (tenant text, code text, foreign key (tenant, code) references seeded (tenant, code))
+	`); err != nil {
+		t.Fatal(err)
+	}
+	violations := tenancyViolations(t, tx)
+	for _, want := range []string{"tenant key: seeded.seeded_pkey", "tenant key: seeded.seeded_code_key",
+		"tenant key: seeded.seeded_parent_fkey", "tenant key: seeded.seeded_parent_index"} {
+		if !slices.Contains(violations, want) {
+			t.Errorf("violations %v lack %q", violations, want)
+		}
+	}
+	for _, unwanted := range []string{"tenant key: seeded.seeded_tenant_code_key",
+		"tenant key: seeded_child.seeded_child_tenant_code_fkey"} {
+		if slices.Contains(violations, unwanted) {
+			t.Errorf("violations %v include %q", violations, unwanted)
+		}
+	}
+}
+
+func openDatabase(t *testing.T) *testpostgres.Database {
+	t.Helper()
 	db, err := testpostgres.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-
 	t.Cleanup(func() {
 		if err := db.Close(); err != nil {
 			t.Error(err)
 		}
 	})
+	return db
+}
 
+func tenancyViolations(t *testing.T, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) []string {
+	t.Helper()
 	var violations []string
-	err = db.Pool.QueryRow(t.Context(), `
+	err := db.QueryRow(t.Context(), `
 		with ordinary as (
-			select c.oid, c.relname, c.relrowsecurity, a.attnotnull,
+			select c.oid, c.relname, c.relrowsecurity, a.attnum, a.attnotnull,
 				pg_get_expr(d.adbin, d.adrelid) as tenant_default,
 				case
 					when c.relname = 'jobs' then
@@ -93,6 +138,24 @@ func TestTenancySchemaGuard(t *testing.T) {
 					)
 				)
 			union all
+			select 'tenant key: ' || o.relname || '.' || tenant_key.name
+			from ordinary o
+			cross join lateral (
+				select unique_index.relname, i.indkey[0]
+				from pg_index i
+				join pg_class unique_index on unique_index.oid = i.indexrelid
+				where i.indrelid = o.oid
+					and i.indisunique
+				union all
+				select con.conname, con.conkey[1]
+				from pg_constraint con
+				where con.conrelid = o.oid
+					and con.contype = 'f'
+					and con.confrelid in (select oid from ordinary)
+			) tenant_key(name, first_column)
+			where o.relname <> 'jobs'
+				and tenant_key.first_column is distinct from o.attnum
+			union all
 			select 'startup tenant setting: ' || split_part(setting, '=', 1)
 			from pg_db_role_setting
 			cross join lateral unnest(setconfig) settings(setting)
@@ -104,7 +167,5 @@ func TestTenancySchemaGuard(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(violations) != 0 {
-		t.Fatalf("unprotected tenancy schema: %v", violations)
-	}
+	return violations
 }

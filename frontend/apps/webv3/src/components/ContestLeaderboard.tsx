@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ImmersionContestView } from 'api-client'
-import { Button, DescriptionList, EmptyState, Flash, SectionHeading, StatusTag, typography, type DescriptionListItem } from 'paper-ui'
+import { Button, DescriptionList, EmptyState, Flash, SectionHeading, StatusTag, typography, type DescriptionListItem, touchTarget } from 'paper-ui'
 import { useEffect, useState, type ReactNode } from 'react'
 import { countLabel, formatDate, formatPeriod, numberFormat } from '../lib/format'
 import { latestBoardQuery, leaderboardHref, standingsQuery, contestPhase, readDay, type ContestBoard, type ContestPhase } from '../lib/leaderboard'
@@ -67,7 +67,7 @@ function LatestBoard({ board, readAt, page, filters }: { board: ContestBoard; re
         href={(next, applied) => `${leaderboardHref.latest(next)}${stringifySearch(applied)}`}
         title={contest.title}
         status={<RoundStatus phase={phase} />}
-        asideLink={<AppLink className="mt-4 inline-block text-link hover:text-link-hover" href={links.contest(contest.id)}>Contest details</AppLink>}
+        asideLink={<AppLink className={touchTarget({ className: 'mt-4 inline-block text-link hover:text-link-hover' })} href={links.contest(contest.id)}>Contest details</AppLink>}
       />
     </LeaderboardFrame>
   )

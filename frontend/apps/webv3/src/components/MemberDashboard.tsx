@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { cn, EmptyState, entryLink, listRows, metaLine, RecentHeatmap, StatGrid } from 'paper-ui'
+import { cn, EmptyState, entryLink, listRows, metaLine, RecentHeatmap, StatGrid, touchTarget } from 'paper-ui'
 import { CheckCircleIcon, iconClassName } from 'paper-ui/icons'
 import type { ReactNode } from 'react'
 import { contestsHref } from '../lib/contests'
@@ -39,7 +39,7 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
     <>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
         <h1 id="home-title" className="m-0 text-ui font-semibold leading-150 text-muted">{title}</h1>
-        <AppLink className="text-link hover:text-link-hover" href={links.profile(viewer.userId)}>Your profile</AppLink>
+        <AppLink className={touchTarget({ className: 'text-link hover:text-link-hover' })} href={links.profile(viewer.userId)}>Your profile</AppLink>
       </div>
       {activity.kind === 'active' ? (
         <>
@@ -160,7 +160,7 @@ export function MemberDashboard({ viewer, year, boardContestId, className }: {
           <section aria-labelledby="home-recent-title">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="home-recent-title" className="m-0 font-display text-heading leading-section">Recent activity</h2>
-              {logs.length ? <Link className="text-link hover:text-link-hover" to={links.profileUpdates(viewer.userId)}>All activity</Link> : null}
+              {logs.length ? <Link className={touchTarget({ className: 'text-link hover:text-link-hover' })} to={links.profileUpdates(viewer.userId)}>All activity</Link> : null}
             </div>
             <LogEntries
               logs={logs}
@@ -205,7 +205,7 @@ function MemberContests({ viewer, year, boardContestId }: { viewer: SignedIn; ye
     <section aria-labelledby="home-contests-title">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="home-contests-title" className="m-0 font-display text-heading leading-section">Your contests</h2>
-        {joined.length ? <Link className="text-link hover:text-link-hover" to={contestsHref.joined()}>All joined</Link> : null}
+        {joined.length ? <Link className={touchTarget({ className: 'text-link hover:text-link-hover' })} to={contestsHref.joined()}>All joined</Link> : null}
       </div>
       {running.length ? (
         <ul className={rows.root()}>
@@ -228,7 +228,7 @@ function MemberContests({ viewer, year, boardContestId }: { viewer: SignedIn; ye
           variant="plain"
           headingLevel={3}
           title={onBoard ? 'No other contests running' : joined.length ? 'No contests running right now' : 'You haven’t joined a contest yet'}
-          actions={<Link className="text-link hover:text-link-hover" to={contestsHref.community()}>Browse contests</Link>}
+          actions={<Link className={touchTarget({ className: 'text-link hover:text-link-hover' })} to={contestsHref.community()}>Browse contests</Link>}
         />
       )}
     </section>

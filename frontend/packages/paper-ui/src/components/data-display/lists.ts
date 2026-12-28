@@ -1,3 +1,4 @@
+import { touchTarget } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 /** A record's title link in a list: ink with a quiet underline that takes the link colour on hover and focus. */
@@ -8,8 +9,9 @@ export const entryLink = tv({
   ],
   variants: {
     /** Long descriptions preview two lines; the record's own page shows them whole. */
-    clamp: { true: "line-clamp-2" },
+    clamp: { true: "line-clamp-2 pointer-coarse:min-h-target", false: touchTarget() },
   },
+  defaultVariants: { clamp: false },
 });
 
 /** The muted line of facts under a title, joined with middle dots. */

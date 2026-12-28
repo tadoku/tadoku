@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useLoaderData } from '@tanstack/react-router'
-import { Button, EmptyState, Loading, SectionHeading, StatGrid, Surface, Table, buttonClassName } from 'paper-ui'
+import { Button, EmptyState, Loading, SectionHeading, StatGrid, Surface, Table, buttonClassName, touchTarget } from 'paper-ui'
 import type { ReactNode } from 'react'
 import { nextContestQuery, useHomeData, type HomeData } from '../lib/home'
 import { contestEntryQuery } from '../lib/leaderboard'
@@ -106,7 +106,7 @@ export function HomePage() {
             <p className="m-0 max-w-measure-strip leading-170 text-lead font-semibold text-ink">{next.ok ? (next.data ? formatPeriod(next.data) : 'Not announced yet') : 'Temporarily unavailable'}</p>
           </div>
           {next.ok && next.data && <p className="m-0 max-w-measure-strip leading-170 text-sm text-muted">Registration closes {formatDate(next.data.registration_end)}.</p>}
-          <AppLink className="col-start-3 justify-self-end text-sm text-link hover:text-link-hover max-lg:col-start-2 max-lg:justify-self-start max-tablet:col-auto" href={links.contests}>See all contests</AppLink>
+          <AppLink className={touchTarget({ className: 'col-start-3 justify-self-end text-sm text-link hover:text-link-hover max-lg:col-start-2 max-lg:justify-self-start max-tablet:col-auto' })} href={links.contests}>See all contests</AppLink>
         </section>
       )}
 
@@ -165,7 +165,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
           headingLevel={3}
           title="No official round right now"
           description="The next round shows up here once it’s scheduled."
-          actions={<AppLink href={links.contests} className="text-link hover:text-link-hover">Browse contests</AppLink>}
+          actions={<AppLink href={links.contests} className={touchTarget({ className: 'text-link hover:text-link-hover' })}>Browse contests</AppLink>}
         />
       </div>
     </>
@@ -186,7 +186,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
   if (phase === 'upcoming') {
     const activities = contest.allowed_activities.map(({ name }, index) => index ? name.toLowerCase() : name).join(' & ')
     return <>
-      {header(formatPeriod(contest), <AppLink href={links.contest(contest.id)} className="text-link hover:text-link-hover">Contest details</AppLink>)}
+      {header(formatPeriod(contest), <AppLink href={links.contest(contest.id)} className={touchTarget({ className: 'text-link hover:text-link-hover' })}>Contest details</AppLink>)}
       <StatGrid className="px-ledger-inset py-4.5" stats={[{ label: 'Length', value: countLabel(length, 'day') }, ...(activities ? [{ label: 'Activities', value: activities }] : [])]} />
       <div className="px-ledger-inset py-6 [&_h3]:mb-3 [&_h3]:mt-0 [&_h3]:text-lead [&_h3]:leading-150 [&>p]:mb-5 [&>p]:mt-0 [&>p]:max-w-measure-message [&>p]:leading-175 [&>p:last-child]:mb-0">
         <p className="grid gap-1">
@@ -205,7 +205,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
   return <>
     {header(
       `${formatPeriod(contest)} · ${ended ? 'Final results' : `Day ${dayNumber(contest.contest_start, today)} of ${length}`}`,
-      <AppLink href={links.contest(contest.id)} className="text-link hover:text-link-hover">{ended ? 'See final board' : 'Full leaderboard'}</AppLink>,
+      <AppLink href={links.contest(contest.id)} className={touchTarget({ className: 'text-link hover:text-link-hover' })}>{ended ? 'See final board' : 'Full leaderboard'}</AppLink>,
     )}
     <StatGrid className="px-ledger-inset py-4.5 max-sm:grid-cols-halves tablet:max-lg:grid-cols-halves" stats={[
       { label: 'Participants', value: numberFormat.format(standings.total_size) },

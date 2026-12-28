@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { touchTarget } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 import { renderNavigationLink, type NavigationLinkRenderer } from "../navigation/navigation";
 
@@ -40,11 +41,11 @@ const siteFooter = tv({
       "mx-auto grid max-w-content grid-cols-content-end gap-x-16 gap-y-7 max-lg:grid-cols-single",
     ],
     brand: "grid content-start justify-items-start gap-4",
-    lockup: "inline-flex items-center gap-2.5 hover:no-underline",
+    lockup: ["inline-flex items-center gap-2.5 hover:no-underline", touchTarget()],
     credit: "m-0 text-sm text-muted",
     social: "m-0 flex list-none gap-2 p-0",
     socialLink: [
-      "grid size-10 place-items-center border border-rule text-ink [&_svg]:size-icon",
+      "grid size-10 place-items-center border border-rule text-ink pointer-coarse:size-target [&_svg]:size-icon",
       "hover:border-link hover:bg-tab-hover hover:text-link-hover",
       "active:border-link active:bg-tab-hover active:text-link-hover",
     ],
@@ -53,7 +54,8 @@ const siteFooter = tv({
       "max-tablet:grid-cols-halves max-tablet:gap-x-6 max-tablet:gap-y-5",
     ],
     groupTitle: "mb-3.5 mt-0 font-body text-xs leading-140 font-semibold tracking-caps text-muted uppercase",
-    groupList: "m-0 grid list-none gap-1.5 p-0 text-sm leading-150 text-ink",
+    groupList: "m-0 grid list-none gap-1.5 p-0 text-sm leading-150 text-ink pointer-coarse:gap-0",
+    link: "pointer-coarse:inline-flex pointer-coarse:min-h-target pointer-coarse:min-w-target pointer-coarse:items-center",
   },
 });
 
@@ -98,7 +100,7 @@ export function SiteFooter({
               <h2 className={slots.groupTitle()}>{group.title}</h2>
               <ul className={slots.groupList()}>
                 {group.links.map((link) => (
-                  <li key={link.href}>{renderNavigationLink(renderLink, { href: link.href, children: link.label })}</li>
+                  <li key={link.href}>{renderNavigationLink(renderLink, { href: link.href, className: slots.link(), children: link.label })}</li>
                 ))}
               </ul>
             </div>

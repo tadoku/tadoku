@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { rootRouteId, ScriptOnce, useHydrated, useLoaderData, useRouterState } from '@tanstack/react-router'
-import { Button, Flash, useToast } from 'paper-ui'
+import { Button, Flash, touchTarget, useToast } from 'paper-ui'
 import { XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
 import { announcementsQuery, learnMoreHref } from '../lib/content'
@@ -97,5 +97,5 @@ function LearnMore({ href, currentPath }: { href: string | undefined; currentPat
   if (!href || !URL.canParse(href, pageUrl)) return null
   const target = new URL(href, pageUrl)
   if (target.origin === new URL(pageUrl).origin && target.pathname === currentPath) return null
-  return <a className="text-link hover:text-link-hover" href={href}>Learn more</a>
+  return <a className={touchTarget({ className: 'text-link hover:text-link-hover' })} href={href}>Learn more</a>
 }

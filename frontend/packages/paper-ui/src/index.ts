@@ -21,6 +21,7 @@ export {
   pressable,
   stack,
   surface,
+  touchTarget,
   typography,
 } from './foundations/recipes'
 export {

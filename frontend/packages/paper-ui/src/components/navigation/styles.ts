@@ -1,4 +1,4 @@
-import { pressable } from "../../foundations/recipes";
+import { pressable, touchTarget } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 
 export const navigationIcon = "paper-navigation__icon grid size-icon flex-none place-items-center *:size-full";
@@ -20,7 +20,7 @@ export const navbar = tv({
     root: "paper-navbar relative z-header border-b border-rule bg-paper",
     inner: "paper-navbar__inner flex min-h-control items-center justify-between gap-inline px-field-x",
     brand: "paper-navbar__brand flex items-center",
-    brandLink: "inline-flex items-center font-bold text-ink no-underline",
+    brandLink: ["inline-flex items-center font-bold text-ink no-underline", touchTarget()],
     links: "paper-navbar__desktop-links ms-auto flex items-stretch gap-1 max-lg:hidden",
     link: ["paper-navbar__link", ...barLink],
     actions: "paper-navbar__actions flex items-center gap-inline",

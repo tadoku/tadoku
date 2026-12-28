@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
-import { createLog, expect, hydrated, openForm, reader, test, webv3 } from './logging-fixtures'
+import { createLog as logToContest } from './contest-profile'
+import { api, createLog, expect, hydrated, joinedContest, openForm, reader, test, webv3 } from './logging-fixtures'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -117,7 +118,10 @@ test('touch controls can add and remove a suggested tag', async ({ page, readerC
 const fingerSized = (control: Locator) => control.evaluate(element => {
   element.scrollIntoView({ block: 'center' })
   const { x, y, width, height } = element.getBoundingClientRect()
-  return width >= 44 && height >= 44 && [[-21.5, 0], [21.5, 0], [0, -21.5], [0, 21.5]]
+  const overlay = getComputedStyle(element, '::before')
+  const reach = overlay.position === 'absolute' ? Math.max(height, parseFloat(overlay.height)) : height
+  // Chromium hit-tests whole pixels, so probing half a pixel from the edge can land on the next control.
+  return width >= 44 && reach >= 44 && [[-21, 0], [21, 0], [0, -21], [0, 21]]
     .every(([dx, dy]) => element.contains(document.elementFromPoint(x + width / 2 + dx, y + height / 2 + dy)))
 })
 
@@ -149,4 +153,42 @@ test('the log form\'s small controls are big enough for a fingertip', async ({ p
   await page.screenshot({ path: testInfo.outputPath('targets-edit.png'), animations: 'disabled' })
   expect.soft(await fingerSized(page.getByRole('link', { name: 'x', exact: true })), 'the edit page\'s back link').toBe(true)
   expect.soft(await fingerSized(page.getByRole('link', { name: 'Cancel', exact: true })), 'Cancel on the edit page').toBe(true)
+})
+
+test('standalone links and sections across the site are big enough for a fingertip', async ({ page, adminContext, readerContext }, testInfo) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
+  const contest = await joinedContest(adminContext, readerContext)
+  await logToContest(readerContext, contest.registrationId, { language: 'jpn', activity: 1, pages: 20, tags: [] }, 'Touch targets')
+  const expectFingerSized = async (controls: Record<string, Locator>) => {
+    for (const [name, control] of Object.entries(controls)) expect.soft(await fingerSized(control), name).toBe(true)
+  }
+  await page.goto('/contests/joined')
+  await hydrated(page)
+  const footer = page.getByRole('contentinfo')
+  await expectFingerSized({
+    'the header logo': page.getByRole('link', { name: 'Tadoku', exact: true }),
+    'a contest title': page.getByRole('main').getByRole('heading', { level: 2 }).getByRole('link').first(),
+    'the footer logo': footer.getByRole('link', { name: 'Tadoku home', exact: true }),
+    'a community icon': footer.getByRole('link', { name: 'Discord', exact: true }),
+    'a footer link': footer.getByRole('link', { name: 'Rules', exact: true }),
+  })
+  await page.screenshot({ path: testInfo.outputPath('targets-contests.png'), animations: 'disabled' })
+
+  await page.goto(`/contests/${contest.id}/leaderboard`)
+  await hydrated(page)
+  const row = page.getByRole('main').getByRole('row').filter({ has: page.getByRole('link', { name: reader.name, exact: true }) })
+  const profile = await row.getByRole('link').getAttribute('href')
+  const score = row.getByRole('cell').last()
+  await score.scrollIntoViewIfNeeded()
+  const box = (await score.boundingBox())!
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page, 'tapping a leaderboard row away from the name opens the profile').toHaveURL(url => url.pathname === profile)
+
+  await page.goto('/pages/manual')
+  await hydrated(page)
+  const contents = page.getByText('On this page', { exact: true })
+  await expectFingerSized({ 'the guide’s contents toggle': contents })
+  await contents.tap()
+  await expectFingerSized({ 'a guide section link': page.getByRole('link', { name: 'Reading units', exact: true }) })
+  await page.screenshot({ path: testInfo.outputPath('targets-guide.png'), animations: 'disabled' })
 })

@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter } from '@tanstack/react-router'
-import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, initials, useToast, type NavigationLinkProps } from 'paper-ui'
+import { cn, Button, PageHeader, Surface, Tabbar, buttonClassName, initials, touchTarget, useToast, type NavigationLinkProps } from 'paper-ui'
 import { ArrowLeftIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
@@ -427,7 +427,7 @@ export function Settings({ search, connections, apps, readAt }: {
       ) : null}
       {view.tab === 'security' ? (
         <p className="mb-0 mt-10">
-          <Link to="/delete-account" search={{ return_to: next }} className="text-danger">Delete account</Link>
+          <Link to="/delete-account" search={{ return_to: next }} className={touchTarget({ className: 'text-danger' })}>Delete account</Link>
         </p>
       ) : null}
     </div>

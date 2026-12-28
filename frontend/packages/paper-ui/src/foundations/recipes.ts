@@ -68,6 +68,14 @@ export const pressable = tv({
   },
 })
 
+/**
+ * On a touch screen, stretches a standalone link's hit area to the target height around its text without moving anything.
+ * Not for a link whose overlay covers a positioned parent, such as a linked table row.
+ */
+export const touchTarget = tv({
+  base: 'pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:h-target pointer-coarse:before:-translate-y-1/2',
+})
+
 /** The keyboard focus ring for custom interactive elements. */
 export const focusRing = tv({
   base: 'focus-visible:outline-ring focus-visible:outline-focus focus-visible:outline-offset-ring',

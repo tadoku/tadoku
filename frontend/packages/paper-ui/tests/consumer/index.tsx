@@ -1,6 +1,6 @@
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
-import { Button, DRAWER_PLACEMENTS, Drawer, Tabs, buttonClassName, chartPalette, chartSeries, type AutocompleteInputProps, type ButtonProps, type ChartSeries, type DrawerProps, type RadioSelectProps, type TabsRootProps, type ToastOptions } from "paper-ui"
+import { Button, DRAWER_PLACEMENTS, Drawer, Tabs, buttonClassName, chartPalette, chartSeries, type AutocompleteInputProps, type ButtonProps, type ChartSeries, type DrawerProps, type NavbarItem, type RadioSelectProps, type TabsRootProps, type ToastOptions } from "paper-ui"
 import { CATALOG_LIFECYCLES, catalogRegistry, defineCatalogFixture, validateCatalogRegistry, type CatalogDocument, type CatalogFixture, type CatalogRegistry } from "paper-ui/catalog"
 
 const registry: CatalogRegistry = catalogRegistry;
@@ -71,3 +71,9 @@ void document;
 void series;
 void validateCatalogRegistry(registry);
 void renderToString(createElement("div", null, fixture.render()));
+
+const home = { type: "link", id: "home", label: "Home", href: "/" } as const;
+const withIcon = { ...home, icon: <svg /> };
+void (home satisfies NavbarItem);
+// @ts-expect-error Navbar links only render their label.
+void (withIcon satisfies NavbarItem);

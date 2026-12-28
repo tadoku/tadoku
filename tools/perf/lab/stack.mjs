@@ -78,7 +78,7 @@ export const awaitFile = (file, seconds = 300) =>
 function apiContainer({ name, image, port, metricsPort, database, valkeyUrl }) {
   const env = {
     API_PRODUCTION: 'true',
-    API_SCORING_ENGINE_ENABLED: 'false',
+    API_SCORING_ENGINE_ENABLED: 'true',
     API_PORT: `${port}`,
     API_METRICS_PORT: `${metricsPort}`,
     API_JWKS: 'http://127.0.0.1:8080/jwks.json',

@@ -38,6 +38,7 @@ go_test(
         "crossfile_test.go",
         "e2e_test.go",
         "errorrules_test.go",
+        "featureflags_test.go",
         "harness_test.go",
         "identity_test.go",
         "interfaces_test.go",

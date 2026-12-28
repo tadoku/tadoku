@@ -20,6 +20,12 @@ var (
 		"cmd/", "infra/", "internal/featureflags/", "internal/test", "internal/timex/",
 		"app/api/identity_settings.go", "app/worker/runtime.go", "transport/http/observability.go",
 	}
+	featureFlagWiring = setOf(
+		"cmd/tadoku-api/main.go",
+		"infra/flipt/client.go",
+		"infra/flipt/provider.go",
+		"internal/testflipt/fixture.go",
+	)
 	providerConstructors = map[string]func(string) bool{
 		"github.com/jackc/pgx/v5":         func(name string) bool { return strings.HasPrefix(name, "Connect") },
 		"github.com/jackc/pgx/v5/pgxpool": func(name string) bool { return strings.HasPrefix(name, "New") },
@@ -345,8 +351,9 @@ func importRules(s *source) {
 			)
 		case (importPath == "math/rand" || importPath == "math/rand/v2") && s.rel != "app/worker/runtime.go":
 			s.report(spec.Pos(), "math-rand", "read crypto/rand for tokens and secrets, internal/uuidx for IDs")
-		case s.in("features/") && importPath == apiModule+"internal/featureflags":
-			s.report(spec.Pos(), "feature-flags", "evaluate flags in app/ and pass the decision to the feature")
+		case importPath == apiModule+"internal/featureflags" && !s.in("app/") && !featureFlagWiring[s.rel]:
+			s.report(spec.Pos(), "feature-flags",
+				"evaluate flags in app/ and either gate the request there or pass the decision to the feature")
 		case importPath == "encoding/xml":
 			s.report(spec.Pos(), "request-body", "the API accepts JSON only; no XML adapters")
 		case importPath == "github.com/jackc/pgerrcode" && !s.in("infra/postgres/"):

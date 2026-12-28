@@ -73,12 +73,10 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/coverage/**",
-    "**/.next/**",
     "**/.output/**",
     "**/.tanstack/**",
     "**/routeTree.gen.ts",
-    "packages/api-client/src/generated/**",
-    "**/next-env.d.ts"
+    "packages/api-client/src/generated/**"
   ],
   "overrides": [
     {

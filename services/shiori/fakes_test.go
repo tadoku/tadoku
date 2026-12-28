@@ -255,7 +255,7 @@ func fakeTadoku(t *testing.T) *tadoku {
 			"duration_seconds": entry.DurationSeconds,
 		}
 		if entry.UnitKey != "" {
-			saved["amount"] = entry.Amount
+			saved["amount"] = float32(entry.Amount)
 			for _, unit := range fakeUnits {
 				if unit.Key == entry.UnitKey && unit.Fits(entry.ActivityID, entry.LanguageCode) {
 					saved["unit"] = map[string]string{"key": unit.Key, "name": unit.Name}

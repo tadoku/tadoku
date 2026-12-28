@@ -2,13 +2,15 @@ import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import YAML from 'yaml';
-import {misnamedOperations, parseContract, publicViews, sourceView, v1View} from './api-contract.mjs';
+import {misnamedOperations, parseContract, publicViews, sourceView, unboundedRequestFields, v1View} from './api-contract.mjs';
 
 const contractText = await readFile('../services/tadoku-api/spec/openapi.yaml', 'utf8');
 const contract = parseContract(contractText);
 const serverCodegen = parseContract(await readFile('../services/tadoku-api/spec/server-codegen.yaml', 'utf8'));
 const v1Contract = parseContract(await readFile('../services/tadoku-api/spec/v1/openapi.yaml', 'utf8'));
 const callbackServerCodegen = parseContract(await readFile('../services/tadoku-api/spec/callback-server-codegen.yaml', 'utf8'));
+const unboundedAllowlist = (await readFile('../services/tadoku-api/spec/unbounded-request-fields.txt', 'utf8'))
+  .split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
 
 test('bundled contract has unique YAML anchors', () => {
   const anchors = new Set();
@@ -98,4 +100,24 @@ test('public views include the v1 reference', () => {
   assert.ok(v1, 'no v1 view');
   assert.equal(v1.view.info.title, v1Contract.info.title);
   assert.deepEqual(Object.keys(v1.view.paths).sort(), Object.keys(v1Contract.paths).sort());
+});
+
+test('request fields have a maxLength or maxItems, except the allowlisted ones', () => {
+  const unbounded = [...unboundedRequestFields(contract), ...unboundedRequestFields(v1Contract).map(name => `v1 ${name}`)];
+  assert.deepEqual(unbounded.filter(name => !unboundedAllowlist.includes(name)), [],
+    'add maxLength or maxItems to these request fields');
+  assert.deepEqual(unboundedAllowlist.filter(name => !unbounded.includes(name)), [],
+    'delete these lines from services/tadoku-api/spec/unbounded-request-fields.txt, which only shrinks');
+});
+
+test('an unbounded request field is found', () => {
+  const string = {type: 'string'};
+  const seeded = {paths: {'/x/{id}': {parameters: [{in: 'path', name: 'id', schema: string}], post: {operationId: 'X',
+    parameters: [{$ref: '#/components/parameters/Q'}],
+    requestBody: {content: {'application/json': {schema: {$ref: '#/components/schemas/Body'}}}}}}},
+  components: {parameters: {Q: {in: 'query', name: 'q', schema: {type: 'string', maxLength: 9}}},
+    schemas: {Body: {type: 'object', properties: {tags: {type: 'array', maxItems: 5, items: string},
+      kind: {type: 'string', enum: ['a']}, at: {type: 'string', format: 'date-time'},
+      ids: {type: 'array', items: {type: 'string', format: 'uuid'}}}}}}};
+  assert.deepEqual(unboundedRequestFields(seeded), ['Body.ids', 'Body.tags[]', 'X path.id']);
 });

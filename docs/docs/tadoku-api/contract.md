@@ -40,7 +40,9 @@ under its own `api-v1-breaking` label instead of `api-breaking`.
   boundary response the contract does not document per operation. So is the
   400 for a path, query or JSON body with a NUL character or invalid UTF-8,
   which PostgreSQL text cannot hold (`withStorableText` in `transport/http/`).
-- Bound every request payload with `maxLength` and `maxItems`.
+- Bound every request payload with `maxLength` and `maxItems`. Enums, UUIDs and
+  dates need neither. `services/tadoku-api/spec/unbounded-request-fields.txt`
+  lists the fields that predate the check and only shrinks.
 - The decoder ignores undeclared properties unless the contract sets
   `additionalProperties: false`, so removing a field stays compatible with
   clients that still send it.

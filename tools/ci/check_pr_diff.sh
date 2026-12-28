@@ -11,7 +11,8 @@
 # - a change to authentication or shared ban enforcement (internal/permissions) bundled with anything but its tests, test data and docs;
 #   the auth-bundled label (AUTH_BUNDLED=true) allows it;
 # - removing a key from the fixture JWKS, which signed tokens in the e2e test data still name;
-# - a path added to tools/ci/gopolicy/test-layout-allowlist.txt, which only shrinks;
+# - a path added to tools/ci/gopolicy/test-layout-allowlist.txt, or a field added to
+#   services/tadoku-api/spec/unbounded-request-fields.txt: both only shrink;
 # - new Kratos references in services/ or k8s/: Kratos is offline, and nothing may start it or call its APIs;
 # - fixture credentials (TADOKU_DEV_{ADMIN,READER}_{EMAIL,PASSWORD}) set to a literal: override them outside Git;
 # - a file under .dev/ that is not a task or workload .dev/config.yaml or .dev/BUILD.bazel names, or a dev-cli file:
@@ -165,6 +166,13 @@ if [[ -f $layout ]] && git cat-file -e "$base:$layout" 2>/dev/null; then
     [[ -n $entry ]] && fail "$layout" "adds $entry; the allowlist only shrinks. Write the test as package <name>_test \
 through the exported API, or in the service's e2e/."
   done < <(comm -13 <(git show "$base:$layout" | entries) <(entries <"$layout"))
+fi
+
+sizes=services/tadoku-api/spec/unbounded-request-fields.txt
+if [[ -f $sizes ]] && git cat-file -e "$base:$sizes" 2>/dev/null; then
+  while read -r entry; do
+    [[ -n $entry ]] && fail "$sizes" "adds $entry; the allowlist only shrinks. Give the field a maxLength or maxItems."
+  done < <(comm -13 <(git show "$base:$sizes" | entries) <(entries <"$sizes"))
 fi
 
 jwks=services/tadoku-api/e2e/testdata/authentication.jwks.json

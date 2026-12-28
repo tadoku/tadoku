@@ -34,6 +34,7 @@ go_test(
     srcs = [
         "command_lock_test.go",
         "copy_production_test.go",
+        "development_accounts_test.go",
         "lifecycle_test.go",
         "tenant_rows_test.go",
     ],
@@ -48,6 +49,7 @@ go_test(
     ],
     deps = [
         ":tenantlifecycle",
+        "//services/tadoku-api/features/identity",
         "//services/tadoku-api/features/jobqueue",
         "//services/tadoku-api/features/leaderboard",
         "//services/tadoku-api/features/pages",

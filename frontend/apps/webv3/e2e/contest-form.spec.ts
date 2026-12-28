@@ -20,10 +20,11 @@ test('a member creates a community contest that starts today', async ({ readerCo
   await hydrated(page)
 
   const title = `Webv3 member contest ${randomUUID().slice(0, 8)}`
+  const [start, end, deadline] = [utcDay(), utcDay(30), utcDay(14)]
   await page.getByRole('textbox', { name: 'Title', exact: true }).fill(title)
-  await page.getByLabel('Start date').fill(utcDay())
-  await page.getByLabel('End date').fill(utcDay(30))
-  await page.getByLabel('Sign-up deadline').fill(utcDay(14))
+  await page.getByLabel('Start date').fill(start)
+  await page.getByLabel('End date').fill(end)
+  await page.getByLabel('Sign-up deadline').fill(deadline)
   await expect(page.getByLabel('Official round')).toHaveCount(0)
   await page.getByRole('button', { name: 'Create contest', exact: true }).click()
 
@@ -31,7 +32,7 @@ test('a member creates a community contest that starts today', async ({ readerCo
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('member-contest.png'), fullPage: true })
   await expectStored(readerContext, createdId(page), {
-    title, official: false, contest_start: utcDay(), contest_end: utcDay(30), registration_end: utcDay(14),
+    title, official: false, contest_start: start, contest_end: end, registration_end: deadline,
   })
 })
 

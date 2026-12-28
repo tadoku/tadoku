@@ -259,13 +259,27 @@ func readsClock(expr node) bool {
 	return found
 }
 
-// mainTables returns the first table after from in every select that produces the statement's rows: the
-// statement itself, its CTEs, set operations and derived tables. Subquery expressions filter or annotate the
-// querying feature's rows, so like joins they may read other features' tables.
+// mainTables follows the sources of a query's rows. A subquery expression can supply those
+// rows when the outer select has no FROM.
 func mainTables(stmt node, ctes map[string]bool) []string {
 	var found []string
-	var visit func(n node)
-	visit = func(n node) {
+	var visit func(node) bool
+	visit = func(n node) bool {
+		if rv, ok := n["RangeVar"].(node); ok {
+			if table := str(rv["relname"]); !ctes[table] && unqualified(rv) {
+				found = append(found, table)
+			}
+			return true
+		}
+		if sub, ok := n["RangeSubselect"].(node); ok {
+			query, _ := sub["subquery"].(node)
+			return visit(query)
+		}
+		if join, ok := n["JoinExpr"].(node); ok {
+			return visitJoin(join, visit)
+		}
+
+		hasTable := false
 		for key, value := range n {
 			body, _ := value.(node)
 			if with, ok := body["withClause"].(node); ok {
@@ -285,28 +299,54 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 			}
 			for _, arm := range []string{"larg", "rarg"} {
 				if sub, ok := body[arm].(node); ok {
-					visit(node{"SelectStmt": sub})
+					hasTable = visit(node{"SelectStmt": sub}) || hasTable
 				}
 			}
-			if from := list(body["fromClause"]); len(from) > 0 {
-				item := from[0]
-				for item["JoinExpr"] != nil {
-					join, _ := item["JoinExpr"].(node)
-					item, _ = join["larg"].(node)
-				}
-				if rv, ok := item["RangeVar"].(node); ok && !ctes[str(rv["relname"])] && unqualified(rv) {
-					found = append(found, str(rv["relname"]))
-				}
-				if sub, ok := item["RangeSubselect"].(node); ok {
-					if query, ok := sub["subquery"].(node); ok {
-						visit(query)
+			from := list(body["fromClause"])
+			for _, item := range from {
+				hasTable = visit(item) || hasTable
+			}
+			if len(from) == 0 {
+				for field, expr := range body {
+					if field != "withClause" && field != "larg" && field != "rarg" {
+						visitSubqueries(expr, visit)
 					}
 				}
 			}
 		}
+		return hasTable
 	}
 	visit(stmt)
 	return found
+}
+
+func visitJoin(join node, visit func(node) bool) bool {
+	left, _ := join["larg"].(node)
+	right, _ := join["rarg"].(node)
+	hasTable := visit(left)
+	cross := join["jointype"] == "JOIN_INNER" && join["quals"] == nil &&
+		join["usingClause"] == nil && join["isNatural"] != true
+	if !hasTable || cross || join["jointype"] == "JOIN_RIGHT" || join["jointype"] == "JOIN_FULL" {
+		return visit(right) || hasTable
+	}
+	return true
+}
+
+func visitSubqueries(expr any, visit func(node) bool) {
+	switch n := expr.(type) {
+	case node:
+		if n["SelectStmt"] != nil {
+			visit(n)
+			return
+		}
+		for _, child := range n {
+			visitSubqueries(child, visit)
+		}
+	case []any:
+		for _, child := range n {
+			visitSubqueries(child, visit)
+		}
+	}
 }
 
 // draftOnly reports whether a where clause has a top-level status = 'draft' condition on the updated table.

@@ -12,6 +12,7 @@ const featureIdentity = "github.com/tadoku/tadoku/services/tadoku-api/features/i
 var identityReadOnlyNames = map[string]bool{
 	"ReadService":  true,
 	"Account":      true,
+	"AccountList":  true,
 	"AccountPage":  true,
 	"ListAccounts": true,
 	"Email":        true,

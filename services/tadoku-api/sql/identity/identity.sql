@@ -260,12 +260,12 @@ values (
   current_setting('tadoku.tenant'),
   sqlc.arg(id),
   sqlc.arg(display_name),
-  coalesce((
+  least((
     select created_at
     from users
     where tenant = 'tadoku/prod'
       and id = sqlc.arg(id)
-  ), now() at time zone 'UTC'),
+  ), now() at time zone 'UTC' - interval '2 months'),
   now() at time zone 'UTC'
 )
 on conflict (tenant, id) do nothing;

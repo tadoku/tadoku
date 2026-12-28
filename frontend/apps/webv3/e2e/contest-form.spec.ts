@@ -1,5 +1,39 @@
 import { randomUUID } from 'node:crypto'
-import { admin, api, expect, hydrated, isSaveRequest, statValue, test, webv3 } from './logging-fixtures'
+import type { BrowserContext, Page } from '@playwright/test'
+import { accountId, admin, api, expect, hydrated, isSaveRequest, reader, statValue, test, webv3 } from './logging-fixtures'
+
+const utcDay = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+const createdId = (page: Page) => new URL(page.url()).pathname.split('/')[2]
+
+async function expectStored(context: BrowserContext, id: string, expected: Record<string, unknown>) {
+  const contest = await (await context.request.get(`${api}/immersion/contests/${id}`)).json() as Record<string, unknown>
+  expect(contest).toMatchObject({ ...expected, owner_user_id: await accountId(context) })
+}
+
+test('a member creates a community contest that starts today', async ({ readerContext }, testInfo) => {
+  test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
+  test.skip(!reader.email || !reader.password, 'Set E2E_READER_EMAIL and E2E_READER_PASSWORD')
+  const permission = await readerContext.request.get(`${api}/immersion/contests/create-permissions`)
+  expect(permission.status(), 'Dev Reader must be a month old with fewer than 12 contests this year; use a fresh tenant').toBe(200)
+  const page = await readerContext.newPage()
+  await page.goto('/contests/new')
+  await hydrated(page)
+
+  const title = `Webv3 member contest ${randomUUID().slice(0, 8)}`
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill(title)
+  await page.getByLabel('Start date').fill(utcDay())
+  await page.getByLabel('End date').fill(utcDay(30))
+  await page.getByLabel('Sign-up deadline').fill(utcDay(14))
+  await expect(page.getByLabel('Official round')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Create contest', exact: true }).click()
+
+  await expect(page).toHaveURL(/\/contests\/[0-9a-f-]{36}\/leaderboard\/1$/)
+  await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+  await page.screenshot({ path: testInfo.outputPath('member-contest.png'), fullPage: true })
+  await expectStored(readerContext, createdId(page), {
+    title, official: false, contest_start: utcDay(), contest_end: utcDay(30), registration_end: utcDay(14),
+  })
+})
 
 test('an administrator creates an official round with dates last year', async ({ adminContext }, testInfo) => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
@@ -39,4 +73,7 @@ test('an administrator creates an official round with dates last year', async ({
   // Only official rounds list Tadoku as the organizer. Community contests name their creator.
   await expect(statValue(page, 'Organized by')).toHaveText('Tadoku')
   await page.screenshot({ path: testInfo.outputPath('official-round.png'), fullPage: true })
+  await expectStored(adminContext, createdId(page), {
+    title, official: true, contest_start: `${year}-01-01`, contest_end: `${year}-01-31`, registration_end: `${year}-01-15`,
+  })
 })

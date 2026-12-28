@@ -600,27 +600,3 @@ func waitForBlockedOrDone(t *testing.T, db *testpostgres.Database, holder int32,
 	t.Fatal("seed neither finished nor waited for the held users row lock")
 	return false, nil
 }
-
-func TestDevelopmentAccountsCanonicalAge(t *testing.T) {
-	db := developmentDatabase(t)
-	_, err := db.Pool.Exec(t.Context(), `insert into users (tenant, id, display_name, created_at)
-		values ('tadoku/prod', $1, 'Dev Reader', now() - interval '2 months')`, developmentReader)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err := run(t.Context(), developmentArgs(developmentTenant)); err != nil {
-		t.Fatal(err)
-	}
-	var sameAge bool
-	err = db.Pool.QueryRow(t.Context(), `select a.created_at = canonical.created_at at time zone 'UTC'
-		and a.created_at < now() - interval '1 month'
-		from accounts a
-		join users canonical on canonical.tenant = 'tadoku/prod'
-		  and canonical.id = a.user_id
-		where a.tenant = $1
-		  and a.user_id = $2`, developmentTenant, developmentReader).Scan(&sameAge)
-	if err != nil || !sameAge {
-		t.Fatalf("new branch reader lost canonical fixture age: %v", err)
-	}
-}

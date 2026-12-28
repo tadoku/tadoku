@@ -44,6 +44,13 @@ Request `/assets/missing.js` on each host. Expect a short `text/plain` 404 with
 404 page. In each built app, check that a script and stylesheet linked by the
 page load with status 200 and immutable caching.
 
+## Undecodable Webv3 paths
+
+Run `e2e/malformed-path.spec.ts` against Vite and the built server. Opening
+`/pages/%FF`, `/assets/%E0%A4` or `/%` should return 400 with plain text
+`Bad Request\n` and `Cache-Control: no-store`. An invalid escape in the query
+alone (`/healthz?value=%FF`) should still return 200.
+
 ## Sweep and maintenance
 
 Open suggestions in Log activity (Tags), Create contest (Allowed languages)

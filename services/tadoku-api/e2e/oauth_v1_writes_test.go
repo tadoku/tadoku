@@ -17,7 +17,7 @@ import (
 // logs and records its app on what it creates, while revocation, scopes, bans, the oauth-apps flag, account deletion
 // and the per-user budget of 60 log writes an hour across apps each refuse it.
 func TestOAuthV1Writes(t *testing.T) {
-	g := startOAuthGatewayWithScoring(t, true)
+	g := startOAuthGateway(t)
 	writer, admin, other := g.user(true), g.user(true), g.user(true)
 	banned, flagOff, leaving := g.user(true), g.user(false), g.user(true)
 	g.relate("admins", admin)

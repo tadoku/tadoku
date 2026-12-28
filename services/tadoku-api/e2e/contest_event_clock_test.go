@@ -46,7 +46,7 @@ func TestContestEventsOfALogFollowCommitOrderAcrossClocks(t *testing.T) {
 			)
 			create.Header.Set("Content-Type", "application/json")
 			s.clock.Set(tc.createdAt)
-			created := s.serveWith(t, scoringEnabledHandler, role, user, create)
+			created := s.serveWith(t, api.handler, role, user, create)
 			requireBody(t, created, http.StatusOK, "")
 			var log struct {
 				ID string `json:"id"`
@@ -57,7 +57,7 @@ func TestContestEventsOfALogFollowCommitOrderAcrossClocks(t *testing.T) {
 
 			s.clock.Set(tc.removedAt)
 			remove := httptest.NewRequest(http.MethodDelete, "/immersion/logs/"+log.ID, nil)
-			requireBody(t, s.serveWith(t, scoringEnabledHandler, role, user, remove), http.StatusOK, "")
+			requireBody(t, s.serveWith(t, api.handler, role, user, remove), http.StatusOK, "")
 
 			read := httptest.NewRequest(http.MethodGet, "/immersion/contests/"+contestID+"/events", nil)
 			response := s.serve(t, role, user, read)

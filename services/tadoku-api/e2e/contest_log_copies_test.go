@@ -95,7 +95,7 @@ var (
 			copies:   ownerLanguageActivityTags,
 			guarded:  true,
 			how:      "copies the log on running contests only",
-			provedBy: "update_scored",
+			provedBy: "update",
 		},
 		"UpdateOngoingContestLogs": {
 			writes:   "update contest_logs",
@@ -330,7 +330,6 @@ type copyRequest struct {
 
 var contestLogCopyWrites = []struct {
 	name     string
-	scoring  bool
 	requests []copyRequest
 	worker   bool
 	ended    func([]map[string]any) []map[string]any
@@ -339,9 +338,6 @@ var contestLogCopyWrites = []struct {
 		body: `{"registration_ids":["e0000000-0000-4000-8000-0000000000d1"],"language_code":"eng","activity_id":2,` +
 			`"duration_seconds":300,"tags":[" Zine ","book"]}`}}},
 	{name: "update", requests: []copyRequest{{as: user, method: http.MethodPut,
-		path: "/immersion/logs/d0000000-0000-4000-8000-0000000000d1",
-		body: `{"duration_seconds":900,"tags":["podcast","anime"]}`}}},
-	{name: "update_scored", scoring: true, requests: []copyRequest{{as: user, method: http.MethodPut,
 		path: "/immersion/logs/d0000000-0000-4000-8000-0000000000d1",
 		body: `{"duration_seconds":900,"tags":["podcast","anime"]}`}}},
 	{name: "attach", requests: []copyRequest{{as: user, method: http.MethodPut,
@@ -438,15 +434,11 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 			s := newCopyScenario(t)
 			before := endedContestLogs(t, s)
 
-			handler := api.handler
-			if write.scoring {
-				handler = scoringEnabledHandler
-			}
 			for _, sent := range write.requests {
 				request := httptest.NewRequest(sent.method, sent.path, strings.NewReader(sent.body))
 				request.Host = "api.test"
 				request.Header.Set("Content-Type", "application/json")
-				response := s.serveFixture(t, handler, request, tokens[sent.as])
+				response := s.serveFixture(t, api.handler, request, tokens[sent.as])
 				if response.Code >= 300 {
 					t.Fatalf("%s %s = %d %s", sent.method, sent.path, response.Code, response.Body)
 				}

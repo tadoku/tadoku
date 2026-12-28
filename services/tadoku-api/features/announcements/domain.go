@@ -109,6 +109,9 @@ func validateAnnouncementFields(
 	if utf8.RuneCountInString(namespace) > contentlimits.NamespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
+	if strings.ContainsAny(namespace, `/\`) {
+		return errx.NewInvalidInputError("namespace must not contain a slash or backslash")
+	}
 	if title == "" {
 		return errx.NewInvalidInputError("title is required")
 	}

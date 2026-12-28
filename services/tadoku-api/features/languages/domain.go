@@ -1,6 +1,7 @@
 package languages
 
 import (
+	"strings"
 	"unicode/utf8"
 
 	domainlanguages "github.com/tadoku/tadoku/services/tadoku-api/domain/languages"
@@ -28,6 +29,9 @@ func (p languageParameters) Validate() error {
 	}
 	if len(p.Code) > 10 {
 		return errx.NewInvalidInputError("code must be at most 10 bytes")
+	}
+	if strings.ContainsAny(p.Code, `/\`) {
+		return errx.NewInvalidInputError("code must not contain a slash or backslash")
 	}
 	if len(p.Name) < 1 {
 		return errx.NewInvalidInputError("name is required")

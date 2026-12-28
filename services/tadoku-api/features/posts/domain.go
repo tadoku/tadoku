@@ -82,6 +82,9 @@ func validatePostFields(namespace, slug, title, content string) error {
 	if utf8.RuneCountInString(namespace) > contentlimits.NamespaceMaxLength {
 		return errx.NewInvalidInputError("namespace must be at most 50 characters")
 	}
+	if strings.ContainsAny(namespace, `/\`) {
+		return errx.NewInvalidInputError("namespace must not contain a slash or backslash")
+	}
 	if utf8.RuneCountInString(slug) <= 1 {
 		return errx.NewInvalidInputError("slug must be at least 2 characters")
 	}
@@ -90,6 +93,9 @@ func validatePostFields(namespace, slug, title, content string) error {
 	}
 	if slug != strings.ToLower(slug) {
 		return errx.NewInvalidInputError("slug must be lowercase")
+	}
+	if strings.ContainsAny(slug, `/\`) {
+		return errx.NewInvalidInputError("slug must not contain a slash or backslash")
 	}
 	if title == "" {
 		return errx.NewInvalidInputError("title is required")

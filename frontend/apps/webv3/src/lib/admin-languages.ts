@@ -21,7 +21,7 @@ export const languageFailures: Record<Extract<LanguageSaveResult, { ok: false }>
   exists: 'A language with this code already exists.',
   rejected: 'The API rejected this language. Check the code and name.',
   forbidden: 'Every tenant shares the language list, so only an administrator in production can change it. Nothing changed.',
-  unavailable: 'The language couldn’t be saved. Try again.',
+  unavailable: 'Couldn’t confirm the language change. Reload to check before trying again.',
 }
 
 /** A form validator for a required value of at most `limit` characters, named by `label`. */

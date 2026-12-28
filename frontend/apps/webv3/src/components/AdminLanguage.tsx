@@ -8,6 +8,7 @@ import { flushSync } from 'react-dom'
 import { isoReferenceHref, languageFailures, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
 import { stringifySearch } from '../lib/search'
+import { failureMessage } from '../lib/result'
 import { AdminDetail, InspectorAction, InspectorRow } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
@@ -141,10 +142,10 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
       if (!mounted.current) {
         toast.add(result.ok
           ? { title: `Renamed to ${name}`, variant: 'success' }
-          : { title: languageFailures[result.reason], variant: 'danger' })
+          : { title: failureMessage(languageFailures, result.reason), variant: 'danger' })
         return
       }
-      if (!result.ok) return setFailure(languageFailures[result.reason])
+      if (!result.ok) return setFailure(failureMessage(languageFailures, result.reason))
       close()
       const id = toast.add({
         title: `Renamed to ${name}`,
@@ -159,7 +160,7 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
             if (mounted.current) setUndoing(false)
             toast.add(undone.ok
               ? { title: `Name restored to ${previous}`, variant: 'success' }
-              : { title: languageFailures[undone.reason], variant: 'danger' })
+              : { title: failureMessage(languageFailures, undone.reason), variant: 'danger' })
           },
         },
       })

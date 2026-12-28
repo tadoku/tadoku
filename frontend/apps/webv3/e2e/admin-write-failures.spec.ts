@@ -142,7 +142,7 @@ test('a ban, a rename and an account deletion name an outage and a lost admin se
   await account.getByRole('region', { name: 'Access' }).getByRole('button', { name: 'Ban…' }).click()
   const ban = page.getByRole('dialog', { name: /^Ban / })
   await ban.getByRole('textbox', { name: 'Reason' }).fill('Webv3 write failures: ban a disposable account')
-  await failTwiceThenRetry(page, 'ban', ban.getByRole('alert'), 'The change couldn’t be saved. Try again.', async () => {
+  await failTwiceThenRetry(page, 'ban', ban.getByRole('alert'), 'Couldn’t confirm the access change. Reload to check before trying again.', async () => {
     await ban.getByRole('button', { name: 'Ban user' }).click()
   })
   await expect(ban).toBeHidden()

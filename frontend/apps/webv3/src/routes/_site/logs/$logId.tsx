@@ -16,6 +16,7 @@ import { AppLink, renderLink } from '../../../components/router-link'
 import { PendingView } from '../../../components/StatusViews'
 import { pageUnavailable } from '../../../lib/page-status'
 import { noindex } from '../../../lib/page-meta'
+import { failureMessage } from '../../../lib/result'
 export const Route = createFileRoute('/_site/logs/$logId')({
   head: () => ({ meta: [{ title: 'Activity · Tadoku' }, noindex] }),
   loader: async ({ context, params }) => {
@@ -130,7 +131,7 @@ function OwnerActions({ log, viewerId }: { log: ImmersionLog; viewerId: string }
           cancelLabel: 'Keep log',
           onConfirm: async () => {
             const result = await deleteLog(viewerId, log)
-            if (!result.ok) return deleteFailures[result.reason]
+            if (!result.ok) return failureMessage(deleteFailures, result.reason)
             window.location.assign(links.profile(log.user_id))
             return null
           },

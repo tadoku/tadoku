@@ -65,6 +65,8 @@ administrators get neither of those two.
   refuses every language change inline, keeping what was typed; only
   production accepts one, so the spec's successful rename with Undo and add run
   against stand-in API answers. Existing language codes aren't editable.
+  For a stale tab, replace the rename refusal reason with an unknown one.
+  Check that the save error appears and the typed name stays in the field.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
   user from the list and check the inspector's details, and below `lg` the way back. The Logs

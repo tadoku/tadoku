@@ -104,36 +104,6 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
   await testInfo.attach('edited-record', { body: JSON.stringify({ before, after }, null, 2), contentType: 'application/json' })
 })
 
-for (const [activity, activityId] of [['Reading', 1], ['Writing', 3]] as const) {
-  test(`editing a time-only ${activity} log preserves its duration without an amount`, async ({ page, readerContext }) => {
-    test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
-    const data = { language_code: 'jpn', activity_id: activityId, duration_seconds: 1200, tags: [] }
-    const created = await readerContext.request.post(`${api}/immersion/logs`, { data })
-    expect(created.status()).toBe(200)
-    const { id } = await created.json()
-    await page.goto(`/logs/${id}`)
-    await expect(page.getByText('20 min', { exact: true })).toBeVisible()
-    await expect(page.getByText('Amount', { exact: true })).toHaveCount(0)
-
-    await chooseLogAction(page, 'Edit log')
-    await expect(saveChanges(page)).toBeEnabled({ timeout: 15_000 })
-    await expect(page.getByRole('spinbutton', { name: /^Amount/ })).toHaveValue('')
-    await expect(estimate(page)).toHaveText(await apiEstimate(page, readerContext, data))
-    await timeSpent(page).fill('0')
-    await saveChanges(page).click()
-    await expect(timeSpent(page)).toBeFocused()
-    await timeSpent(page).fill('20')
-    const text = `edited-${activity}-${Date.now()}`
-    await description(page).fill(text)
-    await saveChanges(page).click()
-    await expect(page).toHaveURL(`${webv3}/logs/${id}`)
-    await page.reload()
-    await expect(logDescription(page)).toHaveText(text)
-    await expect(page.getByText('20 min', { exact: true })).toBeVisible()
-    await expect(page.getByText('Amount', { exact: true })).toHaveCount(0)
-  })
-}
-
 test('a new Reading log still requires an amount when time is filled in', async ({ readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const page = await readerContext.newPage()

@@ -100,6 +100,7 @@ The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
 `frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-activity-time.spec.ts`,
 `frontend/apps/webv3/e2e/logging-layout.spec.ts`,
 `frontend/apps/webv3/e2e/logging-tags.spec.ts`, `frontend/apps/webv3/e2e/logging-edit.spec.ts`,
+`frontend/apps/webv3/e2e/logging-optional-amount.spec.ts`,
 `frontend/apps/webv3/e2e/logging-contests.spec.ts`, `frontend/apps/webv3/e2e/logging-session.spec.ts`,
 `frontend/apps/webv3/e2e/profile.spec.ts`, `frontend/apps/webv3/e2e/current-link.spec.ts`,
 `frontend/apps/webv3/e2e/activity-colours.spec.ts` and `frontend/apps/webv3/e2e/exports.spec.ts`

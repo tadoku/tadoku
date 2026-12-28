@@ -201,26 +201,8 @@ verify_case "verify refuses an unreadable suite result" fail 'not json'
 # deploy starts the branch while the development base still rolls out. Its kubectl reports a base on another image until
 # dev up ran, then on the image in $STUB/settles-on, and its curl is that base serving the branch's route.
 mkdir -p "$STUB/deploy-bin" "$STUB/deploy"
-cat >"$STUB/deploy-bin/kubectl" <<EOF
-#!/usr/bin/env bash
-if [[ " \$* " == *" rollout status "* ]]; then
-  [[ " \$* " == *" -n tdk-dev-frontend-auth rollout status deployment/frontend-authv2 --timeout="[1-9]*s" " ]] || exit 2
-  if [[ -f "$STUB/auth-rolling" ]]; then echo "account rollout timed out" >&2; exit 1; fi
-  exit 0
-fi
-if [[ " \$* " == *" get jobs "* ]]; then
-  [[ " \$* " == *" -n tdk-dev-data "* && " \$* " == *"dev-cli.io/route=r1,dev-cli.io/service=tenant "* ]] || exit 2
-  cat "$STUB/jobs"
-  exit
-fi
-base=sha256:$(printf '%064d' 2)
-[[ ! -e $STUB/dev-up ]] || base=\$(<$STUB/settles-on)
-"$STUB/verify-bin/kubectl" "\$@" | sed "s/$candidate/\$base/"
-if [[ -f "$STUB/fail-read" && " \$* " == *" get \$(<"$STUB/fail-read") "* ]]; then
-  rm "$STUB/fail-read"
-  exit 1
-fi
-EOF
+export candidate
+cp "$root/scripts/ops/testdata/webv3-release-gate/kubectl" "$STUB/deploy-bin/kubectl"
 cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
 case "\$*" in
@@ -255,7 +237,32 @@ deploy() {
 touch "$STUB/auth-rolling"
 check "deploy refuses an unfinished account rollout" says "account rollout timed out" deploy "$candidate"
 rm "$STUB/auth-rolling"
+echo '{"items":[{"metadata":{"uid":"first"},"status":{"conditions":[{"type":"Ready","status":"True"}],
+  "containerStatuses":[{"name":"sidecar","restartCount":9},{"name":"tadoku-api","restartCount":0,"message":"private"}]}}]}' >"$STUB/api"
 check "deploy starts the branch before the base settles" prints "The development base runs $candidate" deploy "$candidate"
+check "deploy saves only branch API pod evidence" jq -e '. == [{"uid":"first","ready":true,"restarts":0}]' "$STUB/deploy/api-before.json"
+mkdir "$STUB/handoff"
+echo 'ROUTE=gha-webv3-gate-1-2-abcdef01' >"$STUB/handoff/route.env"
+printf '#!/bin/sh\necho webv3-gate-1-2-3\n' >"$STUB/deploy-bin/git"
+chmod +x "$STUB/deploy-bin/git"
+handoff() {
+  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_OWNER=gha GATE_SHARD=1/3 GITHUB_RUN_ID=2 GITHUB_RUN_ATTEMPT=3 \
+    GITHUB_SHA=test "$tool" handoff "$STUB/handoff"
+}
+echo '{"items":[{"metadata":{"uid":"second"},"status":{"conditions":[{"type":"Ready","status":"False"}],
+  "containerStatuses":[{"name":"tadoku-api","restartCount":2}]}}]}' >"$STUB/api"
+check "handoff works without a suite result" prints true handoff
+check "handoff records a replacement pod before teardown" jq -e '. == [{"uid":"second","ready":false,"restarts":2}]' \
+  "$STUB/handoff/api-after.json"
+echo '{"items":[]}' >"$STUB/api"
+check "teardown with no pods" prints true handoff
+check "empty snapshot" jq -e '. == []' "$STUB/handoff/api-after.json"
+rm "$STUB/api"
+check "an unavailable API snapshot does not prevent teardown" prints true handoff
+check "an unavailable snapshot is distinct from no pods" grep -qx null "$STUB/handoff/api-after.json"
+ln -sf /dev/full "$STUB/handoff/api-after.json"
+check "teardown despite a failed snapshot write" prints true handoff
+rm "$STUB/deploy-bin/git"
 tenant_failure() {
   local out code=0
   echo "$1" >"$STUB/jobs"

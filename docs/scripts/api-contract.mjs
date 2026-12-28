@@ -88,3 +88,40 @@ export function publicViews(contract, v1) {
     .map(([name, source]) => ({name, domain: source.domain, view: sourceView(contract, name)}));
   return v1 ? [...views, {name: 'v1', domain: 'v1', view: v1View(v1)}] : views;
 }
+
+// Request strings and arrays without maxLength or maxItems, named <Schema><path> or <operationId> <in><path>.
+// Enums, UUIDs and dates decode into bounded values and need neither.
+export function unboundedRequestFields(contract) {
+  const resolve = ref => ref.slice(2).split('/').reduce((node, key) => node[key], contract);
+  const found = new Set();
+  const walk = (schema, name, seen) => {
+    if (!schema) return;
+    if (schema.$ref) {
+      if (seen.has(schema.$ref)) return;
+      seen = new Set(seen).add(schema.$ref);
+      name = schema.$ref.split('/').pop();
+      schema = resolve(schema.$ref);
+    }
+    for (const part of [...schema.allOf ?? [], ...schema.oneOf ?? [], ...schema.anyOf ?? []]) walk(part, name, seen);
+    if (schema.type === 'string' && schema.maxLength === undefined && !schema.enum
+      && !['uuid', 'date', 'date-time'].includes(schema.format)) found.add(name);
+    if (schema.type === 'array') {
+      if (schema.maxItems === undefined) found.add(name);
+      walk(schema.items, `${name}[]`, seen);
+    }
+    for (const [key, property] of Object.entries(schema.properties ?? {})) walk(property, `${name}.${key}`, seen);
+    if (typeof schema.additionalProperties === 'object') walk(schema.additionalProperties, `${name}.*`, seen);
+  };
+  for (const item of Object.values(contract.paths)) {
+    for (const [method, operation] of Object.entries(item)) {
+      if (!httpMethods.has(method)) continue;
+      for (let parameter of [...item.parameters ?? [], ...operation.parameters ?? []]) {
+        if (parameter.$ref) parameter = resolve(parameter.$ref);
+        walk(parameter.schema, `${operation.operationId} ${parameter.in}.${parameter.name}`, new Set());
+      }
+      const body = operation.requestBody?.$ref ? resolve(operation.requestBody.$ref) : operation.requestBody;
+      for (const media of Object.values(body?.content ?? {})) walk(media.schema, `${operation.operationId} body`, new Set());
+    }
+  }
+  return [...found].sort();
+}

@@ -1,0 +1,81 @@
+# Request fields without maxLength or maxItems; checked by docs/scripts/api-contract.test.mjs. Only shrinks.
+ContentAnnouncement.content
+ContentAnnouncement.namespace
+ContentAnnouncement.title
+ContentAnnouncementCreate path.namespace
+ContentAnnouncementDelete path.id
+ContentAnnouncementDelete path.namespace
+ContentAnnouncementFindByID path.id
+ContentAnnouncementFindByID path.namespace
+ContentAnnouncementList path.namespace
+ContentAnnouncementListActive path.namespace
+ContentAnnouncementUpdate path.id
+ContentAnnouncementUpdate path.namespace
+ContentPage.html
+ContentPage.slug
+ContentPage.title
+ContentPageCreate path.namespace
+ContentPageDelete path.namespace
+ContentPageDelete path.slug
+ContentPageFindBySlug path.namespace
+ContentPageFindBySlug path.slug
+ContentPageList path.namespace
+ContentPageUpdate path.namespace
+ContentPageUpdate path.slug
+ContentPageVersionGet path.id
+ContentPageVersionGet path.namespace
+ContentPageVersionList path.id
+ContentPageVersionList path.namespace
+ContentPost.content
+ContentPost.namespace
+ContentPost.slug
+ContentPost.title
+ContentPostCreate path.namespace
+ContentPostDelete path.namespace
+ContentPostDelete path.slug
+ContentPostFindBySlug path.namespace
+ContentPostFindBySlug path.slug
+ContentPostList path.namespace
+ContentPostUpdate path.namespace
+ContentPostUpdate path.slug
+ContentPostVersionGet path.id
+ContentPostVersionGet path.namespace
+ContentPostVersionList path.id
+ContentPostVersionList path.namespace
+ImmersionContest.activity_type_id_allow_list
+ImmersionContest.language_code_allow_list
+ImmersionContest.language_code_allow_list[]
+ImmersionContestBase.description
+ImmersionContestBase.owner_user_display_name
+ImmersionContestBase.title
+ImmersionContestFetchLeaderboard query.language_code
+ImmersionContestRegistrationUpsert body.language_codes
+ImmersionContestRegistrationUpsert body.language_codes[]
+ImmersionFetchLeaderboardForYear query.language_code
+ImmersionFetchLeaderboardGlobal query.language_code
+ImmersionLanguage.code
+ImmersionLanguage.name
+ImmersionLanguageUpdate path.code
+ImmersionLogContestRegistrationUpdate body.registration_ids
+ImmersionLogCreate body.description
+ImmersionLogCreate body.language_code
+ImmersionLogCreate body.registration_ids
+ImmersionLogCreate body.tags
+ImmersionLogCreate body.tags[]
+ImmersionLogCreate body.unit_key
+ImmersionLogTagSuggestions query.query
+ImmersionLogUpdate body.description
+ImmersionLogUpdate body.language_code
+ImmersionLogUpdate body.tags
+ImmersionLogUpdate body.tags[]
+ImmersionLogUpdate body.unit_key
+ImmersionScorePreview body.language_code
+ImmersionScorePreview body.registration_ids
+ImmersionScorePreview body.tags
+ImmersionScorePreview body.tags[]
+ImmersionScorePreview body.unit_key
+ImmersionScoringRule.language_code
+ImmersionScoringRule.tag
+ImmersionScoringRule.unit_key
+ImmersionScoringRuleSetDraft.rules
+ProfileUsersList query.query

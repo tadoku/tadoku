@@ -71,12 +71,12 @@ function currentContest() {
     language_code_allow_list: isArray ? ['jpn'] : null,
   }
 }
-export const fixture = createServer((request, response) => setTimeout(
-  () => answer(request, response),
-  request.url.startsWith(fixtureOptions.delayPath) ? fixtureOptions.delayMs : 0,
-))
-function answer(request, response) {
+export const fixture = createServer((request, response) => {
   requestIds.push(request.headers['x-request-id'])
+  const delay = request.url.startsWith(fixtureOptions.delayPath) ? fixtureOptions.delayMs : 0
+  setTimeout(() => answer(request, response), delay)
+})
+function answer(request, response) {
   if (fixtureOptions.status) {
     response.writeHead(fixtureOptions.status).end()
     return

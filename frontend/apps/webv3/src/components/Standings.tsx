@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Pagination, Table, listFooter, type TableColumn, touchTarget } from 'paper-ui'
+import { Button, EmptyState, Pagination, Table, listFooter, type TableColumn } from 'paper-ui'
 import type { ImmersionLeaderboard, ImmersionLeaderboardEntry } from 'api-client'
 import type { ReactNode } from 'react'
 import { countLabel, numberFormat, scoreFormat } from '../lib/format'
@@ -76,7 +76,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
       cellClassName: 'max-md:px-2',
       cell: row => (
         <Person you={row.user_id === viewerId}>
-          <AppLink className={touchTarget({ className: 'text-ink no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link' })} href={profileHref(row.user_id)}>{row.user_display_name}</AppLink>
+          <AppLink className="text-ink no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={profileHref(row.user_id)}>{row.user_display_name}</AppLink>
         </Person>
       ),
     },

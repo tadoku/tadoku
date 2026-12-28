@@ -226,7 +226,7 @@ function ContestBoard({ data, phase, today, retrying, retry }: {
             rowHeader: true,
             cell: row => (
               <Person you={row.user_id === viewerId}>
-                <AppLink className={touchTarget({ className: 'text-ink no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link' })} href={links.profile(row.user_id)}>{row.user_display_name}</AppLink>
+                <AppLink className="text-ink no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={links.profile(row.user_id)}>{row.user_display_name}</AppLink>
               </Person>
             ),
           },

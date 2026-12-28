@@ -167,7 +167,7 @@ test('standalone links and sections across the site are big enough for a fingert
   const footer = page.getByRole('contentinfo')
   await expectFingerSized({
     'the header logo': page.getByRole('link', { name: 'Tadoku', exact: true }),
-    'a contest title': page.getByRole('main').getByRole('heading', { level: 2 }).getByRole('link', { name: contest.title, exact: true }),
+    'a contest title': page.getByRole('main').getByRole('heading', { level: 2 }).getByRole('link').first(),
     'the footer logo': footer.getByRole('link', { name: 'Tadoku home', exact: true }),
     'a community icon': footer.getByRole('link', { name: 'Discord', exact: true }),
     'a footer link': footer.getByRole('link', { name: 'Rules', exact: true }),
@@ -176,8 +176,13 @@ test('standalone links and sections across the site are big enough for a fingert
 
   await page.goto(`/contests/${contest.id}/leaderboard`)
   await hydrated(page)
-  await expectFingerSized({ 'a participant': page.getByRole('main').getByRole('rowheader').getByRole('link', { name: reader.name, exact: true }) })
-  await page.screenshot({ path: testInfo.outputPath('targets-leaderboard.png'), animations: 'disabled' })
+  const row = page.getByRole('main').getByRole('row').filter({ has: page.getByRole('link', { name: reader.name, exact: true }) })
+  const profile = await row.getByRole('link').getAttribute('href')
+  const score = row.getByRole('cell').last()
+  await score.scrollIntoViewIfNeeded()
+  const box = (await score.boundingBox())!
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page, 'tapping a leaderboard row away from the name opens the profile').toHaveURL(url => url.pathname === profile)
 
   await page.goto('/pages/manual')
   await hydrated(page)

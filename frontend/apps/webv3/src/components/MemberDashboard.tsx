@@ -228,7 +228,7 @@ function MemberContests({ viewer, year, boardContestId }: { viewer: SignedIn; ye
           variant="plain"
           headingLevel={3}
           title={onBoard ? 'No other contests running' : joined.length ? 'No contests running right now' : 'You haven’t joined a contest yet'}
-          actions={<Link className="text-link hover:text-link-hover" to={contestsHref.community()}>Browse contests</Link>}
+          actions={<Link className={touchTarget({ className: 'text-link hover:text-link-hover' })} to={contestsHref.community()}>Browse contests</Link>}
         />
       )}
     </section>

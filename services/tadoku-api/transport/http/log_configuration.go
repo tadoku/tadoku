@@ -18,7 +18,7 @@ func (s *server) ImmersionLogGetConfigurations(ctx context.Context, _ openapi.Im
 		Languages:            make([]openapi.ImmersionLanguage, 0, len(options.Languages)),
 		Units:                make([]openapi.ImmersionUnit, 0, len(options.Units)),
 		UserLanguageCodes:    &options.UserLanguageCodes,
-		ScoringEngineEnabled: options.ScoringEngineEnabled,
+		ScoringEngineEnabled: true,
 	}
 	for _, activity := range options.Activities {
 		inputType := openapi.ImmersionActivityInputType(activity.InputType)

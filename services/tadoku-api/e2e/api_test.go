@@ -305,7 +305,7 @@ func newTestRouterWithLeaderboardService(
 	announcementsService := announcements.NewService(announcementsRepository)
 	contestsService := contests.NewService(contestsRepository)
 	languagesService := languages.NewService(languagesRepository)
-	logsService := logs.NewService(logsRepository, true)
+	logsService := logs.NewService(logsRepository)
 	pagesService := pages.NewService(pagesRepository)
 	postsService := posts.NewService(postsRepository)
 	profileService := featureprofile.NewService(profileRepository, identities)

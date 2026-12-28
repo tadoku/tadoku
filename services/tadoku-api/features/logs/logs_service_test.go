@@ -65,7 +65,7 @@ func TestFiltersQueryNormalizesTagsLikeLogWrites(t *testing.T) {
 
 func TestYearlyStatisticsRejectOutOfRangeYears(t *testing.T) {
 	t.Parallel()
-	service := NewService(nil, false)
+	service := NewService(nil)
 	userID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	const want = "year must be between 1 and 9999"
 
@@ -124,7 +124,7 @@ func TestRegistrationsForRescoringIncludesContestEndDay(t *testing.T) {
 		},
 	}
 
-	duringEndDay := NewService(nil, true).RegistrationsForRescoring(
+	duringEndDay := NewService(nil).RegistrationsForRescoring(
 		log,
 		time.Date(2026, 9, 12, 15, 0, 0, 0, time.UTC),
 	)
@@ -132,19 +132,11 @@ func TestRegistrationsForRescoringIncludesContestEndDay(t *testing.T) {
 		t.Errorf("during end day: got %#v, want %#v", duringEndDay, want)
 	}
 
-	afterEndDay := NewService(nil, true).RegistrationsForRescoring(
+	afterEndDay := NewService(nil).RegistrationsForRescoring(
 		log,
 		time.Date(2026, 9, 13, 0, 0, 0, 0, time.UTC),
 	)
 	if len(afterEndDay) != 0 {
 		t.Errorf("after end day: got %#v, want none", afterEndDay)
-	}
-
-	disabled := NewService(nil, false).RegistrationsForRescoring(
-		log,
-		time.Date(2026, 9, 12, 15, 0, 0, 0, time.UTC),
-	)
-	if disabled != nil {
-		t.Errorf("scoring engine disabled: got %#v, want nil", disabled)
 	}
 }

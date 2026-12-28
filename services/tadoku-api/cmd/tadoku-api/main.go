@@ -237,7 +237,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 		contestsService.ContestEnd,
 		metrics,
 	)
-	logsService := logs.NewService(logsRepository, true)
+	logsService := logs.NewService(logsRepository)
 	pagesService := pages.NewService(pagesRepository)
 	postsService := posts.NewService(postsRepository)
 	profileService := profile.NewService(profileRepository, identityReader)

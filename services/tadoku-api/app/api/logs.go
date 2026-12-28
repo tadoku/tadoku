@@ -10,11 +10,10 @@ import (
 )
 
 type LogConfigurationOptions struct {
-	Languages            []languages.Language
-	Activities           []activities.Activity
-	Units                []activities.Unit
-	UserLanguageCodes    []string
-	ScoringEngineEnabled bool
+	Languages         []languages.Language
+	Activities        []activities.Activity
+	Units             []activities.Unit
+	UserLanguageCodes []string
 }
 
 func (a *Application) LogConfigurationOptions(ctx context.Context) (*LogConfigurationOptions, error) {
@@ -37,11 +36,10 @@ func (a *Application) LogConfigurationOptions(ctx context.Context) (*LogConfigur
 	}
 
 	return &LogConfigurationOptions{
-		Languages:            languages,
-		Activities:           activities.All(),
-		Units:                activities.Units(),
-		UserLanguageCodes:    options.UserLanguageCodes,
-		ScoringEngineEnabled: options.ScoringEngineEnabled,
+		Languages:         languages,
+		Activities:        activities.All(),
+		Units:             activities.Units(),
+		UserLanguageCodes: options.UserLanguageCodes,
 	}, nil
 }
 

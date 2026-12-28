@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navbar, stack } from 'paper-ui'
+import { Navbar, navbarStyles, stack } from 'paper-ui'
 
 const navbarNavigation = [
   { type: 'link', id: 'home', label: 'Home', href: '#home' },
@@ -17,7 +17,7 @@ export default function NavbarExample() {
         navigation={navbarNavigation}
         mobileFooter={closeMenu => (
           <a
-            className="paper-navbar__mobile-link"
+            className={navbarStyles().mobileLink()}
             href="#profile"
             aria-current={path === '#profile' ? 'page' : undefined}
             onClick={event => {

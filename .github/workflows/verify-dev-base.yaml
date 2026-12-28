@@ -10,6 +10,7 @@ on:
       - "!k8s/dev/base/e2e/worker_metadata_test.sh"
       - "services/tadoku-api/migrations/**"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.npmrc"
       - ".github/workflows/verify-dev-base.yaml"
       - ".github/actions/docker-hub-mirror/**"
   push:
@@ -21,6 +22,7 @@ on:
       - "!k8s/dev/base/e2e/worker_metadata_test.sh"
       - "services/tadoku-api/migrations/**"
       - "frontend/pnpm-lock.yaml"
+      - "frontend/.npmrc"
       - ".github/workflows/verify-dev-base.yaml"
       - ".github/actions/docker-hub-mirror/**"
   workflow_dispatch:

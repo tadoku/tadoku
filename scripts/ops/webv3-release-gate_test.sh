@@ -201,38 +201,8 @@ verify_case "verify refuses an unreadable suite result" fail 'not json'
 # deploy starts the branch while the development base still rolls out. Its kubectl reports a base on another image until
 # dev up ran, then on the image in $STUB/settles-on, and its curl is that base serving the branch's route.
 mkdir -p "$STUB/deploy-bin" "$STUB/deploy"
-cat >"$STUB/deploy-bin/kubectl" <<EOF
-#!/usr/bin/env bash
-if [[ " \$* " == *" -n tdk-dev-tadoku-api get pods "* ]]; then
-  [[ " \$* " == *" -l dev-cli.io/route=r1,dev-cli.io/service=tadoku-api "* ||
-     " \$* " == *" -l dev-cli.io/route=gha-webv3-gate-1-2-abcdef01,dev-cli.io/service=tadoku-api "* ]] || exit 2
-  cat "$STUB/api" 2>/dev/null || { echo private >&2; exit 1; }
-  exit
-fi
-case "\$*" in
-  *"get configmap lifecycle-dev-"*) echo '{"metadata":{"uid":"marker","labels":{"dev-cli.io/lifecycle-marker":"true",
-    "dev-cli.io/route":"gha-webv3-gate-1-2-abcdef01"},"annotations":{"dev-cli.io/owner-original":"gha",
-    "dev-cli.io/branch-original":"webv3-gate-1-2-3","dev-cli.io/source-revision":"test"}}}' ; exit ;;
-  *"create -f -"*) jq -e '.metadata.name == "teardown-gha-webv3-gate-1-2-abcdef01"' ; exit ;;
-esac
-if [[ " \$* " == *" rollout status "* ]]; then
-  [[ " \$* " == *" -n tdk-dev-frontend-auth rollout status deployment/frontend-authv2 --timeout="[1-9]*s" " ]] || exit 2
-  if [[ -f "$STUB/auth-rolling" ]]; then echo "account rollout timed out" >&2; exit 1; fi
-  exit 0
-fi
-if [[ " \$* " == *" get jobs "* ]]; then
-  [[ " \$* " == *" -n tdk-dev-data "* && " \$* " == *"dev-cli.io/route=r1,dev-cli.io/service=tenant "* ]] || exit 2
-  cat "$STUB/jobs"
-  exit
-fi
-base=sha256:$(printf '%064d' 2)
-[[ ! -e $STUB/dev-up ]] || base=\$(<$STUB/settles-on)
-"$STUB/verify-bin/kubectl" "\$@" | sed "s/$candidate/\$base/"
-if [[ -f "$STUB/fail-read" && " \$* " == *" get \$(<"$STUB/fail-read") "* ]]; then
-  rm "$STUB/fail-read"
-  exit 1
-fi
-EOF
+export candidate
+cp "$root/scripts/ops/testdata/webv3-release-gate/kubectl" "$STUB/deploy-bin/kubectl"
 cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
 case "\$*" in

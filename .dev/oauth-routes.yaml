@@ -1,6 +1,7 @@
-# The OAuth protocol paths on a branch's account host. dev-cli gives each deployable one publicPath, and authv2 owns
-# the rest of this host. Keep the paths equal to tadoku-cli-proxy-base in k8s/dev/base/routing/resources.yaml, and the
-# X-Dev-* headers equal to the ones dev-cli sets on a proxied branch route.
+# The Oathkeeper paths on a branch's hosts besides the API's own /api/internal: dev-cli gives each deployable one
+# publicPath. Keep the paths equal to tadoku-cli-proxy-base in k8s/dev/base/routing/resources.yaml, and the X-Dev-*
+# headers equal to the ones dev-cli sets on a proxied branch route. Oathkeeper's *.tadoku.lab rules don't match a
+# branch's next.tadoku.lab host.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -10,6 +11,7 @@ spec:
     - name: dev-cli-playground
       namespace: envoy-gateway-system
   hostnames:
+    - ${DEV_ROUTE}.tadoku.lab
     - ${DEV_ROUTE}.account.tadoku.lab
   rules:
     - backendRefs:
@@ -18,6 +20,9 @@ spec:
           name: tadoku-cli-proxy
           port: 4455
       matches:
+        - path:
+            type: PathPrefix
+            value: /api/v1
         - path:
             type: Exact
             value: /oauth/token

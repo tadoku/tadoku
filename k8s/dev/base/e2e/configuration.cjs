@@ -83,8 +83,9 @@ function checkConfiguration({ root, report }, docs) {
   }
   const oauthRoutes = devConfig.dependencies.find(dependency => dependency.name === 'oauth-routes')
   const branchOAuthRoute = Y.parse(fs.readFileSync(path.join(root, oauthRoutes.manifest), 'utf8'))
-  const exactPaths = route => route.spec.rules.flatMap(rule => rule.matches).filter(match => match.path.type === 'Exact').map(match => match.path.value).sort().join(',')
-  if (oauthRoutes.retention !== 'down' || exactPaths(branchOAuthRoute) !== exactPaths(proxyRoute)) throw new Error('Branch account hosts must route the same OAuth protocol paths as the base, only while the branch runs')
+  const proxiedPaths = route => route.spec.rules.flatMap(rule => rule.matches).map(match => `${match.path.type} ${match.path.value}`).filter(path => path !== 'PathPrefix /api/internal').sort().join(',')
+  const branchHosts = ['tadoku.lab', 'account.tadoku.lab'].map(host => `\${DEV_ROUTE}.${host}`)
+  if (oauthRoutes.retention !== 'down' || proxiedPaths(branchOAuthRoute) !== proxiedPaths(proxyRoute) || !branchHosts.every(host => branchOAuthRoute.spec.hostnames.includes(host))) throw new Error('Branch hosts must route the same Oathkeeper paths as the base hosts, only while the branch runs')
   const lifecycleIngress = docs.find(doc => doc.kind === 'NetworkPolicy' && doc.metadata.namespace === 'tdk-dev-flipt' && doc.metadata.name === 'allow-tenant-lifecycle-ingress')
   if (!lifecycleIngress?.spec.ingress.some(rule => rule.ports?.some(port => port.port === 8080 && port.protocol === 'TCP') && rule.from?.some(source => source.namespaceSelector?.matchLabels?.['kubernetes.io/metadata.name'] === 'tdk-dev-data' && source.podSelector?.matchLabels?.['app.kubernetes.io/name'] === 'tadoku-tenant'))) throw new Error('Only lifecycle-labelled data Jobs must receive direct Flipt management access')
   const flipt = Y.parse(docs.find(doc => doc.kind === 'ConfigMap' && doc.metadata.namespace === 'tdk-dev-flipt' && doc.metadata.name === 'flipt')?.data['default.yml'] ?? 'null')

@@ -2,11 +2,31 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { serverFunctionId } from './server-function-id.mjs'
+
+const rejectUndecodablePath: Plugin = {
+  name: 'webv3:reject-undecodable-path',
+  enforce: 'pre',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const target = req.url ?? '/'
+      try {
+        decodeURI(new URL(target[0] === '/' ? `http://localhost${target}` : target).pathname)
+      } catch (error) {
+        if (error instanceof URIError) {
+          res.writeHead(400, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('Bad Request\n')
+          return
+        }
+      }
+      next()
+    })
+  },
+}
 
 export default defineConfig({
   plugins: [
+    rejectUndecodablePath,
     tanstackStart({
       serverFns: {
         disableCsrfMiddlewareWarning: true,

@@ -5,8 +5,11 @@ import { outdatedBuildHeader, serverFunctionFetch } from './lib/outdated-build'
 const requestLogging = createMiddleware().server(async ({ next, handlerType }) => {
   const request = getRequest()
   const { recordSsrError, withRequestLog } = await import('./lib/log.server')
-  // After Vite invalidates modules, parallel loaders can read session state before its first import finishes.
-  if (import.meta.env.DEV && handlerType === 'router') await import('./lib/session.server')
+  // Parallel loaders can use a module before Vite finishes its first import.
+  if (import.meta.env.DEV && handlerType === 'router') {
+    await import('./lib/session.server')
+    if (new URL(request.url).pathname === '/') await import('./lib/home.server')
+  }
   return withRequestLog(request, handlerType, async () => {
     try {
       const result = await next()

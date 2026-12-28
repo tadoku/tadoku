@@ -8,18 +8,18 @@ import { contest, learner } from './smoke-webv3-fixture.mjs'
 /**
  * Per page, the most requests, and the most KiB of scripts, styles, fonts and images, a first visit may take. Text
  * counts gzipped. Each limit leaves about 5 requests and 25 KiB over December 2026. When a feature is worth its size,
- * raise the limit in the pull request that adds it. `ms` caps the fastest of three first visits, until the page shows
- * the announcement it renders after hydration; see docs/docs/frontend/webv3-container.md for how it was chosen.
+ * raise the limit in the pull request that adds it. `ms` caps the fastest of three first visits, until the page has
+ * hydrated; see docs/docs/frontend/webv3-container.md for how it was chosen.
  */
 const budgets = {
   home: { path: '/', requests: 40, kib: 495, ms: 1500 },
   contest: { path: `/contests/${contest.id}/leaderboard/1`, requests: 48, kib: 500, ms: 1500 },
-  profile: { path: `/profile/${learner.id}/statistics/2026`, requests: 40, kib: 495, ms: 1500 },
+  profile: { path: `/profile/${learner.id}/statistics/${new Date().getUTCFullYear()}`, requests: 40, kib: 495, ms: 1500 },
 }
 const weighed = new Set(['script', 'stylesheet', 'font', 'image'])
 const compressible = /javascript|css|svg|json|text\//i
 
-async function measure(browser, base, path) {
+async function measure(browser, base, path, weigh) {
   const page = await browser.newPage()
   const requests = []
   page.on('request', request => requests.push(request))
@@ -31,13 +31,17 @@ async function measure(browser, base, path) {
   const answer = await page.goto(base + path)
   assert.equal(answer.status(), 200, `${path} answered ${answer.status()}`)
   assert.equal(answer.request().redirectedFrom(), null, `${path} redirected to ${answer.url()}`)
-  // The fixture's announcement, in bold here, arrives last: after hydration, it brings the Markdown chunk.
-  await page.getByText('container fixture', { exact: true }).waitFor()
+  // The fixture's announcement is server-rendered; its Dismiss button is enabled once the page has hydrated.
+  await page.getByRole('button', { name: 'Dismiss announcement', disabled: false }).waitFor()
   const ms = Math.round(performance.now() - started)
   await page.waitForLoadState('networkidle')
   assert.deepEqual(failed, [], `${path} failed to load files from the container`)
+  if (!weigh) {
+    await page.close()
+    return { ms }
+  }
 
-  // Every request counts, also one for a file the page loaded before; bytes are what Chromium received.
+  // Every request counts, also one for a file the page loaded before; text is weighed as Node gzips its decoded body.
   let bytes = 0
   const downloads = []
   for (const request of requests) {
@@ -67,8 +71,8 @@ export async function checkPageBudgets(base, artifacts) {
   const over = []
   try {
     for (const [name, { path, ...budget }] of Object.entries(budgets)) {
-      const page = await measure(browser, base, path)
-      const visits = [page.ms, (await measure(browser, base, path)).ms, (await measure(browser, base, path)).ms]
+      const page = await measure(browser, base, path, true)
+      const visits = [page.ms, (await measure(browser, base, path, false)).ms, (await measure(browser, base, path, false)).ms]
       page.ms = Math.min(...visits)
       pages[name] = { path, budget, visits, ...page }
       console.log(`Page budget, ${name}: ${page.requests} of ${budget.requests} requests, ${page.kib} of ${budget.kib} KiB, ${page.ms} of ${budget.ms} ms`)

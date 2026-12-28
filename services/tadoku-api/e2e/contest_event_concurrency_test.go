@@ -73,7 +73,7 @@ func proveContestEventPublication(t *testing.T, tokens map[member]string, commit
 		defer cancel()
 		response := httptest.NewRecorder()
 		theWorld(t, at, func() {
-			scoringEnabledHandler.ServeHTTP(response, request.WithContext(ctx))
+			api.handler.ServeHTTP(response, request.WithContext(ctx))
 		})
 		if response.Code != http.StatusOK {
 			t.Fatalf("independent write failed while the earlier transaction was open: status=%d body=%s",
@@ -283,7 +283,7 @@ func serveScoringAsync(request *http.Request) (served <-chan *httptest.ResponseR
 	go func() {
 		defer close(done)
 		response := httptest.NewRecorder()
-		scoringEnabledHandler.ServeHTTP(response, request)
+		api.handler.ServeHTTP(response, request)
 		responses <- response
 	}()
 	return responses, done

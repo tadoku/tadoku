@@ -49,7 +49,7 @@ func TestContestEventsJourney(t *testing.T) {
 		steps[index].at = fixtureInstant.Add(time.Duration(index) * time.Second)
 	}
 
-	runScenarioJourney(t, scoringEnabledHandler, "ContestEvents", contestEventUUIDs(), steps)
+	runScenarioJourney(t, api.handler, "ContestEvents", contestEventUUIDs(), steps)
 }
 
 func TestContestEventWithdrawalsJourney(t *testing.T) {
@@ -80,7 +80,7 @@ func TestContestEventWithdrawalsJourney(t *testing.T) {
 		steps[index].at = fixtureInstant.Add(time.Duration(index) * time.Second)
 	}
 
-	runScenarioJourney(t, scoringEnabledHandler, "ContestEventWithdrawals", contestEventUUIDs(), steps)
+	runScenarioJourney(t, api.handler, "ContestEventWithdrawals", contestEventUUIDs(), steps)
 }
 
 func TestContestEventFrozenScoresJourney(t *testing.T) {
@@ -98,12 +98,12 @@ func TestContestEventFrozenScoresJourney(t *testing.T) {
 		steps[index].at = fixtureInstant.Add(time.Duration(index) * time.Second)
 	}
 
-	runScenarioJourney(t, scoringEnabledHandler, "ContestEventFrozenScores", contestEventUUIDs(), steps)
+	runScenarioJourney(t, api.handler, "ContestEventFrozenScores", contestEventUUIDs(), steps)
 }
 
 func TestContestEventRollbackJourney(t *testing.T) {
 	serialtest.Require(t, "a schema fault")
-	runJourneyWithSetup(t, api, scoringEnabledHandler, "ContestEventRollback", func(t *testing.T) {
+	runJourneyWithSetup(t, api, api.handler, "ContestEventRollback", func(t *testing.T) {
 		serialtest.Require(t, "a schema fault")
 		t.Cleanup(func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

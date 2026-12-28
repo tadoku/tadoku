@@ -153,7 +153,7 @@ func workerDependencies(t testing.TB, pool *pgxpool.Pool) worker.Dependencies {
 		IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
 		IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
 		Profile:          featureprofile.NewService(featureprofile.NewRepository(pool), identity.NewReader(pool)),
-		Logs:             logs.NewService(logs.NewLogsRepository(pool), false),
+		Logs:             logs.NewService(logs.NewLogsRepository(pool)),
 		Contests:         contests.NewService(contests.NewContestsRepository(pool)),
 		Relationships:    permissions.NewRelationships(featureauthz.NewRepository(pool), model),
 		Audit:            featureaudit.NewService(featureaudit.NewRepository(pool)),

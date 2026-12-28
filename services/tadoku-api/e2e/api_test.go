@@ -41,7 +41,6 @@ import (
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/emailrender"
-	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
@@ -53,7 +52,6 @@ import (
 )
 
 var api *suite
-var scoringEnabledHandler http.Handler
 var authenticationJWKS *httptest.Server
 var flipt *testflipt.Fixture
 var leaderboardValkey *leaderboardValkeyFixture
@@ -128,21 +126,6 @@ func runTests(m *testing.M) (code int) {
 		return 1
 	}
 
-	scoringRouter, _, err := newTestRouterWithLeaderboardService(
-		ctx,
-		api.db.AppPool,
-		api.db.AppPool,
-		slog.New(slog.NewTextHandler(io.Discard, nil)),
-		true,
-		api.leaderboard,
-		tenant.Deployment{},
-	)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	scoringEnabledHandler = sharedRouter{next: scoringRouter}
-
 	jwt.TimeFunc = fixtureTime
 	code = m.Run()
 	// Test safety: parallel scenarios run after every serial reset, so the final relationships show whether one wrote
@@ -189,7 +172,6 @@ func newTestAPI(ctx context.Context) (_ *suite, err error) {
 		db.AppPool,
 		db.AppPool,
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
-		false,
 		leaderboardService,
 		tenant.Deployment{},
 	)
@@ -215,27 +197,7 @@ func newTestRouterWithLogger(
 	logger *slog.Logger,
 	options ...routerOption,
 ) (*transport.Router, *featureprofile.Service, error) {
-	return newTestRouterWithScoringEngine(ctx, pool, auditPool, logger, false, options...)
-}
-
-func newTestRouterWithScoringEngine(
-	ctx context.Context,
-	pool *pgxpool.Pool,
-	auditPool *pgxpool.Pool,
-	logger *slog.Logger,
-	scoringEngineEnabled bool,
-	options ...routerOption,
-) (*transport.Router, *featureprofile.Service, error) {
-	return newTestRouterWithLeaderboard(
-		ctx,
-		pool,
-		auditPool,
-		logger,
-		scoringEngineEnabled,
-		leaderboardValkey.client,
-		time.Second,
-		options...,
-	)
+	return newTestRouterWithLeaderboard(ctx, pool, auditPool, logger, leaderboardValkey.client, time.Second, options...)
 }
 
 func newTestRouterWithLeaderboard(
@@ -243,7 +205,6 @@ func newTestRouterWithLeaderboard(
 	pool *pgxpool.Pool,
 	auditPool *pgxpool.Pool,
 	logger *slog.Logger,
-	scoringEngineEnabled bool,
 	valkeyClient valkeygo.Client,
 	valkeyTimeout time.Duration,
 	options ...routerOption,
@@ -254,7 +215,6 @@ func newTestRouterWithLeaderboard(
 		pool,
 		auditPool,
 		logger,
-		scoringEngineEnabled,
 		leaderboardService,
 		tenant.Deployment{},
 		options...,
@@ -266,7 +226,6 @@ func newTestRouterWithLeaderboardService(
 	pool *pgxpool.Pool,
 	auditPool *pgxpool.Pool,
 	logger *slog.Logger,
-	scoringEngineEnabled bool,
 	leaderboardService *leaderboard.Service,
 	deployment tenant.Deployment,
 	options ...routerOption,
@@ -306,7 +265,7 @@ func newTestRouterWithLeaderboardService(
 	announcementsService := announcements.NewService(announcementsRepository)
 	contestsService := contests.NewService(contestsRepository)
 	languagesService := languages.NewService(languagesRepository)
-	logsService := logs.NewService(logsRepository, scoringEngineEnabled)
+	logsService := logs.NewService(logsRepository)
 	pagesService := pages.NewService(pagesRepository)
 	postsService := posts.NewService(postsRepository)
 	profileService := featureprofile.NewService(profileRepository, identities)
@@ -318,8 +277,7 @@ func newTestRouterWithLeaderboardService(
 	featureFlagsService := featureflags.NewEvaluator(flipt, nil)
 
 	registry := prometheus.NewRegistry()
-	scoringObserver := observability.NewScoringObserver(registry, logger, scoringEngineEnabled)
-	scoringService := scoring.NewService(scoringRepository, scoringEngineEnabled, scoringObserver)
+	scoringService := scoring.NewService(scoringRepository)
 	identityRepository := identity.NewRepository(pool)
 	identityService := identity.NewService(
 		identityRepository,

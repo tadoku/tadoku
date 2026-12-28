@@ -36,23 +36,15 @@ type oauthGateway struct {
 	handler    atomic.Value
 	jwksURL    string
 	deployment tenant.Deployment
-
-	scoringEngineEnabled bool
 }
 
 func startOAuthGateway(t *testing.T) *oauthGateway {
-	t.Helper()
-	return startOAuthGatewayWithScoring(t, false)
-}
-
-func startOAuthGatewayWithScoring(t *testing.T, scoringEngineEnabled bool) *oauthGateway {
 	t.Helper()
 	withJWTTime(t, time.Now)
 	api.reset(t, "")
 
 	key, _ := tenant.Parse("tadoku/gateway-0123abcd")
-	_, err := api.db.Pool.Exec(t.Context(), "insert into tenants(key, kind) values($1, 'test')", key.String())
-	if err != nil {
+	if _, err := api.db.Pool.Exec(t.Context(), registerScenarioTenantSQL, key.String()); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
@@ -70,8 +62,6 @@ func startOAuthGatewayWithScoring(t *testing.T, scoringEngineEnabled bool) *oaut
 		client:  &http.Client{Timeout: 3 * time.Second},
 		signed:  &atomic.Value{},
 		session: &atomic.Value{},
-
-		scoringEngineEnabled: scoringEngineEnabled,
 	}
 	backend := httptest.NewUnstartedServer(nil)
 	t.Cleanup(func() { backend.Close() })
@@ -99,7 +89,7 @@ func (g *oauthGateway) route(options ...routerOption) {
 	g.t.Helper()
 	options = append(options, func(e *routerEndpoints) { e.jwks = g.jwksURL })
 	handler, _, err := newTestRouterWithLeaderboardService(g.t.Context(), api.db.AppPool, api.db.AppPool,
-		slog.New(slog.NewTextHandler(io.Discard, nil)), g.scoringEngineEnabled, nil, g.deployment, options...)
+		slog.New(slog.NewTextHandler(io.Discard, nil)), nil, g.deployment, options...)
 	if err != nil {
 		g.t.Fatal(err)
 	}

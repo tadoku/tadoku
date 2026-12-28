@@ -11,12 +11,11 @@ import (
 )
 
 type Service struct {
-	logs                 *LogsRepository
-	scoringEngineEnabled bool
+	logs *LogsRepository
 }
 
-func NewService(logs *LogsRepository, scoringEngineEnabled bool) *Service {
-	return &Service{logs: logs, scoringEngineEnabled: scoringEngineEnabled}
+func NewService(logs *LogsRepository) *Service {
+	return &Service{logs: logs}
 }
 
 func (s *Service) ConfigurationOptions(ctx context.Context, userID uuid.UUID) (*ConfigurationOptions, error) {
@@ -25,10 +24,7 @@ func (s *Service) ConfigurationOptions(ctx context.Context, userID uuid.UUID) (*
 		return nil, err
 	}
 
-	return &ConfigurationOptions{
-		UserLanguageCodes:    codes,
-		ScoringEngineEnabled: s.scoringEngineEnabled,
-	}, nil
+	return &ConfigurationOptions{UserLanguageCodes: codes}, nil
 }
 
 var defaultTagSuggestions = []string{

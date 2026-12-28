@@ -10,14 +10,13 @@ func TestImmersionLogContestRegistrationUpdate(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		description          []string
-		want                 int
-		scoringEngineEnabled bool
-		at                   time.Time
+		description []string
+		want        int
+		at          time.Time
 	}{
-		{description: []string{"disabled", "attach", "stored", "provenance"}, want: http.StatusOK},
-		{description: []string{"enabled", "inherit", "override", "replace"}, want: http.StatusOK, scoringEngineEnabled: true},
-		{description: []string{"enabled", "pinned", "fallback"}, want: http.StatusOK, scoringEngineEnabled: true},
+		{description: []string{"attach", "stored", "provenance"}, want: http.StatusOK},
+		{description: []string{"inherit", "override", "replace"}, want: http.StatusOK},
+		{description: []string{"pinned", "fallback"}, want: http.StatusOK},
 		{description: []string{"noop", "bypasses", "locks"}, want: http.StatusOK},
 		{description: []string{"detach", "existing", "tracking"}, want: http.StatusOK},
 		{description: []string{"admin", "nonowner"}, want: http.StatusOK},
@@ -38,16 +37,12 @@ func TestImmersionLogContestRegistrationUpdate(t *testing.T) {
 	for _, test := range tests {
 		name := APITestName("ImmersionLogContestRegistrationUpdate", test.want, test.description...)
 		t.Run(name, func(t *testing.T) {
-			handler := http.Handler(api.handler)
-			if test.scoringEngineEnabled {
-				handler = scoringEnabledHandler
-			}
 			at := test.at
 			if at.IsZero() {
 				at = fixtureInstant
 			}
 			runScenarioCaseAt(t, name, test.want, at,
-				implementation{name: "tadoku-api", handler: handler},
+				implementation{name: "tadoku-api", handler: api.handler},
 			)
 		})
 	}

@@ -16,7 +16,6 @@ func TestMain(m *testing.M) {
 }
 
 func TestLoadConfigRequiresTrustedProxiesInProduction(t *testing.T) {
-	t.Setenv("API_SCORING_ENGINE_ENABLED", "false")
 	t.Setenv("API_JWKS", "http://jwks.test")
 	t.Setenv("API_OATHKEEPER_AUTHZ_TOKEN", "callback-token")
 	t.Setenv("API_VALKEY_URL", "redis://valkey:6379")
@@ -38,7 +37,6 @@ func TestLoadConfigRequiresTrustedProxiesInProduction(t *testing.T) {
 }
 
 func TestLoadConfigUsesValidatedDefaults(t *testing.T) {
-	t.Setenv("API_SCORING_ENGINE_ENABLED", "false")
 	t.Setenv("API_JWKS", "http://jwks.test")
 	t.Setenv("API_OATHKEEPER_AUTHZ_TOKEN", "callback-token")
 	t.Setenv("API_VALKEY_URL", "redis://valkey:6379")
@@ -175,24 +173,10 @@ func TestLoadConfigUsesValidatedDefaults(t *testing.T) {
 	t.Setenv("API_FLIPT_URL", "http://flipt.test/evaluation")
 	t.Setenv("API_FLIPT_ENVIRONMENT", "local")
 	t.Setenv("API_FLIPT_NAMESPACE", "default")
-	for _, value := range []string{"true", "false"} {
-		t.Setenv("API_SCORING_ENGINE_ENABLED", value)
-		loaded, err := loadConfig()
-		if err != nil || loaded.ScoringEngineEnabled != (value == "true") {
-			t.Fatalf("scoring setting %q: config=%v error=%v", value, loaded.ScoringEngineEnabled, err)
-		}
-	}
 	t.Setenv("API_SCORING_ENGINE_ENABLED", "invalid")
-	if _, err := loadConfig(); err == nil {
-		t.Fatal("malformed scoring setting accepted")
+	if _, err := loadConfig(); err != nil {
+		t.Fatalf("retired scoring setting rejected: %v", err)
 	}
-	if err := os.Unsetenv("API_SCORING_ENGINE_ENABLED"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := loadConfig(); err == nil {
-		t.Fatal("missing scoring setting accepted")
-	}
-	t.Setenv("API_SCORING_ENGINE_ENABLED", "false")
 	t.Setenv("API_JWKS", "")
 	if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "JWKS") {
 		t.Errorf("missing JWKS configuration error=%v", err)
@@ -250,7 +234,6 @@ func TestLoadConfigUsesValidatedDefaults(t *testing.T) {
 
 func TestLoadConfigJWTIssuer(t *testing.T) {
 	for key, value := range map[string]string{
-		"API_SCORING_ENGINE_ENABLED": "false",
 		"API_JWKS":                   "http://jwks.test",
 		"API_OATHKEEPER_AUTHZ_TOKEN": "callback-token",
 		"API_VALKEY_URL":             "redis://valkey:6379",
@@ -301,7 +284,6 @@ func TestLoadConfigJWTIssuer(t *testing.T) {
 
 func TestLoadConfigOathkeeperAuthzToken(t *testing.T) {
 	for key, value := range map[string]string{
-		"API_SCORING_ENGINE_ENABLED": "false",
 		"API_JWKS":                   "http://jwks.test",
 		"API_VALKEY_URL":             "redis://valkey:6379",
 		"API_POSTGRES_HOST":          "localhost",
@@ -344,7 +326,6 @@ func TestLoadConfigOathkeeperAuthzToken(t *testing.T) {
 
 func TestLoadConfigServiceAccountTokenPath(t *testing.T) {
 	for key, value := range map[string]string{
-		"API_SCORING_ENGINE_ENABLED": "false",
 		"API_JWKS":                   "http://jwks.test",
 		"API_OATHKEEPER_AUTHZ_TOKEN": "callback-token",
 		"API_VALKEY_URL":             "redis://valkey:6379",
@@ -388,7 +369,6 @@ func TestLoadConfigServiceAccountTokenPath(t *testing.T) {
 
 func TestLoadConfigRejectsInvalidBranch(t *testing.T) {
 	for key, value := range map[string]string{
-		"API_SCORING_ENGINE_ENABLED": "false",
 		"API_JWKS":                   "http://jwks.test",
 		"API_OATHKEEPER_AUTHZ_TOKEN": "callback-token",
 		"API_VALKEY_URL":             "redis://valkey:6379",
@@ -420,7 +400,6 @@ func TestLoadConfigRejectsInvalidBranch(t *testing.T) {
 
 func TestLoadConfigRejectsOutOfBoundsSettings(t *testing.T) {
 	for key, value := range map[string]string{
-		"API_SCORING_ENGINE_ENABLED": "false",
 		"API_JWKS":                   "http://jwks.test",
 		"API_OATHKEEPER_AUTHZ_TOKEN": "callback-token",
 		"API_VALKEY_URL":             "redis://valkey:6379",

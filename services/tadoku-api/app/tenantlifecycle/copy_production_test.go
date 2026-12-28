@@ -80,7 +80,7 @@ func assertCopiedPlatformScoring(t *testing.T, db *testpostgres.Database, key te
 	t.Helper()
 	ctx := tenant.WithKey(t.Context(), key.Key())
 
-	service := scoring.NewService(scoring.NewScoringRepository(db.AppPool), true, nil)
+	service := scoring.NewService(scoring.NewScoringRepository(db.AppPool))
 	unit := "pages"
 	amount := float32(10)
 	estimate, eligible, err := service.ScorePlatform(ctx, scoring.PreviewParameters{

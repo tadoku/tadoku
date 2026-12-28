@@ -351,9 +351,6 @@ func (s *Service) update(ctx context.Context, mutation logMutation) (MutationRes
 }
 
 func (s *Service) RegistrationsForRescoring(log *Log, now time.Time) []logscore.Target {
-	if !s.scoringEngineEnabled {
-		return nil
-	}
 	selected := make([]logscore.Target, 0, len(log.Registrations))
 	for _, registration := range log.Registrations {
 		if contestwindow.Unfinished(registration.ContestEnd, now) {

@@ -18,7 +18,6 @@ go_library(
         "//services/tadoku-api/domain/logfilters",
         "//services/tadoku-api/domain/logscore",
         "//services/tadoku-api/generated/sqlc/scoring",
-        "//services/tadoku-api/infra/observability",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",
         "//services/tadoku-api/internal/uuidx",

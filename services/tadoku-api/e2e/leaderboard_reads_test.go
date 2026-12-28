@@ -89,7 +89,6 @@ func TestLeaderboardReadsCountEachOutcomeOnce(t *testing.T) {
 				api.db.AppPool,
 				api.db.AppPool,
 				slog.New(slog.NewTextHandler(io.Discard, nil)),
-				false,
 				service,
 				tenant.Deployment{},
 			)

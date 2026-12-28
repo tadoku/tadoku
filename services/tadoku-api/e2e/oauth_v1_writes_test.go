@@ -17,7 +17,7 @@ import (
 // logs and records its app on what it creates, while revocation, scopes, bans, the oauth-apps flag, account deletion
 // and the per-user budget of 60 log writes an hour across apps each refuse it.
 func TestOAuthV1Writes(t *testing.T) {
-	g := startOAuthGatewayWithScoring(t, true)
+	g := startOAuthGateway(t)
 	writer, admin, other := g.user(true), g.user(true), g.user(true)
 	banned, flagOff, leaving := g.user(true), g.user(false), g.user(true)
 	g.relate("admins", admin)
@@ -42,7 +42,7 @@ func TestOAuthV1Writes(t *testing.T) {
 		values
 			($1, gen_random_uuid(), $2, 10, false, 1, 'pages', null, 'amount', 2),
 			($1, gen_random_uuid(), $2, 20, false, 1, null, 'novel', 'duration_minutes', 3)`, ruleSet)
-	seed(`insert into platform_scoring_config (tenant, singleton, active_rule_set_id) values ($1, true, $2)`, ruleSet)
+	seed(`update platform_scoring_config set active_rule_set_id = $2 where tenant = $1`, ruleSet)
 	today := time.Now().UTC()
 	start, end := today.AddDate(0, 0, -1).Format(time.DateOnly), today.AddDate(0, 0, 7).Format(time.DateOnly)
 	seed(`insert into contests (tenant, id, owner_user_id, owner_user_display_name, "private", contest_start,

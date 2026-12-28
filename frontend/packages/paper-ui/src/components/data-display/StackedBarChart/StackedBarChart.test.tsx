@@ -36,6 +36,15 @@ describe("StackedBarChart", () => {
     expect(chart).toHaveAccessibleDescription("412.5 points over 10 days; the best day was 2 Sept with 400.");
   });
 
+  it("keeps the group name without a description", () => {
+    const { description: _description, ...withoutDescription } = props;
+    render(<StackedBarChart {...withoutDescription} />);
+
+    const chart = screen.getByRole("group", { name: props.label });
+    expect(chart).not.toHaveAttribute("aria-describedby");
+    expect(chart.querySelector("p[hidden]")).toBeNull();
+  });
+
   it("draws a slot for every calendar day in the range, including days without points, and ignores days outside it", () => {
     const { container } = render(<StackedBarChart {...props} />);
 

@@ -157,3 +157,69 @@ func TestIdentityGuestGatewayAdmissionPreservesBanGate(t *testing.T) {
 		t.Error("banned cookie account could not revoke its session")
 	}
 }
+
+func TestIdentityBannedCookieSettingsWritesRefused(t *testing.T) {
+	t.Parallel()
+	s := newIdentityScenario(t)
+
+	response := s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/login",
+		`{"email":"reader@example.test","password":"Fixture-login-482!"}`, "", nil)
+	requireIdentityStatus(t, response, http.StatusOK)
+	cookie := response.Result().Cookies()[0].String()
+	s.seed(t, "identity-a", tenantSeed{relationships: []string{"testdata/IdentityV2/banned-reader.json"}})
+
+	tenantKey := s.tenant(t, "identity-a").String()
+	reader := scenarioCast[user].subject
+	var email, displayName, passwordHash string
+	err := api.db.Pool.QueryRow(t.Context(), `select a.email, u.display_name, a.password_hash
+		from accounts a
+		join users u on u.tenant = a.tenant
+		  and u.id = a.user_id
+		where a.tenant = $1
+		  and a.user_id = $2`, tenantKey, reader).Scan(&email, &displayName, &passwordHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	response = s.identityRequest(t, api.handler, "identity-a", "PATCH", "/identity/settings/profile",
+		`{"display_name":"Banned Changer","email":"banned-changer@example.test"}`, cookie, nil)
+	requireIdentityStatus(t, response, http.StatusForbidden)
+	if !strings.Contains(response.Body.String(), `"code":"banned_account"`) {
+		t.Fatalf("profile update error=%s", response.Body)
+	}
+
+	response = s.identityRequest(t, api.handler, "identity-a", "PUT", "/identity/settings/password",
+		`{"password":"Replacement-839!"}`, cookie, nil)
+	requireIdentityStatus(t, response, http.StatusForbidden)
+	if !strings.Contains(response.Body.String(), `"code":"banned_account"`) {
+		t.Fatalf("password update error=%s", response.Body)
+	}
+
+	var afterEmail, afterDisplayName, afterPasswordHash string
+	err = api.db.Pool.QueryRow(t.Context(), `select a.email, u.display_name, a.password_hash
+		from accounts a
+		join users u on u.tenant = a.tenant
+		  and u.id = a.user_id
+		where a.tenant = $1
+		  and a.user_id = $2`, tenantKey, reader).Scan(
+		&afterEmail, &afterDisplayName, &afterPasswordHash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if afterEmail != email || afterDisplayName != displayName || afterPasswordHash != passwordHash {
+		t.Fatal("banned cookie settings write changed stored profile or password")
+	}
+
+	response = s.identityRequest(t, api.handler, "identity-a", "GET", "/identity/session", "", cookie, nil)
+	view := identityView(t, response)
+	if view.Account == nil || view.Account.ID != reader ||
+		view.Account.Email != email || view.Account.DisplayName != displayName {
+		t.Fatal("banned cookie session read failed after refused settings writes")
+	}
+	response = s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/logout", "", cookie, nil)
+	requireIdentityStatus(t, response, http.StatusNoContent)
+	response = s.identityRequest(t, api.handler, "identity-a", "GET", "/identity/session", "", cookie, nil)
+	if identityView(t, response).Account != nil {
+		t.Error("banned cookie account could not revoke its session after refused settings writes")
+	}
+}

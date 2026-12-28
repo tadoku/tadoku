@@ -84,6 +84,9 @@ func (a *Application) IdentityUpdateProfile(
 	if err != nil {
 		return identity.AuthenticatedSession{}, err
 	}
+	if err := a.roles.RequireNotBanned(ctx, session.Account.ID); err != nil {
+		return identity.AuthenticatedSession{}, err
+	}
 
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		result, err := a.identity.UpdateProfile(ctx, header, settings)
@@ -100,6 +103,14 @@ func (a *Application) IdentityUpdateProfile(
 }
 
 func (a *Application) IdentityUpdatePassword(ctx context.Context, header identity.CookieHeader, password string) error {
+	session, err := a.identity.SettingsSession(ctx, header)
+	if err != nil {
+		return err
+	}
+	if err := a.roles.RequireNotBanned(ctx, session.Account.ID); err != nil {
+		return err
+	}
+
 	update, err := a.identity.HashPasswordUpdate(ctx, header, password)
 	if err != nil {
 		return err

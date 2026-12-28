@@ -46,6 +46,11 @@ func writeResponseError(w stdhttp.ResponseWriter, request *stdhttp.Request, err 
 			w.Header().Set("Retry-After", strconv.Itoa(max(int(math.Ceil(wait.Seconds())), 1)))
 		}
 		writeJSON(w, errorStatus(request.Context(), err), response)
+	case coded && strings.HasPrefix(request.URL.Path, "/identity/"):
+		writeJSON(w, errorStatus(request.Context(), err), map[string]string{
+			"code":    code,
+			"message": err.Error(),
+		})
 	case errors.As(err, &identityError) && strings.HasPrefix(request.URL.Path, "/identity/"):
 		writeJSON(w, errorStatus(request.Context(), err), map[string]string{
 			"code":    identityError.Code,

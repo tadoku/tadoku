@@ -79,6 +79,7 @@ function RenameDialog({ user }: { user: AdminUser }) {
       open={open}
       onOpenChange={changeOpen}
       title={`Rename ${user.displayName || 'this user'}?`}
+      description="The new name shows everywhere their name does, such as leaderboards and their profile."
       footer={{
         kind: 'custom',
         content: <>
@@ -89,7 +90,6 @@ function RenameDialog({ user }: { user: AdminUser }) {
     >
       <form.AppForm>
         <form.Form id={formId} className="grid gap-4">
-          <p className="m-0">The new name shows everywhere their name does, such as leaderboards and their profile.</p>
           <form.AppField name="displayName" validators={{ onSubmit: ({ value }) => displayNameProblem(value) }}>
             {field => <field.Input label="New display name" autoComplete="off" required disabled={pending} />}
           </form.AppField>

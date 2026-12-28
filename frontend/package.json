@@ -34,11 +34,16 @@
     "precheck:lint": "pnpm --filter paper-ui build"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@shadcn/lint": "0.2.5",
     "@tadoku/lint": "workspace:*",
+    "@tanstack/history": "1.162.4",
+    "@tanstack/router-core": "1.171.34",
     "eslint-plugin-react-hooks": "7.0.1",
+    "h3-v2": "npm:h3@2.0.1-rc.20",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
+    "seroval": "1.6.12",
     "vite": "8.1.7",
     "yaml": "2.9.1"
   }

@@ -27,21 +27,36 @@ importers:
 
   .:
     devDependencies:
+      '@playwright/test':
+        specifier: 1.63.0
+        version: 1.63.0
       '@shadcn/lint':
         specifier: 0.2.5
         version: 0.2.5(patch_hash=3fb795b561cb6a35de3094b9a699707ca09ce21bbd9f0e6dcd2be6d5f1a0a1c9)(eslint@9.39.2(jiti@2.7.0))
       '@tadoku/lint':
         specifier: workspace:*
         version: link:packages/lint
+      '@tanstack/history':
+        specifier: 1.162.4
+        version: 1.162.4
+      '@tanstack/router-core':
+        specifier: 1.171.34
+        version: 1.171.34
       eslint-plugin-react-hooks:
         specifier: 7.0.1
         version: 7.0.1(eslint@9.39.2(jiti@2.7.0))
+      h3-v2:
+        specifier: npm:h3@2.0.1-rc.20
+        version: h3@2.0.1-rc.20(crossws@0.4.15(srvx@0.11.22))
       oxlint:
         specifier: 1.95.0
         version: 1.95.0(oxlint-tsgolint@7.0.2009)
       oxlint-tsgolint:
         specifier: 7.0.2009
         version: 7.0.2009
+      seroval:
+        specifier: 1.6.12
+        version: 1.6.12
       vite:
         specifier: 8.1.7
         version: 8.1.7(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.7.0)(yaml@2.9.1)
@@ -310,6 +325,9 @@ importers:
       '@types/js-yaml':
         specifier: 4.0.9
         version: 4.0.9
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
       js-yaml:
         specifier: 5.4.2
         version: 5.4.2

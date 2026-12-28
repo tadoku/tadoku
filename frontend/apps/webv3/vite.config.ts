@@ -13,7 +13,7 @@ export default defineConfig({
         generateFunctionId: ({ filename, functionName }) => serverFunctionId(filename, functionName),
       },
     }),
-    nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' }, traceDeps: ['jsdom'] }),
+    nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' }, traceDeps: ['jsdom', 'react'] }),
     react(),
     tailwindcss(),
   ],

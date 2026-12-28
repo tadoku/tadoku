@@ -51,18 +51,26 @@ does.
 
 ## Libraries
 
-[golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2) polls for you
-with `Config.DeviceAuth` and `Config.DeviceAccessToken`. Its `DeviceAuth`
-sends only the client ID, so an app with a secret adds it to the request:
+[golang.org/x/oauth2](https://pkg.go.dev/golang.org/x/oauth2) asks for a code
+with `Config.DeviceAuth`. It sends only the client ID, so an app with a secret
+adds it to the request:
 
 ```go
 response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", config.ClientSecret))
 ```
 
-`DeviceAccessToken` keeps polling only on `authorization_pending` and
-`slow_down`. A `429`, a `5xx` or a dropped connection ends it with an error,
-while the user may still be signing in. To keep the sign-in, poll with
-`Config.Exchange` in your own loop, as [Shiori](#example-shiori) does.
+Its `Config.DeviceAccessToken` polls, but keeps going only on
+`authorization_pending` and `slow_down`. A `429`, a `5xx` or a dropped
+connection ends it with an error while the user may still be signing in. It
+never reads `Retry-After`, and calling it again forgets any longer interval
+from `slow_down`. Poll with `Config.Exchange` in your own loop instead, as
+[Shiori](#example-shiori) does, and handle each answer as the table above says:
+
+```go
+token, err := config.Exchange(ctx, "",
+	oauth2.SetAuthURLParam("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+	oauth2.SetAuthURLParam("device_code", response.DeviceCode))
+```
 
 ## Example: Shiori
 

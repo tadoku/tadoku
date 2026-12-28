@@ -43,8 +43,11 @@ checkout is measured against itself.
 
 ## Budgets
 
-`tools/perf/budgets.json` holds every budget and floor. Change a budget only in
-a reviewed pull request that states the measured value it is based on. Budgets
+`tools/perf/budgets.json` holds every budget and floor except Webv3's page
+budget, which blocks a release and lives in
+`frontend/scripts/smoke-webv3-budget.mjs` (see
+[Webv3 container](../frontend/webv3-container.md)). Change a budget only in a
+reviewed pull request that states the measured value it is based on. Budgets
 start at a measured baseline plus a margin: ×1.5 for field latency, because the
 API's histogram buckets are coarse; ×1.25 for memory; and, for bundle bytes,
 5% or 10 KiB, whichever is larger.

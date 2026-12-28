@@ -41,6 +41,7 @@ go_library(
 go_test(
     name = "logs_test",
     srcs = [
+        "logs_moderate_detach_repository_test.go",
         "logs_repository_test.go",
         "logs_service_test.go",
     ],

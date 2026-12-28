@@ -163,6 +163,10 @@ func (s *Service) ModerateDetach(
 	logID, contestID uuid.UUID,
 	now time.Time,
 ) (MutationResult, error) {
+	if _, err := s.logs.LockLog(ctx, logID); err != nil {
+		return MutationResult{}, err
+	}
+
 	beforeViews, err := s.logs.ContestLogViews(ctx, logID, nil)
 	if err != nil {
 		return MutationResult{}, err

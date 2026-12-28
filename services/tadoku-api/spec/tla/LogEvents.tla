@@ -260,19 +260,20 @@ Attach ==
     \/ AttachCommit
 
 \* DetachContestLog: FindLog before the transaction, then LockUser, the audit
-\* event and the time. ModerateDetach takes no log lock and checks neither
-\* deleted_at nor frozen_at: DetachContestLog, RecomputeOfficialEligibility, and
-\* the diff of the views. It may detach any contest, finished or not.
+\* event and the time. ModerateDetach uses LockLog (not lockMutableLog): absent
+\* when soft-deleted, allowed when frozen; then detach, eligibility, view diff.
 ModerateCommit ==
     /\ pc["moderate"] = "commit"
-    /\ \E c \in Contests :
-        LET after == IF Visible THEN attached \ {c} ELSE {}
-        IN /\ attached' = attached \ {c}
-           /\ eligible' = (attached' \cap Official # {})
-           /\ feed' = feed \cup Diff(Views, after, FALSE, now["moderate"])
-    /\ Write
-    /\ Finish("moderate")
-    /\ UNCHANGED <<row, deleted, frozen, described, user, registered>>
+    /\ IF Visible
+       THEN /\ \E c \in Contests :
+                LET after == attached \ {c}
+                IN /\ attached' = after
+                   /\ eligible' = (after \cap Official # {})
+                   /\ feed' = feed \cup Diff(Views, after, FALSE, now["moderate"])
+            /\ Write
+            /\ Finish("moderate")
+            /\ UNCHANGED <<row, deleted, frozen, described, user, registered>>
+       ELSE Abort("moderate")
     /\ TimeUnchanged
 
 Moderate ==

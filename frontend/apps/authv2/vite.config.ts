@@ -14,6 +14,8 @@ const rejectUndecodablePath: Plugin = {
       try {
         // A target that starts with a slash is a path, also when it starts with two.
         decodeURI(new URL(target[0] === '/' ? `http://localhost${target}` : target).pathname)
+        // Keep Nitro from parsing // as a host. URL parsing removes the dot segment before TanStack redirects.
+        if (target.startsWith('//')) req.url = `/.${target}`
       } catch (error) {
         if (error instanceof URIError) {
           res.writeHead(400, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('Bad Request\n')

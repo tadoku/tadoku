@@ -1,4 +1,4 @@
-import { cn, PageHeader, prose } from 'paper-ui'
+import { cn, PageHeader, prose, touchTarget } from 'paper-ui'
 
 /** A unit table: rows on wide screens; on a phone, one block per language, with later blocks showing only what differs. */
 export function ManualTable({ id, headers, rows, onPaper = false }: { id: string; headers: string[]; rows: string[][]; onPaper?: boolean }) {
@@ -61,15 +61,15 @@ export function ManualPage() {
     <div className="grid items-start lg:grid-cols-workspace lg:gap-12">
       <nav aria-label="On this page" className="sticky top-20 col-start-2 row-start-1 max-lg:hidden">
         <ol className="m-0 list-none gap-x-8 p-0 text-ui leading-175 ">
-          {sections.map(([id, label]) => <li key={id} className="break-inside-avoid"><a className="inline-block py-1 text-link no-underline hover:text-link-hover hover:underline" href={`#${id}`}>{label}</a></li>)}
+          {sections.map(([id, label]) => <li key={id} className="break-inside-avoid"><a className="inline-block py-1 pointer-coarse:py-2.5 text-link no-underline hover:text-link-hover hover:underline" href={`#${id}`}>{label}</a></li>)}
         </ol>
       </nav>
     <article className="min-w-0 max-w-article lg:col-start-1 lg:row-start-1">
       <PageHeader title="Guide" />
       <details className="sticky top-guide-menu z-lift -mx-1 mb-8 max-h-guide-list overflow-y-auto border-y border-rule bg-canvas px-1 py-3 lg:hidden print:static print:max-h-none print:overflow-visible">
-        <summary className="cursor-pointer text-ui font-semibold">On this page</summary>
+        <summary className={touchTarget({ className: 'cursor-pointer text-ui font-semibold' })}>On this page</summary>
         <ol className="mb-0 mt-3 list-none columns-1 gap-x-8 p-0 text-ui leading-175 tablet:columns-2">
-          {sections.map(([id, label]) => <li key={id} className="break-inside-avoid"><a className="inline-block py-1 text-link no-underline hover:text-link-hover hover:underline" href={`#${id}`} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>{label}</a></li>)}
+          {sections.map(([id, label]) => <li key={id} className="break-inside-avoid"><a className="inline-block py-1 pointer-coarse:py-2.5 text-link no-underline hover:text-link-hover hover:underline" href={`#${id}`} onClick={event => event.currentTarget.closest('details')?.removeAttribute('open')}>{label}</a></li>)}
         </ol>
       </details>
       <div className={prose({ className: 'content-prose max-3xs:[&_:is(h2,h3,h4)]:scroll-mt-16 sm:max-lg:[&_:is(h2,h3,h4)]:scroll-mt-16' })}>

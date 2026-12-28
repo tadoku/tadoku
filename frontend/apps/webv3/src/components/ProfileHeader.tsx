@@ -30,7 +30,7 @@ export function ProfileHeader({ profile, owner, view, overviewHref }: {
         {owner && !isPending && !nothingToExport ? (
           <p className="m-0 flex items-center gap-1.5 text-sm text-muted max-md:basis-full">
             <ArrowDownTrayIcon className={iconClassName('compact')} aria-hidden="true" />
-            Export logs: <a className="inline-block px-1 py-2 text-link hover:text-link-hover" href={links.logExport('csv')} aria-label="Download CSV">CSV</a><a className="inline-block px-1 py-2 text-link hover:text-link-hover" href={links.logExport('json')} aria-label="Download JSON">JSON</a>
+            Export logs: <a className="inline-block px-1 py-2 text-link hover:text-link-hover pointer-coarse:min-w-target pointer-coarse:py-2.5" href={links.logExport('csv')} aria-label="Download CSV">CSV</a><a className="inline-block px-1 py-2 text-link hover:text-link-hover pointer-coarse:min-w-target pointer-coarse:py-2.5" href={links.logExport('json')} aria-label="Download JSON">JSON</a>
           </p>
         ) : null}
       </header>

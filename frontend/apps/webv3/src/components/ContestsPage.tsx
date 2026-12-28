@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { PlusIcon } from 'paper-ui/icons'
 import { Link } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
-import { Button, buttonClassName, EmptyState, listFooter, PageHeader, Pagination, StatusTag, Tabbar, typography } from 'paper-ui'
+import { Button, buttonClassName, EmptyState, listFooter, PageHeader, Pagination, StatusTag, Tabbar, typography, touchTarget } from 'paper-ui'
 import {
   canCreateContestQuery,
   contestScope,
@@ -178,7 +178,7 @@ function ContestRow({ contest, names, today }: {
           className="grid grid-cols-title-tags items-start justify-start gap-x-2 gap-y-1 max-sm:grid-cols-single"
         >
           <h2 className={typography({ role: 'component', className: 'm-0 font-body text-base leading-150 font-semibold' })}>
-            <AppLink className="text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link" href={links.contest(contest.id)}>
+            <AppLink className={touchTarget({ className: 'text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link' })} href={links.contest(contest.id)}>
               {contest.title}
             </AppLink>
           </h2>

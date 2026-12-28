@@ -100,7 +100,7 @@ export const choice = tv({
         ],
         input: "m-0",
       },
-      false: { input: "m-0 mt-1" },
+      false: { root: "pointer-coarse:min-h-target", input: "m-0 mt-1" },
     },
     invalid: {
       true: { input: "focus-visible:outline-danger focus-visible:inset-ring-danger" },

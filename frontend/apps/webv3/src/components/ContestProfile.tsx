@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { EmptyState, PageHeader, SectionHeading, StackedBarChart, StatGrid, buttonClassName, type FilterMenuHandle } from 'paper-ui'
+import { EmptyState, PageHeader, SectionHeading, StackedBarChart, StatGrid, buttonClassName, type FilterMenuHandle, touchTarget } from 'paper-ui'
 import { useRef } from 'react'
 import { activityColor, activityTone } from '../lib/activity'
 import { contestSummaryQuery, type ContestProfile as Profile, type ContestSummary } from '../lib/contest-activity'
@@ -105,7 +105,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
       {empty ? null : (
         <div className="mt-5 grid grid-cols-workspace items-start gap-8 *:min-w-0 max-lg:grid-cols-workspace-narrow max-lg:gap-6 max-tablet:grid-cols-single mt-8">
           <details className="tablet:hidden">
-            <summary className="cursor-pointer font-semibold text-link">
+            <summary className={touchTarget({ className: 'cursor-pointer font-semibold text-link' })}>
               {languages.length > 1 ? 'Score by language, activity and tag' : 'Score by activity and tag'}
               {filtered ? ` · ${filterCount(filters)} applied` : ''}
             </summary>

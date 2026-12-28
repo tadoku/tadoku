@@ -1,4 +1,4 @@
-import { Button, Flash } from 'paper-ui'
+import { Button, Flash, touchTarget } from 'paper-ui'
 import { ExclamationTriangleIcon, InformationCircleIcon, iconClassName } from 'paper-ui/icons'
 import { continuation, displayNameProblem, emailProblem, passwordProblem, withReturnTo } from '../lib/identity'
 import { navigate, useAccountForm } from '../lib/account-form'
@@ -53,7 +53,7 @@ export function Login({ search }: { readonly search: AccountSearch }) {
           </form.AppField>
           <Button type="submit" variant={reauth && next?.includes('delete-account') ? 'destructive' : undefined} fullWidth loading={pending} loadingLabel="Logging in">{reauth ? (next?.includes('delete-account') ? 'Continue to deletion' : 'Continue') : 'Log in'}</Button>
           <FormProblem problem={problem} />
-          <a className="justify-self-center text-sm" href={withReturnTo('/recovery', next)}>Forgot your password?</a>
+          <a className={touchTarget({ className: 'justify-self-center text-sm' })} href={withReturnTo('/recovery', next)}>Forgot your password?</a>
         </form.Form>
       </form.AppForm>
     </CardPage>

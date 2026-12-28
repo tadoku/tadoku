@@ -1,6 +1,8 @@
 import { Dialog } from "@base-ui/react/dialog";
 import {
+  useRef,
   useState,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -42,7 +44,7 @@ const drawer = tv({
         viewport: "items-end",
         popup: "h-auto max-h-5/6 w-full border-x-0 border-b-0 data-starting-style:translate-y-sheet data-ending-style:translate-y-sheet",
         // A full-width sheet keeps the page's side gutter, so its content lines up with the page behind it.
-        header: "px-gutter",
+        header: "touch-none px-gutter select-none",
         body: "px-gutter",
         footer: "px-gutter pb-5",
       },
@@ -114,6 +116,46 @@ type DrawerTrigger =
 
 export type DrawerProps = DrawerContentProps & DrawerTrigger;
 
+const FLICK_WINDOW_MS = 100;
+const FLICK_PX_PER_MS = 0.11;
+
+/** Drags a bottom sheet down by its header; a flick or a quarter of its height closes it. */
+function useDragToClose(close: () => void) {
+  const drag = useRef<{ pointer: number; start: number; moves: { y: number; time: number }[] } | null>(null);
+  const recent = (moves: { y: number; time: number }[], now: number) =>
+    moves.filter((move) => now - move.time <= FLICK_WINDOW_MS);
+  const end = (event: PointerEvent<HTMLElement>) => {
+    const current = drag.current;
+    const element = event.currentTarget.closest<HTMLElement>('[role="dialog"]');
+    if (current?.pointer !== event.pointerId || !element) return;
+    drag.current = null;
+    const moves = recent(current.moves, event.timeStamp);
+    const [first, last] = [moves[0], moves[moves.length - 1]];
+    const velocity = first && last ? (last.y - first.y) / Math.max(1, last.time - first.time) : 0;
+    element.style.transition = "";
+    if (event.type === "pointerup" && (velocity > FLICK_PX_PER_MS || event.clientY - current.start > element.offsetHeight / 4)) close();
+    else element.style.transform = "";
+  };
+
+  return {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      if (drag.current || event.button !== 0 || (event.target as Element).closest("button, a")) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      drag.current = { pointer: event.pointerId, start: event.clientY, moves: [] };
+    },
+    onPointerMove(event: PointerEvent<HTMLElement>) {
+      const current = drag.current;
+      const element = event.currentTarget.closest<HTMLElement>('[role="dialog"]');
+      if (current?.pointer !== event.pointerId || !element) return;
+      current.moves = [...recent(current.moves, event.timeStamp), { y: event.clientY, time: event.timeStamp }];
+      element.style.transition = "none";
+      element.style.transform = `translateY(${Math.max(0, event.clientY - current.start)}px)`;
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  };
+}
+
 /**
  * A modal side sheet for supporting tasks and compact navigation.
  *
@@ -134,6 +176,8 @@ export function Drawer({
   onOpenChange,
 }: DrawerProps) {
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+  const actions = useRef<Dialog.Root.Actions>(null);
+  const dragToClose = useDragToClose(() => actions.current?.close());
   const slots = drawer({ placement, size });
   const capture = (node: HTMLElement | null) => {
     if (node && node.ownerDocument.body !== portalContainer) {
@@ -147,6 +191,7 @@ export function Drawer({
       modal
       open={open}
       onOpenChange={(nextOpen) => onOpenChange?.(nextOpen)}
+      actionsRef={actions}
     >
       {/* The trigger, or without one a hidden marker, names the document to portal into, such as a catalogue iframe. */}
       {trigger ? <Dialog.Trigger render={trigger} ref={capture} /> : <span hidden ref={capture} />}
@@ -161,7 +206,7 @@ export function Drawer({
             data-placement={placement}
             data-size={size}
           >
-            <header className={slots.header()}>
+            <header className={slots.header()} {...(placement === "bottom" ? dragToClose : {})}>
               <div className={slots.heading()}>
                 <Dialog.Title className={slots.title()}>
                   {title}

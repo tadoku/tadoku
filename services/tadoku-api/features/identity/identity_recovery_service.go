@@ -93,7 +93,12 @@ func (s *Service) WriteRecovery(ctx context.Context, request RecoveryRequest) (R
 }
 
 // ConsumeRecovery requires the application's business transaction through the new session write.
-func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken, device Device) (RecoveryLogin, error) {
+func (s *Service) ConsumeRecovery(
+	ctx context.Context,
+	raw RecoveryToken,
+	device Device,
+	redirect RecoveryRedirect,
+) (RecoveryLogin, error) {
 	if !validSessionToken(string(raw)) {
 		return RecoveryLogin{}, ErrInvalidRecoveryToken
 	}
@@ -123,21 +128,23 @@ func (s *Service) ConsumeRecovery(ctx context.Context, raw RecoveryToken, device
 	if err != nil {
 		return RecoveryLogin{}, err
 	}
-	return RecoveryLogin{Login: login}, nil
+	return RecoveryLogin{Login: login, RedirectTo: redirect.url}, nil
 }
 
-func (s *Service) RecoverySettingsURL(ctx context.Context, returnTo *string) (string, error) {
+type RecoveryRedirect struct{ url string }
+
+func (s *Service) RecoverySettingsURL(ctx context.Context, returnTo *string) (RecoveryRedirect, error) {
 	location, err := s.accountURL(ctx, "?edit=password", returnTo)
 	if err != nil {
-		return "", err
+		return RecoveryRedirect{}, err
 	}
 	if err := ValidateReturnTo(location); err != nil {
-		return "", &Error{
+		return RecoveryRedirect{}, &Error{
 			"invalid_return_to",
 			errx.NewInvalidInputError("return_to makes the Settings URL invalid or exceed 2048 bytes"),
 		}
 	}
-	return location, nil
+	return RecoveryRedirect{url: location}, nil
 }
 
 // InvalidRecoveryLink redirects to the account page that says a recovery link is invalid and offers a new one.

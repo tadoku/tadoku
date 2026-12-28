@@ -50,7 +50,7 @@ func (a *Application) IdentityConsumeRecovery(
 	var result identity.RecoveryLogin
 	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
-		result, err = a.identity.ConsumeRecovery(ctx, token, device)
+		result, err = a.identity.ConsumeRecovery(ctx, token, device, redirect)
 		if err != nil {
 			return err
 		}
@@ -72,7 +72,6 @@ func (a *Application) IdentityConsumeRecovery(
 		}
 		return invalid, err
 	}
-	result.RedirectTo = redirect
 	return result, err
 }
 

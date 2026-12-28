@@ -165,7 +165,7 @@ def main():
             found = re.findall(r'"pnpm"\s*:\s*"([\d.]+)"', read(path)) or ["none"]
         elif path == "MODULE.bazel":  # the dev image's pnpm
             found = re.findall(r"pnpm/-/pnpm-(\d+(?:\.\d+)*)\.tgz", read(path))
-        elif path.startswith(".github/workflows/"):
+        elif path.startswith(".github/workflows/") or re.fullmatch(r"\.github/actions/.+/action\.ya?ml", path):
             found = [str((step.get("with") or {})["version"]) for step in steps(yaml.safe_load(read(path)))
                      if str(step.get("uses", "")).startswith("pnpm/action-setup") and "version" in (step.get("with") or {})]
         errors += [f"{path}: pins pnpm {version}; frontend/package.json's packageManager is pnpm@{pnpm}. Keep one "

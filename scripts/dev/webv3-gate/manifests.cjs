@@ -1,12 +1,14 @@
 const { readFileSync } = require('node:fs')
-const yaml = require(process.cwd() + '/frontend/node_modules/yaml')
+const { resolve } = require('node:path')
+const root = resolve(__dirname, '../../..')
+const yaml = require(resolve(root, 'frontend/node_modules/yaml'))
 
 const apiNamespace = 'tdk-dev-tadoku-api'
 const prefix = 'webv3-gate-'
 const selector = part => ({ 'tadoku.app/webv3-gate': part })
 
 function template(name) {
-  return yaml.parse(readFileSync('.dev/' + name + '.yaml', 'utf8')
+  return yaml.parse(readFileSync(resolve(root, '.dev', name + '.yaml'), 'utf8')
     .replaceAll('${DEV_VAR_TENANT}', 'webv3-gate')
     .replaceAll('${DEV_VAR_DATABASE}', 'tadoku'))
 }

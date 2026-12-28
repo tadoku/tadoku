@@ -47,6 +47,7 @@ reset() {
   local db=credentials.postgresql.acid.zalan.do
   secret tdk-dev-data "tadoku.tadoku-dev-db.$db" username=u password=p
   secret tdk-dev-tadoku-api "tadoku.tadoku-dev-db.$db" username=u password=p
+  secret tdk-dev-data "tadoku-owner.tadoku-dev-db.$db" username=u password=p
   secret tdk-dev-oathkeeper dev-oathkeeper-jwks jwks.json=k
   secret tdk-dev-oathkeeper dev-oathkeeper-authz token=t
   secret tdk-dev-tadoku-api dev-oathkeeper-authz token=t
@@ -70,6 +71,9 @@ rm "$STUB/secrets/tdk-dev-oathkeeper/dev-oathkeeper-jwks.json"
 check "a missing runtime Secret fails with the bootstrap action" says 'bootstrap-gitops-secrets.sh --approved-by' "$doctor" secrets
 reset
 check "present runtime Secrets pass" "$doctor" secrets
+rm "$STUB/secrets/tdk-dev-data/tadoku-owner.tadoku-dev-db.credentials.postgresql.acid.zalan.do.json"
+check "a missing schema owner Secret fails" says 'missing Secret tdk-dev-data/tadoku-owner' "$doctor" secrets
+reset
 
 secret tdk-dev-data tadoku.tadoku-dev-db.credentials.postgresql.acid.zalan.do username=u password=rotated
 check "a rotated credential fails with the credentials action" says 'development-credentials.md' "$doctor" credentials

@@ -49,6 +49,7 @@ check_secrets() {
     [[ -n $found ]] || { echo "missing Secret $ns/$name"; ok=1; }
   done <<EOF
 tdk-dev-tadoku-api tadoku.$db
+tdk-dev-data tadoku-owner.$db
 tdk-dev-oathkeeper dev-oathkeeper-jwks
 tdk-dev-oathkeeper dev-oathkeeper-authz
 tdk-dev-tadoku-api dev-oathkeeper-authz

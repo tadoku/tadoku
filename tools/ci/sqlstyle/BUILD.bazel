@@ -1,4 +1,5 @@
 load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 go_library(
     name = "sqlstyle_lib",
@@ -29,4 +30,12 @@ go_test(
         "owners_test.go",
     ],
     embed = [":sqlstyle_lib"],
+)
+
+sh_test(
+    name = "cte_test",
+    size = "small",
+    srcs = ["cte_test.sh"],
+    args = ["$(rootpath :sqlstyle)"],
+    data = [":sqlstyle"],
 )

@@ -55,6 +55,9 @@ and an unbreakable name don't break the layout.
 - For creation and registration changes, use a uniquely named contest in your
   branch tenant. Verify allowed languages and activities, dates and privacy;
   exercise invalid input, save, reload and visibility from another identity.
+  Enter a three-character title with spaces around it and submit. Check that
+  Title receives focus. A 255-character title with surrounding spaces should
+  save without the spaces.
   Check that both language lists reach Vietnamese without a search. Find
   Chinese (Mandarin) with `Chinese Mandarin` and `ChineseMandarin`. On the
   creation form, find `Chinese (Mandarin)` and `Japanese ` with a trailing space.

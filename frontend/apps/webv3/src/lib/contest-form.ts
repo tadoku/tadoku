@@ -24,14 +24,24 @@ export function matchesLanguage(language: ImmersionLanguage, query: string) {
 const codePoints = (text: string) => [...text].length
 const date = z.iso.date({ error: 'Choose a date.' })
 
+/** Match Go's strings.TrimSpace without repeatedly scanning spaces inside a title. */
+function trimTitle(title: string) {
+  const space = /\p{White_Space}/u
+  let start = 0
+  let end = title.length
+  while (start < end && space.test(title[start])) start++
+  while (end > start && space.test(title[end - 1])) end--
+  return title.slice(start, end)
+}
+
 /**
  * The contest a viewer creates, as the API receives it. Official rounds are public and allow every language; only
  * community contests can be unlisted or limit languages.
  */
 export const newContestSchema = z.object({
   viewerId: z.guid(),
-  // The API requires more than three characters, and the database stores at most 255.
   title: z.string()
+    .transform(trimTitle)
     .refine(title => codePoints(title) > 3, 'Use a title of at least 4 characters.')
     .refine(title => codePoints(title) <= 255, 'Use a title of at most 255 characters.'),
   description: z.string()

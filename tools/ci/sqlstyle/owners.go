@@ -201,7 +201,7 @@ func (c *checker) statement(stmt node, text string, line int, name string, state
 		}
 	})
 	if kind == "query" {
-		for _, table := range mainTables(stmt, ctes) {
+		for _, table := range mainTables(stmt) {
 			if owners[table] != nil && !slices.Contains(owners[table], c.feature) {
 				add(line, "table-owner", fmt.Sprintf("%s lists %s, owned by %s; join it to your own table or ask "+
 					"its owner for the list (%s)", name, table, ownerList(owners[table]), ownershipRules))
@@ -262,14 +262,16 @@ func readsClock(expr node) bool {
 
 // mainTables follows the sources of a query's rows. A subquery expression can supply those
 // rows when the outer select has no FROM.
-func mainTables(stmt node, ctes map[string]bool) []string {
+func mainTables(stmt node) []string {
+	type scope map[string]func() bool
 	var found []string
-	var visit func(node) bool
-	visit = func(n node) bool {
+	var scan func(node, scope) bool
+	scan = func(n node, ctes scope) bool {
+		visit := func(n node) bool { return scan(n, ctes) }
 		if rv, ok := n["RangeVar"].(node); ok {
 			table := str(rv["relname"])
-			if hasTable, ok := ctes[table]; ok {
-				return hasTable
+			if resolve, ok := ctes[table]; ok && str(rv["schemaname"]) == "" {
+				return resolve()
 			}
 			if unqualified(rv) {
 				found = append(found, table)
@@ -288,15 +290,21 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 		for key, value := range n {
 			body, _ := value.(node)
 			if with, ok := body["withClause"].(node); ok {
-				outer := ctes
-				ctes = maps.Clone(outer)
-				defer func() { ctes = outer }()
+				ctes = maps.Clone(ctes)
+				var pending []func() bool
 				for _, cte := range list(with["ctes"]) {
-					if expr, ok := cte["CommonTableExpr"].(node); ok {
-						if query, ok := expr["ctequery"].(node); ok {
-							ctes[str(expr["ctename"])] = visit(query) || query["SelectStmt"] == nil
-						}
+					expr, _ := cte["CommonTableExpr"].(node)
+					query, _ := expr["ctequery"].(node)
+					resolve := cteSource(query, visit)
+					if with["recursive"] == true {
+						pending = append(pending, resolve)
+					} else {
+						resolve()
 					}
+					ctes[str(expr["ctename"])] = resolve
+				}
+				for _, resolve := range pending {
+					resolve()
 				}
 			}
 			if sel, ok := body["selectStmt"].(node); ok && key == "InsertStmt" {
@@ -324,8 +332,20 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 		}
 		return hasTable
 	}
-	visit(stmt)
+	scan(stmt, scope{})
 	return found
+}
+
+// cteSource visits the definition once. A recursive self-reference sees the working table.
+func cteSource(query node, visit func(node) bool) func() bool {
+	hasTable := true
+	return func() bool {
+		if q := query; q != nil {
+			query = nil
+			hasTable = visit(q) || q["SelectStmt"] == nil
+		}
+		return hasTable
+	}
 }
 
 func visitJoin(join node, visit func(node) bool) bool {

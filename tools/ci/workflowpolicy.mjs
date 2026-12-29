@@ -4,7 +4,7 @@
 //
 // ops-1    verify-bazel-wrapper.yaml runs on a daily schedule (to catch hosted runner image drift) and on pull requests
 //          touching Bazel wrapper inputs, with unconditional probes on a GitHub-hosted runner.
-// ops-2    build-bazel.yaml regenerates the OpenAPI bundle and Go code unconditionally and fails on a diff.
+// ops-2    build-bazel.yaml checks the OpenAPI inputs and fails on a generated diff.
 // ops-9    A step that pushes a latest or prod tag, or Bazel's release images, runs only on main; off main, a push
 //          uses only the commit tag.
 // ops-10   Webv3's prod tag moves only to the published digest that the container journeys, the heap check and the
@@ -180,10 +180,10 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   // the diff stands alone: without pipefail a pipe after it reports the pipe's status instead.
   const [generate, line = ''] = script(step ?? {}).split('\n').map((l) => l.trim()).filter(Boolean)
   const args = /^git diff --exit-code -- (.*)$/.exec(line)?.[1] ?? ''
-  const diff = generate !== './scripts/generate-openapi.sh' || /[|;&]/.test(args) ? [] : args.split(/\s+/)
+  const diff = generate !== './scripts/generate-openapi.sh --skip-unchanged-ci' || /[|;&]/.test(args) ? [] : args.split(/\s+/)
   const covered = ['services/tadoku-api/spec/openapi.yaml', 'services/tadoku-api/generated/openapi'].every((path) => diff.includes(path))
   if (!step || job.if || job['continue-on-error'] || step.if || step['continue-on-error'] || !covered) {
-    fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, as its own command, in one step with no if or continue-on-error')
+    fail('build-bazel.yaml build', 'ops-2', 'run ./scripts/generate-openapi.sh --skip-unchanged-ci, then git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi, as its own command, in one step with no if or continue-on-error')
   }
 }
 

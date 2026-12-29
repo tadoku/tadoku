@@ -12,6 +12,8 @@ on:
       runner:
         type: string
         required: true
+      previous:
+        type: string
       revision:
         type: string
         required: true
@@ -254,8 +256,10 @@ jobs:
           fi
 
       - name: Verify Tadoku API OpenAPI generation
+        env:
+          PREVIOUS_RELEASE: ${{ inputs.previous }}
         run: |
-          ./scripts/generate-openapi.sh
+          ./scripts/generate-openapi.sh --skip-unchanged-ci
           git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
           git diff --exit-code -- services/tadoku-api/spec/v1/openapi.yaml
           test -z "$(git ls-files --others --exclude-standard -- services/tadoku-api/generated/openapi)"

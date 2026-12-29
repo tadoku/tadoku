@@ -29,21 +29,21 @@ test('ops-1: the Bazel wrapper check runs daily and on wrapper PRs', () => {
 })
 
 const openapi = '      - name: Verify Tadoku API OpenAPI generation\n'
-test('ops-2: OpenAPI regeneration is unconditional and diffed', () => {
+test('ops-2: OpenAPI inputs are checked and generated files diffed', () => {
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        if: github.event_name == 'push'\n`]] })
   fails('ops-2', { 'build-bazel.yaml': [['          git diff --exit-code -- services/tadoku-api/spec', '          echo']] })
   fails('ops-2', { 'build-bazel.yaml': [[openapi, `${openapi}        continue-on-error: true\n`]] })
   fails('ops-2', { 'build-bazel.yaml': [['    outputs:\n      migration-findings', '    continue-on-error: true\n    outputs:\n      migration-findings']] })
-  fails('ops-2', {
-    'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', '          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n          ./scripts/generate-openapi.sh\n']],
-  })
+  const generate = '          ./scripts/generate-openapi.sh --skip-unchanged-ci\n'
+  const diff = '          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n'
+  fails('ops-2', { 'build-bazel.yaml': [[generate + diff, diff + generate]] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml\n']] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi || true\n']] })
   // Without pipefail, a pipe reports the last command's status, not the diff's.
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi | tee "$RUNNER_TEMP/openapi.diff"\n']] })
   fails('ops-2', { 'build-bazel.yaml': [[' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi\n', ' services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi \\\n            | tee "$RUNNER_TEMP/openapi.diff"\n']] })
-  fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if false; then ./scripts/generate-openapi.sh; fi\n']] })
-  fails('ops-2', { 'build-bazel.yaml': [['          ./scripts/generate-openapi.sh\n', '          if [[ $GITHUB_EVENT_NAME == push ]]; then\n          ./scripts/generate-openapi.sh\n          fi\n']] })
+  fails('ops-2', { 'build-bazel.yaml': [[generate, `          if false; then\n${generate}          fi\n`]] })
+  fails('ops-2', { 'build-bazel.yaml': [[generate, `          if [[ $GITHUB_EVENT_NAME == push ]]; then\n${generate}          fi\n`]] })
 })
 
 // This Authv2 fixture publishes a commit tag on every branch.

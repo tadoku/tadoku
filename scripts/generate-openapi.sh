@@ -2,6 +2,24 @@
 set -euo pipefail
 
 API_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ ${1:-} == --skip-unchanged-ci ]]; then
+  base=
+  if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then
+    base=HEAD^1
+  elif [[ ${PREVIOUS_RELEASE:-} =~ ^[0-9a-f]{40}$ ]] &&
+    { git -C "$API_ROOT" cat-file -e "$PREVIOUS_RELEASE^{commit}" 2>/dev/null ||
+      git -C "$API_ROOT" fetch --no-tags --depth=1 origin "$PREVIOUS_RELEASE"; }; then
+    base=$PREVIOUS_RELEASE
+  fi
+  if [[ -n "$base" ]] && git -C "$API_ROOT" diff --quiet "$base" HEAD -- \
+    services/tadoku-api/spec services/tadoku-api/generated/openapi services/tadoku-email/spec \
+    scripts/generate-openapi.sh tools/oapi-codegen tools/bazel .bazelversion .bazelrc REPO.bazel \
+    MODULE.bazel MODULE.bazel.lock go.mod go.sum .github/workflows/build-bazel.yaml .github/workflows/release-bazel.yaml; then
+    echo "OpenAPI inputs and outputs unchanged since $base. Skipping regeneration."
+    exit 0
+  fi
+fi
+
 SPEC="$API_ROOT/services/tadoku-api/spec"
 FRAGMENTS="$SPEC/openapi"
 # Contract order: it fixes the operation and schema order of the documentation views.

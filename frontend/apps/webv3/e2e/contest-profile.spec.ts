@@ -243,9 +243,21 @@ test('with a low-scoring tag chosen, every tag bar stays inside its list', async
   }
 })
 
+test('a custom language code stays applied when another language is selected', async ({ page, request, profile }) => {
+  const address = path(profile, 1, { language: ['zh.cn'] })
+  await page.goto(address)
+  await expect(page).toHaveURL(webv3 + address)
+  await expect(page.getByRole('heading', { name: 'No logs match these filters' })).toBeVisible()
+  await hydrated(page)
+  await choose(page, ['Korean'])
+  await expect(page.getByRole('button', { name: 'Remove zh.cn' })).toBeVisible()
+  await expectFiltered(page, request, profile, { language: ['zh.cn', 'kor'] })
+})
+
 test('invalid filter values in the address are dropped before the API reads them', async ({ page, request, profile }) => {
   const long = 'x'.repeat(51)
   const query = `activity=flying&activity=reading&tag=%20&tag=${long}&tag=%20manga%20&language=far-too-long-code`
+    + '&language=.&language=..&language=a%2Fb&language=a%5Cb&language=%00'
   const response = await page.goto(`${profilePath(profile.contest.id, profile.userId)}?${query}`)
   expect(response?.status()).toBe(200)
   await expect(page).toHaveURL(new RegExp(`${profilePath(profile.contest.id, profile.userId)}\\?activity=reading&tag=manga$`))

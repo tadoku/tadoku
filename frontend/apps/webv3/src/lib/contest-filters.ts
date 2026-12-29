@@ -26,6 +26,10 @@ const values = (raw: unknown, normalize = (value: string) => value.trim()) =>
 
 const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0, limit)
 
+// Custom codes can contain punctuation such as the dot in zh.cn. They must still be valid language path segments.
+const isLanguageCode = (code: string) =>
+  code !== '.' && code !== '..' && !code.includes('\0') && /^[^/\\]{1,10}$/.test(code)
+
 /**
  * Reads the filters from an address's search, dropping what the API would refuse or can't match: malformed language
  * codes, unknown activities, empty or overlong tags, repeats and values past each filter's limit. Tags are trimmed and
@@ -33,7 +37,7 @@ const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0
  */
 export function parseFilters(search: Record<string, unknown>): ProfileFilters {
   return {
-    language: distinct(values(search.language).filter(code => /^[\w-]{1,10}$/.test(code)), 10),
+    language: distinct(values(search.language).filter(isLanguageCode), 10),
     activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined), 10) as ActivitySlug[],
     tag: distinct(values(search.tag, normalizeTag).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
   }

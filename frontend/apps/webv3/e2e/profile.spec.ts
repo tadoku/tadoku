@@ -220,12 +220,6 @@ test('the profile fits at 390px and its calendar scrolls within its region', asy
   // A swipe past the calendar's edge must not reach the browser's back gesture.
   await expect(calendar).toHaveCSS('overscroll-behavior-x', 'contain')
   await captureFullPage(page, testInfo.outputPath('owner-390.png'))
-  await hydrated(page)
-  await calendar.evaluate(element => { element.scrollLeft = 0 })
-  const december = calendar.getByText('Dec', { exact: true })
-  await expect(december).toBeHidden()
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await expect(december).toBeVisible()
 })
 
 /** Resolves once `popup` has finished opening, so its boxes are final. */

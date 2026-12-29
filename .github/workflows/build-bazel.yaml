@@ -1,21 +1,6 @@
 name: build-bazel
 
 on:
-  workflow_call:
-    secrets:
-      DEVELOPMENT_NOTICE_KEY:
-        required: false
-    inputs:
-      publish:
-        type: boolean
-        default: false
-      runner:
-        type: string
-        required: true
-      revision:
-        type: string
-        required: true
-  # Keep direct benchmark dispatches independent of main publication.
   workflow_dispatch:
     inputs:
       runner:
@@ -24,53 +9,6 @@ on:
         default: tadoku-ci
         options:
           - tadoku-ci
-          - ubuntu-latest
-  pull_request:
-    paths:
-      - "services/**"
-      - "feature-flags.contract.json"
-      - "k8s/dev/base/flipt/**"
-      - "k8s/dev/base/oathkeeper/**"
-      - "k8s/dev/base/services/**"
-      - "k8s/dev/base/e2e/worker_metadata_test.sh"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "tsconfig.base.json"
-      # Bazel packages, and the scripts this workflow and //:BUILD.bazel run.
-      - "tools/ci/*/**"
-      - "tools/ci/check_e2e_golden_refusal.sh"
-      - "tools/ci/check_image_targets.sh"
-      - "tools/ci/check_race_tags.sh"
-      - "tools/ci/check_tadoku_api_provider_deps.sh"
-      - "tools/ci/dev_image_targets"
-      - "tools/ci/is_ukrainian_seed_fix.sh"
-      - "tools/ci/record_test_resources.sh"
-      - "tools/ci/run_bazel_images.sh"
-      - "tools/ci/summarize_test_failures.py"
-      - "tools/bazel"
-      - "tools/oapi-codegen/**"
-      - "tools/queryclimb/**"
-      - ".depolicy.yaml"
-      - "**/BUILD"
-      - "**/BUILD.bazel"
-      - "**/*.bzl"
-      - ".bazelversion"
-      - ".bazelrc"
-      - "REPO.bazel"
-      - "MODULE.bazel"
-      - "MODULE.bazel.lock"
-      - "go.mod"
-      - "go.sum"
-      - "scripts/check-tadoku-api-visibility.sh"
-      - "scripts/generate-openapi.sh"
-      - "scripts/dev/seed/**"
-      - ".dev/seed.sql"
-      - ".dev/tenant.sh"
-      - ".dev/*.yaml"
-      - ".github/workflows/build-bazel.yaml"
-      - ".github/workflows/release-bazel.yaml"
-      - "!frontend/**"
 
 permissions:
   contents: read
@@ -89,7 +27,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      packages: write
     env:
       TADOKU_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
       TADOKU_TEST_PGBOUNCER_URL: postgres://postgres:postgres@127.0.0.1:6432/postgres?sslmode=disable
@@ -148,7 +85,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.revision }}
           fetch-depth: 2
 
       - name: Setup hosted Bazel
@@ -158,7 +94,7 @@ jobs:
       - name: Configure private Bazel cache and resource budget
         if: runner.environment == 'self-hosted'
         env:
-          UPLOAD_RESULTS: ${{ github.event_name != 'pull_request' }}
+          UPLOAD_RESULTS: 'false'
         # Keep eight build jobs, but limit tests to four so cold runs leave CPU for checks with short deadlines.
         # Test results stay cached until the service containers or their PostgreSQL settings change.
         run: |
@@ -229,24 +165,6 @@ jobs:
           test -x "$go_root/bin/go"
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
 
-      - name: Require a tidy go.mod, direct dependencies in its first require block
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- go.mod go.sum '*.go'; then
-            # A download can fill in missing checksums. Keep tidy checking the committed files.
-            cp go.mod "$RUNNER_TEMP/download.mod"
-            cp go.sum "$RUNNER_TEMP/download.sum"
-            for attempt in 1 2 3; do
-              go mod download -modfile="$RUNNER_TEMP/download.mod" && break
-              if (( attempt == 3 )); then exit 1; fi
-              sleep "$((attempt * 5))"
-            done
-            go mod tidy -diff
-          else
-            echo "No Go or module files changed; skipping go mod tidy -diff."
-          fi
-
       - name: Verify Tadoku API OpenAPI generation
         run: |
           ./scripts/generate-openapi.sh
@@ -270,15 +188,53 @@ jobs:
 
       - name: Build and run tests
         id: tests
+        env:
+          EVENT_NAME: workflow_dispatch
         run: |
-          mapfile -t excluded < tools/ci/dev_image_targets
-          # Compile first: with an empty cache, tests with short deadlines time out while the compiler takes CPU and memory.
-          bazel build --lockfile_mode=error --remote_download_outputs=minimal \
-            --profile="$RUNNER_TEMP/bazel-build.profile" --build_event_json_file="$RUNNER_TEMP/bazel-build.json" \
-            -- //... "${excluded[@]/#/-}"
-          bazel test --lockfile_mode=error --nobuild_tests_only --test_output=errors \
-            --profile="$RUNNER_TEMP/bazel-tests.profile" --build_event_json_file="$RUNNER_TEMP/bazel-tests.json" \
-            -- //... "${excluded[@]/#/-}"
+          set -euo pipefail
+          (
+            set -euo pipefail
+            echo "METRIC tidy-start $(date +%s%3N)"
+            if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- go.mod go.sum '*.go'; then
+              # A download can fill in missing checksums. Keep tidy checking the committed files.
+              cp go.mod "$RUNNER_TEMP/download.mod"
+              cp go.sum "$RUNNER_TEMP/download.sum"
+              for attempt in 1 2 3; do
+                go mod download -modfile="$RUNNER_TEMP/download.mod" && break
+                if (( attempt == 3 )); then exit 1; fi
+                sleep "$((attempt * 5))"
+              done
+              go mod tidy -diff
+            else
+              echo "No Go or module files changed; skipping go mod tidy -diff."
+            fi
+            echo "METRIC tidy-end $(date +%s%3N)"
+          )
+          (
+            set -euo pipefail
+            echo "METRIC build-start $(date +%s%3N)"
+            mapfile -t excluded < tools/ci/dev_image_targets
+            # Compile first: with an empty cache, tests with short deadlines time out while the compiler takes CPU and memory.
+            bazel build --lockfile_mode=error --remote_download_outputs=minimal \
+              --profile="$RUNNER_TEMP/bazel-build.profile" --build_event_json_file="$RUNNER_TEMP/bazel-build.json" \
+              -- //... "${excluded[@]/#/-}"
+            echo "METRIC build-end $(date +%s%3N)"
+          )
+          (
+            set -euo pipefail
+            echo "METRIC database-start $(date +%s%3N)"
+            trivy --version | grep -Fx 'Version: 0.77.0'
+            trivy image --download-db-only
+            echo "METRIC database-end $(date +%s%3N)"
+          )
+          (
+            set -euo pipefail
+            echo "METRIC tests-start $(date +%s%3N)"
+            bazel test --nocache_test_results --lockfile_mode=error --nobuild_tests_only --test_output=errors \
+              --profile="$RUNNER_TEMP/bazel-tests.profile" --build_event_json_file="$RUNNER_TEMP/bazel-tests.json" \
+              -- //... "${excluded[@]/#/-}"
+            echo "METRIC tests-end $(date +%s%3N)"
+          )
 
       - name: Require the API E2E suite to refuse -update-goldens in CI
         run: tools/ci/check_e2e_golden_refusal.sh
@@ -325,77 +281,65 @@ jobs:
             echo "No dev-image inputs changed; skipping development image targets."
           fi
 
-      - name: Print release image digests
-        if: github.event_name != 'pull_request'
+      - name: Benchmark OCI scan batches without publication
         run: |
-          targets='set(//services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image)'
-          bazel build --lockfile_mode=error --config=release //services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image
-          while read -r image; do
-            printf '%s ' "$image"
-            jq -r '.manifests[0].digest' "$image/index.json"
-          done < <(bazel cquery --lockfile_mode=error --config=release --output=files "$targets")
-
-      - name: Load backend images for scanning
-        if: github.event_name != 'pull_request'
-        run: bazel run --lockfile_mode=error --config=release //:load_images
-
-      - name: Install Trivy
-        if: github.event_name != 'pull_request' && runner.environment == 'github-hosted'
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: v0.77.0
-
-      - name: Scan backend images
-        if: github.event_name != 'pull_request'
-        env:
-          BACKEND_IMAGES: |
-            ghcr.io/tadoku/tadoku/image-webhook-gateway:latest
-            ghcr.io/tadoku/tadoku/shiori:latest
-            ghcr.io/tadoku/tadoku/tadoku-api:latest
-            ghcr.io/tadoku/tadoku/tadoku-worker:latest
-            ghcr.io/tadoku/tadoku/tadoku-api-migrations:latest
-            ghcr.io/tadoku/tadoku/tadoku-email:latest
-            ghcr.io/tadoku/tadoku/token-reflector:latest
-        run: |
+          set -euo pipefail
           trivy --version | grep -Fx 'Version: 0.77.0'
-          scan_status=0
-          while read -r image; do
-            [[ -z "${image}" ]] && continue
-            trivy image \
-              --exit-code 1 \
-              --ignore-unfixed \
-              --scanners vuln \
-              --severity CRITICAL,HIGH \
-              "${image}" || scan_status=1
-          done <<< "${BACKEND_IMAGES}"
-          exit "${scan_status}"
+          echo "METRIC build-images-start $(date +%s%3N)"
+          services=(tadoku-api tadoku-api/cmd/tadoku-worker tadoku-api/migrations tadoku-email shiori token-reflector image-webhook-gateway)
+          targets=()
+          for name in "${services[@]}"; do targets+=("//services/$name:image"); done
+          bazel build --lockfile_mode=error --config=release "${targets[@]}"
+          echo "METRIC build-images-end $(date +%s%3N)"
+          cat >"$RUNNER_TEMP/receipt" <<'EOF'
+          sha256:0679b98e2f5ddbe1c4ee473ae0a8b51cbf8d0499ba745ec3d2700e6202409784
+          sha256:444eec75fa5f2010560b6f3cfe153d03ef6635f21e805f886f5685e7320d4795
+          sha256:650f4f0cf251d05701e1719285e2f561e783286aa21c4fce210180bcddb31c5a
+          sha256:c05117f6e1a60d8a44617225bf0cba34455c877d1084881b63be21a67a84059a
+          sha256:cb317bf426373df6355376130d53914420e5a9a297fb798946864ec6f7d7552e
+          sha256:d88bd41d5daf985e6d405ead1f23c2a9dca512f7f230164d5ee972210341e3d1
+          sha256:de2dd56c5fd8ae3718ab7f68e73a90c2c46cbf7f033837cf22fa98282296a361
+          EOF
+          images=()
+          changed=()
+          for name in "${services[@]}"; do
+            image="bazel-bin/services/$name/image"
+            digest=$(jq -er '.manifests | select(length==1) | .[0].digest' "$image/index.json")
+            echo "IMAGE $name $digest"
+            images+=("$image")
+            if ! grep -Fxq "$digest" "$RUNNER_TEMP/receipt"; then changed+=("$image"); fi
+          done
+          echo "METRIC changed=${#changed[@]} selection-end $(date +%s%3N)"
+          scan() {
+            trivy image --skip-db-update --cache-backend memory --exit-code 1 --ignore-unfixed --scanners vuln --severity CRITICAL,HIGH --input "$1"
+          }
+          trial() {
+            local mode=$1 size=$2 start pid err=0
+            local -a pids=()
+            shift 2
+            start=$(date +%s%3N)
+            for image in "$@"; do
+              if [[ $mode == serial ]]; then
+                scan "$image" || err=1
+              else
+                scan "$image" &
+                pids+=("$!")
+                if (( ${#pids[@]} == 3 )); then
+                  for pid in "${pids[@]}"; do wait "$pid" || err=1; done
+                  pids=()
+                fi
+              fi
+            done
+            for pid in "${pids[@]}"; do wait "$pid" || err=1; done
+            echo "METRIC scan $mode $size $(( $(date +%s%3N) - start )) ms status=$err"
+            return "$err"
+          }
+          trial serial actual "${changed[@]}"
+          trial serial all "${images[@]}"
+          trial parallel all "${images[@]}"
+          trial parallel pair "${images[@]:0:2}"
+          trial serial pair "${images[@]:0:2}"
 
-      # Publication across repositories is not atomic and never rolls back: another image may already be published.
-      - name: Publish validated images
-        if: github.ref == 'refs/heads/main' && inputs.publish
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
-            tip=$(GH_TOKEN="$GHCR_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-            if [[ $tip != "$(git rev-parse HEAD)" ]]; then
-              echo "::error::This rerun is stale. Run release-bazel on main."
-              exit 1
-            fi
-          fi
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
-          bazel run --lockfile_mode=error --config=release //:push_images
-
-      - name: Notify Image Updater
-        if: github.ref == 'refs/heads/main' && inputs.publish
-        env:
-          DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
-        run: |
-          timeout 5 /home/runner/externals/node24/bin/node scripts/notify-development.mjs \
-            tadoku-api tadoku-worker tadoku-api-migrations tadoku-email token-reflector ||
-            echo "::warning::Image notice unavailable. The updater still polls."
-
-      # Compare complete runs by total_wall_seconds: it includes queueing, setup, tests and publication.
       - name: Record queue, setup and total time
         if: always()
         continue-on-error: true

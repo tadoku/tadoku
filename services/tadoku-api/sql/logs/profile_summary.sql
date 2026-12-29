@@ -8,7 +8,7 @@ with filters as not materialized (
 select
   logs.created_at::date as "date",
   logs.log_activity_id as activity_id,
-  (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as score,
+  round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000)::float8 as score_units,
   count(*) as log_count
 from logs
 cross join filters

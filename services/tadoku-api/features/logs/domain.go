@@ -78,10 +78,13 @@ type DayScore struct {
 	Score float32
 }
 
+const scoreUnitsPerPoint = 10_000
+
 type ContestDayScore struct {
 	Date       time.Time
 	ActivityID int
 	Score      float32
+	scoreUnits float64
 	logCount   int
 }
 

@@ -159,7 +159,8 @@ func (r *LogsRepository) ProfileDays(
 		result = append(result, ContestDayScore{
 			Date:       row.Date.Time,
 			ActivityID: int(row.ActivityID),
-			Score:      row.Score,
+			Score:      float32(row.ScoreUnits / scoreUnitsPerPoint),
+			scoreUnits: row.ScoreUnits,
 			logCount:   int(row.LogCount),
 		})
 	}

@@ -8,7 +8,7 @@ with filters as not materialized (
 select
   logs.created_at::date as "date",
   logs.log_activity_id as activity_id,
-  (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as score,
+  round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000)::float8 as score_units,
   count(*) as log_count
 from contest_logs
 inner join logs

@@ -82,7 +82,7 @@ with filters as not materialized (
 select
   logs.created_at::date as "date",
   logs.log_activity_id as activity_id,
-  (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as score,
+  round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000)::float8 as score_units,
   count(*) as log_count
 from contest_logs
 inner join logs
@@ -110,7 +110,7 @@ type ContestProfileSummaryDaysParams struct {
 type ContestProfileSummaryDaysRow struct {
 	Date       pgtype.Date
 	ActivityID int16
-	Score      float32
+	ScoreUnits float64
 	LogCount   int64
 }
 
@@ -132,7 +132,7 @@ func (q *Queries) ContestProfileSummaryDays(ctx context.Context, arg ContestProf
 		if err := rows.Scan(
 			&i.Date,
 			&i.ActivityID,
-			&i.Score,
+			&i.ScoreUnits,
 			&i.LogCount,
 		); err != nil {
 			return nil, err

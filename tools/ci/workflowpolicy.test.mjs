@@ -165,10 +165,10 @@ test('ops-10: Webv3 prod moves only to a digest that both checks and the gate pa
 
 test('ops-145: only the main-only Webv3 gate job uses the release-gate runner', () => {
   fails('ops-145', { 'x.yaml': workflow('  x:\n    runs-on: tadoku-release-gate\n    steps:\n      - run: "true"\n') })
-  fails('ops-145', { 'build-frontend-webv3.yaml': [['          fetch-depth: 0\n', '          fetch-depth: 0\n          ref: ${{ github.head_ref }}\n']] })
+  fails('ops-145', { 'build-frontend-webv3.yaml': [['      - name: Notify', '          ref: ${{ github.head_ref }}\n      - name: Notify']] })
   // main can move during the gate; it tests the workflow's own commit.
-  fails('ops-145', { 'build-frontend-webv3.yaml': [['          fetch-depth: 0\n', '          fetch-depth: 0\n          ref: main\n']] })
-  passes({ 'build-frontend-webv3.yaml': [['          fetch-depth: 0\n', '          fetch-depth: 0\n          ref: ${{ github.sha }}\n']] })
+  fails('ops-145', { 'build-frontend-webv3.yaml': [['      - name: Notify', '          ref: main\n      - name: Notify']] })
+  passes({ 'build-frontend-webv3.yaml': [['      - name: Notify', '          ref: ${{ github.sha }}\n      - name: Notify']] })
   fails('ops-145', {
     'build-frontend-webv3.yaml': [["  publish:\n    name: webv3 / publish\n    if: github.ref == 'refs/heads/main' && ", '  publish:\n    name: webv3 / publish\n    if: ']],
   })

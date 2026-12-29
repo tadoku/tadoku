@@ -46,7 +46,8 @@ administrators get neither of those two.
   list and editor as separate pages at phone width, and that leaving unsaved
   changes asks first. Exercise publish/unpublish/delete only when in task scope, and
   confirm the corresponding [public page/post](content.md) in that branch.
-  Pages use HTML content; posts use the editor's Markdown path. Exercise empty
+  Format a page containing a JSON example in `<pre>`. Check that escaped
+  quotes survive in Preview. Posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.
   Submit a new post with a duplicate slug using Enter on Save draft. Check
   that the slug error appears and Save draft has focus. On a saved draft,

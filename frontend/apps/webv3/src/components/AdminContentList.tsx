@@ -54,6 +54,18 @@ export function AdminContentList({ kind, namespace, page }: { kind: ContentKind;
   )
 }
 
+export function EmptyContentList({ path, plural, total }: { path: string; plural: string; total: number }) {
+  if (!total) return <p className="m-0 text-sm text-muted">No {plural.toLowerCase()} in this namespace yet.</p>
+  return (
+    <EmptyState
+      headingLevel={2}
+      variant="plain"
+      title="This page is past the end of the list"
+      actions={<AppLink className="text-link hover:text-link-hover" href={path}>Go to the first page</AppLink>}
+    />
+  )
+}
+
 function DocumentList({ kind, namespace, page, path, open }: {
   kind: ContentKind
   namespace: string
@@ -90,7 +102,7 @@ function DocumentList({ kind, namespace, page, path, open }: {
       ) : list.data ? (
         <>
           {list.data.data.items.length === 0 ? (
-            <p className="m-0 text-sm text-muted">No {plural.toLowerCase()} in this namespace yet.</p>
+            <EmptyContentList path={path} plural={plural} total={list.data.data.total} />
           ) : (
             <ul aria-label={plural} className="m-0 grid list-none gap-1 p-0 lg:-mx-2">
               {list.data.data.items.map(item => {
@@ -103,11 +115,11 @@ function DocumentList({ kind, namespace, page, path, open }: {
               })}
             </ul>
           )}
-          {pages > 1 ? (
+          {pages > 1 && page <= pages ? (
             <Pagination
               label={`${label} pages`}
               totalPages={pages}
-              currentPage={Math.min(page, pages)}
+              currentPage={page}
               getHref={target => `${path}${stringifySearch({ page: target })}`}
               renderLink={renderLink}
               classNames={{ list: 'flex-wrap' }}

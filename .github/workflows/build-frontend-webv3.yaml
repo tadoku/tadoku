@@ -243,9 +243,10 @@ jobs:
       - name: Notify Image Updater
         env:
           MODE: ${{ needs.publish.outputs.mode }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          timeout 6 /home/runner/externals/node24/bin/node frontend/scripts/notify-webv3-image.mjs ||
-            echo "::warning::Image notice unavailable. The updater still polls."
+          mkdir -p "$EVIDENCE"
+          timeout 120 /home/runner/externals/node24/bin/node frontend/scripts/notify-webv3-image.mjs &>"$EVIDENCE/notice.log" &
       # dev-cli derives the route from the owner and the local branch name and refuses a detached HEAD.
       - name: Name the gate's branch
         run: |
@@ -267,7 +268,7 @@ jobs:
           common --remote_retries=1
           common --remote_upload_local_results=false
           EOF
-      # Avoid uploading the 136 MB pnpm store over homelab uplink after tests pass (adds 5+ min before promote).
+      # Uploading the 136 MB pnpm store over the homelab uplink would delay promote by 5+ min.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22

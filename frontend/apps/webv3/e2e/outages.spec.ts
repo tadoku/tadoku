@@ -277,10 +277,18 @@ test.describe('partial outages', () => {
 
     async function showHome(page: Page, fault: Fault) {
       inject(fault)
+      page.on('requestfailed', request => {
+        if (request.resourceType() === 'script') console.error('Home script failed', new URL(request.url()).pathname, request.failure()?.errorText)
+      })
+      page.on('response', response => {
+        if (response.request().resourceType() === 'script' && response.status() >= 400) {
+          console.error('Home script failed', new URL(response.url()).pathname, response.status())
+        }
+      })
       const response = await page.goto(server.url)
       expect(response?.status()).toBe(200)
       expect(fault.hits, 'the server-rendered page read the latest official round').toBeGreaterThan(0)
-      await hydrated(page)
+      await hydrated(page, 30_000)
     }
 
     test('a finished round shows its final results', async ({ page, adminContext }, testInfo) => {

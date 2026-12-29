@@ -156,19 +156,26 @@ check "preflight refuses an unreachable development base" says 'cannot reach' \
   preflight env GATE_BASE_URL=https://127.0.0.1:1 "$tool" preflight
 check "and does not blame the CA bundle for it" not_ca preflight env GATE_BASE_URL=https://127.0.0.1:1 "$tool" preflight
 
-# verify writes tested_digest only when the suite passed and the development base stayed on the candidate. Its
-# kubectl is a stand-in that reports a base already on the candidate.
 candidate=sha256:$(printf '%064d' 1)
-image=ghcr.io/tadoku/tadoku/frontend-webv3@$candidate
+export candidate
 mkdir -p "$STUB/verify-bin"
-cat >"$STUB/verify-bin/kubectl" <<EOF
+cat >"$STUB/verify-bin/kubectl" <<'EOF'
 #!/usr/bin/env bash
-case "\$*" in
-  *deployment*) echo '{"metadata": {"generation": 2}, "status": {"observedGeneration": 2, "updatedReplicas": 1,
+repo=ghcr.io/tadoku/tadoku/frontend-webv3
+case "$*" in
+  *deployment*) cat <<JSON
+    {"metadata": {"generation": 2}, "status": {"observedGeneration": 2, "updatedReplicas": 1,
     "readyReplicas": 1, "availableReplicas": 1, "replicas": 1}, "spec": {"replicas": 1,
-    "template": {"spec": {"containers": [{"name": "frontend-webv3", "image": "$image"}]}}}}' ;;
-  *pods*) echo '{"items": [{"metadata": {"uid": "a"}, "status": {"phase": "Running",
-    "containerStatuses": [{"name": "frontend-webv3", "imageID": "$image"}]}}]}' ;;
+    "template": {"spec": {"containers": [{"name": "frontend-webv3", "image": "$repo@$candidate"}]}}}}
+JSON
+    ;;
+  *pods*) cat <<JSON
+    {"items": [{"metadata": {"uid": "${POD_UID:-a}"},
+    "spec":{"containers":[{"name":"frontend-webv3","image":"$repo@${REQUESTED:-$candidate}"}]},
+    "status": {"phase": "Running",
+    "containerStatuses": [{"name": "frontend-webv3", "imageID": "$repo@${RUNNING:-$candidate}"}]}}]}
+JSON
+    ;;
 esac
 EOF
 chmod +x "$STUB/verify-bin/kubectl"
@@ -198,10 +205,8 @@ verify_case "verify refuses a failed suite" fail '{"passed": false}'
 verify_case "verify refuses a missing suite result" fail ''
 verify_case "verify refuses an unreadable suite result" fail 'not json'
 
-# deploy starts the branch while the development base still rolls out. Its kubectl reports a base on another image until
-# dev up ran, then on the image in $STUB/settles-on, and its curl is that base serving the branch's route.
+# The base rolls to $STUB/settles-on after dev up.
 mkdir -p "$STUB/deploy-bin" "$STUB/deploy"
-export candidate
 cp "$root/scripts/ops/testdata/webv3-release-gate/kubectl" "$STUB/deploy-bin/kubectl"
 cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
@@ -300,6 +305,8 @@ for resource in deployment pods; do
   check "deploy retries a failed $resource read" prints "Waiting for the development base" \
     deploy "$candidate" "$resource" 30
 done
+
+. "$root/scripts/ops/testdata/webv3-release-gate/rebuild.sh"
 
 # tagged reads a tag until it names the digest. Its docker serves one line of $STUB/reads per read and repeats the
 # last; an empty line is a failed read and "failed <digest>" one that still prints a digest. Nothing here reaches a

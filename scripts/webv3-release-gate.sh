@@ -55,19 +55,34 @@ use_cluster() {
   fi
 }
 
-# Prints the development base's Webv3 as JSON: the Deployment's generation and
-# image digest, each live pod's UID and image digest, and whether the rollout
-# has finished with every pod on the Deployment's digest.
+amd64_manifest() (
+  local repo=tadoku/tadoku/frontend-webv3 token file
+  file=$(mktemp) || return 1
+  trap 'rm -f "$file"' EXIT
+  token=$(curl -fsS --max-time 10 "https://ghcr.io/token?service=ghcr.io&scope=repository:$repo:pull" | jq -er .token) || return 1
+  curl -fsS --max-time 10 -H "Authorization: Bearer $token" -H 'Accept: application/vnd.oci.image.index.v1+json' \
+    "https://ghcr.io/v2/$repo/manifests/$1" >"$file" || return 1
+  printf '%s  %s\n' "${1#sha256:}" "$file" | sha256sum -c --status || return 1
+  jq -er '
+    select(.schemaVersion == 2 and .mediaType == "application/vnd.oci.image.index.v1+json")
+    | [.manifests[] | select(.platform != {os:"unknown",architecture:"unknown"}
+        or .annotations["vnd.docker.reference.type"] != "attestation-manifest")]
+    | select(length == 1) | .[0]
+    | select(.platform == {os:"linux",architecture:"amd64"} and .mediaType == "application/vnd.oci.image.manifest.v1+json")
+    | .digest | select(test("^sha256:[0-9a-f]{64}$"))' "$file"
+)
+
 base_state() {
-  local deployment pods
+  local deployment pods state others digest expected actual
   deployment="$(kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 -o json)" || return 1
   pods="$(kubectl --context "$context" -n "$namespace" get pods -l app=frontend-webv3 -o json)" || return 1
-  jq -n --argjson deployment "$deployment" --argjson pods "$pods" '
+  state=$(jq -n --arg candidate "$1" --argjson deployment "$deployment" --argjson pods "$pods" '
     def digest: (capture("@(?<d>sha256:[0-9a-f]{64})$").d) // null;
     $deployment as $d | $d.spec.replicas as $replicas
     | ($d.spec.template.spec.containers[] | select(.name == "frontend-webv3") | .image | digest) as $digest
     | [$pods.items[] | select(.status.phase != "Succeeded" and .status.phase != "Failed")
       | {uid: .metadata.uid, terminating: (.metadata.deletionTimestamp != null),
+        requested: ([.spec.containers[]? | select(.name == "frontend-webv3") | .image | digest][0]),
         digest: ([.status.containerStatuses[]? | select(.name == "frontend-webv3") | .imageID | digest][0])}]
       | sort_by(.uid) as $live
     | {generation: $d.metadata.generation, digest: $digest, pods: $live,
@@ -75,7 +90,19 @@ base_state() {
         and ([$d.status.updatedReplicas, $d.status.readyReplicas, $d.status.availableReplicas, $d.status.replicas]
           | all(. == $replicas))
         and ($live | length) == $replicas and ($live | all(.terminating | not))
-        and $digest != null and ($live | all(.digest == $digest)))}'
+        and $digest == $candidate and ($live | all(.digest != null and .requested == $digest)))}') || return 1
+  others=$(jq -r 'select(.settled) | .digest as $c | [.pods[].digest] | unique[] | select(. != $c)' <<<"$state") || return 1
+  if [[ -n $others ]]; then
+    expected=$(amd64_manifest "$1") || return 1
+    while read -r digest; do
+      actual=$(amd64_manifest "$digest") || return 1
+      if [[ $actual != "$expected" ]]; then
+        jq '.settled = false' <<<"$state"
+        return
+      fi
+    done <<<"$others"
+  fi
+  echo "$state"
 }
 
 api_snapshot() {
@@ -91,8 +118,7 @@ api_snapshot() {
   fi
 }
 
-# The tenant can time out before dev up prints its route. Keep raw Job fields,
-# including condition messages and unrecognised reasons, out of the public log.
+# Keep arbitrary Job fields out of the public log.
 tenant_status() {
   local url route
   url=$(dev url --owner "$owner" --host next.tadoku.lab / | tail -n 1) || return 1
@@ -108,20 +134,14 @@ tenant_status() {
                                            "CompletionsReached", "FailedCreate")) then .reason else "Other" end)}]}'
 }
 
-# The gate needs a deployable to create the route and its tenant. Comparing
-# with HEAD selects none from the commit's own changes. tadoku-api, which also
-# starts the worker, is the only deployable that is not a frontend: dev-cli
-# copies a frontend overlay's sources in with kubectl exec, which the gate's
-# ServiceAccount may not do. Webv3 then comes from the base, and the branch
-# tenant's API and worker run the candidate commit's code.
+# The branch runs the candidate API and worker. Webv3 comes from the base
+# because the gate cannot use kubectl exec to copy a frontend overlay.
 deploy() {
   local candidate=$1 evidence=$2 deadline webv3 app headers route state attempt code
   require_digest "$candidate"
   use_cluster
   deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
-  # The branch reaches Webv3 only through the base's route, so it starts while the base still rolls out.
-  # A write the API server could not show to an admission webhook is not stored, and dev up resumes a route
-  # it has already marked, so a restarting webhook gets two more attempts.
+  # dev up can resume after an unreachable admission webhook.
   for attempt in 1 2 3; do
     code=0
     dev up --owner "$owner" --base HEAD --no-watch --service tadoku-api 2>&1 | tee "$evidence/dev-up.log" || code=$?
@@ -140,12 +160,11 @@ deploy() {
     echo "::warning::dev up could not reach an admission webhook (attempt $attempt of 3); retrying in 30 seconds."
     sleep 30
   done
-  until state="$(base_state)" && jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null; do
+  until state="$(base_state "$candidate")" && jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null; do
     if ((SECONDS >= deadline)); then
       fail "The development base never settled on $candidate: ${state:-unreadable}"
     fi
     echo "Waiting for the development base to run $candidate: $(jq -c '{digest, settled}' <<<"${state:-null}")"
-    # Match the route check below, but back off if the cluster could not report state.
     if [[ -n $state ]]; then
       sleep 5
     else
@@ -175,7 +194,7 @@ deploy() {
   kubectl --context "$context" -n tdk-dev-frontend-auth rollout status deployment/frontend-authv2 --timeout=120s
 
   # verify requires these exact pods after the suite, so no rollout can come and go unseen.
-  state="$(base_state)"
+  state="$(base_state "$candidate")"
   jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null ||
     fail "The development base moved off $candidate while the route was checked: $state"
   jq . <<<"$state" | tee "$evidence/base-before.json"
@@ -259,7 +278,7 @@ verify() {
   local candidate=$1 evidence=$2 after
   require_digest "$candidate"
   use_cluster
-  after="$(base_state)"
+  after="$(base_state "$candidate")"
   jq . <<<"$after" >"$evidence/base-after.json"
   jq -n --arg candidate "$candidate" --slurpfile before "$evidence/base-before.json" --argjson after "$after" '
     {candidate: $candidate, before: $before[0], after: $after,

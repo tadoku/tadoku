@@ -49,9 +49,9 @@ Every service follows the shape of `services/tadoku-email/BUILD.bazel`:
 - a `js_binary` named after the service with `entry_point = "dist/main.js"`;
 - `node_image` from `tools/js/node_image.bzl`, which builds a linux/amd64 image
   with `:load` and `:push` targets for `ghcr.io/tadoku/tadoku/<name>`. List both
-  in `//:load_images` and `//:push_images`, and add the image to the Trivy scan
-  list in `.github/workflows/build-bazel.yaml`; CI fails when the targets are
-  missing. It also provides `:cli_image` and `:cli_push` for a dev-cli
+  in `//:load_images` and `//:push_images`. CI checks both lists and scans the
+  OCI images from `//:push_images` with Trivy before publishing.
+  The macro also provides `:cli_image` and `:cli_push` for a dev-cli
   deployable;
 - a `no_emit` `ts_project` named `tests` over sources and tests, whose
   `tests_typecheck_test` typechecks the tests;

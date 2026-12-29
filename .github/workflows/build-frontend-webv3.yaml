@@ -212,6 +212,7 @@ jobs:
     env:
       BAZELISK_HOME: /home/runner/bazelisk
       GATE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      GATE_LANES: 2
       CANDIDATE: ${{ needs.publish.outputs.digest }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       GATE_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}

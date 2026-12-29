@@ -17,6 +17,7 @@ if [[ $base != --all ]] && commit=$(git rev-parse -q --verify --end-of-options "
   git diff --quiet --no-renames "$commit" -- "${other[@]}" &&
   untracked=$(git ls-files --others --exclude-standard -- "${other[@]}") && [[ -z $untracked ]]; then
   "$gate"
+  scripts/ops/webv3-release-gate-lanes_test.sh
   exec scripts/ops/webv3-release-gate-shards_test.sh
 fi
 for test in scripts/ops/*_test.sh; do

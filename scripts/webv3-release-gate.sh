@@ -17,6 +17,7 @@
 # dev@tadoku.app, or TADOKU_DEV_READER_EMAIL and TADOKU_DEV_ADMIN_EMAIL as scripts/dev/seed-db.sh takes them).
 # NODE_EXTRA_CA_CERTS defaults to k8s/dev/base/lab-root-ca.crt. GATE_OWNER selects the dev-cli owner, and
 # GATE_SHARD=i/n selects shard i of n spec files balanced by their recorded times. Omit it to run the entire suite.
+# GATE_LANES=k (CI only) gives each job k branch tenants that test at once; see the code above the command dispatch.
 # GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
 #
 # preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA (k8s/dev/base/lab-root-ca.crt)
@@ -210,9 +211,18 @@ cases() {
     | if all(.[][]; type == "string" and length > 0) then sort else error("Incomplete Playwright test identity") end'
 }
 
+# A dry run's failing spec. Lanes share the checkout, so a job with lanes writes it once for all of them.
+force_failure() {
+  [[ ${GATE_FORCE_FAILURE:-false} == true ]] || return 0
+  forced=$root/frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts
+  printf '%s\n' "import { expect, test } from '@playwright/test'" "" \
+    "test('the release gate dry run fails on purpose', () => {" \
+    "  expect('a forced failure').toBe('a passing suite')" "})" >"$forced"
+  trap 'rm -f "$forced"' EXIT
+}
+
 test_suite() {
   local evidence e2e=$root/frontend/apps/webv3/e2e code=0 summary
-  local forced=$e2e/release-gate-forced-failure.spec.ts
   local -a args=()
   evidence=$(realpath "$1")
   if [[ -v GATE_SHARD ]]; then
@@ -232,12 +242,7 @@ test_suite() {
   . "$evidence/route.env"
   set +a
 
-  if [[ ${GATE_FORCE_FAILURE:-false} == true ]]; then
-    printf '%s\n' "import { expect, test } from '@playwright/test'" "" \
-      "test('the release gate dry run fails on purpose', () => {" \
-      "  expect('a forced failure').toBe('a passing suite')" "})" >"$forced"
-    trap 'rm -f "$forced"' EXIT
-  fi
+  force_failure
   if [[ -v GATE_SHARD ]]; then
     (cd "$root/frontend" && timeout 120 pnpm --silent --filter webv3 test:e2e --list --reporter=json) |
       cases >"$evidence/discovered.json" || fail "Playwright could not list the suite for shard $GATE_SHARD."
@@ -320,6 +325,51 @@ handoff() {
         ownerReferences:[{apiVersion:"v1",kind:"ConfigMap",name:$m.name,uid:$m.uid}]}}' |
     "${kube[@]}" create -f - | tee "$evidence/teardown-request.log"
 }
+
+# GATE_LANES=k runs k branch tenants in each job: job i of n tests shards (i-1)k+1 to ik of nk, each lane on the branch
+# webv3-gate-<shard>-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT with evidence in <evidence-dir>/<shard>. test runs the lanes at
+# once; verify writes tested_digest only after every lane passed.
+lanes=${GATE_LANES:-1}
+[[ $lanes =~ ^[1-9]$ ]] || fail "Invalid GATE_LANES: expected 1 to 9."
+if ((lanes > 1)) && [[ ${1:-} =~ ^(deploy|test|verify|handoff|down)$ ]]; then
+  [[ ${GATE_SHARD:-} =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && ((BASH_REMATCH[1] <= BASH_REMATCH[2])) ||
+    fail "Invalid GATE_SHARD: expected i/n with 1 <= i <= n."
+  shards=()
+  for ((lane = 1; lane <= lanes; lane++)); do
+    shards+=("$(((BASH_REMATCH[1] - 1) * lanes + lane))/$((BASH_REMATCH[2] * lanes))")
+  done
+  [[ -n ${GITHUB_RUN_ID:-} && -n ${GITHUB_RUN_ATTEMPT:-} ]] ||
+    fail "GATE_LANES names each lane's branch after GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT; set both."
+  self=$root/scripts/webv3-release-gate.sh dir=${!#} status=0
+  case $1 in
+    test)
+      force_failure
+      pids=()
+      for shard in "${shards[@]}"; do
+        GATE_LANES=1 GATE_SHARD=$shard GATE_FORCE_FAILURE=false "$self" test "$dir/${shard%/*}" \
+          > >(sed -u "/^::/!s|^|[$shard] |") 2>&1 &
+        pids+=("$!")
+      done
+      for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+      ;;
+    verify)
+      for shard in "${shards[@]}"; do
+        GATE_LANES=1 GATE_SHARD=$shard GITHUB_OUTPUT='' "$self" verify "$2" "$dir/${shard%/*}" || exit 1
+      done
+      [[ -z ${GITHUB_OUTPUT:-} ]] || echo "tested_digest=$2" >>"$GITHUB_OUTPUT"
+      ;;
+    *)
+      # deploy stops at the first failed lane; handoff and down still clean up the others.
+      for shard in "${shards[@]}"; do
+        git switch -q -C "webv3-gate-${shard%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+        mkdir -p "$dir/${shard%/*}"
+        GATE_LANES=1 GATE_SHARD=$shard "$self" "${@:1:$#-1}" "$dir/${shard%/*}" || status=$?
+        [[ $1 != deploy ]] || ((status == 0)) || exit "$status"
+      done
+      ;;
+  esac
+  exit "$status"
+fi
 
 case ${1:-} in
   -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" ;;

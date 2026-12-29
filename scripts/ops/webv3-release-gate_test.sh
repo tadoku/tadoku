@@ -159,25 +159,7 @@ check "and does not blame the CA bundle for it" not_ca preflight env GATE_BASE_U
 candidate=sha256:$(printf '%064d' 1)
 export candidate
 mkdir -p "$STUB/verify-bin"
-cat >"$STUB/verify-bin/kubectl" <<'EOF'
-#!/usr/bin/env bash
-repo=ghcr.io/tadoku/tadoku/frontend-webv3
-case "$*" in
-  *deployment*) cat <<JSON
-    {"metadata": {"generation": 2}, "status": {"observedGeneration": 2, "updatedReplicas": 1,
-    "readyReplicas": 1, "availableReplicas": 1, "replicas": 1}, "spec": {"replicas": 1,
-    "template": {"spec": {"containers": [{"name": "frontend-webv3", "image": "$repo@$candidate"}]}}}}
-JSON
-    ;;
-  *pods*) cat <<JSON
-    {"items": [{"metadata": {"uid": "${POD_UID:-a}"},
-    "spec":{"containers":[{"name":"frontend-webv3","image":"$repo@${REQUESTED:-$candidate}"}]},
-    "status": {"phase": "Running",
-    "containerStatuses": [{"name": "frontend-webv3", "imageID": "$repo@${RUNNING:-$candidate}"}]}}]}
-JSON
-    ;;
-esac
-EOF
+cp "$root/scripts/ops/testdata/webv3-release-gate/verify-kubectl" "$STUB/verify-bin/kubectl"
 chmod +x "$STUB/verify-bin/kubectl"
 # verify_case <name> <pass|fail> <suite.json contents, or empty for none>
 verify_case() {

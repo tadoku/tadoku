@@ -165,7 +165,7 @@ test('server-rendered official and community lists show the API contests and lin
       expect(meta).toMatch(/^Registration closes \d+ \w+ \d{4}$/)
     }
     await expectRows(page, data)
-    await page.screenshot({ path: testInfo.outputPath(`ssr-${name}.png`), fullPage: true })
+    await captureFullPage(page, testInfo.outputPath(`ssr-${name}.png`))
   }
   await context.close()
 })

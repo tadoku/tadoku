@@ -1,14 +1,18 @@
-package main
+package commands_test
 
 import (
 	"encoding/json"
+	"net/http"
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
+
+	"github.com/tadoku/tadoku/services/shiori/commands"
 )
 
-// TestLog drives real interaction payloads through handle, with Discord's REST API and Tadoku replaced by local
+// TestLog drives real interaction payloads through Handle, with Discord's REST API and Tadoku replaced by local
 // servers, and checks every reply, button and modal Discord would receive. It covers these failure modes:
 //   - a log missing its language or activity, with no saved log to take them from;
 //   - an unknown language or activity, typed as a name or code in any case;
@@ -18,8 +22,7 @@ import (
 //   - Tadoku refusing the log;
 //   - a Fix or Log again button that loses what the user typed, or a modal past Discord's limits;
 //   - a later /log that doesn't reuse the last saved log's language, activity and unit;
-//   - a stale or someone else's button;
-//   - a command definition with a required option after an optional one.
+//   - a stale or someone else's button.
 func TestLog(t *testing.T) {
 	tadoku := fakeTadoku(t)
 	shiori := newShiori(t, tadoku.URL)
@@ -28,7 +31,7 @@ func TestLog(t *testing.T) {
 
 	run := func(payload string) []call {
 		t.Helper()
-		handle(ctx, shiori, d.session, []byte(payload))
+		commands.Handle(ctx, shiori, d.session, []byte(payload))
 		return d.take()
 	}
 	reply := func(payload string) map[string]any {
@@ -56,14 +59,6 @@ func TestLog(t *testing.T) {
 			t.Fatalf("%s: calls %+v, want a modal", name, calls)
 		}
 		return dialogValues(t, name, calls[0].Body["data"].(map[string]any))
-	}
-
-	for _, command := range commands {
-		for _, option := range command.Options {
-			if option.Required {
-				t.Errorf("/%s: option %s is required", command.Name, option.Name)
-			}
-		}
 	}
 
 	expect("not linked", slash("stranger", `[{"name":"amount","type":10,"value":30}]`),
@@ -168,16 +163,20 @@ func TestLog(t *testing.T) {
 
 	old := expect("button to age", slash("alice", `[{"name":"minutes","type":4,"value":5}]`),
 		"[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-6>). Score: 1.0", "Log again")
-	value, _ := drafts.Load(strings.TrimPrefix(old, "log:"))
-	aged := value.(pending)
-	aged.at = aged.at.Add(-25 * time.Hour)
-	drafts.Store(strings.TrimPrefix(old, "log:"), aged)
-	for _, id := range []string{"log:gone", old} {
-		if calls := run(component("alice", id)); len(calls) != 1 || calls[0].Body["type"] != 4.0 ||
-			calls[0].Body["data"].(map[string]any)["content"] != "This log is gone. Run /log again." {
-			t.Errorf("stale button %s: calls %+v, want the gone reply", id, calls)
+	expired := time.Now().Add(25 * time.Hour)
+	synctest.Test(t, func(t *testing.T) {
+		time.Sleep(time.Until(expired))
+		d := fakeDiscord(t)
+		d.session.Client.Transport = &http.Transport{DisableKeepAlives: true}
+		for _, id := range []string{"log:gone", old} {
+			commands.Handle(t.Context(), shiori, d.session, []byte(component("alice", id)))
+			calls := d.take()
+			if len(calls) != 1 || calls[0].Body["type"] != 4.0 ||
+				calls[0].Body["data"].(map[string]any)["content"] != "This log is gone. Run /log again." {
+				t.Errorf("stale button %s: calls %+v, want the gone reply", id, calls)
+			}
 		}
-	}
+	})
 
 	expect("round only the score", slash("alice", `[{"name":"amount","type":10,"value":4160.125}]`),
 		"[Logged 4160.125 Characters, Reading in Japanese](<"+tadoku.URL+"/logs/log-7>). Score: 10.4", "Log again")
@@ -226,7 +225,7 @@ func TestDialog(t *testing.T) {
 	d := fakeDiscord(t)
 	run := func(payload string) []call {
 		t.Helper()
-		handle(t.Context(), shiori, d.session, []byte(payload))
+		commands.Handle(t.Context(), shiori, d.session, []byte(payload))
 		return d.take()
 	}
 	answer := func(name, payload string, kind float64) map[string]any {

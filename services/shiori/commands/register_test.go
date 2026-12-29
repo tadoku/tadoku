@@ -1,4 +1,4 @@
-package main
+package commands_test
 
 import (
 	"encoding/json"
@@ -6,6 +6,10 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+
+	"github.com/bwmarrin/discordgo"
+
+	"github.com/tadoku/tadoku/services/shiori/commands"
 )
 
 // TestRegister checks that Shiori overwrites Discord's commands only when a field it sets differs. An overwrite that
@@ -13,8 +17,26 @@ import (
 // Discord answers with the commands in its own order and with fields Shiori never sets.
 func TestRegister(t *testing.T) {
 	d := fakeDiscord(t)
+	if err := commands.Register(d.session, "app"); err != nil {
+		t.Fatal(err)
+	}
+	d.take()
+	d.mu.Lock()
+	raw := []byte(d.registered)
+	d.mu.Unlock()
+	var definitions []discordgo.ApplicationCommand
+	if err := json.Unmarshal(raw, &definitions); err != nil || len(definitions) == 0 {
+		t.Fatalf("expected Discord to receive commands, got %s: %v", raw, err)
+	}
+	for _, command := range definitions {
+		for _, option := range command.Options {
+			if option.Required {
+				t.Errorf("/%s: option %s is required", command.Name, option.Name)
+			}
+		}
+	}
+
 	registered := func(change func([]map[string]any)) string {
-		raw, _ := json.Marshal(commands)
 		var list []map[string]any
 		if err := json.Unmarshal(raw, &list); err != nil {
 			t.Fatal(err)
@@ -52,7 +74,6 @@ func TestRegister(t *testing.T) {
 			list[0]["type"] = 2
 		}), true},
 	}
-	raw, _ := json.Marshal(commands)
 	var ours any
 	_ = json.Unmarshal(raw, &ours)
 	for _, path := range leaves(ours, nil) {
@@ -79,7 +100,7 @@ func TestRegister(t *testing.T) {
 		d.mu.Lock()
 		d.registered = each.registered
 		d.mu.Unlock()
-		if err := register(d.session, "app"); err != nil {
+		if err := commands.Register(d.session, "app"); err != nil {
 			t.Errorf("%s: %v", each.name, err)
 		}
 		var methods []string

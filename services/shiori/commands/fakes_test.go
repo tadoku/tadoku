@@ -1,4 +1,4 @@
-package main
+package commands_test
 
 import (
 	"context"
@@ -47,10 +47,20 @@ func (d *discord) take() []call {
 
 // fakeDiscord points discordgo's REST endpoints at a server that records each request.
 func fakeDiscord(t *testing.T) *discord {
-	d := &discord{}
+	d := &discord{registered: "[]"}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]any
-		_ = json.NewDecoder(r.Body).Decode(&body)
+		if r.Method == "PUT" {
+			raw, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Error(err)
+			}
+			d.mu.Lock()
+			d.registered = string(raw)
+			d.mu.Unlock()
+		} else {
+			_ = json.NewDecoder(r.Body).Decode(&body)
+		}
 		d.mu.Lock()
 		d.calls = append(d.calls, call{r.Method, r.URL.Path, body})
 		d.mu.Unlock()

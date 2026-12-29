@@ -1,4 +1,4 @@
-package main
+package commands_test
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/bwmarrin/discordgo"
+
+	"github.com/tadoku/tadoku/services/shiori/commands"
 )
 
 // TestAutocomplete checks that every autocomplete gets an answer Discord accepts, a choices array, within Discord's
@@ -32,7 +34,7 @@ func TestAutocomplete(t *testing.T) {
 		done := make(chan struct{})
 		start := time.Now()
 		go func() {
-			handle(t.Context(), shiori, d.session, []byte(payload))
+			commands.Handle(t.Context(), shiori, d.session, []byte(payload))
 			close(done)
 		}()
 		select {
@@ -69,7 +71,7 @@ func TestAutocomplete(t *testing.T) {
 
 	logged := make(chan struct{})
 	go func() {
-		handle(context.Background(), shiori, d.session, []byte(slash("alice",
+		commands.Handle(context.Background(), shiori, d.session, []byte(slash("alice",
 			`[{"name":"language","type":3,"value":"jpn"},{"name":"activity","type":3,"value":"1"},`+
 				`{"name":"minutes","type":4,"value":3},{"name":"description","type":3,"value":"hang"}]`)))
 		close(logged)
@@ -98,7 +100,7 @@ func TestRefreshDuringAutocomplete(t *testing.T) {
 	d := fakeDiscord(t)
 	suggest := func() []call {
 		t.Helper()
-		handle(t.Context(), shiori, d.session, []byte(autocomplete("alice", "jap")))
+		commands.Handle(t.Context(), shiori, d.session, []byte(autocomplete("alice", "jap")))
 		return d.take()
 	}
 
@@ -144,7 +146,7 @@ func TestSlowRefreshOnColdOptions(t *testing.T) {
 			run := func(name string) []call {
 				t.Helper()
 				start := time.Now()
-				handle(t.Context(), shiori, d.session, []byte(entry.payload))
+				commands.Handle(t.Context(), shiori, d.session, []byte(entry.payload))
 				if took := time.Since(start); took > 3*time.Second {
 					t.Errorf("%s: answered after %v, past Discord's three seconds", name, took)
 				}
@@ -179,7 +181,7 @@ func TestSlowRefreshOnColdOptions(t *testing.T) {
 				!strings.Contains(fmt.Sprint(calls[0].Body), "Japanese") || listed() != 1 {
 				t.Errorf("after the refresh: calls %+v and %d option lists, want the cached options", calls, listed())
 			}
-			handle(t.Context(), shiori, d.session, []byte(slash("alice", `[{"name":"language","type":3,`+
+			commands.Handle(t.Context(), shiori, d.session, []byte(slash("alice", `[{"name":"language","type":3,`+
 				`"value":"jpn"},{"name":"activity","type":3,"value":"1"},{"name":"minutes","type":4,"value":5}]`)))
 			calls = d.take()
 			if len(calls) != 2 || !strings.HasPrefix(fmt.Sprint(calls[1].Body["content"]), "[Logged") {
@@ -203,7 +205,7 @@ func TestDiscordFailureLogsNoToken(t *testing.T) {
 		autocomplete("alice", "jap"),
 		component("alice", "log:gone"),
 	} {
-		handle(t.Context(), shiori, d.session,
+		commands.Handle(t.Context(), shiori, d.session,
 			[]byte(strings.Replace(payload, `"token":"t"`, `"token":"`+token+`"`, 1)))
 	}
 	if got := logs.String(); strings.Count(got, "failed") != 3 || strings.Contains(got, token) {
@@ -226,79 +228,4 @@ func captureLogs(t *testing.T) *strings.Builder {
 	slog.SetDefault(slog.New(slog.NewTextHandler(logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 	return logs
-}
-
-// TestLinkAfterLostTokenAnswer drives /link through handle when Tadoku redeems the device code and the connection
-// drops before its answer arrives. It covers these failure modes:
-//   - a poll that goes on after Tadoku refuses the redeemed code, or an answer that doesn't say to run /link again;
-//   - a connection saved without the tokens;
-//   - a later /link that doesn't connect the user.
-func TestLinkAfterLostTokenAnswer(t *testing.T) {
-	tadoku := fakeTadoku(t)
-	shiori := newShiori(t, tadoku.URL)
-	d := fakeDiscord(t)
-
-	link := func(name, want string) {
-		t.Helper()
-		handle(t.Context(), shiori, d.session, []byte(`{"id":"i","application_id":"app","type":2,"token":"t",`+
-			`"member":{"user":{"id":"bob"}},"data":{"id":"c","name":"link","type":1}}`))
-		var edits []any
-		for deadline := time.Now().Add(15 * time.Second); len(edits) < 2 && time.Now().Before(deadline); {
-			time.Sleep(50 * time.Millisecond)
-			for _, call := range d.take() {
-				if call.Method == "PATCH" {
-					edits = append(edits, call.Body["content"])
-				}
-			}
-		}
-		if len(edits) != 2 || edits[1] != want {
-			t.Fatalf("%s: edits %v, want the code and then %q", name, edits, want)
-		}
-	}
-	log := func(name, want string) {
-		t.Helper()
-		handle(t.Context(), shiori, d.session, []byte(slash("bob", `[{"name":"language","type":3,"value":"jpn"},`+
-			`{"name":"activity","type":3,"value":"Reading"},{"name":"minutes","type":4,"value":5}]`)))
-		calls := d.take()
-		if len(calls) != 2 || calls[1].Body["content"] != want {
-			t.Fatalf("%s: calls %+v, want %q", name, calls, want)
-		}
-	}
-
-	tadoku.mu.Lock()
-	tadoku.loseToken = true
-	tadoku.mu.Unlock()
-	link("lost answer", "Linking didn't finish. Run /link to try again.")
-	log("log after the lost answer", "Link your Tadoku account first with /link.")
-	link("next /link", "Linked to Alice on Tadoku.")
-	log("log after the next /link", "[Logged 5 min, Reading in Japanese](<"+tadoku.URL+"/logs/log-1>). Score: 1.0")
-}
-
-// TestLinkSurvivesBusyMe drives /link through handle against a Tadoku that hands over the tokens and then answers
-// one request for the user's name with 503. The link must not be dropped.
-func TestLinkSurvivesBusyMe(t *testing.T) {
-	tadoku := fakeTadoku(t)
-	shiori := newShiori(t, tadoku.URL)
-	d := fakeDiscord(t)
-	tadoku.mu.Lock()
-	tadoku.meBusy = 1
-	tadoku.mu.Unlock()
-
-	handle(t.Context(), shiori, d.session, []byte(`{"id":"i","application_id":"app","type":2,"token":"t",`+
-		`"member":{"user":{"id":"bob"}},"data":{"id":"c","name":"link","type":1}}`))
-	var answer string
-	for deadline := time.Now().Add(30 * time.Second); answer == "" || strings.HasPrefix(answer, "Open "); {
-		if time.Now().After(deadline) {
-			t.Fatalf("/link still says %q", answer)
-		}
-		time.Sleep(50 * time.Millisecond)
-		for _, call := range d.take() {
-			if content, ok := call.Body["content"].(string); ok {
-				answer = content
-			}
-		}
-	}
-	if answer != "Linked to Alice on Tadoku." {
-		t.Fatalf("/link ended with %q, want the link", answer)
-	}
 }

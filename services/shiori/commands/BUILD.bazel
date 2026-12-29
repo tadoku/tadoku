@@ -1,0 +1,38 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "commands",
+    srcs = [
+        "commands.go",
+        "dialog.go",
+    ],
+    importpath = "github.com/tadoku/tadoku/services/shiori/commands",
+    visibility = ["//services/shiori:__pkg__"],
+    deps = [
+        "//services/shiori/bot",
+        "@com_github_bwmarrin_discordgo//:discordgo",
+    ],
+)
+
+go_test(
+    name = "commands_test",
+    srcs = [
+        "autocomplete_test.go",
+        "fakes_test.go",
+        "link_test.go",
+        "log_test.go",
+        "register_test.go",
+    ],
+    env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
+    tags = [
+        "no-remote-exec",
+        "requires-network",
+    ],
+    deps = [
+        ":commands",
+        "//services/shiori/bot",
+        "@com_github_bwmarrin_discordgo//:discordgo",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)

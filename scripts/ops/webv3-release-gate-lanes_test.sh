@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# E2E test for scripts/webv3-release-gate.sh with GATE_LANES=2: job i of n runs shards 2i-1 and 2i of 2n at once, each
+# on its own branch and evidence directory. pnpm, dev, git, kubectl and curl are stand-ins; nothing reaches a cluster.
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+tool=$root/scripts/webv3-release-gate.sh
+real_git=$(type -P git)
+STUB=$(mktemp -d)
+export STUB PATH="$STUB/bin:$PATH"
+trap 'rm -rf "$STUB"' EXIT
+
+failures=0
+check() {
+  local name=$1
+  shift
+  if ! "$@" >>"${TEST_LOG:-/dev/null}" 2>&1; then
+    echo "FAIL: $name"
+    failures=$((failures + 1))
+  fi
+}
+says() {
+  local out
+  if out=$("${@:2}" 2>&1); then return 1; fi
+  [[ $out == *"$1"* ]] || { echo "unexpected failure: $out"; return 1; }
+}
+prints() {
+  local out
+  out=$("${@:2}" 2>&1) || { echo "failed: $out"; return 1; }
+  [[ $out == *"$1"* ]] || { echo "missing '$1' in: $out"; return 1; }
+}
+not_run() { rm -f "$STUB/ran"; "$@"; local status=$?; [[ ! -f $STUB/ran ]] && return "$status"; }
+
+# The stand-in suite reports the listed files' tests once $STUB/expected-runs runs have started, so lanes that run in
+# turn time out. A run whose evidence directory has a $STUB/fail-<name> file fails after reporting.
+mkdir -p "$STUB/bin"
+cat >"$STUB/bin/pnpm" <<'EOF'
+#!/usr/bin/env bash
+if [[ " $* " == *" --list "* ]]; then
+  cat "$STUB/list.json"
+  exit
+fi
+touch "$STUB/ran"
+lane=$(basename "$(dirname "$PLAYWRIGHT_OUTPUT_DIR")")
+touch "$STUB/started.$lane"
+started() (($(find "$STUB" -maxdepth 1 -name 'started.*' | wc -l) >= $(<"$STUB/expected-runs")))
+for _ in {1..100}; do started && break; sleep 0.1; done
+started || exit 3
+mkdir -p "$PLAYWRIGHT_OUTPUT_DIR"
+args="$*"
+jq --rawfile files "${args##*--test-list=}" '.suites[0].specs |= map(select(.file as $f | $files | split("\n") | index($f)))' \
+  "$STUB/list.json" >"$PLAYWRIGHT_OUTPUT_DIR/results.json"
+[[ ! -f $STUB/fail-$lane ]]
+EOF
+chmod +x "$STUB/bin/pnpm"
+jq -n '{suites: [{specs: [(("e", "a", "d", "b", "c") as $id |
+  {file: ($id + ".spec.ts"), id: $id, tests: [{projectName: "chromium", status: "expected"}]})]}]}' >"$STUB/list.json"
+route='ROUTE=r1\nWEBV3_BASE_URL=https://r1.next.tadoku.lab\nTADOKU_API_URL=https://r1.tadoku.lab/api/internal\n'
+fixtures=(E2E_READER_EMAIL=reader@tadoku.app E2E_READER_PASSWORD=p E2E_SECOND_EMAIL=dev@tadoku.app E2E_SECOND_PASSWORD=p)
+gate() { env -u TADOKU_DEV_READER_EMAIL -u TADOKU_DEV_ADMIN_EMAIL "${fixtures[@]}" "$@"; }
+lanes() { gate GATE_LANES=2 GATE_SHARD=2/2 GITHUB_RUN_ID=7 GITHUB_RUN_ATTEMPT=1 "$@"; }
+# runs <count> <command...>: run with the stand-in suite expecting <count> runs at once.
+runs() {
+  rm -f "$STUB"/started.*
+  echo "$1" >"$STUB/expected-runs"
+  "${@:2}"
+}
+
+for shard in 3 4; do
+  mkdir -p "$STUB/single/$shard" "$STUB/lanes/$shard"
+  printf "$route" >"$STUB/single/$shard/route.env"
+  printf "$route" >"$STUB/lanes/$shard/route.env"
+  check "shard $shard of 4 passes alone" runs 1 gate GATE_SHARD=$shard/4 "$tool" test "$STUB/single/$shard"
+done
+check "job 2 of 2 tests shards 3 and 4 of 4 at once" runs 2 lanes "$tool" test "$STUB/lanes"
+for shard in 3 4; do
+  check "lane $shard gets shard $shard of 4's files" diff -u "$STUB/single/$shard/files.txt" "$STUB/lanes/$shard/files.txt"
+done
+touch "$STUB/fail-4"
+check "a failing lane fails the job" says 'The suite exited 1' runs 2 lanes "$tool" test "$STUB/lanes"
+rm "$STUB/fail-4"
+for count in 0 10 x; do
+  check "reject GATE_LANES=$count" not_run says 'Invalid GATE_LANES' lanes GATE_LANES=$count "$tool" test "$STUB/lanes"
+done
+check "lanes need the workflow run" not_run says 'GITHUB_RUN_ID' lanes GITHUB_RUN_ID= "$tool" test "$STUB/lanes"
+
+# verify passes only when every lane's suite passed and the base held, and then writes the digest once.
+candidate=sha256:$(printf '%064d' 1)
+export candidate
+mkdir -p "$STUB/verify-bin"
+cp "$root/scripts/ops/testdata/webv3-release-gate/verify-kubectl" "$STUB/verify-bin/kubectl"
+verify_lanes() {
+  local evidence=$STUB/verify shard
+  rm -rf "$evidence"
+  for shard in 3 4; do
+    mkdir -p "$evidence/$shard"
+    PATH="$STUB/verify-bin:$PATH" KUBECONFIG='' GITHUB_OUTPUT='' "$tool" verify "$candidate" "$evidence/$shard" >/dev/null 2>&1 || true
+    mv "$evidence/$shard/base-after.json" "$evidence/$shard/base-before.json"
+    echo '{"passed": true}' >"$evidence/$shard/suite.json"
+  done
+  echo "$1" >"$evidence/4/suite.json"
+  PATH="$STUB/verify-bin:$PATH" KUBECONFIG='' GITHUB_OUTPUT="$evidence/output" lanes "$tool" verify "$candidate" "$evidence"
+}
+digest_written() { [[ $(cat "$STUB/verify/output" 2>/dev/null | grep -cx "tested_digest=$candidate") == "$1" ]]; }
+check "verify passes two passed lanes" verify_lanes '{"passed": true}'
+check "and writes the digest once" digest_written 1
+check "verify refuses when one lane failed" says 'did not pass' verify_lanes '{"passed": false}'
+check "and writes no digest" digest_written 0
+
+# deploy and down switch to each lane's branch, webv3-gate-<shard>-<run>-<attempt>, before running dev.
+mkdir -p "$STUB/deploy-bin"
+cp "$root/scripts/ops/testdata/webv3-release-gate/kubectl" "$STUB/deploy-bin/kubectl"
+cat >"$STUB/deploy-bin/dev" <<EOF
+#!/usr/bin/env bash
+case "\$*" in
+  up*) touch "$STUB/dev-up"; echo up >>"$STUB/dev-up-calls" ;;
+  down*) cat "$STUB/branch" >>"$STUB/dev-down-calls" ;;
+  *next.tadoku.lab*) echo https://r1.next.tadoku.lab/ ;;
+  url*) echo https://r1.tadoku.lab/ ;;
+esac
+EOF
+cat >"$STUB/deploy-bin/curl" <<'EOF'
+#!/usr/bin/env bash
+printf 'x-dev-backend: frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local\r\nx-dev-selected: r1\r\n'
+EOF
+cat >"$STUB/deploy-bin/git" <<EOF
+#!/usr/bin/env bash
+case "\$*" in
+  "switch -q -C "*) echo "\$4" >"$STUB/branch"; echo "\$4" >>"$STUB/switched" ;;
+  "branch --show-current") cat "$STUB/branch" ;;
+  *) exec "$real_git" "\$@" ;;
+esac
+EOF
+chmod +x "$STUB/deploy-bin"/*
+ln -s "$(type -P true)" "$STUB/deploy-bin/sleep"
+cluster() {
+  rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/switched" "$STUB/dev-down-calls"
+  echo "$candidate" >"$STUB/settles-on"
+  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=0 lanes "$tool" "$@"
+}
+branches() { diff -u <(printf 'webv3-gate-3-7-1\nwebv3-gate-4-7-1\n') "$1"; }
+check "deploy starts both lanes" prints "The development base runs $candidate" cluster deploy "$candidate" "$STUB/deploy"
+check "one dev up for each lane" test "$(wc -l <"$STUB/dev-up-calls")" = 2
+check "on each lane's branch" branches "$STUB/switched"
+check "with each lane's route" test -s "$STUB/deploy/3/route.env" -a -s "$STUB/deploy/4/route.env"
+check "down tears down both lanes" cluster down "$STUB/deploy"
+check "on each lane's branch" branches "$STUB/dev-down-calls"
+
+if ((failures)); then
+  echo "$failures webv3-release-gate lane checks failed" >&2
+  exit 1
+fi
+echo "webv3-release-gate lanes: all checks passed"

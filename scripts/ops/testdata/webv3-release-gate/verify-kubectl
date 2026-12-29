@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+repo=ghcr.io/tadoku/tadoku/frontend-webv3
+case "$*" in
+  *deployment*) cat <<JSON
+    {"metadata": {"generation": 2}, "status": {"observedGeneration": 2, "updatedReplicas": 1,
+    "readyReplicas": 1, "availableReplicas": 1, "replicas": 1}, "spec": {"replicas": 1,
+    "template": {"spec": {"containers": [{"name": "frontend-webv3", "image": "$repo@$candidate"}]}}}}
+JSON
+    ;;
+  *pods*) cat <<JSON
+    {"items": [{"metadata": {"uid": "${POD_UID:-a}"},
+    "spec":{"containers":[{"name":"frontend-webv3","image":"$repo@${REQUESTED:-$candidate}"}]},
+    "status": {"phase": "Running",
+    "containerStatuses": [{"name": "frontend-webv3", "imageID": "$repo@${RUNNING:-$candidate}"}]}}]}
+JSON
+    ;;
+esac

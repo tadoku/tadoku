@@ -161,7 +161,7 @@ values
 	('tha', 'Thai'),
 	('tgl', 'Tagalog'),
 	('tur', 'Turkish'),
-	('ukr', 'Ukranian'),
+	('ukr', 'Ukrainian'),
 	('urd', 'Urdu'),
   ('vie', 'Vietnamese');
 

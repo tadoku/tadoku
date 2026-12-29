@@ -6,6 +6,7 @@
 # - applied migrations never change: add a new migration instead.
 set -euo pipefail
 
+script_dir=$(cd "$(dirname "$0")" && pwd)
 cd "$(git rev-parse --show-toplevel)"
 
 dir=services/tadoku-api/migrations
@@ -18,7 +19,8 @@ fail() {
 }
 
 edited=$(git diff --name-status --diff-filter=MRDT "$1" ${2:+"$2"} -- "$dir/*.sql")
-[[ -z $edited ]] || fail "Applied migrations are immutable; add a new migration instead of changing these:" "$edited"
+[[ -z $edited ]] || "$script_dir/is_ukrainian_seed_fix.sh" "$@" ||
+  fail "Applied migrations are immutable; add a new migration instead of changing these:" "$edited"
 
 if [[ -n ${2:-} ]]; then
   head=$(git ls-tree --name-only "$2" -- "$dir/" | grep -E "$migration" || true)

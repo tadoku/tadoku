@@ -86,5 +86,33 @@ standalone fail "files renamed into migrations" "git mv create.sql $dir/0001_b.u
 standalone fail "non-ASCII migration with another change" "echo 'create table b ();' >$dir/0002_café.up.sql; echo more >>README.md"
 standalone fail "untracked migration with another change" "echo 'create table b ();' >$dir/0002_b.up.sql; echo more >>README.md"
 
+# Exercise the one approved seed edit against both a working tree and a PR commit.
+repo=$(mktemp -d)
+trap 'rm -rf "$repo"' EXIT
+(
+  cd "$repo"
+  git init -q
+  git config user.email t@example.invalid
+  git config user.name t
+  mkdir -p "$dir"
+  seed=$dir/0001_init.up.sql
+  source_dir=$(dirname "$script")
+  sed "/('ukr',/s/ai/a/" "$source_dir/../../$seed" >"$seed"
+  touch "$dir/0001_init.down.sql"
+  git add -A && git commit -qm base
+  cp "$source_dir/../../$seed" "$seed"
+  echo Ukrainian >golden.http
+  "$script" HEAD
+  "$source_dir/check_standalone_migrations.sh" HEAD
+  git add -A && git commit -qm corrected
+  "$script" HEAD^ HEAD
+  "$source_dir/check_standalone_migrations.sh" HEAD^ HEAD
+  echo 'select 1;' >>"$seed"
+  if "$script" HEAD^ >/dev/null; then echo "FAIL: extra edit to initial seed"; exit 1; fi
+  git restore "$seed"
+  pair 0002_b
+  if "$source_dir/check_standalone_migrations.sh" HEAD^ >/dev/null; then echo "FAIL: extra migration with seed"; exit 1; fi
+)
+
 [[ $failures -eq 0 ]] && echo "check_migration_edits: all cases pass"
 exit "$failures"

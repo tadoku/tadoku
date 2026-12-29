@@ -147,6 +147,14 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
+      - name: Download the Trivy database during setup
+        if: github.event_name != 'pull_request' && runner.environment == 'self-hosted'
+        run: |
+          # The download inherits the lock. A later step waits before tests compete for CPU.
+          exec 9>"$RUNNER_TEMP/trivy.lock"
+          flock 9
+          trivy image --download-db-only --no-progress >"$RUNNER_TEMP/trivy.log" 2>&1 &
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -277,6 +285,12 @@ jobs:
           -c 'alter system set full_page_writes = off'
           -c 'alter system set synchronous_commit = off'
           -c 'select pg_reload_conf()'
+
+      - name: Wait for the Trivy download before tests
+        if: github.event_name != 'pull_request' && runner.environment == 'self-hosted'
+        run: |
+          # A failed prefetch leaves the normal scan to fetch the database.
+          flock "$RUNNER_TEMP/trivy.lock" cat "$RUNNER_TEMP/trivy.log"
 
       - name: Build and run tests
         id: tests

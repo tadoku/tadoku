@@ -7,6 +7,7 @@ step's script and in `tools/check --dry-run --all`; "X => Y" means the step runs
 """
 
 STEPS = {
+    "build-bazel.yaml build: Download the Trivy database during setup @cf6b79f8": "ci-only: self-hosted image scans outside pull requests",
     "build-bazel.yaml build: Configure private Bazel cache and resource budget @512dbfbf": "ci-only: runner cache and resource limits",
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
     "build-bazel.yaml build: Check changed forward migrations for risky SQL @d71993e2": [
@@ -23,6 +24,7 @@ STEPS = {
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
         "tools/ci/check_image_targets.sh"],
     "build-bazel.yaml build: Disable PostgreSQL durability @13459fc8": "ci-only: tools/test-services.sh starts it that way",
+    "build-bazel.yaml build: Wait for the Trivy download before tests @00e98cc2": "ci-only: self-hosted image scans outside pull requests",
     "build-bazel.yaml build: Build and run tests @c7914b04": ["tools/ci/dev_image_targets", "bazel test", "--nobuild_tests_only"],
     "build-bazel.yaml build: Require the API E2E suite to refuse -update-goldens in CI @fb7e058e": [
         "tools/ci/check_e2e_golden_refusal.sh"],

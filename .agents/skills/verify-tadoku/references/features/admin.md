@@ -89,6 +89,8 @@ administrators get neither of those two.
   Open Rename… and check that the dialog's accessible description says where the new name appears.
   Open Ban…, Delete account… and an app's moderation dialogs. Cancel should have
   focus and its accessible description should say what the action does.
+  Replace a failed suspension's reason with an unknown one. Check that the
+  dialog advises reloading and keeps the typed reason.
 - Delete only accounts you registered in the branch tenant, never fixture
   users. The worker deletes a filed account within seconds; the next list load
   no longer shows it, and filing again answers that it no longer exists. Its

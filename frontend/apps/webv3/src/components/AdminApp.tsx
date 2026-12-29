@@ -11,6 +11,7 @@ import {
 } from '../lib/admin-apps'
 import { reasonLimit } from '../lib/admin-users'
 import { countLabel, formatDate, timeAgo, utcMinute } from '../lib/format'
+import { failureMessage } from '../lib/result'
 import { adminRefused } from './admin-refused'
 import { statusLabels } from './AdminApps'
 import { AdminDetail, InspectorRow, inspectorFootAction } from './AdminListDetail'
@@ -279,7 +280,7 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
     onSubmit: async ({ value }) => {
       setFailure(null)
       const result = await moderate({ appId: app.id, action, reason: value.reason.trim() })
-      if (!result.ok) return setFailure(failures[result.reason])
+      if (!result.ok) return setFailure(failureMessage(failures, result.reason))
       setOpen(false)
       if (action === 'delete') await navigate({ href: appsHref({ status, q }) })
     },

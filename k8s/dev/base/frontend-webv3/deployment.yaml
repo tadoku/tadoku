@@ -33,7 +33,7 @@ spec:
             - name: http
               containerPort: 3000
           # Every Webv3 release gate waits for a new candidate to be ready here, so probe each second. Thirty failures
-          # keep the 30 seconds that the default 10-second period gave a paused pod before it leaves the Service.
+          # keep a ready pod in the Service at least as long as three failures every 10 seconds did.
           readinessProbe:
             httpGet:
               path: /healthz

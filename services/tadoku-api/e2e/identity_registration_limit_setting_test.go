@@ -33,7 +33,6 @@ func apiCommand(ctx context.Context, t *testing.T, extra ...string) *exec.Cmd {
 	database := api.db.AppPool.Config().ConnConfig
 	command := exec.CommandContext(ctx, binary)
 	command.Env = append([]string{
-		"API_SCORING_ENGINE_ENABLED=false",
 		"API_JWKS=" + authenticationJWKS.URL,
 		"API_OATHKEEPER_AUTHZ_TOKEN=" + callbackToken,
 		"API_IDENTITY_TRUSTED_PROXY_CIDRS=192.0.2.0/24",

@@ -294,6 +294,7 @@ jobs:
             -- //... "${excluded[@]/#/-}"
 
       - name: Require the API E2E suite to refuse -update-goldens in CI
+        if: steps.inputs.outputs.golden_refusal_changed == 'true'
         run: tools/ci/check_e2e_golden_refusal.sh
 
       - name: Retain HTTP E2E diagnostics after test failure

@@ -37,7 +37,10 @@ export function Announcements() {
   const hydrated = useHydrated()
   const toast = useToast()
   const { data: announcements = [] } = useQuery(announcementsQuery())
-  const currentPath = useRouterState({ select: state => state.location.pathname })
+  const { pageUrl } = useLoaderData({ from: rootRouteId })
+  useRouterState({ select: state => state.location.href })
+  // Only the browser knows which section of the page the visitor is on.
+  const currentUrl = hydrated ? window.location.href : pageUrl
   const [dismissed, setDismissed] = useState(readDismissed)
 
   const dismiss = (id: string, button: HTMLButtonElement) => {
@@ -85,7 +88,7 @@ export function Announcements() {
         >
           <div className="grid gap-1 wrap-anywhere [&_p]:m-0">
             <div className="grid gap-1" dangerouslySetInnerHTML={{ __html: announcement.html }} />
-            <LearnMore href={learnMoreHref(announcement.href)} currentPath={currentPath} />
+            <LearnMore href={learnMoreHref(announcement.href)} currentUrl={currentUrl} />
           </div>
         </Flash>
       ))}
@@ -94,10 +97,8 @@ export function Announcements() {
   </>
 }
 
-function LearnMore({ href, currentPath }: { href: string | undefined; currentPath: string }) {
-  const { pageUrl } = useLoaderData({ from: rootRouteId })
-  if (!href || !URL.canParse(href, pageUrl)) return null
-  const target = new URL(href, pageUrl)
-  if (target.origin === new URL(pageUrl).origin && target.pathname === currentPath) return null
+function LearnMore({ href, currentUrl }: { href: string | undefined; currentUrl: string }) {
+  if (!href || !URL.canParse(href, currentUrl)) return null
+  if (new URL(href, currentUrl).href === currentUrl) return null
   return <a className={touchTarget({ className: 'text-link hover:text-link-hover' })} href={href}>Learn more</a>
 }

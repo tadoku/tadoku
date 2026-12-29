@@ -26,6 +26,8 @@
   next dismiss button, or the previous one at the end. Skip announcements
   already dismissed in another tab. After dismissing the last announcement,
   Tab from the main region into the page content.
+  Follow Learn more to a filter or section on the same page. Check that the
+  banner stays visible and its link disappears at the exact destination.
   For publication changes, follow the
   [admin journey](admin.md) and check the public result against the same API.
 - Don't use CMS copy edits as a source-sync demonstration.

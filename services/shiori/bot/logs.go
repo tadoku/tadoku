@@ -127,7 +127,7 @@ func (b *Bot) Log(ctx context.Context, discordID string, draft Draft) (Log, Draf
 	}
 	var saved Log
 	err = b.doLocked(ctx, discordID, "POST", "/logs", entry, http.StatusCreated, &saved)
-	switch status, _ := errors.AsType[statusError](err); status {
+	switch status, _ := errors.AsType[statusError](err); status.code {
 	case http.StatusBadRequest:
 		return Log{}, draft, Problem("Tadoku didn't save the log. Check the amount, unit and time.")
 	case http.StatusForbidden:

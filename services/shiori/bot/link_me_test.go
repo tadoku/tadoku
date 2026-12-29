@@ -34,7 +34,7 @@ func TestLinkKeepsAskingWhoLinked(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "403") {
 			t.Errorf("got %v, want the 403", err)
 		}
-		if want := []int{5, 10, 20, 40, 60, 60}; !slices.Equal(api.gaps, want) {
+		if want := []int{45, 10, 20, 45, 60, 60}; !slices.Equal(api.gaps, want) {
 			t.Errorf("asked again after %v seconds, want %v", api.gaps, want)
 		}
 
@@ -50,6 +50,17 @@ func TestLinkKeepsAskingWhoLinked(t *testing.T) {
 		}
 		if want := []int{5, 10, 20}; !slices.Equal(api.gaps, want) {
 			t.Errorf("asked again after %v seconds, want %v within a minute of approval", api.gaps, want)
+		}
+
+		api.replies, api.gaps, api.last = []int{429}, nil, time.Time{}
+		started, err = shiori.StartLink(t.Context(), "alice")
+		if err != nil {
+			t.Fatal(err)
+		}
+		started.Expiry = time.Now().Add(6 * time.Second)
+		_, err = shiori.FinishLink(t.Context(), "alice", started)
+		if err == nil || !strings.Contains(err.Error(), "429") || !slices.Equal(api.gaps, []int{45}) {
+			t.Errorf("got %v after gaps %v, want 429 after one retry at 45 seconds", err, api.gaps)
 		}
 	})
 }
@@ -94,6 +105,8 @@ func (s *busyAPI) RoundTrip(r *http.Request) (*http.Response, error) {
 			return nil, io.ErrUnexpectedEOF
 		case timedOut:
 			return nil, context.DeadlineExceeded
+		case 429, 503, 502:
+			response.Header.Set("Retry-After", "45")
 		}
 		response.StatusCode = reply
 	default:

@@ -15,31 +15,38 @@ spec:
       automountServiceAccountToken: false
       restartPolicy: Never
       initContainers:
-        - name: wait-for-database
+        - name: ownership
           image: mirror.gcr.io/library/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
           command: ["/bin/sh", "-ec"]
           args:
             - |
-              until psql -X -Atqc 'select 1' >/dev/null 2>&1; do
-                echo "Waiting for the development database"
+              until test "$(psql -X -Atqc "select exists(select from pg_roles where rolname = 'tadoku_owner')" 2>/dev/null)" = t; do
+                echo "Waiting for the development owner role"
                 sleep 2
               done
+              psql -X --set=ON_ERROR_STOP=1 --file=/config/ownership.sql
           env:
             - {name: PGHOST, value: tadoku-dev-db.tdk-dev-data.svc.cluster.local}
             - {name: PGDATABASE, value: tadoku}
             - {name: PGSSLMODE, value: require}
             - {name: PGCONNECT_TIMEOUT, value: "5"}
             - name: PGUSER
-              valueFrom: {secretKeyRef: {name: tadoku-owner.tadoku-dev-db.credentials.postgresql.acid.zalan.do, key: username}}
+              valueFrom: {secretKeyRef: {name: postgres.tadoku-dev-db.credentials.postgresql.acid.zalan.do, key: username}}
             - name: PGPASSWORD
-              valueFrom: {secretKeyRef: {name: tadoku-owner.tadoku-dev-db.credentials.postgresql.acid.zalan.do, key: password}}
+              valueFrom: {secretKeyRef: {name: postgres.tadoku-dev-db.credentials.postgresql.acid.zalan.do, key: password}}
+          volumeMounts:
+            - {name: ownership, mountPath: /config, readOnly: true}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           resources:
-            requests: {cpu: 10m, memory: 16Mi}
-            limits: {cpu: 100m, memory: 64Mi}
-      containers:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: "1", memory: 128Mi}
         - name: migrate
           image: tadoku-api-migrations-image
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           command: ["/migrate"]
           args: ["-source", "file:///migrations", "up"]
           env:
@@ -53,3 +60,31 @@ spec:
           resources:
             requests: {cpu: 50m, memory: 64Mi}
             limits: {cpu: "1", memory: 256Mi}
+      containers:
+        - name: grants
+          image: mirror.gcr.io/library/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+          command: ["/bin/sh", "-ec"]
+          args:
+            - psql -X --set=ON_ERROR_STOP=1 --file=/config/ownership.sql
+          env:
+            - {name: PGHOST, value: tadoku-dev-db.tdk-dev-data.svc.cluster.local}
+            - {name: PGDATABASE, value: tadoku}
+            - {name: PGSSLMODE, value: require}
+            - {name: PGCONNECT_TIMEOUT, value: "5"}
+            - name: PGUSER
+              valueFrom: {secretKeyRef: {name: postgres.tadoku-dev-db.credentials.postgresql.acid.zalan.do, key: username}}
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: postgres.tadoku-dev-db.credentials.postgresql.acid.zalan.do, key: password}}
+          volumeMounts:
+            - {name: ownership, mountPath: /config, readOnly: true}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: "1", memory: 128Mi}
+      volumes:
+        - name: ownership
+          configMap: {name: tadoku-api-ownership}

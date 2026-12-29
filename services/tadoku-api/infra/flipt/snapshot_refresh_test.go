@@ -284,76 +284,81 @@ func TestClientNeverInstallsAFailedStartAfterARejectedUpdate(t *testing.T) {
 	}
 }
 
-func TestClientKeepsItsDecisionWhenAnUpdateFailsValidation(t *testing.T) {
+func TestClientKeepsItsDecisionWhenAnUpdateUsesAnotherNamespace(t *testing.T) {
+	assertClientKeepsDecisionWhenUpdateFailsValidation(t, `{"namespace":{"key":"other"},"flags":[],"digest":"rev-2"}`)
+}
+
+func TestClientKeepsItsDecisionWhenAnUpdateHasNoDigest(t *testing.T) {
+	assertClientKeepsDecisionWhenUpdateFailsValidation(t, `{"namespace":{"key":"default"},"flags":[]}`)
+}
+
+func TestClientKeepsItsDecisionWhenAnUpdateUsesAnotherNamespaceCase(t *testing.T) {
+	assertClientKeepsDecisionWhenUpdateFailsValidation(
+		t,
+		`{"namespace":{"key":"other"},"NAMESPACE":{"key":"default"},"flags":[],"digest":"rev-2"}`,
+	)
+}
+
+func assertClientKeepsDecisionWhenUpdateFailsValidation(t *testing.T, body string) {
+	t.Helper()
+	serialtest.Require(t, "a real Flipt SDK client")
 	enabled := strings.NewReplacer(`"fixture-flag"`, `"other-flag"`, `"enabled": false`, `"enabled": true`).
 		Replace(booleanSnapshot(nil))
-	for _, test := range []struct{ name, body string }{
-		{"another namespace", `{"namespace":{"key":"other"},"flags":[],"digest":"rev-2"}`},
-		{"no digest", `{"namespace":{"key":"default"},"flags":[]}`},
-		{
-			"namespace key in another case",
-			`{"namespace":{"key":"other"},"NAMESPACE":{"key":"default"},"flags":[],"digest":"rev-2"}`,
-		},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			serialtest.Require(t, "a real Flipt SDK client")
-			var replaced atomic.Bool
-			var replacements atomic.Int32
-			server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
-				if replaced.Load() {
-					replacements.Add(1)
-					_, _ = response.Write([]byte(test.body))
-					return
-				}
-				_, _ = response.Write([]byte(enabled))
-			}))
-			t.Cleanup(server.Close)
-			client, err := New(context.Background(), Config{
-				URL:            server.URL,
-				Environment:    "local",
-				Namespace:      "default",
-				UpdateInterval: time.Second,
-				RequestTimeout: time.Second,
-				StartupTimeout: sdkStartupTimeout,
-			}, &recordingObserver{})
-			if err != nil {
-				t.Fatalf("New() error = %v, want nil", err)
-			}
-			closeOnCleanup(t, client)
-			evaluate := func() (featureflags.ProviderResult, error) {
-				return client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
-					FlagKey:  "other-flag",
-					EntityID: "tadoku/prod",
-				})
-			}
-			result, err := evaluate()
-			if err != nil {
-				t.Fatalf("evaluate() error = %v, want nil", err)
-			}
-			if !result.Enabled {
-				t.Fatal("result.Enabled = false, want true")
-			}
-
-			replaced.Store(true)
-			waitFor(t, 10*time.Second, 20*time.Millisecond, func() bool { return replacements.Load() >= 4 })
-			result, err = evaluate()
-			if err != nil {
-				t.Fatalf("evaluate() error = %v, want nil: a rejected update replaced the evaluated snapshot", err)
-			}
-			if !result.Enabled {
-				t.Error("result.Enabled = false, want true")
-			}
-			if !result.Stale {
-				t.Error("result.Stale = false, want true")
-			}
-
-			replaced.Store(false)
-			waitFor(t, 5*time.Second, 20*time.Millisecond, func() bool {
-				result, err := evaluate()
-				return err == nil && result.Enabled && !result.Stale
-			})
+	var replaced atomic.Bool
+	var replacements atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
+		if replaced.Load() {
+			replacements.Add(1)
+			_, _ = response.Write([]byte(body))
+			return
+		}
+		_, _ = response.Write([]byte(enabled))
+	}))
+	t.Cleanup(server.Close)
+	client, err := New(context.Background(), Config{
+		URL:            server.URL,
+		Environment:    "local",
+		Namespace:      "default",
+		UpdateInterval: time.Second,
+		RequestTimeout: time.Second,
+		StartupTimeout: sdkStartupTimeout,
+	}, &recordingObserver{})
+	if err != nil {
+		t.Fatalf("New() error = %v, want nil", err)
+	}
+	closeOnCleanup(t, client)
+	evaluate := func() (featureflags.ProviderResult, error) {
+		return client.EvaluateBoolean(context.Background(), featureflags.EvaluationRequest{
+			FlagKey:  "other-flag",
+			EntityID: "tadoku/prod",
 		})
 	}
+	result, err := evaluate()
+	if err != nil {
+		t.Fatalf("evaluate() error = %v, want nil", err)
+	}
+	if !result.Enabled {
+		t.Fatal("result.Enabled = false, want true")
+	}
+
+	replaced.Store(true)
+	waitFor(t, 10*time.Second, 20*time.Millisecond, func() bool { return replacements.Load() >= 4 })
+	result, err = evaluate()
+	if err != nil {
+		t.Fatalf("evaluate() error = %v, want nil: a rejected update replaced the evaluated snapshot", err)
+	}
+	if !result.Enabled {
+		t.Error("result.Enabled = false, want true")
+	}
+	if !result.Stale {
+		t.Error("result.Stale = false, want true")
+	}
+
+	replaced.Store(false)
+	waitFor(t, 5*time.Second, 20*time.Millisecond, func() bool {
+		result, err := evaluate()
+		return err == nil && result.Enabled && !result.Stale
+	})
 }
 
 func TestClientMarksItsDecisionStaleWhenTheEngineRejectsAnUpdate(t *testing.T) {

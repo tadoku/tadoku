@@ -271,14 +271,6 @@ jobs:
           test -x "$go_root/bin/go"
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
 
-      - name: Download the Trivy database during setup
-        if: github.event_name != 'pull_request' && runner.environment == 'self-hosted'
-        run: |
-          # The download inherits the lock. A later step waits before tests compete for CPU.
-          exec 9>"$RUNNER_TEMP/trivy.lock"
-          flock 9
-          trivy image --download-db-only --no-progress >"$RUNNER_TEMP/trivy.log" 2>&1 &
-
       - name: Require a tidy go.mod, direct dependencies in its first require block
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -319,12 +311,6 @@ jobs:
           -c 'alter system set full_page_writes = off'
           -c 'alter system set synchronous_commit = off'
           -c 'select pg_reload_conf()'
-
-      - name: Wait for the Trivy download before tests
-        if: github.event_name != 'pull_request' && runner.environment == 'self-hosted'
-        run: |
-          # A failed prefetch leaves the normal scan to fetch the database.
-          flock "$RUNNER_TEMP/trivy.lock" cat "$RUNNER_TEMP/trivy.log"
 
       - name: Build and run tests
         id: tests
@@ -378,7 +364,7 @@ jobs:
             tools/ci/dev_image_targets tools/bazel ':(glob)**/BUILD' ':(glob)**/BUILD.bazel' ':(glob)**/*.bzl' \
             .bazelversion .bazelrc REPO.bazel MODULE.bazel MODULE.bazel.lock .github/workflows/build-bazel.yaml; then
             mapfile -t targets < tools/ci/dev_image_targets
-            bazel build --lockfile_mode=error -- "${targets[@]}"
+            bazel build --lockfile_mode=error --remote_download_outputs=minimal -- "${targets[@]}"
           else
             echo "No dev-image inputs changed; skipping development image targets."
           fi

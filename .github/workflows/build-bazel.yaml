@@ -346,12 +346,16 @@ jobs:
           while read -r image; do
             digest=$(jq -er '.manifests[0].digest' "$image/index.json")
             echo "$image $digest"
+            # rules_oci can symlink layer blobs. Trivy requires regular files.
+            layout="$RUNNER_TEMP/$image"
+            mkdir -p "$layout"
+            cp -RL --reflink=auto "$image/." "$layout"
             trivy image \
               --exit-code 1 \
               --ignore-unfixed \
               --scanners vuln \
               --severity CRITICAL,HIGH \
-              --input "$image" || scan_status=1
+              --input "$layout" || scan_status=1
           done < "$images"
           exit "$scan_status"
 

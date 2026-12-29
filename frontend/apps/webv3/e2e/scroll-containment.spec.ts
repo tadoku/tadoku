@@ -1,7 +1,7 @@
 import { HeatmapChart } from 'paper-ui'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { chooseLogAction, createLog, expect, fillDraft, hydrated, openForm, test, webv3 } from './logging-fixtures'
+import { api, chooseLogAction, createLog, expect, fillDraft, hydrated, openForm, test, webv3 } from './logging-fixtures'
 
 test('the standalone annual map keeps horizontal wheel scrolling inside the chart', async ({ page }, testInfo) => {
   test.skip(!webv3, 'Set the Webv3 URL')
@@ -35,6 +35,24 @@ test('the standalone annual map keeps horizontal wheel scrolling inside the char
     || await map.evaluate(node => node.scrollLeft) < end).toBe(true)
   expect(await outer.evaluate(node => node.scrollLeft)).toBe(0)
   await page.screenshot({ path: testInfo.outputPath('map-scroll.png') })
+})
+
+test('the profile calendar restores month labels when the viewport widens', async ({ returningLearner }) => {
+  const { context, id } = returningLearner
+  const response = await context.request.post(`${api}/immersion/logs`, {
+    data: { language_code: 'jpn', activity_id: 2, duration_seconds: 600, registration_ids: [] },
+  })
+  expect(response.status()).toBe(200)
+  const page = await context.newPage()
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.goto(`/profile/${id}/statistics/${new Date().getUTCFullYear()}`)
+  await hydrated(page)
+  const calendar = page.getByRole('region', { name: 'Daily activity' })
+  await calendar.evaluate(element => { element.scrollLeft = 0 })
+  const december = calendar.getByText('Dec', { exact: true })
+  await expect(december).toBeHidden()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(december).toBeVisible()
 })
 
 test('a short viewport keeps wheel scrolling inside the delete dialog', async ({ returningLearner }, testInfo) => {

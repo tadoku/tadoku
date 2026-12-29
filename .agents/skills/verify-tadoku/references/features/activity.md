@@ -142,6 +142,9 @@ stay in place and the seventh appears below them. Show fewer
 stays at the bottom until it reaches the last row, then scrolls away with the
 list. Collapse midway and at the end. Check that the six tags return to view.
 
+On the yearly Profile at 390px, scroll Daily activity to January. Widen the
+window to 1440px and check that all twelve month labels appear.
+
 On Dev Reader’s Home and yearly Profile, Tab into Daily activity. Focus starts on
 the latest logged day. Use the arrows to cross gaps in date order, Tab out and
 Shift+Tab back, then press Enter to open that date’s logs. Check that the

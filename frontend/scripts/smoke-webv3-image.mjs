@@ -237,7 +237,7 @@ try {
   for (const [, asset] of assets) assert((await fetch(new URL(asset, base), { signal: AbortSignal.timeout(5_000) })).ok, `Asset missing: ${asset}`)
   await checkPageBudgets(base, artifacts)
   const runPlaywright = (extraArgs, outputDir) => new Promise((resolve, reject) => {
-    const child = spawn('pnpm', ['--filter', 'webv3', 'test:e2e', '--workers=4', ...extraArgs], {
+    const child = spawn('pnpm', ['--filter', 'webv3', 'test:e2e', '--workers=4', '--fully-parallel', ...extraArgs], {
       stdio: 'inherit', env: { ...process.env, WEBV3_BASE_URL: base,
         TADOKU_API_URL: `http://127.0.0.1:${apiPort}`, WEBV3_WEB_URL: 'https://tadoku.app', PLAYWRIGHT_OUTPUT_DIR: outputDir },
     })

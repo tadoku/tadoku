@@ -1,13 +1,13 @@
 package e2e_test
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"net"
 	"net/http"
 	"os/exec"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -53,7 +53,7 @@ func startAPI(t *testing.T, extra ...string) string {
 	return startServiceBinary(t, apiCommand(t.Context(), t, extra...), "API")
 }
 
-func startServiceBinary(t *testing.T, command *exec.Cmd, prefix string) string {
+func serviceAddresses(t *testing.T) [2]string {
 	t.Helper()
 	var addresses [2]string
 	for i := range addresses {
@@ -61,38 +61,75 @@ func startServiceBinary(t *testing.T, command *exec.Cmd, prefix string) string {
 		if err != nil {
 			t.Fatal(err)
 		}
+		defer listener.Close()
 		addresses[i] = listener.Addr().String()
-		listener.Close()
 	}
+	return addresses
+}
+
+type serviceLogs struct {
+	output         strings.Builder
+	startedMessage string
+	started        atomic.Bool
+}
+
+func (l *serviceLogs) Write(p []byte) (int, error) {
+	n, err := l.output.Write(p)
+	if !l.started.Load() && strings.Contains(l.output.String(), l.startedMessage) {
+		l.started.Store(true)
+	}
+	return n, err
+}
+
+func startServiceBinary(t *testing.T, spec *exec.Cmd, prefix string) string {
+	t.Helper()
 	port := func(address string) string { return address[strings.LastIndex(address, ":")+1:] }
+	client := &http.Client{Timeout: time.Second}
 
-	command.Env = append(command.Env, prefix+"_PORT="+port(addresses[0]), prefix+"_METRICS_PORT="+port(addresses[1]))
-	logs := new(bytes.Buffer)
-	command.Stdout, command.Stderr = logs, logs
-	if err := command.Start(); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		_ = command.Process.Kill()
-		_ = command.Wait()
-		if t.Failed() {
-			t.Logf("%s: %s", prefix, logs)
+attempts:
+	for retries := 0; ; retries++ {
+		addresses := serviceAddresses(t)
+		command := exec.CommandContext(t.Context(), spec.Path, spec.Args[1:]...)
+		command.Env = append(spec.Env, prefix+"_PORT="+port(addresses[0]), prefix+"_METRICS_PORT="+port(addresses[1]))
+		logs := &serviceLogs{startedMessage: "tadoku-" + strings.ToLower(prefix) + " started"}
+		command.Stdout, command.Stderr = logs, logs
+		if err := command.Start(); err != nil {
+			t.Fatal(err)
 		}
-	})
+		done := make(chan struct{})
+		go func() { _ = command.Wait(); close(done) }()
+		t.Cleanup(func() {
+			_ = command.Process.Kill()
+			<-done
+			if t.Failed() {
+				t.Logf("%s: %s", prefix, logs.output.String())
+			}
+		})
 
-	base := "http://" + addresses[0]
-	for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(25 * time.Millisecond) {
-		response, err := http.Get(base + "/readyz")
-		if err != nil {
-			continue
+		base := "http://" + addresses[0]
+		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); {
+			select {
+			case <-done:
+				if retries < 3 && strings.Contains(logs.output.String(), "bind: address already in use") {
+					continue attempts
+				}
+				t.Fatalf("%s exited before readiness: %s", prefix, command.ProcessState)
+			case <-time.After(25 * time.Millisecond):
+			}
+			if !logs.started.Load() {
+				continue
+			}
+			response, err := client.Get(base + "/readyz")
+			if err != nil {
+				continue
+			}
+			response.Body.Close()
+			if response.StatusCode == http.StatusOK {
+				return base
+			}
 		}
-		response.Body.Close()
-		if response.StatusCode == http.StatusOK {
-			return base
-		}
+		t.Fatalf("%s did not become ready", prefix)
 	}
-	t.Fatalf("%s did not become ready", prefix)
-	return ""
 }
 
 func TestRegistrationLimitSettingLiftsOnlyTheRegistrationLimit(t *testing.T) {

@@ -23,6 +23,7 @@ on:
       - "tools/ci/check_image_targets.sh"
       - "tools/ci/check_race_tags.sh"
       - "tools/ci/check_tadoku_api_provider_deps.sh"
+      - "tools/ci/ci_input_changes.sh"
       - "tools/ci/dev_image_targets"
       - "tools/ci/record_test_resources.sh"
       - "tools/ci/run_bazel_images.sh"

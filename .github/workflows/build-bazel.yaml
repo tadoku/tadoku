@@ -45,6 +45,7 @@ on:
       - "tools/ci/check_image_targets.sh"
       - "tools/ci/check_race_tags.sh"
       - "tools/ci/check_tadoku_api_provider_deps.sh"
+      - "tools/ci/ci_input_changes.sh"
       - "tools/ci/dev_image_targets"
       - "tools/ci/is_ukrainian_seed_fix.sh"
       - "tools/ci/record_test_resources.sh"
@@ -231,29 +232,31 @@ jobs:
       - name: Require the race tag on concurrent Tadoku API packages
         run: ./tools/ci/check_race_tags.sh
 
+      - name: Classify changed backend inputs
+        id: inputs
+        env:
+          PREVIOUS_RELEASE: ${{ inputs.previous }}
+        run: ./tools/ci/ci_input_changes.sh
+
       - name: Expose Bazel Go SDK for OpenAPI formatting
+        if: steps.inputs.outputs.go_changed == 'true' || steps.inputs.outputs.openapi_changed == 'true'
         run: |
           go_root="$(bazel run --lockfile_mode=error @rules_go//go -- env GOROOT)"
           test -x "$go_root/bin/go"
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
 
       - name: Require a tidy go.mod, direct dependencies in its first require block
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+        if: steps.inputs.outputs.go_changed == 'true'
         run: |
-          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- go.mod go.sum '*.go'; then
-            # A download can fill in missing checksums. Keep tidy checking the committed files.
-            cp go.mod "$RUNNER_TEMP/download.mod"
-            cp go.sum "$RUNNER_TEMP/download.sum"
-            for attempt in 1 2 3; do
-              go mod download -modfile="$RUNNER_TEMP/download.mod" && break
-              if (( attempt == 3 )); then exit 1; fi
-              sleep "$((attempt * 5))"
-            done
-            go mod tidy -diff
-          else
-            echo "No Go or module files changed; skipping go mod tidy -diff."
-          fi
+          # A download can fill in missing checksums. Keep tidy checking the committed files.
+          cp go.mod "$RUNNER_TEMP/download.mod"
+          cp go.sum "$RUNNER_TEMP/download.sum"
+          for attempt in 1 2 3; do
+            go mod download -modfile="$RUNNER_TEMP/download.mod" && break
+            if (( attempt == 3 )); then exit 1; fi
+            sleep "$((attempt * 5))"
+          done
+          go mod tidy -diff
 
       - name: Verify Tadoku API OpenAPI generation
         env:
@@ -322,18 +325,10 @@ jobs:
         run: ./tools/ci/record_test_resources.sh
 
       - name: Build development images when dev-image inputs changed
-        env:
-          EVENT_NAME: ${{ github.event_name }}
+        if: steps.inputs.outputs.dev_images_changed == 'true'
         run: |
-          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- \
-            .dev/seed.sql .dev/tenant.sh ':(glob).dev/*.yaml' scripts/dev/seed k8s/dev/base/flipt/features.yaml \
-            tools/ci/dev_image_targets tools/bazel ':(glob)**/BUILD' ':(glob)**/BUILD.bazel' ':(glob)**/*.bzl' \
-            .bazelversion .bazelrc REPO.bazel MODULE.bazel MODULE.bazel.lock .github/workflows/build-bazel.yaml; then
-            mapfile -t targets < tools/ci/dev_image_targets
-            bazel build --lockfile_mode=error --remote_download_outputs=minimal -- "${targets[@]}"
-          else
-            echo "No dev-image inputs changed; skipping development image targets."
-          fi
+          mapfile -t targets < tools/ci/dev_image_targets
+          bazel build --lockfile_mode=error --remote_download_outputs=minimal -- "${targets[@]}"
 
       - name: Install Trivy
         if: github.event_name != 'pull_request' && runner.environment == 'github-hosted'

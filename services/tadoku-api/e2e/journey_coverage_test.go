@@ -24,6 +24,7 @@ var journeylessOperations = map[string]string{
 // TestMutatingOperationsHaveJourneys requires every mutating operation in the contract to be sent by at least one
 // step of a journey a step runner runs, unless journeylessOperations names where else its flow is proven.
 func TestMutatingOperationsHaveJourneys(t *testing.T) {
+	t.Parallel()
 	specPath, err := bazel.Runfile("services/tadoku-api/spec/openapi.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -83,6 +84,7 @@ func TestMutatingOperationsHaveJourneys(t *testing.T) {
 // without an HTTP golden through the production router. A request counts for the most specific path template it
 // matches.
 func TestEveryOperationHasAGolden(t *testing.T) {
+	t.Parallel()
 	specPath, err := bazel.Runfile("services/tadoku-api/spec/openapi.yaml")
 	if err != nil {
 		t.Fatal(err)

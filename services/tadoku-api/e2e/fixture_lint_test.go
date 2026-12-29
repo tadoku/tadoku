@@ -42,8 +42,10 @@ var fixtureRules = []struct {
 }
 
 func TestFixtureLint(t *testing.T) {
+	t.Parallel()
 	for _, rule := range fixtureRules {
 		t.Run(rule.name, func(t *testing.T) {
+			t.Parallel()
 			problems, err := rule.check("testdata")
 			if err != nil {
 				t.Fatal(err)

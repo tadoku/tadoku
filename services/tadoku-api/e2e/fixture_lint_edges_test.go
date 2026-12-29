@@ -10,6 +10,7 @@ import (
 )
 
 func TestFixtureLintEdgeCases(t *testing.T) {
+	t.Parallel()
 	signer := newLintSigner(t)
 	reader := signer.sign(t, "kid-a", jwt.MapClaims{"sub": "11111111-1111-4111-8111-111111111111", "type": "user"})
 	jwks := signer.jwks(t)

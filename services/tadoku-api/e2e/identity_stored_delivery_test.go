@@ -131,31 +131,33 @@ func storedDeliveryCases() []storedDeliveryCase {
 }
 
 func TestIdentityStoredAccountRecoveryDelivery(t *testing.T) {
+	t.Parallel()
 	for _, tc := range storedDeliveryCases() {
 		if tc.mailbox == "" {
 			continue
 		}
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			original := tc.account()
-			seedStoredAccount(t, original)
-			seedStoredRecoveryToken(t, "tadoku/prod")
+			s, tenantKey := newStoredScenario(t, original, "identity-a")
+			seedStoredRecoveryToken(t, tenantKey)
 
 			body := fmt.Sprintf(`{"email":%s,"return_to":%q}`, strconv.Quote(tc.login), storedReturnTo)
-			response := identityRequest(t, api.handler, "tadoku/prod", "POST", "/identity/recovery", body, "", nil)
+			response := s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/recovery", body, "", nil)
 
-			checkStoredRow(t, "tadoku/prod", original, "Stored Reader")
-			if seededStoredTokenUsed(t, "tadoku/prod") {
+			checkStoredRow(t, tenantKey, original, "Stored Reader")
+			if seededStoredTokenUsed(t, tenantKey) {
 				t.Error("recovery request consumed an existing recovery link")
 			}
 			requireRecoveryAccepted(t, response)
-			messages := storedMessages(t, "tadoku/prod", "account.recovery")
+			messages := storedMessages(t, tenantKey, "account.recovery")
 			if len(messages) != 1 || messages[0].recipient != tc.mailbox {
 				t.Fatalf("recovery mail=%+v, want one message to %q", messages, tc.mailbox)
 			}
-			if tokens := storedRecoveryTokens(t, "tadoku/prod"); tokens != 2 {
+			if tokens := storedRecoveryTokens(t, tenantKey); tokens != 2 {
 				t.Fatalf("recovery stored %d tokens, want the existing one and one new token", tokens)
 			}
-			followStoredRecoveryLink(t, messages[0])
+			followStoredRecoveryLink(t, s, tenantKey, messages[0])
 		})
 	}
 }
@@ -433,14 +435,15 @@ func storedRecoveryTokens(t *testing.T, tenantKey string) int {
 	return count
 }
 
-func followStoredRecoveryLink(t *testing.T, message storedMessage) {
+func followStoredRecoveryLink(t *testing.T, s *scenario, tenantKey string, message storedMessage) {
 	t.Helper()
 
+	_, route, _ := strings.Cut(tenantKey, "/")
 	link, err := url.Parse(message.params["recovery_url"])
-	if err != nil || link.Host != "tadoku.lab" {
+	if err != nil || link.Host != route+".tadoku.lab" {
 		t.Fatalf("recovery mail does not carry a usable link (parse error %v)", err)
 	}
-	response := identityRequest(t, api.handler, "tadoku/prod", "GET",
+	response := s.identityRequest(t, api.handler, "identity-a", "GET",
 		strings.TrimPrefix(link.Path, "/api/internal")+"?"+link.RawQuery, "", "", nil)
 	requireIdentityStatus(t, response, http.StatusSeeOther)
 
@@ -448,7 +451,7 @@ func followStoredRecoveryLink(t *testing.T, message storedMessage) {
 	if len(cookies) != 1 {
 		t.Fatalf("recovery set %d cookies, want one session", len(cookies))
 	}
-	session := identityRequest(t, api.handler, "tadoku/prod", "GET", "/identity/session", "", cookies[0].String(), nil)
+	session := s.identityRequest(t, api.handler, "identity-a", "GET", "/identity/session", "", cookies[0].String(), nil)
 	if view := identityView(t, session); view.Account == nil || view.Account.ID != storedAccountID {
 		t.Fatal("recovery link did not sign in the stored account")
 	}

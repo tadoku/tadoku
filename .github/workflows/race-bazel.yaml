@@ -91,8 +91,9 @@ jobs:
         env:
           UPLOAD_RESULTS: ${{ github.event_name != 'pull_request' }}
         run: |
-          cat > "$HOME/.bazelrc" <<EOF
-          startup --output_user_root=$RUNNER_TEMP/bazel
+          {
+            [[ -s /etc/bazel.bazelrc ]] || echo "startup --output_user_root=$RUNNER_TEMP/bazel"
+            cat <<EOF
           common --repository_cache=$HOME/bazelisk/repositories
           common --remote_cache=https://bazel-cache.lab
           common --tls_certificate=/usr/local/share/ca-certificates/ca.crt
@@ -102,6 +103,7 @@ jobs:
           build --jobs=3
           test --local_test_jobs=2
           EOF
+          } > "$HOME/.bazelrc"
           if test -r "$HOME/bazelisk/repositories/prewarm.json"; then
             cp "$HOME/bazelisk/repositories/prewarm.json" "$RUNNER_TEMP/bazel-prewarm.json"
           else

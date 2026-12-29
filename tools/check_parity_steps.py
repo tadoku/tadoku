@@ -7,7 +7,7 @@ step's script and in `tools/check --dry-run --all`; "X => Y" means the step runs
 """
 
 STEPS = {
-    "build-bazel.yaml build: Configure private Bazel cache and resource budget @512dbfbf": "ci-only: runner cache and resource limits",
+    "build-bazel.yaml build: Configure private Bazel cache and resource budget @6e70e4c4": "ci-only: runner cache and resource limits",
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
     "build-bazel.yaml build: Check changed forward migrations for risky SQL @d71993e2": [
         "tools/ci/is_ukrainian_seed_fix.sh", "//tools/ci/migrationsafety/cmd -- -skip db-object"],
@@ -113,7 +113,7 @@ STEPS = {
     "deploy-docs.yaml build: Build @702e948d": ["pnpm build"],
     "deploy-docs.yaml build: Verify public API publication boundary @fbc05804": [
         "pnpm api:check-build", "internal-api|/internal/v1/|authz-api:8080|profile-api:8080"],
-    "race-bazel.yaml race: Configure private Bazel cache and resource budget @6f0a4fb0": "ci-only: runner cache configuration",
+    "race-bazel.yaml race: Configure private Bazel cache and resource budget @684f497b": "ci-only: runner cache configuration",
     "race-bazel.yaml race: Disable PostgreSQL durability @13459fc8": "ci-only: tools/test-services.sh starts it that way",
     "race-bazel.yaml race: Race-test Tadoku API and helpers @39d3b01e": ["--@rules_go//go/config:race"],
     "race-bazel.yaml race: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",

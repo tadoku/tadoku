@@ -10,11 +10,17 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
   const roles = { 'tadoku-api-migrate': 'tadoku_owner' }
   const database = { tadoku_owner: 'tadoku' }
   const postgres = docs.find(d => d.kind === 'postgresql' && d.metadata.name === 'tadoku-dev-db')
-  const ownership = jobs.find(j => j.metadata.name === 'tadoku-api-ownership')
-  const grants = jobs.find(j => j.metadata.name === 'tadoku-api-grants')
+  const application = jobs.find(j => j.metadata.name === 'tadoku-api-migrate')
+  const ownershipContainer = application?.spec.template.spec.initContainers?.find(c => c.name === 'ownership')
+  const migrateContainer = application?.spec.template.spec.initContainers?.find(c => c.name === 'migrate')
+  const grantsContainer = application?.spec.template.spec.containers?.find(c => c.name === 'grants')
   // The PostgreSQL that CI tests against; tools/ci/check_repo_rules.py keeps every other pin equal to it.
   const server = fs.readFileSync(path.join(root, '.github/workflows/build-bazel.yaml'), 'utf8').match(/image: (postgres:\S+)/)[1]
-  for (const image of [server, ...jobs.map(j => j.spec.template.spec.containers[0].image)]) {
+  const jobImages = new Set(jobs.flatMap(j => [
+    ...(j.spec.template.spec.initContainers || []),
+    ...(j.spec.template.spec.containers || []),
+  ]).map(c => c.image))
+  for (const image of [server, ...jobImages]) {
     // Use an existing resolved artifact; avoid an unnecessary large base pull
     // on the shared T3 disk. Missing images still use the normal registry path.
     const cached = spawnSync('docker', ['image', 'inspect', image], { stdio: 'ignore', timeout: 30000 })
@@ -35,19 +41,16 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
   function migrate(job, suffix, fail = false, target = 'tadoku', selectedContainer) {
     const spec = job.spec.template.spec
     const container = selectedContainer || spec.containers[0]
-    const role = roles[job.metadata.name] || (
-      job === ownership || job === grants ? 'postgres'
-        : job.metadata.name === 'migrate' ? 'tadoku_owner'
-        : undefined
-    )
-    if (!role) throw new Error(`Unexpected migration Job: ${job.metadata.name}`)
-    const name = `${prefix}-${job.metadata.name}-${suffix}`
-    const isPsql = container.env.some(e => e.name === 'PGUSER')
     const userSecret = container.env.find(e => e.name === 'POSTGRES_USER' || e.name === 'PGUSER')?.valueFrom.secretKeyRef.name
-    const migrationRole = userSecret?.startsWith('tadoku-owner.') ? 'tadoku_owner' : 'tadoku'
+    const role = userSecret?.startsWith('postgres.') ? 'postgres'
+      : userSecret?.startsWith('tadoku-owner.') ? 'tadoku_owner'
+      : undefined
+    if (!role) throw new Error(`Unexpected migration container secret for ${job.metadata.name}/${container.name}: ${userSecret}`)
+    const name = `${prefix}-${job.metadata.name}-${container.name}-${suffix}`
+    const isPsql = container.env.some(e => e.name === 'PGUSER')
     const env = isPsql
-      ? { PGHOST: db, PGUSER: role === 'postgres' ? role : migrationRole, PGPASSWORD: 'disposable-test-only', PGDATABASE: target, PGSSLMODE: 'disable' }
-      : { POSTGRES_HOST: db, POSTGRES_USER: migrationRole, POSTGRES_PASSWORD: 'disposable-test-only', POSTGRES_DATABASE: fail ? 'missing_fixture_database' : target, POSTGRES_SSLMODE: 'disable' }
+      ? { PGHOST: db, PGUSER: role, PGPASSWORD: 'disposable-test-only', PGDATABASE: target, PGSSLMODE: 'disable' }
+      : { POSTGRES_HOST: db, POSTGRES_USER: role, POSTGRES_PASSWORD: 'disposable-test-only', POSTGRES_DATABASE: fail ? 'missing_fixture_database' : target, POSTGRES_SSLMODE: 'disable' }
     const args = container.args.map(arg => arg.replaceAll('$$', '$'))
     run('docker', [
       'create', '--name', name, '--network', prefix, '--label', `tadoku.dev/test=${prefix}`, '--cpus', '0.5', '--memory', '256m',
@@ -59,10 +62,10 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
     ])
     containers.push(name)
     // docker cp works with the T3 DinD sidecar; host bind mounts do not.
-    for (const volume of spec.volumes || []) {
-      const config = docs.find(d => d.kind === 'ConfigMap' && d.metadata.name === volume.configMap.name && d.metadata.namespace === job.metadata.namespace)
-      const mount = container.volumeMounts.find(m => m.name === volume.name)
-      if (!config || !mount) throw new Error('Missing migration configuration')
+    for (const mount of container.volumeMounts || []) {
+      const volume = (spec.volumes || []).find(v => v.name === mount.name)
+      const config = volume && docs.find(d => d.kind === 'ConfigMap' && d.metadata.name === volume.configMap.name && d.metadata.namespace === job.metadata.namespace)
+      if (!config) throw new Error('Missing migration configuration')
       const dir = path.join(evidence, name)
       fs.mkdirSync(dir)
       for (const [file, content] of Object.entries(config.data)) fs.writeFileSync(path.join(dir, file), content)
@@ -75,16 +78,20 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
   }
   const syncWave = job => Number(job.metadata.annotations['argocd.argoproj.io/sync-wave'])
   const orderedJobs = [...jobs].sort((a, b) => syncWave(a) - syncWave(b))
-  for (const job of orderedJobs) migrate(job, 'fresh')
-  for (const job of orderedJobs) migrate(job, 'noop')
+  const runJobContainers = (job, suffix) => {
+    for (const c of [...(job.spec.template.spec.initContainers || []), ...(job.spec.template.spec.containers || [])]) {
+      migrate(job, suffix, false, 'tadoku', c)
+    }
+  }
+  for (const job of orderedJobs) runJobContainers(job, 'fresh')
+  for (const job of orderedJobs) runJobContainers(job, 'noop')
   run('docker', ['exec', db, 'psql', '-X', '-U', 'postgres', '-d', 'tadoku', '-v', 'ON_ERROR_STOP=1', '-c', 'grant create on schema public to tadoku'])
-  migrate(ownership, 'invalid', true)
-  const invalidOwnership = report.steps.find(step => step.command.includes(`${prefix}-tadoku-api-ownership-invalid`) && step.command.includes('start'))
+  migrate(application, 'invalid', true, 'tadoku', ownershipContainer)
+  const invalidOwnership = report.steps.find(step => step.command.includes(`${prefix}-tadoku-api-migrate-ownership-invalid`) && step.command.includes('start'))
   if (!fs.readFileSync(path.join(evidence, invalidOwnership.log), 'utf8').includes('database ownership or runtime grant validation failed')) throw new Error('Invalid ownership or runtime grants must fail the ownership hook')
   run('docker', ['exec', db, 'psql', '-X', '-U', 'postgres', '-d', 'tadoku', '-v', 'ON_ERROR_STOP=1', '-c', 'revoke create on schema public from tadoku'])
-  const application = jobs.find(j => j.metadata.name === 'tadoku-api-migrate')
-  migrate(application, 'failure', true)
-  migrate(application, 'recovery')
+  migrate(application, 'failure', true, 'tadoku', migrateContainer)
+  migrate(application, 'recovery', false, 'tadoku', migrateContainer)
   for (const role of Object.values(roles)) {
     const count = Number(run('docker', ['exec', db, 'psql', '-U', 'postgres', '-d', database[role], '-Atc', "select count(*) from information_schema.tables where table_schema='public'"]))
     if (count < 1) throw new Error(`${role} schema is empty`)
@@ -129,7 +136,7 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
     run('docker', ['exec', db, 'psql', '-X', '-U', 'tadoku_owner', '-d', target, '-c', 'drop table owner_split_proof'])
   }
   assertRuntime('tadoku')
-  if (!ownership || !grants) throw new Error('Both pre-migration ownership and post-migration grants hooks are required')
+  if (!ownershipContainer || !migrateContainer || !grantsContainer) throw new Error('Pre-migration ownership, migrate and post-migration grants containers are required on tadoku-api-migrate')
   const branchConfig = docs.find(d => d.kind === 'ConfigMap' && d.metadata.namespace === 'tdk-dev-data' && d.metadata.name === 'tadoku-api-ownership')
   const branchConfigDir = path.join(evidence, 'branch-ownership')
   fs.mkdirSync(branchConfigDir)
@@ -172,19 +179,19 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
       const unchangedOwner = run('docker', ['exec', db, 'psql', '-X', '-U', 'postgres', '-Atc', `select pg_get_userbyid(datdba) from pg_database where datname = 'tadoku-${branch}'`])
       if (unchangedOwner !== 'tadoku') throw new Error('Refused branch provisioning must preserve legacy database ownership')
     }
-    migrate(ownership, `${branch}-existing`)
+    migrate(application, `${branch}-existing`, false, 'tadoku', ownershipContainer)
     prepareBranch(branch)
     const branchMigrate = Y.parse(fs.readFileSync(path.join(root, '.dev/migrate.yaml'), 'utf8'))
     const migrationInit = branchMigrate.spec.template.spec.initContainers?.find(c => c.name === 'migrate')
     if (!migrationInit) throw new Error('Branch migration must complete before the runtime-grant post-step')
-    migrationInit.image = application.spec.template.spec.containers[0].image
+    migrationInit.image = migrateContainer.image
     migrate(branchMigrate, `${branch}-init`, false, `tadoku-${branch}`, migrationInit)
     migrate(branchMigrate, `${branch}-grants`, false, `tadoku-${branch}`)
     assertRuntime(`tadoku-${branch}`)
     if (branch.includes('fresh')) {
       run('docker', ['exec', db, 'psql', '-X', '-U', 'postgres', '-d', `tadoku-${branch}`, '-v', 'ON_ERROR_STOP=1', '-c', 'revoke select on schema_migrations from tadoku'])
       migrate(branchMigrate, `${branch}-invalid-grants`, true, `tadoku-${branch}`)
-      const invalidGrants = report.steps.find(step => step.command.includes(`${prefix}-migrate-${branch}-invalid-grants`) && step.command.includes('start'))
+      const invalidGrants = report.steps.find(step => step.command.includes(`${prefix}-migrate-grants-${branch}-invalid-grants`) && step.command.includes('start'))
       if (!fs.readFileSync(path.join(evidence, invalidGrants.log), 'utf8').includes('runtime migration-table grants are invalid')) throw new Error('Invalid runtime grants must fail the branch migration task')
     }
     prepareBranch(branch)

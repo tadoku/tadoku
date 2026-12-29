@@ -44,7 +44,11 @@ function checkPolicies({ root, report }, docs) {
     if (!options.includes('Prune=false') || !options.includes('Delete=false')) throw new Error(`${kind} ${name} must keep argocd.argoproj.io/sync-options Prune=false,Delete=false so pruning or removing the Application keeps its data`)
   }
 
-  const baseMigration = docs.find(d => d.kind === 'Job' && d.metadata.name === 'tadoku-api-migrate')?.spec.template.spec.containers.find(c => c.name === 'migrate')
+  const baseMigrateSpec = docs.find(d => d.kind === 'Job' && d.metadata.name === 'tadoku-api-migrate')?.spec.template.spec
+  const baseInitNames = (baseMigrateSpec?.initContainers ?? []).map(c => c.name)
+  const baseMigration = baseMigrateSpec?.initContainers?.find(c => c.name === 'migrate')
+  const baseGrants = baseMigrateSpec?.containers?.find(c => c.name === 'grants')
+  if (baseInitNames.indexOf('ownership') < 0 || baseInitNames.indexOf('ownership') >= baseInitNames.indexOf('migrate') || !baseGrants) throw new Error('Job tadoku-api-migrate must run ownership before migrate in initContainers and grants after migrate as the container')
   const migrationImage = baseMigration?.image
   if (!/@sha256:[0-9a-f]{64}$/.test(migrationImage) || deployment('tadoku-api').metadata.annotations?.['tadoku.app/migration-image'] !== migrationImage) throw new Error('The API Deployment annotation tadoku.app/migration-image must mirror the pinned migration image digest so a migration-only update triggers a full sync')
   const branchMigration = Y.parse(read('.dev/migrate.yaml')).spec.template.spec.initContainers.find(c => c.name === 'migrate')

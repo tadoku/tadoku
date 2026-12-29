@@ -52,7 +52,7 @@ replacements:
   - source:
       kind: Job
       name: tadoku-api-migrate
-      fieldPath: spec.template.spec.containers.[name=migrate].image
+      fieldPath: spec.template.spec.initContainers.[name=migrate].image
     targets:
       - select:
           kind: Deployment

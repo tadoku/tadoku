@@ -45,6 +45,9 @@ func (s *Service) CreateLanguage(ctx context.Context, parameters CreateLanguageP
 	if err := parameters.Validate(); err != nil {
 		return err
 	}
+	if parameters.Code == "." || parameters.Code == ".." {
+		return errx.NewInvalidInputError("code must not be '.' or '..'")
+	}
 	return s.languages.CreateLanguage(ctx, parameters)
 }
 

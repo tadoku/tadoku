@@ -25,6 +25,8 @@ func TestCreateLanguage(t *testing.T) {
 		{description: []string{"nul", "code"}, want: http.StatusBadRequest, canonical: true},
 		{description: []string{"slash", "code"}, want: http.StatusBadRequest, canonical: true},
 		{description: []string{"backslash", "code"}, want: http.StatusBadRequest, canonical: true},
+		{description: []string{"dot", "code"}, want: http.StatusBadRequest, canonical: true},
+		{description: []string{"double", "dot", "code"}, want: http.StatusBadRequest, canonical: true},
 		{description: []string{"nul", "name"}, want: http.StatusBadRequest, canonical: true},
 		{description: []string{"malformed", "json"}, want: http.StatusBadRequest},
 		{description: []string{"empty", "body"}, want: http.StatusBadRequest},

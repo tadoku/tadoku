@@ -21,7 +21,7 @@ async function openSheet(page: Page) {
   const sheet = filterSheet(page)
   await expect(sheet.getByRole('checkbox', { name: /^podcast/ })).toBeVisible()
   await expect(sheet.getByRole('status')).toHaveCount(0)
-  await sheet.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
+  await expect(sheet).toHaveCSS('translate', 'none')
   const box = (await sheet.boundingBox())!
   const title = (await sheet.getByRole('heading', { name: 'Filters' }).boundingBox())!
   return { sheet, resting: box.y, height: box.height, at: { x: title.x + title.width / 2, y: title.y + title.height / 2 } }

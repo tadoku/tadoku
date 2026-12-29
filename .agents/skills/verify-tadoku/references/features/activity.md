@@ -151,6 +151,9 @@ For a learner with Listening and Writing in one month, the two parts of that
 month's bar under All time should differ in lightness in the light and the dark
 theme, not only in hue.
 
+On a year with registrations, add `?contests=99&language=jpn`. Follow Go to
+the first page and check that the contests return with Japanese still selected.
+
 In a year with over 50 contests, follow Next and Previous in Contests.
 Check the title and one announcement per page, with focus on Contests.
 Compare a direct visit to page 2. See `profile-contests.spec.ts`.

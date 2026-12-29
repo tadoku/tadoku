@@ -200,6 +200,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
 }) {
   const links = useLinks()
   const requested = useRouterState({ select: state => state.location.pathname === `${links.profile(userId)}/${year}` ? state.location.search.contests : undefined })
+  const pageHref = (target: number) => `${links.profile(userId)}/${year}${stringifySearch({ ...filters, contests: target })}#profile-contests`
   const pages = history.ok ? Math.ceil(history.data.total / contestPageSize) : 0
 
   return (
@@ -217,6 +218,14 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
             </li>
           ))}
         </ul>
+      ) : history.data.total > 0 ? (
+        <EmptyState
+          variant="plain"
+          headingLevel={3}
+          title="This page is past the end of the list"
+          description={`The list has ${countLabel(history.data.total, 'contest')}.`}
+          actions={<AppLink className="text-link hover:text-link-hover" href={pageHref(1)}>Go to the first page</AppLink>}
+        />
       ) : <p className="mb-0 mt-2 text-metadata leading-160 text-muted">No contests in {year}.</p>}
       {pages > 1 && page <= pages ? (
         <Pagination
@@ -224,7 +233,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
           label="Contest pages"
           totalPages={pages}
           currentPage={typeof requested === 'number' && Number.isInteger(requested) && requested > 0 && requested <= pages ? requested : page}
-          getHref={target => `/profile/${userId}/statistics/${year}${stringifySearch({ ...filters, contests: target })}#profile-contests`}
+          getHref={pageHref}
           renderLink={renderLink}
         />
       ) : null}

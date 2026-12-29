@@ -27,6 +27,7 @@ func TestUpdatePost(t *testing.T) {
 		{description: []string{"nul", "title"}, want: http.StatusBadRequest},
 		{description: []string{"missing", "content"}, want: http.StatusBadRequest},
 		{description: []string{"single", "rune", "slug"}, want: http.StatusBadRequest},
+		{description: []string{"dot", "dot", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"uppercase", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"slash", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"malformed", "json"}, want: http.StatusBadRequest},

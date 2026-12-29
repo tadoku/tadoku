@@ -97,6 +97,9 @@ func validatePostFields(namespace, slug, title, content string) error {
 	if strings.ContainsAny(slug, `/\`) {
 		return errx.NewInvalidInputError("slug must not contain a slash or backslash")
 	}
+	if slug == ".." {
+		return errx.NewInvalidInputError("slug must not be '..'")
+	}
 	if title == "" {
 		return errx.NewInvalidInputError("title is required")
 	}

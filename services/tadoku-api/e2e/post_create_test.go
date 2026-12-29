@@ -23,6 +23,7 @@ func TestCreatePost(t *testing.T) {
 		{description: []string{"offset", "date"}, want: http.StatusCreated},
 		{description: []string{"empty", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"short", "slug"}, want: http.StatusBadRequest},
+		{description: []string{"dot", "dot", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"slug", "too", "long"}, want: http.StatusBadRequest},
 		{description: []string{"namespace", "too", "long"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "utf8", "namespace"}, want: http.StatusBadRequest},

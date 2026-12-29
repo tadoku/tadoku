@@ -14,7 +14,7 @@ export type LanguageSave =
 
 export type LanguageSaveResult = { ok: true } | { ok: false; reason: 'exists' | 'rejected' | 'forbidden' | 'unavailable' }
 
-export const languageLimits = { code: 10, name: 100 }
+export const languageCodeLimit = 10
 
 /** Why a language change failed, as the page shows it beside what was entered. */
 export const languageFailures: Record<Extract<LanguageSaveResult, { ok: false }>['reason'], string> = {
@@ -24,9 +24,8 @@ export const languageFailures: Record<Extract<LanguageSaveResult, { ok: false }>
   unavailable: 'Couldn’t confirm the language change. Reload to check before trying again.',
 }
 
-/** The API counts Unicode code points. An input's maxLength counts UTF-16 code units. */
+/** Keep the entire name for the API. An input's maxLength would count UTF-16 units and truncate valid names. */
 export const languageName = z.string().trim().min(1, 'Enter a name.')
-  .refine(name => [...name].length <= languageLimits.name, `The name can be at most ${languageLimits.name} characters.`)
 
 const isDotSegment = (code: string) => code === '.' || code === '..'
 
@@ -35,7 +34,7 @@ export const languageCode = ({ value }: { value: string }) => {
   const code = value.trim()
   if (!code) return 'Enter a code.'
   if (isDotSegment(code)) return 'A code can’t be “.” or “..”.'
-  return code.length > languageLimits.code ? `The code can be at most ${languageLimits.code} characters.` : undefined
+  return code.length > languageCodeLimit ? `The code can be at most ${languageCodeLimit} characters.` : undefined
 }
 
 /** A language's address in the admin, keeping the list's search. */
@@ -56,7 +55,7 @@ const saveLanguage = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({
     kind: z.enum(['add', 'rename']),
-    code: z.string().trim().min(1).max(languageLimits.code).refine(code => !isDotSegment(code)),
+    code: z.string().trim().min(1).max(languageCodeLimit).refine(code => !isDotSegment(code)),
     name: languageName,
   }))
   .handler(async ({ data }) => {

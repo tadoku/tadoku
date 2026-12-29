@@ -87,14 +87,12 @@ export function BlogList({ blog, page }: { blog: BlogPage; page: number }) {
 /** A plain-text excerpt of a post's Markdown, cut at a word boundary. */
 function excerpt(markdown: string, maxLength: number): string {
   const text = markdown
-    .replace(/#+\s/g, '')
+    .replace(/^ {0,3}(?:(?:#{1,6}|[>*-])[ \t]+)+/gm, '')
+    .replace(/!\[[^\]\n]*\]\([^\n)]*\)/g, ' ')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .replace(/\*(.+?)\*/g, '$1')
     .replace(/\[(.+?)\]\(.+?\)/g, '$1')
-    .replace(/!\[.*?\]\(.+?\)/g, '')
     .replace(/`{1,3}[^`]*`{1,3}/g, '')
-    .replace(/>\s/g, '')
-    .replace(/[-*]\s/g, '')
     .replace(/\n+/g, ' ')
     .trim()
 

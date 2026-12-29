@@ -259,6 +259,28 @@ test('the blog lists the API posts, pages through them and opens a post', async 
   await expect(olderPosts(page)).toHaveCount(0)
 })
 
+test('the blog excerpt keeps punctuation in prose and skips images', async ({ adminContext, page }) => {
+  test.skip(!admin.email || !admin.password, 'Set E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')
+  const slug = `reading-${randomUUID()}`
+  const title = `Reading notes ${slug}`
+  const content = '## Languages\n\nC# and [C++](/pages/manual) are different. ![Cover](/favicon.png)\n\n- 5 - 3 > 1'
+  const created = await adminContext.request.post(`${api}/content/posts/tadoku`, {
+    data: { slug, title, content, published_at: new Date().toISOString() },
+  })
+  expect(created.status()).toBe(201)
+  const { id } = await created.json() as { id: string }
+  try {
+    const lead = page.getByRole('region', { name: title, exact: true })
+    await expect(async () => {
+      await page.goto('/blog/1')
+      await expect(lead).toBeVisible()
+    }).toPass({ timeout: 25_000 })
+    await expect(lead.getByRole('paragraph').last()).toHaveText('Languages C# and C++ are different. 5 - 3 > 1')
+  } finally {
+    expect((await adminContext.request.delete(`${api}/content/posts/tadoku/${id}`)).status()).toBe(204)
+  }
+})
+
 test('published content an administrator adds appears, sanitized and paginated, while drafts stay hidden', async ({ adminContext, browser }, testInfo) => {
   test.skip(!admin.email || !admin.password, 'Set E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')
   await ensureContent(adminContext)

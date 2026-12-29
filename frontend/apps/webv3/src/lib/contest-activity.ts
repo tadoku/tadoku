@@ -1,4 +1,4 @@
-import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { hashKey, queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContestProfileSummary, ImmersionContestRegistration, ImmersionContestView, ImmersionLogs, ImmersionScores } from 'api-client'
 import { z } from './zod'
@@ -71,10 +71,10 @@ const postDetach = createServerFn({ method: 'POST' })
     return detachLog(data)
   })
 
-/** While another page or other filters of the same list load, the list keeps showing the previous answer. */
-const sameList = ({ contestId, userId }: { contestId: string; userId?: string }) =>
+/** Keep the current results while filters change, but never label them with another page number. */
+const sameList = ({ contestId, userId, page }: { contestId: string; userId?: string; page?: number }) =>
   <T>(previous: T | undefined, query?: { queryKey: readonly unknown[] }) =>
-    query?.queryKey[1] === contestId && query.queryKey[2] === userId ? previous : undefined
+    query?.queryKey[1] === contestId && query.queryKey[2] === userId && (page === undefined || query.queryKey[4] === page) ? previous : undefined
 
 /** Key prefixes of contest logs and participant profiles, for the changes that move scores. */
 export const contestActivityKeys = {
@@ -87,16 +87,17 @@ export const contestActivityKeys = {
   profile: (contestId: string, userId: string) => [...contestActivityKeys.contestProfiles(contestId), userId],
 }
 
-const logPageKey = ({ contestId, userId, page }: z.infer<typeof logsInput>) => [...contestActivityKeys.contestLogs(contestId), userId, page]
+const logListKey = ({ contestId, userId, filters }: z.infer<typeof logsInput>) =>
+  [...contestActivityKeys.contestLogs(contestId), userId, hashKey([filters])]
 
-/** Whether this page is already on screen, regardless of its filters. */
-export function isLogPageActive(queryClient: QueryClient, input: z.infer<typeof logsInput>) {
-  return queryClient.getQueryCache().find({ queryKey: logPageKey(input), exact: false, type: 'active' }) !== undefined
+/** Filter changes can also change the page, but must update the menu immediately. */
+export function isLogListActive(queryClient: QueryClient, input: z.infer<typeof logsInput>) {
+  return queryClient.getQueryCache().find({ queryKey: logListKey(input), exact: false, type: 'active' }) !== undefined
 }
 
 /** A page of a contest's logs, newest first, counted from 1, optionally only those the filters match. */
 export const contestLogsQuery = (input: z.infer<typeof logsInput>) => queryOptions({
-  queryKey: [...logPageKey(input), input.filters],
+  queryKey: [...logListKey(input), input.page],
   queryFn: (): Promise<Read<ImmersionLogs>> => getContestLogs({ data: input }),
   placeholderData: sameList(input),
   staleTime: 30_000,

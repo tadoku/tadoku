@@ -209,12 +209,7 @@ test('a filter change on page 2 returns to page 1, and page links keep the filte
     .toEqual(second.logs.map(log => `/logs/${log.id}`))
 })
 
-test('the log range stays with the entries while the next page loads', async ({ page, profile }) => {
-  await page.goto(path(profile))
-  await hydrated(page)
-  const first = await logLinks(page).allTextContents()
-  expect(first).toHaveLength(25)
-
+async function holdLogReads(page: Page) {
   const reads = serverFunctionIds('src/lib/contest-activity.ts', 'getContestLogs')
   let release!: () => void
   const held = new Promise<void>(resolve => { release = resolve })
@@ -222,6 +217,26 @@ test('the log range stays with the entries while the next page loads', async ({ 
     await held
     await route.continue()
   })
+  return release
+}
+
+test('selecting two tags on page 2 keeps both while the filtered logs load', async ({ page, request, profile }) => {
+  await page.goto(path(profile, 2))
+  await hydrated(page)
+  const release = await holdLogReads(page)
+  await choose(page, ['audiobook', 'manga'])
+  await expect(page.getByRole('region', { name: 'Logs', exact: true }).getByRole('status')).toHaveText('Loading activity…')
+  release()
+  await expectFiltered(page, request, profile, { tag: ['audiobook', 'manga'] })
+})
+
+test('the log range stays with the entries while the next page loads', async ({ page, profile }) => {
+  await page.goto(path(profile))
+  await hydrated(page)
+  const first = await logLinks(page).allTextContents()
+  expect(first).toHaveLength(25)
+
+  const release = await holdLogReads(page)
   const loading = page.getByRole('status').filter({ hasText: 'Loading navigation' })
   await page.getByRole('navigation', { name: 'Update pages' }).getByRole('link', { name: 'Next page' }).click()
   await expect(loading).toBeVisible()

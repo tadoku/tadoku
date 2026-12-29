@@ -4,7 +4,7 @@ import { EmptyState, buttonClassName } from 'paper-ui'
 import { z } from '../../../../../../lib/zod'
 import { ContestProfile } from '../../../../../../components/ContestProfile'
 import { PendingView } from '../../../../../../components/StatusViews'
-import { contestLogsQuery, contestProfileQuery, contestSummaryQuery, isLogPageActive } from '../../../../../../lib/contest-activity'
+import { contestLogsQuery, contestProfileQuery, contestSummaryQuery, isLogListActive } from '../../../../../../lib/contest-activity'
 import { filterCount, noFilters, parseFilters, toLogFilters, type ProfileFilters } from '../../../../../../lib/contest-filters'
 import { contestsHref } from '../../../../../../lib/contests'
 import { contestEntryQuery, pageNumber } from '../../../../../../lib/leaderboard'
@@ -20,8 +20,7 @@ export const Route = createFileRoute('/_site/contests/$id/profile/$userId/$')({
     const input = profileInput(params)
     const filters = toLogFilters(deps.filters)
     const logs = { ...input, page: pageNumber(params._splat), filters }
-    // Filters update in place. A new page waits for its logs so the range still describes the visible entries.
-    const filtered = cause === 'stay' && isLogPageActive(queryClient, logs) ? [] : [
+    const filtered = cause === 'stay' && !isLogListActive(queryClient, logs) ? [] : [
       queryClient.ensureQueryData(contestSummaryQuery({ ...input, filters })),
       filterCount(deps.filters) ? queryClient.ensureQueryData(contestSummaryQuery({ ...input, filters: toLogFilters(noFilters) })) : null,
       queryClient.ensureQueryData(contestLogsQuery(logs)),

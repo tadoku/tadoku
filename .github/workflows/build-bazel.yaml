@@ -335,16 +335,16 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           trivy --version | grep -Fx 'Version: 0.77.0'
-          trivy image --download-db-only &
-          db=$!
           targets='set(//services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image)'
           bazel build --lockfile_mode=error --config=release //services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image
           while read -r image; do
             printf '%s ' "$image"
             jq -r '.manifests[0].digest' "$image/index.json"
           done < <(bazel cquery --lockfile_mode=error --config=release --output=files "$targets")
-          bazel run --lockfile_mode=error --config=release //:load_images
-          wait "$db"
+          bazel run --lockfile_mode=error --config=release //:load_images &
+          load=$!
+          trivy image --download-db-only
+          wait "$load"
 
       - name: Scan backend images
         if: github.event_name != 'pull_request'

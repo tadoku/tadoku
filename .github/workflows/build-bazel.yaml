@@ -201,14 +201,6 @@ jobs:
       - name: Verify frozen Bazel dependencies
         run: bazel mod deps --lockfile_mode=error
 
-      - name: Download the Trivy database during setup
-        if: github.event_name != 'pull_request' && runner.environment == 'self-hosted'
-        run: |
-          # The download inherits the lock. A later step waits before tests compete for CPU.
-          exec 9>"$RUNNER_TEMP/trivy.lock"
-          flock 9
-          trivy image --download-db-only --no-progress >"$RUNNER_TEMP/trivy.log" 2>&1 &
-
       - name: Check changed forward migrations for risky SQL
         id: migration-safety
         if: github.event_name == 'pull_request'
@@ -245,6 +237,14 @@ jobs:
           go_root="$(bazel run --lockfile_mode=error @rules_go//go -- env GOROOT)"
           test -x "$go_root/bin/go"
           printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
+
+      - name: Download the Trivy database during setup
+        if: github.event_name != 'pull_request' && runner.environment == 'self-hosted'
+        run: |
+          # The download inherits the lock. A later step waits before tests compete for CPU.
+          exec 9>"$RUNNER_TEMP/trivy.lock"
+          flock 9
+          trivy image --download-db-only --no-progress >"$RUNNER_TEMP/trivy.log" 2>&1 &
 
       - name: Require a tidy go.mod, direct dependencies in its first require block
         env:

@@ -1,7 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
+import { createContest, register } from './contest-profile'
 import { faultyWebv3 } from './fault-server'
 import { accountId, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
+
+test('a profile past the last contest page links back to the same filtered year', async ({ adminContext, learner, page }) => {
+  const contest = await createContest(adminContext)
+  await register(learner.context, contest.id)
+  const path = `/profile/${learner.id}/statistics/${new Date().getUTCFullYear()}`
+  await page.goto(`${path}?contests=99&language=jpn`)
+  const contests = page.getByRole('region', { name: 'Contests', exact: true })
+  await contests.getByRole('link', { name: 'Go to the first page' }).click()
+  await expect(page).toHaveURL(`${webv3}${path}?contests=1&language=jpn#profile-contests`)
+  await expect(contests.getByRole('link', { name: contest.title })).toBeVisible()
+})
 
 test('contest pages announce the new title once and keep focus near Contests', async ({ page, readerContext }, testInfo) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')

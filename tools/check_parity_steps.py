@@ -99,7 +99,7 @@ STEPS = {
     "build-frontend-webv3.yaml gate: Name the gate's branch @cd2ed069": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Read the private Bazel cache for branch images @a16d5fac": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require that the runner trusts the Lab CA @7325f11a": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: Deploy the gate's branch while preparing the browser tests @8a96f47b": "ci-only: main only",
+    "build-frontend-webv3.yaml gate: Deploy the gate's branch while preparing the browser tests @81fbba54": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Run the suite against the candidate @54ed27ad": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Check that the development base served the candidate throughout @9c6d8241": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Request cleanup of the gate's branch @3ddf5396": "ci-only: main only",

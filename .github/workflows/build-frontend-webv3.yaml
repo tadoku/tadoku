@@ -287,7 +287,7 @@ jobs:
           (
             cd frontend
             pnpm install --frozen-lockfile --filter frontend --filter webv3...
-            pnpm --filter paper-ui build
+            pnpm --filter paper-ui build:no-dts
             pnpm --filter webv3 exec playwright install chromium webkit
           ) &
           setup=$!

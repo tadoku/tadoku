@@ -19,14 +19,21 @@ test('a member creates a community contest that starts today', async ({ readerCo
   await page.goto('/contests/new')
   await hydrated(page)
 
-  const title = `Webv3 member contest ${randomUUID().slice(0, 8)}`
+  const title = `Webv3 member contest ${randomUUID().slice(0, 8)} `.padEnd(254, '本') + '📖'
+  const titleField = page.getByRole('textbox', { name: 'Title', exact: true })
   const [start, end, deadline] = [utcDay(), utcDay(30), utcDay(14)]
-  await page.getByRole('textbox', { name: 'Title', exact: true }).fill(title)
+  await titleField.fill(' abc ')
   await page.getByLabel('Start date').fill(start)
   await page.getByLabel('End date').fill(end)
   await page.getByLabel('Sign-up deadline').fill(deadline)
   await expect(page.getByLabel('Official round')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Create contest', exact: true }).click()
+  const create = page.getByRole('button', { name: 'Create contest', exact: true })
+  await create.click()
+  await expect(page.getByText('Use a title of at least 4 characters.')).toBeVisible()
+  await expect(titleField).toBeFocused()
+
+  await titleField.fill(` ${title} `)
+  await create.click()
 
   await expect(page).toHaveURL(/\/contests\/[0-9a-f-]{36}\/leaderboard\/1$/)
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()

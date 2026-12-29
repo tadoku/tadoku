@@ -30,8 +30,9 @@ const date = z.iso.date({ error: 'Choose a date.' })
  */
 export const newContestSchema = z.object({
   viewerId: z.guid(),
-  // The API requires more than three characters, and the database stores at most 255.
+  // Match Go's strings.TrimSpace before counting Unicode code points.
   title: z.string()
+    .transform(title => title.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, ''))
     .refine(title => codePoints(title) > 3, 'Use a title of at least 4 characters.')
     .refine(title => codePoints(title) <= 255, 'Use a title of at most 255 characters.'),
   description: z.string()

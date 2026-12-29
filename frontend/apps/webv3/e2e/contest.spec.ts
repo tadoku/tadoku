@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
-import { captureFullPage } from './capture'
+import { captureScreenshot } from '../../../e2e/capture'
 import { checkLanguageSearch, checkRegistrationRefusals } from './contest-languages'
 import { submitLog } from './contest-profile'
 import { admin, api, expect, hydrated, isSaveRequest, reader, statValue, test, webv3 } from './logging-fixtures'
@@ -308,11 +308,6 @@ test('registration after the deadline is refused', async ({ page, readerContext,
   await expect(joinLinks(page)).toHaveCount(0)
   await expect(page.getByText('Closed to new participants')).toBeVisible()
 
-  await page.goto(`/contests/${closed.id}/registration`)
-  await expect(page.getByText('Registration for this contest has closed.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Register' })).toHaveCount(0)
-  await captureFullPage(page, testInfo.outputPath('registration-closed.png'))
-
   // Send the open form to the closed contest to exercise the API deadline.
   const open = await createContest(adminContext, openDates())
   await page.goto(`/contests/${open.id}/registration`)
@@ -322,6 +317,14 @@ test('registration after the deadline is refused', async ({ page, readerContext,
   await expect(page).toHaveURL(new RegExp(`/contests/${open.id}/registration$`))
   expect(await registeredLanguages(readerContext, closed.id)).toBeNull()
   expect(await registeredLanguages(readerContext, open.id)).toBeNull()
+
+  await page.goto(`/contests/${closed.id}/registration`)
+  const message = page.getByText('Registration for this contest has closed.')
+  await expect(message).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Register' })).toHaveCount(0)
+  await message.scrollIntoViewIfNeeded()
+  await expect(message).toBeInViewport({ ratio: 1 })
+  await captureScreenshot(page, { path: testInfo.outputPath('registration-closed.png') })
 })
 
 test('contest and registration pages stay within mobile and desktop viewports', async ({ request, readerContext }, testInfo) => {

@@ -191,7 +191,16 @@ export const AdminContentPublishing = withPaperForm({
             </InspectorAction>
           )}
         >
-          <form.AppField name="slug" validators={{ onSubmit: ({ value }) => value.trim() ? undefined : 'Enter a slug.' }}>
+          <form.AppField
+            name="slug"
+            validators={{
+              onSubmit: ({ value }) => {
+                const slug = value.trim().toLowerCase()
+                if (!slug) return 'Enter a slug.'
+                return [...slug].length < 2 ? 'Use at least 2 characters for the slug.' : undefined
+              },
+            }}
+          >
             {field => editingSlug ? (
               <field.Input
                 ref={slugInput}

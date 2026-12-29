@@ -78,6 +78,8 @@ administrators get neither of those two.
   refuses every language change inline, keeping what was typed; only
   production accepts one, so the spec's successful rename with Undo and add run
   against stand-in API answers. Existing language codes aren't editable.
+  In both forms, paste 99 copies of `𠮷` followed by `語`. The branch refusal
+  should keep all 100 characters. Add one more and check the inline length error.
   For a stale tab, replace the rename refusal reason with an unknown one.
   Check that the save error appears and the typed name stays in the field.
 - Users: the list and its search results put the newest account first, also on

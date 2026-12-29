@@ -24,17 +24,19 @@ export const languageFailures: Record<Extract<LanguageSaveResult, { ok: false }>
   unavailable: 'Couldn’t confirm the language change. Reload to check before trying again.',
 }
 
-/** A form validator for a required value of at most `limit` characters, named by `label`. */
-export const requiredText = (label: string, limit: number) => ({ value }: { value: string }) => {
-  if (!value.trim()) return `Enter a ${label}.`
-  return value.trim().length > limit ? `The ${label} can be at most ${limit} characters.` : undefined
-}
+/** The API counts Unicode code points. An input's maxLength counts UTF-16 code units. */
+export const languageName = z.string().trim().min(1, 'Enter a name.')
+  .refine(name => [...name].length <= languageLimits.name, `The name can be at most ${languageLimits.name} characters.`)
 
 const isDotSegment = (code: string) => code === '.' || code === '..'
 
 /** A form validator for a language code, which becomes a path segment of the language's address. */
-export const languageCode = ({ value }: { value: string }) =>
-  isDotSegment(value.trim()) ? 'A code can’t be “.” or “..”.' : requiredText('code', languageLimits.code)({ value })
+export const languageCode = ({ value }: { value: string }) => {
+  const code = value.trim()
+  if (!code) return 'Enter a code.'
+  if (isDotSegment(code)) return 'A code can’t be “.” or “..”.'
+  return code.length > languageLimits.code ? `The code can be at most ${languageLimits.code} characters.` : undefined
+}
 
 /** A language's address in the admin, keeping the list's search. */
 export const languageHref = (code: string, q?: string) =>
@@ -55,7 +57,7 @@ const saveLanguage = createServerFn({ method: 'POST' })
   .inputValidator(z.object({
     kind: z.enum(['add', 'rename']),
     code: z.string().trim().min(1).max(languageLimits.code).refine(code => !isDotSegment(code)),
-    name: z.string().trim().min(1).max(languageLimits.name),
+    name: languageName,
   }))
   .handler(async ({ data }) => {
     const { writeLanguage } = await import('./admin-languages.server')

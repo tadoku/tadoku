@@ -5,7 +5,7 @@ import { Button, buttonClassName, DescriptionList, EmptyState, Flash, PageHeader
 import { ArrowTopRightOnSquareIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { isoReferenceHref, languageFailures, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
+import { isoReferenceHref, languageFailures, languageName, languagesQuery, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
 import { stringifySearch } from '../lib/search'
 import { failureMessage } from '../lib/result'
@@ -179,12 +179,11 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
       {editing ? (
         <form.AppForm>
           <form.Form className="grid gap-3 pt-1">
-            <form.AppField name="name" validators={{ onSubmit: requiredText('name', languageLimits.name) }}>
+            <form.AppField name="name" validators={{ onSubmit: languageName }}>
               {field => (
                 <field.Input
                   label="Display name"
                   labelVisibility="screen-reader"
-                  maxLength={languageLimits.name}
                   autoFocus
                   onFocus={event => event.currentTarget.select()}
                   readOnly={pending}

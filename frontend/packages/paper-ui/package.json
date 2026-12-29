@@ -35,6 +35,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "tsup && node scripts/build-assets.mjs",
+    "build:no-dts": "tsup --no-dts && node scripts/build-assets.mjs",
     "pack:check": "node scripts/check-package.mjs",
     "lint": "tadoku-lint",
     "examples:check": "node scripts/check-examples.mjs",

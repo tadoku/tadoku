@@ -69,6 +69,7 @@ jobs:
       actions: write
     outputs:
       revision: ${{ steps.check.outputs.revision }}
+      previous: ${{ steps.check.outputs.previous }}
     steps:
       - name: Select the main revision to release
         id: check
@@ -97,7 +98,18 @@ jobs:
           echo "revision=$tip" >> "$GITHUB_OUTPUT"
           echo "Selected main revision $tip for validation and publication." >> "$GITHUB_STEP_SUMMARY"
 
+          # The release may have selected a newer commit than the triggering SHA.
+          # Only a successful main build can supply the comparison revision.
+          if last=$(gh api "$repo/actions/workflows/release-bazel.yaml/runs?branch=main&status=success&per_page=1" \
+              --jq '.workflow_runs[0].id') && [[ $last =~ ^[0-9]+$ ]] &&
+            previous=$(gh api "$repo/actions/runs/$last/jobs" \
+              --jq '.jobs[] | select(.conclusion == "success") | .name | capture("^release (?<sha>[0-9a-f]{40}) / Build Tadoku$").sha') &&
+            [[ $previous =~ ^[0-9a-f]{40}$ ]]; then
+            echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
+    name: release ${{ needs.current.outputs.revision }}
     needs: current
     if: needs.current.outputs.revision != ''
     permissions:
@@ -111,3 +123,4 @@ jobs:
       publish: true
       runner: tadoku-deploy
       revision: ${{ needs.current.outputs.revision }}
+      previous: ${{ needs.current.outputs.previous }}

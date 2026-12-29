@@ -19,7 +19,7 @@ STEPS = {
     "build-bazel.yaml build: Expose Bazel Go SDK for OpenAPI formatting @efd7a1a1": "ci-only: puts Bazel's Go on the runner's PATH",
     "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @d03693cb": [
         "go mod tidy -diff => @rules_go//go -- mod tidy -diff"],
-    "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @32279a20": ["./scripts/generate-openapi.sh"],
+    "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @827d4325": ["./scripts/generate-openapi.sh"],
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
         "tools/ci/check_image_targets.sh"],
     "build-bazel.yaml build: Disable PostgreSQL durability @13459fc8": "ci-only: tools/test-services.sh starts it that way",

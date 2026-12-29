@@ -59,7 +59,7 @@ go_test(
     data = ["//k8s/dev/base/flipt:features.yaml"],
     embed = [":tadoku-tenant_lib"],
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
-    shard_count = 3,
+    shard_count = 4,
     tags = [
         "no-remote-exec",
         "requires-network",

@@ -40,8 +40,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
   const data = summary?.ok ? summary.data : undefined
   const whole = unfiltered?.ok ? unfiltered.data : undefined
   const path = `${links.profile(profile.id)}/${year}`
-  // The address changes as soon as a filter or period is chosen, before its figures load: the choices show at once and
-  // the next one adds to them.
+  // A second tick builds on the pending selection.
   const { pathname, search } = useRouterState({ select: state => state.location })
   const [chosenPath, chosen] = pathname.startsWith(links.profile(profile.id)) ? [pathname, parseFilters(search)] : [path, filters]
   const segment = chosenPath.split('/').at(-1)

@@ -8,10 +8,8 @@ import { parseSearch, stringifySearch } from './lib/search'
 import { resetReadsOnViewerChange } from './lib/session'
 import { routeTree } from './routeTree.gen'
 
-/** How long a different page may load before a skeleton takes the old one's place. */
 const pendingMs = 400
 
-/** Pages whose tabs, periods or page numbers have addresses of their own. */
 const pages = [
   /^\/leaderboard(?=\/)/,
   /^\/contests(?=\/(official|user-contests|joined|my-contests)(\/|$))/,
@@ -21,7 +19,6 @@ const pages = [
   /^\/blog(?=(\/\d+)?$)/,
 ]
 
-/** The page a path belongs to, without its tab, period or page number. */
 const pageOf = (path: string) => pages.map(page => page.exec(path)?.[0]).find(Boolean) ?? path
 
 export function getRouter() {
@@ -54,8 +51,6 @@ export function getRouter() {
     if (route.id.startsWith('/admin/')) route.update({ pendingMs: Infinity })
   }
   setupRouterSsrQueryIntegration({ router, queryClient })
-  // Another tab, period, page number or filter of the page on screen keeps it there, marked busy, until the next one is
-  // ready. So does the activity form, until the log it saved is.
   if (typeof document !== 'undefined') router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation }) => {
     const [from, to] = [fromLocation?.pathname, toLocation.pathname]
     const samePage = from && (pageOf(from) === pageOf(to) || (from === '/logs/new' && to.startsWith('/logs/')))

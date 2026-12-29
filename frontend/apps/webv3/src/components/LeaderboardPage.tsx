@@ -44,7 +44,6 @@ export function GlobalLeaderboard({ scope, page, filters, currentYear }: {
 }) {
   const links = useLinks()
   const yearly = scope.kind === 'year'
-  // The year on screen stays while another loads: steps, filters and page numbers build on the year asked for.
   const path = useRouterState({ select: state => state.location.pathname })
   const requested = /^\/leaderboard\/yearly\/(\d{4})(\/|$)/.exec(path)?.[1]
   const year = yearly ? Number(requested ?? scope.year) : currentYear

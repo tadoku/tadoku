@@ -195,6 +195,7 @@ async function switchTab(page: Page, loading: () => Promise<string[]>, tabs: str
   const list = main.getByRole('navigation', { name: tabs })
   await list.getByRole('link', { name: tab, exact: true }).click()
   await expect(main, `${tab} loads`).toHaveAttribute('aria-busy', 'true')
+  await expect(page.getByRole('status').filter({ hasText: 'Loading navigation' })).toBeVisible()
   await expect(list.locator('[aria-current="page"]'), `${tab} is the marked tab while it loads`).toHaveText([tab], { timeout: 1_000 })
   await settled(page)
   expect(await loading(), `the page stays on screen until ${tab} is ready`).toEqual([])

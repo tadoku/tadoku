@@ -335,6 +335,7 @@ test('quick filter ticks add up at once and the figures stay on screen until the
   // Longer than the skeleton takes to appear.
   await page.waitForTimeout(600)
   await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+  await expect(page.getByRole('status').filter({ hasText: 'Loading navigation' })).toBeVisible()
   await expect(statValue(page, 'Logs'), 'the figures on screen stay').toHaveText('3')
   await expect(page.getByRole('menu').getByRole('status'), 'the menu counts no logs until the filtered ones are read').toHaveText('2 selected · …')
   await expect(filters).toBeVisible()

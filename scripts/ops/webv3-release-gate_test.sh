@@ -69,8 +69,8 @@ check "an unknown command prints usage and fails" says 'Usage:' "$tool" promote
 report passed
 check "the suite passes with the development fixtures" gate "$tool" test "$evidence"
 check "manual runs keep the complete suite" test "$(cat "$STUB/args")" = "--filter webv3 test:e2e"
-# The second shard gets the second and fifth files in sorted order, with
-# every browser project and test in those files.
+# Files without recorded times count as the median file, so the second shard gets the second and fifth files in
+# sorted order, with every browser project and test in those files.
 jq -n '{suites: [{specs: [(("e", "a", "d", "b", "c") as $id |
   {file: ($id + ".spec.ts"), id: $id, tests: [{projectName: "chromium", status: "expected"}]}),
   {file: "b.spec.ts", id: "more", tests: [{projectName: "webkit", status: "expected"}]}]}]}' >"$STUB/list.json"
@@ -87,6 +87,13 @@ cp "$STUB/list.json" "$STUB/report.json"
 check "extra tests fail the gate" says 'did not match' gate GATE_SHARD=2/3 "$tool" test "$evidence"
 jq '.suites[0].specs |= map(select(.id == "b"))' "$STUB/list.json" >"$STUB/report.json"
 check "a missing browser test fails the gate" says 'did not match' gate GATE_SHARD=2/3 "$tool" test "$evidence"
+# The slowest recorded file outweighs four files without recorded times, so it gets a shard to itself.
+heavy=$(jq -r 'to_entries | max_by(.value) | .key' "$root/frontend/apps/webv3/e2e/release-gate-weights.json")
+jq -n --arg heavy "$heavy" '{suites: [{specs: [(("a.spec.ts", "b.spec.ts", "c.spec.ts", "d.spec.ts", $heavy) as $file |
+  {file: $file, id: $file, tests: [{projectName: "chromium", status: "expected"}]})]}]}' >"$STUB/list.json"
+jq --arg heavy "$heavy" '.suites[0].specs |= map(select(.file == $heavy))' "$STUB/list.json" >"$STUB/report.json"
+check "the slowest recorded file runs alone on the first shard" gate GATE_SHARD=1/3 "$tool" test "$evidence"
+check "recorded times decide placement" diff -u <(echo "$heavy") "$evidence/files.txt"
 rm "$STUB/list.json"
 check "discovery failure stops the gate" says 'could not list' gate GATE_SHARD=2/3 "$tool" test "$evidence"
 echo '{"suites":[]}' >"$STUB/list.json"

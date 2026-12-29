@@ -88,13 +88,14 @@ Each of the three gate shards runs whole spec files on its own branch.
 first onto the least loaded shard, using the seconds in
 `release-gate-weights.json` next to it. A file without a recorded time counts
 as the median file. When the shards of a release finish far apart, refresh
-the times from that run's gate artifacts:
+the times from a release whose gate passed on the first attempt:
 
 ```sh
-gh run download <run-id> -R tadoku/tadoku -p 'webv3-release-gate-1-*' -D /tmp/gate
+gate=$(mktemp -d)
+gh run download <run-id> -R tadoku/tadoku -p 'webv3-release-gate-1-*' -D "$gate"
 jq -s '[.. | objects | .specs[]? | {file, ms: ([.tests[].results[].duration] | add)}]
   | group_by(.file) | map({(.[0].file): ([.[].ms] | add / 1000 | round)}) | add' \
-  /tmp/gate/*/playwright/results.json >frontend/apps/webv3/e2e/release-gate-weights.json
+  "$gate"/*/playwright/results.json >frontend/apps/webv3/e2e/release-gate-weights.json
 ```
 
 ## Branch cleanup

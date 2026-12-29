@@ -86,12 +86,14 @@ STEPS = {
     "build-frontend-webv3.yaml check: Resolve Playwright version @e149bc65": "ci-only: computes browser cache key",
     "build-frontend-webv3.yaml check: Install Playwright browsers and system dependencies @41482628":
         "ci-only: browsers for the image smoke",
+    "build-frontend-webv3.yaml check: Load the PR image from the heap job @259fddea": "ci-only: share the PR image between runners",
     "build-frontend-webv3.yaml check: Pull the published image @72a50df1": "ci-only: main only",
     "build-frontend-webv3.yaml check: Keep server configuration out of the browser bundle @56e6f8e0": [
         "node --test scripts/check-client-bundle.test.mjs",
         "check-client-bundle.mjs /app/public => node scripts/check-client-bundle.mjs apps/webv3/.output/public"],
     "build-frontend-webv3.yaml check: Run container journeys @a9da6489": "ci-only: image build",
     "build-frontend-webv3.yaml heap: Pull the published image @72a50df1": "ci-only: main only",
+    "build-frontend-webv3.yaml heap: Save the PR image for the container journeys @eb660bd9": "ci-only: share the PR image between runners",
     "build-frontend-webv3.yaml heap: Run heap check @210ec60d": "ci-only: image build",
     "build-frontend-webv3.yaml publish: Check the release inputs on main @dee4b5a5": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",

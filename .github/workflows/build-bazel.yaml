@@ -210,9 +210,15 @@ jobs:
             bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd -- -skip db-object "${migrations[@]}"
           fi
 
-      - name: Check SQL style, table owners and owners.yaml only shrinking
+      - name: Check that existing tables gain no owners
         if: github.event_name == 'pull_request'
-        run: bazel run --lockfile_mode=error //tools/ci/sqlstyle -- -base HEAD^1
+        run: |
+          # The uncached policies_test runs sqlstyle. Only the ownership comparison needs a base revision.
+          if git diff --quiet HEAD^1 HEAD -- services/tadoku-api/sql/owners.yaml; then
+            echo "owners.yaml unchanged; skipping the owner comparison."
+          else
+            bazel run --lockfile_mode=error //tools/ci/sqlstyle -- -base HEAD^1
+          fi
 
       - name: Verify Tadoku API Go library visibility
         run: ./scripts/check-tadoku-api-visibility.sh

@@ -11,7 +11,7 @@ STEPS = {
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
     "build-bazel.yaml build: Check changed forward migrations for risky SQL @d71993e2": [
         "tools/ci/is_ukrainian_seed_fix.sh", "//tools/ci/migrationsafety/cmd -- -skip db-object"],
-    "build-bazel.yaml build: Check SQL style, table owners and owners.yaml only shrinking @dbbf3483": [
+    "build-bazel.yaml build: Check that existing tables gain no owners @1b226be8": [
         "//tools/ci/sqlstyle -- -base"],
     "build-bazel.yaml build: Verify Tadoku API Go library visibility @767d7e7d": ["./scripts/check-tadoku-api-visibility.sh"],
     "build-bazel.yaml build: Verify Tadoku API provider dependencies @4b5f8a44": ["./tools/ci/check_tadoku_api_provider_deps.sh"],

@@ -54,7 +54,10 @@ leaderboard values; don't edit seed logs or another run's records.
    Check that the draft and focus stay in place and Enter retries the save.
    On create, edit and Save submissions, replace a refusal reason with an
    unknown one. Check the unconfirmed save message for that action and the
-   unchanged draft or contest choices. Retry with the original refusal.
+   unchanged draft or contest choices. On create, check that both the unknown
+   reason and `unavailable` offer **Check your activity**. It should open the
+   learner's Activity in a new tab and leave the draft in place.
+   Retry with the original refusal.
 2. Follow the result to the log details, confirm every field and reload. Check
    the same log in Profile → Activity, including its tag chips, and the
    applicable Overview year, and compare a fresh API read. The detail shows

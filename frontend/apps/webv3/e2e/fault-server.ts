@@ -68,7 +68,7 @@ export async function faultyWebv3(appDir: string, upstream: string, env: Record<
   const apiUrl = `http://127.0.0.1:${(proxy.address() as AddressInfo).port}/api/internal`
 
   const port = await freePort()
-  const server = spawn('pnpm', ['exec', 'vite', '--strictPort'], {
+  const server = spawn('pnpm', ['exec', 'vite', '--strictPort', '--config', 'e2e/fault-server.vite.config.ts'], {
     cwd: appDir,
     detached: true,
     stdio: 'ignore',

@@ -92,7 +92,7 @@ STEPS = {
     "build-frontend-webv3.yaml heap: Pull the published image @72a50df1": "ci-only: main only",
     "build-frontend-webv3.yaml heap: Save the PR image for the container journeys @eb660bd9": "ci-only: share the PR image between runners",
     "build-frontend-webv3.yaml heap: Run heap check @210ec60d": "ci-only: image build",
-    "build-frontend-webv3.yaml publish: Check the release inputs on main @dee4b5a5": "ci-only: main only",
+    "build-frontend-webv3.yaml publish: Check the release inputs on main @2c801caf": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require the gate's configuration @8086e9d1": "ci-only: main only",

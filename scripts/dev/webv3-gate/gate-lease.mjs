@@ -53,7 +53,7 @@ function completed(previous) {
 
 function checkSource() {
   execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', 'refs/heads/main'], { timeout: 30000 })
-  execFileSync('git', ['diff', '--quiet', sha, 'FETCH_HEAD', '--', 'frontend', 'scripts/webv3-release-gate.sh',
+  execFileSync('git', ['diff', '--quiet', sha, 'FETCH_HEAD', '--', 'frontend', 'scripts/webv3-release-gate*',
     'scripts/dev/webv3-gate', '.github/actions/webv3-*', '.github/workflows/build-frontend-webv3*.yaml'])
 }
 

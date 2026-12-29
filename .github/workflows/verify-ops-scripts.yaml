@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - scripts/ops/**
-      - scripts/webv3-release-gate.sh
+      - scripts/webv3-release-gate*
       - frontend/apps/webv3/e2e/release-gate-*
       - tools/ci/image_migrations.sh
       - tools/test-services.sh

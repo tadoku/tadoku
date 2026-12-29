@@ -5,7 +5,7 @@ description: Which API revision the Webv3 release gate tests, and its runner and
 
 # Webv3 release gate
 
-Read this when a Webv3 release is blocked, when you run a gate dry run, or when you change `.github/workflows/build-frontend-webv3.yaml`, `scripts/webv3-release-gate.sh` or the gate's runner. `scripts/webv3-release-gate.sh --help` and
+Read this when a Webv3 release is blocked, when you run a gate dry run, or when you change `.github/workflows/build-frontend-webv3.yaml`, `scripts/webv3-release-gate.sh`, `scripts/webv3-release-gate-checks.sh` or the gate's runner. `scripts/webv3-release-gate.sh --help` and
 `.github/workflows/build-frontend-webv3.yaml` describe what the gate runs, its
 dry runs and how to release a blocked commit.
 

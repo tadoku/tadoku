@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -266,7 +267,11 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 	var visit func(node) bool
 	visit = func(n node) bool {
 		if rv, ok := n["RangeVar"].(node); ok {
-			if table := str(rv["relname"]); !ctes[table] && unqualified(rv) {
+			table := str(rv["relname"])
+			if hasTable, ok := ctes[table]; ok {
+				return hasTable
+			}
+			if unqualified(rv) {
 				found = append(found, table)
 			}
 			return true
@@ -283,10 +288,13 @@ func mainTables(stmt node, ctes map[string]bool) []string {
 		for key, value := range n {
 			body, _ := value.(node)
 			if with, ok := body["withClause"].(node); ok {
+				outer := ctes
+				ctes = maps.Clone(outer)
+				defer func() { ctes = outer }()
 				for _, cte := range list(with["ctes"]) {
 					if expr, ok := cte["CommonTableExpr"].(node); ok {
 						if query, ok := expr["ctequery"].(node); ok {
-							visit(query)
+							ctes[str(expr["ctename"])] = visit(query) || query["SelectStmt"] == nil
 						}
 					}
 				}

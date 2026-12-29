@@ -225,6 +225,7 @@ select
   contest_registrations.updated_at,
   users.display_name as user_display_name,
   contests.language_code_allow_list,
+  contests.activity_type_id_allow_list,
   contests.contest_start,
   contests.contest_end,
   contests.registration_end,

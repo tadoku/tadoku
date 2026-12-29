@@ -34,7 +34,14 @@ func (s *Service) FindRegistration(ctx context.Context, userID, contestID uuid.U
 }
 
 func (s *Service) FindRegistrationWithContest(ctx context.Context, userID, contestID uuid.UUID) (*Registration, error) {
-	return s.contests.FindRegistrationWithContestForUser(ctx, userID, contestID)
+	registration, err := s.contests.FindRegistrationWithContestForUser(ctx, userID, contestID)
+	if err != nil {
+		return nil, err
+	}
+	if err := registration.Contest.hydrateAllowedActivities(); err != nil {
+		return nil, err
+	}
+	return registration, nil
 }
 
 func (s *Service) ListOngoingRegistrations(ctx context.Context, userID uuid.UUID) (*RegistrationList, error) {
@@ -154,12 +161,19 @@ func hydrateRegistrations(registrations []Registration) (*RegistrationList, erro
 
 func hydrateRegistrationActivities(registrations []Registration) error {
 	for i := range registrations {
-		activities, err := hydrateActivitiesInOrder(registrations[i].Contest.allowedActivityIDs)
-		if err != nil {
+		if err := registrations[i].Contest.hydrateAllowedActivities(); err != nil {
 			return err
 		}
-		registrations[i].Contest.AllowedActivities = activities
 	}
+	return nil
+}
+
+func (c *ContestView) hydrateAllowedActivities() error {
+	activities, err := hydrateActivitiesInOrder(c.allowedActivityIDs)
+	if err != nil {
+		return err
+	}
+	c.AllowedActivities = activities
 	return nil
 }
 

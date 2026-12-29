@@ -33,8 +33,7 @@ signed package notice to Image Updater after checkout. The optional
 `/run/secrets/webv3-image-hook/ghcr` key belongs to this runner pool.
 The updater reads the current `latest` digest from GHCR. Its Git push
 fails when a Tadoku merge lands at the same moment, and only its regular
-poll, two minutes later, retries it
-([homelab#3256](https://github.com/antonve/homelab/issues/3256)). So until
+poll, two minutes later, retries it. So until
 `k8s/dev/base/kustomization.yaml` on main pins the candidate, the shard
 sends the notice again every 20 seconds, four notices at most, in the
 background. `notice.log` in the shard's evidence records each attempt. The

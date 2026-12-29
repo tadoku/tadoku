@@ -96,7 +96,7 @@ STEPS = {
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require the gate's configuration @8086e9d1": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: Notify Image Updater @4ce4c36f": "ci-only: main publication",
+    "build-frontend-webv3.yaml gate: Notify Image Updater @e98eec9a": "ci-only: main publication",
     "build-frontend-webv3.yaml gate: Name the gate's branch @cd2ed069": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Read the private Bazel cache for branch images @a16d5fac": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require that the runner trusts the Lab CA @7325f11a": "ci-only: main only",

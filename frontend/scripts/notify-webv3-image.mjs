@@ -1,8 +1,8 @@
 // The publisher runs outside the lab. One private gate shard asks the
 // updater to check latest, without supplying the digest it should pin.
 // When a Tadoku merge lands as the updater pushes its commit, that push fails and only
-// the updater's 2-minute poll retries it (antonve/homelab#3256). Until main pins the
-// candidate, ask again every 20 seconds, four notices at most.
+// the updater's 2-minute poll retries it. Until main pins the candidate, ask again
+// every 20 seconds, four notices at most.
 import { readFileSync } from 'node:fs'
 import { createHmac } from 'node:crypto'
 import { setTimeout } from 'node:timers/promises'
@@ -41,23 +41,29 @@ async function notify() {
   return `HTTP ${response.status}`
 }
 
+// An unreadable main counts as not pinned: another notice costs the updater nothing.
 async function pinned() {
-  const response = await fetch(
-    'https://api.github.com/repos/tadoku/tadoku/contents/k8s/dev/base/kustomization.yaml?ref=main',
-    {
-      redirect: 'error',
-      signal: AbortSignal.timeout(5000),
-      headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${GH_TOKEN}` },
-    },
-  )
-  if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`)
-  return (await response.text()).includes(`digest: ${CANDIDATE}`)
+  try {
+    const response = await fetch(
+      'https://api.github.com/repos/tadoku/tadoku/contents/k8s/dev/base/kustomization.yaml?ref=main',
+      {
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+        headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${GH_TOKEN}` },
+      },
+    )
+    if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`)
+    return (await response.text()).includes(`digest: ${CANDIDATE}`)
+  } catch (error) {
+    console.log(`Could not read the digest main pins, so the notice goes out again: ${error}`)
+    return false
+  }
 }
 
 for (let notice = 1; notice <= 4; notice++) {
   console.log(new Date().toISOString(), `notice ${notice}: Image Updater returned`, await notify().catch(String))
   await setTimeout(20_000)
-  if (await pinned().catch(error => console.log(String(error)))) {
+  if (await pinned()) {
     console.log(new Date().toISOString(), `main pins ${CANDIDATE}`)
     process.exit(0)
   }

@@ -12,7 +12,8 @@
   focus. Escape inside the menu returns focus to Open menu. Follow Blog,
   reopen the menu and go Back. The menu closes and the home heading has focus.
 - In the newest post on Blog, check that the excerpt keeps `C# and C++` and
-  `5 - 3 > 1` intact. A Markdown image should appear only in the full post.
+  `5 - 3 > 1` intact. Check that nested bullets disappear from the excerpt
+  and that a Markdown image appears only in the full post.
 - Read a blog post and a CMS page, reload and navigate back. Test missing slugs or
   empty lists in an owned branch fixture when affected; an API error must never
   render as content.

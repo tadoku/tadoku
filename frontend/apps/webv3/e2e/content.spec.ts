@@ -263,9 +263,11 @@ test('the blog excerpt keeps punctuation in prose and skips images', async ({ ad
   test.skip(!admin.email || !admin.password, 'Set E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')
   const slug = `reading-${randomUUID()}`
   const title = `Reading notes ${slug}`
-  const content = '## Languages\n\nC# and [C++](/pages/manual) are different. ![Cover](/favicon.png)\n\n- 5 - 3 > 1'
+  const content = '## Languages\n\nC# and [C++](/pages/manual) are different. ![Cover](/favicon.png)\n\n- Example\n    - 5 - 3 > 1'
+  // A fast runner clock would schedule the post instead of publishing it.
+  const now = (await adminContext.request.get(`${api}/authz/current-user/role`)).headers().date
   const created = await adminContext.request.post(`${api}/content/posts/tadoku`, {
-    data: { slug, title, content, published_at: new Date().toISOString() },
+    data: { slug, title, content, published_at: new Date(now).toISOString() },
   })
   expect(created.status()).toBe(201)
   const { id } = await created.json() as { id: string }
@@ -275,7 +277,7 @@ test('the blog excerpt keeps punctuation in prose and skips images', async ({ ad
       await page.goto('/blog/1')
       await expect(lead).toBeVisible()
     }).toPass({ timeout: 25_000 })
-    await expect(lead.getByRole('paragraph').last()).toHaveText('Languages C# and C++ are different. 5 - 3 > 1')
+    await expect(lead.getByRole('paragraph').last()).toHaveText('Languages C# and C++ are different. Example 5 - 3 > 1')
   } finally {
     expect((await adminContext.request.delete(`${api}/content/posts/tadoku/${id}`)).status()).toBe(204)
   }

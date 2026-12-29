@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -49,7 +50,14 @@ func TestShiori(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	link := func(discordID, cookie string, allow bool) (bot.User, error) {
+	// Decide each code in order, then let independent Discord users wait out the poll interval together.
+	type linkResult struct {
+		user bot.User
+		err  error
+	}
+	var polls sync.WaitGroup
+	t.Cleanup(polls.Wait)
+	link := func(discordID, cookie string, allow bool) *linkResult {
 		t.Helper()
 		started, err := shiori.StartLink(t.Context(), discordID)
 		if err != nil {
@@ -60,7 +68,11 @@ func TestShiori(t *testing.T) {
 		}
 		g.account(discordID+": decide", "POST", "/api/internal/identity/oauth/device", cookie,
 			fmt.Sprintf(`{"user_code":%q,"allow":%t}`, started.UserCode, allow), 204)
-		return shiori.FinishLink(t.Context(), discordID, started)
+		result := &linkResult{}
+		polls.Go(func() {
+			result.user, result.err = shiori.FinishLink(t.Context(), discordID, started)
+		})
+		return result
 	}
 	entry := bot.Draft{Language: "japanese", Activity: "READING", Amount: "3", Unit: "pages", Description: "Shiori"}
 	logAs := func(name, discordID string, entry bot.Draft, want uuid.UUID) bot.Log {
@@ -99,7 +111,11 @@ func TestShiori(t *testing.T) {
 		return access, refresh
 	}
 
-	if _, err := link("denier", aliceCookie, false); err == nil || !strings.Contains(err.Error(), "access_denied") {
+	denied := link("denier", aliceCookie, false)
+	aliceLink := link("alice#1", aliceCookie, true)
+	bobLink := link("bob#2", bobCookie, true)
+	polls.Wait()
+	if err := denied.err; err == nil || !strings.Contains(err.Error(), "access_denied") {
 		t.Fatalf("denied link: err %v, want access_denied", err)
 	}
 	if _, _, err := shiori.Log(t.Context(), "denier", entry); !errors.Is(err, bot.ErrNotLinked) {
@@ -107,10 +123,11 @@ func TestShiori(t *testing.T) {
 	}
 
 	for _, each := range []struct {
-		discordID, cookie string
-		user              uuid.UUID
-	}{{"alice#1", aliceCookie, alice}, {"bob#2", bobCookie, bob}} {
-		linked, err := link(each.discordID, each.cookie, true)
+		discordID string
+		result    *linkResult
+		user      uuid.UUID
+	}{{"alice#1", aliceLink, alice}, {"bob#2", bobLink, bob}} {
+		linked, err := each.result.user, each.result.err
 		if err != nil || linked.ID != each.user.String() || linked.DisplayName != "Token Reader" {
 			t.Fatalf("%s: linked %+v (err %v), want %v", each.discordID, linked, err, each.user)
 		}
@@ -179,7 +196,10 @@ func TestShiori(t *testing.T) {
 	if unlinked, err := shiori.Unlink(t.Context(), "alice#1"); err != nil || unlinked {
 		t.Fatalf("second unlink of alice#1: %v (unlinked %t)", err, unlinked)
 	}
-	if _, err := link("alice#1", aliceCookie, true); err != nil {
+	aliceRelink := link("alice#1", aliceCookie, true)
+	ownerLink := link("owner#3", ownerCookie, true)
+	polls.Wait()
+	if err := aliceRelink.err; err != nil {
 		t.Fatalf("relink alice#1: %v", err)
 	}
 	wantProblem("alice#1: log after relinking", "alice#1", bot.Draft{Amount: "7"}, "Add a language and an activity.")
@@ -193,11 +213,13 @@ func TestShiori(t *testing.T) {
 	if _, _, err := shiori.Log(t.Context(), "bob#2", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("bob#2: log after removing the app: err %v, want not linked", err)
 	}
-	if _, err := link("owner#3", ownerCookie, true); err != nil {
+	if err := ownerLink.err; err != nil {
 		t.Fatalf("link owner#3: %v", err)
 	}
 	logAs("owner#3: first log", "owner#3", entry, owner)
-	if _, err := link("owner#3", aliceCookie, true); err != nil {
+	ownerRelink := link("owner#3", aliceCookie, true)
+	polls.Wait()
+	if err := ownerRelink.err; err != nil {
 		t.Fatalf("relink owner#3 to alice: %v", err)
 	}
 	wantProblem("owner#3: log after relinking to another account", "owner#3", bot.Draft{Amount: "7"},

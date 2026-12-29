@@ -32,7 +32,7 @@ test('a member creates a community contest that starts today', async ({ readerCo
   await expect(page.getByText('Use a title of at least 4 characters.')).toBeVisible()
   await expect(titleField).toBeFocused()
 
-  await titleField.fill(` ${title} `)
+  await titleField.fill(` \u0085${title}\u3000 `)
   await create.click()
 
   await expect(page).toHaveURL(/\/contests\/[0-9a-f-]{36}\/leaderboard\/1$/)

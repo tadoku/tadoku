@@ -45,6 +45,9 @@ and an unbreakable name don't break the layout.
   sideways. Without JavaScript, unticking a value and **Apply** removes it.
   On ended contests, verify the tag filter stays in the address and Filters lists the Tag section, counting the
   tags each log had when the contest ended.
+- On a participant profile with over 25 logs, delay the next uncached log
+  request and select **Next page**. The header shows progress while the old
+  entries and their range stay together. Both update when the request finishes.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show
   the full date range and both score axes, with a narrower drawing below tablet

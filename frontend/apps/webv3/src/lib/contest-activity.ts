@@ -1,4 +1,4 @@
-import { queryOptions, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContestProfileSummary, ImmersionContestRegistration, ImmersionContestView, ImmersionLogs, ImmersionScores } from 'api-client'
 import { z } from './zod'
@@ -87,9 +87,16 @@ export const contestActivityKeys = {
   profile: (contestId: string, userId: string) => [...contestActivityKeys.contestProfiles(contestId), userId],
 }
 
+const logPageKey = ({ contestId, userId, page }: z.infer<typeof logsInput>) => [...contestActivityKeys.contestLogs(contestId), userId, page]
+
+/** Whether this page is already on screen, regardless of its filters. */
+export function isLogPageActive(queryClient: QueryClient, input: z.infer<typeof logsInput>) {
+  return queryClient.getQueryCache().find({ queryKey: logPageKey(input), exact: false, type: 'active' }) !== undefined
+}
+
 /** A page of a contest's logs, newest first, counted from 1, optionally only those the filters match. */
 export const contestLogsQuery = (input: z.infer<typeof logsInput>) => queryOptions({
-  queryKey: [...contestActivityKeys.contestLogs(input.contestId), input.userId, input.page, input.filters],
+  queryKey: [...logPageKey(input), input.filters],
   queryFn: (): Promise<Read<ImmersionLogs>> => getContestLogs({ data: input }),
   placeholderData: sameList(input),
   staleTime: 30_000,

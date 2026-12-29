@@ -17,6 +17,7 @@ import {
   type NewLog,
 } from './contest-profile'
 import { accountId, activityEntries, admin, api, expect, hydrated, logLinks, reader, statValue, test as base, webv3 } from './logging-fixtures'
+import { serverFunctionIds } from './server-function-ids'
 
 interface Seeded { contest: Contest; userId: string; total: number }
 
@@ -206,6 +207,31 @@ test('a filter change on page 2 returns to page 1, and page links keep the filte
   const second = await contestLogs(request, profile.contest.id, 2, profile.userId, { activity: [2] })
   await expect.poll(() => logLinks(page).evaluateAll(links => links.map(link => link.getAttribute('href'))))
     .toEqual(second.logs.map(log => `/logs/${log.id}`))
+})
+
+test('the log range stays with the entries while the next page loads', async ({ page, profile }) => {
+  await page.goto(path(profile))
+  await hydrated(page)
+  const first = await logLinks(page).allTextContents()
+  expect(first).toHaveLength(25)
+
+  const reads = serverFunctionIds('src/lib/contest-activity.ts', 'getContestLogs')
+  let release!: () => void
+  const held = new Promise<void>(resolve => { release = resolve })
+  await page.route(url => reads.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), async route => {
+    await held
+    await route.continue()
+  })
+  const loading = page.getByRole('status').filter({ hasText: 'Loading navigation' })
+  await page.getByRole('navigation', { name: 'Update pages' }).getByRole('link', { name: 'Next page' }).click()
+  await expect(loading).toBeVisible()
+  await expect(page.getByText(`1–25 of ${profile.total} logs`)).toBeVisible()
+  await expect(logLinks(page)).toHaveText(first)
+
+  release()
+  await expect(loading).toBeHidden()
+  await expect(page.getByText(`26–${profile.total} of ${profile.total} logs`)).toBeVisible()
+  await expect(activityEntries(page)).toHaveCount(profile.total - 25)
 })
 
 test('page links keep every value of a filter with several', async ({ page, profile }) => {

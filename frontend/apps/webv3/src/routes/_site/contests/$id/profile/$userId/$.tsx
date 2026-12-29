@@ -4,7 +4,7 @@ import { EmptyState, buttonClassName } from 'paper-ui'
 import { z } from '../../../../../../lib/zod'
 import { ContestProfile } from '../../../../../../components/ContestProfile'
 import { PendingView } from '../../../../../../components/StatusViews'
-import { contestLogsQuery, contestProfileQuery, contestSummaryQuery } from '../../../../../../lib/contest-activity'
+import { contestLogsQuery, contestProfileQuery, contestSummaryQuery, isLogPageActive } from '../../../../../../lib/contest-activity'
 import { filterCount, noFilters, parseFilters, toLogFilters, type ProfileFilters } from '../../../../../../lib/contest-filters'
 import { contestsHref } from '../../../../../../lib/contests'
 import { contestEntryQuery, pageNumber } from '../../../../../../lib/leaderboard'
@@ -18,14 +18,13 @@ export const Route = createFileRoute('/_site/contests/$id/profile/$userId/$')({
   loaderDeps: ({ search }) => ({ filters: search }),
   loader: async ({ context: { queryClient }, params, deps, cause }) => {
     const input = profileInput(params)
-    const page = pageNumber(params._splat)
     const filters = toLogFilters(deps.filters)
-    // A filter or page change keeps showing the current figures while the page's queries load the new ones, so an open
-    // Filters menu stays.
-    const filtered = cause === 'stay' ? [] : [
+    const logs = { ...input, page: pageNumber(params._splat), filters }
+    // Filters update in place. A new page waits for its logs so the range still describes the visible entries.
+    const filtered = cause === 'stay' && isLogPageActive(queryClient, logs) ? [] : [
       queryClient.ensureQueryData(contestSummaryQuery({ ...input, filters })),
       filterCount(deps.filters) ? queryClient.ensureQueryData(contestSummaryQuery({ ...input, filters: toLogFilters(noFilters) })) : null,
-      queryClient.ensureQueryData(contestLogsQuery({ ...input, page, filters })),
+      queryClient.ensureQueryData(contestLogsQuery(logs)),
     ]
     const [, profile] = await Promise.all([
       queryClient.ensureQueryData(viewerQueryOptions()),

@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { useHydrated, useNavigate } from '@tanstack/react-router'
+import { useHydrated, useNavigate, useRouterState } from '@tanstack/react-router'
 import type { ImmersionProfileSummary as Summary } from 'api-client'
-import { ActionMenu, buttonClassName, EmptyState, entryLink, listRows, metaLine, Pagination, SectionHeading, StackedBarChart, StatGrid, StatusTag, Tabbar, type FilterMenuHandle } from 'paper-ui'
+import { ActionMenu, buttonClassName, EmptyState, entryLink, listRows, metaLine, Pagination, SectionHeading, StackedBarChart, StatGrid, StatusTag, type FilterMenuHandle } from 'paper-ui'
 import { useRef } from 'react'
 import { activityColor, activityTone } from '../lib/activity'
-import { filterCount, filterSections, noFilters, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
+import { filterCount, filterSections, noFilters, parseFilters, toLogFilters, type ProfileFilters } from '../lib/contest-filters'
 import { countLabel, formatDate, formatPeriod, numberFormat, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { contestPageSize, profileSummaryQuery, type ContestHistory, type ProfileStatistics as Statistics } from '../lib/profile'
@@ -15,6 +15,7 @@ import { ActivityCalendar } from './ActivityCalendar'
 import { Breakdown, TagBreakdown } from './Breakdown'
 import { ProfileFilterMenu } from './ContestProfileFilters'
 import { ProfileHeader } from './ProfileHeader'
+import { PageTabs } from './PageTabs'
 import { AppLink, renderLink } from './router-link'
 
 type Found = Extract<Statistics, { status: 'found' }>
@@ -39,12 +40,18 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
   const data = summary?.ok ? summary.data : undefined
   const whole = unfiltered?.ok ? unfiltered.data : undefined
   const path = `${links.profile(profile.id)}/${year}`
+  // A second tick builds on the pending selection.
+  const { pathname, search } = useRouterState({ select: state => state.location })
+  const [chosenPath, chosen] = pathname.startsWith(links.profile(profile.id)) ? [pathname, parseFilters(search)] : [path, filters]
+  const segment = chosenPath.split('/').at(-1)
+  const chosenYear = segment === 'all' ? 'all' : Number(segment) || year
+  const loading = chosenYear !== year || stringifySearch(chosen) !== stringifySearch(filters)
   const change = (next: Partial<ProfileFilters>) => void navigate({
-    to: path,
-    search: { ...filters, ...next },
+    to: chosenPath,
+    search: { ...chosen, ...next },
     resetScroll: false,
   })
-  const sections = filterSections(data, filters, whole?.languages ?? data?.languages ?? [], true, whole)
+  const sections = filterSections(data, chosen, whole?.languages ?? data?.languages ?? [], true, whole)
     .sort((a, b) => Number(b.id === 'activity') - Number(a.id === 'activity'))
   const labels = sections.flatMap(section => section.selected.map(value => {
     const label = section.values.find(item => item.value === value)?.label ?? value
@@ -59,13 +66,13 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
       <section className="mt-7 border border-rule bg-paper max-tablet:mt-4" aria-labelledby="profile-year-heading">
         <h2 id="profile-year-heading" className="sr-only">{profile.display_name}’s activity {year === 'all' ? 'over all time' : `in ${year}`}</h2>
         <div className="flex items-center justify-between gap-3 border-b border-rule px-5 max-tablet:px-2">
-          <Periods statistics={statistics} year={year} filters={filters} />
+          <Periods statistics={statistics} year={chosenYear} filters={chosen} />
           <ProfileFilterMenu
             menu={menu}
             sections={sections}
             selection={labels}
             action={path}
-            resultLabel={data ? countLabel(data.log_count, 'log') : 'Unavailable'}
+            resultLabel={loading ? '…' : data ? countLabel(data.log_count, 'log') : 'Unavailable'}
             onChange={change}
           />
         </div>
@@ -131,8 +138,8 @@ function Periods({ statistics, year, filters }: { statistics: Found; year: Perio
   })
   return (
     <>
-      <Tabbar label="Statistics period" className={hydrated ? 'min-w-0 flex-1 max-tablet:hidden' : 'min-w-0 flex-1'}
-        classNames={{ list: 'shadow-none' }} renderLink={renderLink} links={items} />
+      <PageTabs label="Statistics period" className={hydrated ? 'min-w-0 flex-1 max-tablet:hidden' : 'min-w-0 flex-1'}
+        classNames={{ list: 'shadow-none' }} links={items} />
       {hydrated ? <div className="flex-none tablet:hidden"><ActionMenu label={label(year)} triggerVariant="ghost" items={items.map(item => ({ ...item, onSelect: () => void navigate({ to: item.to, search: filters }) }))} /></div> : null}
     </>
   )
@@ -192,6 +199,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
   filters: ProfileFilters
 }) {
   const links = useLinks()
+  const requested = useRouterState({ select: state => state.location.pathname === `${links.profile(userId)}/${year}` ? state.location.search.contests : undefined })
   const pages = history.ok ? Math.ceil(history.data.total / contestPageSize) : 0
 
   return (
@@ -215,7 +223,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
           className="mt-5"
           label="Contest pages"
           totalPages={pages}
-          currentPage={page}
+          currentPage={typeof requested === 'number' && Number.isInteger(requested) && requested > 0 && requested <= pages ? requested : page}
           getHref={target => `/profile/${userId}/statistics/${year}${stringifySearch({ ...filters, contests: target })}#profile-contests`}
           renderLink={renderLink}
         />

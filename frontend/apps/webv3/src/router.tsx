@@ -8,6 +8,19 @@ import { parseSearch, stringifySearch } from './lib/search'
 import { resetReadsOnViewerChange } from './lib/session'
 import { routeTree } from './routeTree.gen'
 
+const pendingMs = 400
+
+const pages = [
+  /^\/leaderboard(?=\/)/,
+  /^\/contests(?=\/(official|user-contests|joined|my-contests)(\/|$))/,
+  /^\/contests\/[^/]+(?=\/(leaderboard|updates)(\/|$))/,
+  /^\/contests\/[^/]+\/profile\/[^/]+/,
+  /^\/profile\/[^/]+/,
+  /^\/blog(?=(\/\d+)?$)/,
+]
+
+const pageOf = (path: string) => pages.map(page => page.exec(path)?.[0]).find(Boolean) ?? path
+
 export function getRouter() {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -26,7 +39,7 @@ export function getRouter() {
     defaultPreloadDelay: 150,
     defaultErrorComponent: ErrorView,
     defaultPendingComponent: PendingView,
-    defaultPendingMs: 400,
+    defaultPendingMs: pendingMs,
     scrollRestoration: true,
     parseSearch,
     stringifySearch,
@@ -38,6 +51,11 @@ export function getRouter() {
     if (route.id.startsWith('/admin/')) route.update({ pendingMs: Infinity })
   }
   setupRouterSsrQueryIntegration({ router, queryClient })
+  if (typeof document !== 'undefined') router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation }) => {
+    const [from, to] = [fromLocation?.pathname, toLocation.pathname]
+    const samePage = from && (pageOf(from) === pageOf(to) || (from === '/logs/new' && to.startsWith('/logs/')))
+    router.options.defaultPendingMs = samePage ? Infinity : pendingMs
+  })
   if (typeof document !== 'undefined') router.subscribe('onResolved', ({ fromLocation, toLocation, pathChanged }) => {
     if (!fromLocation) return
     if (pathChanged) scheduleArrival()

@@ -81,7 +81,16 @@ test('optional page segments, pages past the end and page links follow the API',
   await expectTotal(page, data)
 
   if (data.total_size > 50) {
-    await page.getByRole('navigation', { name: 'Standings pages' }).getByRole('link', { name: 'Next page' }).click()
+    await page.route('**/_serverFn/**', async route => {
+      await new Promise(resolve => setTimeout(resolve, 2_000))
+      await route.continue()
+    }, { times: 1 })
+    const pages = page.getByRole('navigation', { name: 'Standings pages' })
+    await pages.getByRole('link', { name: 'Next page' }).click()
+    await page.waitForTimeout(600)
+    await expect(page.getByRole('status').filter({ hasText: 'Loading navigation' })).toBeVisible({ timeout: 500 })
+    await expect(pages.locator('[aria-current="page"]')).toHaveAccessibleName('Page 2 of ' + Math.ceil(data.total_size / 50))
+    await expectTotal(page, data)
     await expect(page).toHaveURL(/\/leaderboard\/all-time\/2$/)
     await expect(page).toHaveTitle('All time leaderboard · page 2 · Tadoku')
     const second = await board(request, '/immersion/leaderboard/global', 2)

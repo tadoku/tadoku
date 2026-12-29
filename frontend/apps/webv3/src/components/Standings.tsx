@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, EmptyState, Pagination, Table, listFooter, type TableColumn } from 'paper-ui'
+import { Button, EmptyState, Table, listFooter, type TableColumn } from 'paper-ui'
 import type { ImmersionLeaderboard, ImmersionLeaderboardEntry } from 'api-client'
 import type { ReactNode } from 'react'
 import { countLabel, numberFormat, scoreFormat } from '../lib/format'
 import { standingsPageSize } from '../lib/leaderboard'
 import type { Read } from '../lib/result'
 import { viewerQueryOptions } from '../lib/session'
-import { AppLink, renderLink } from './router-link'
+import { PageNumbers } from './PageTabs'
+import { AppLink } from './router-link'
 import { Person, Rank } from '../patterns/StandingsParts'
 
 interface StandingsProps {
@@ -110,7 +111,7 @@ export function Standings({ result, page, caption, filtered = false, pageHref, p
           <p className={listFooter().summary()}>
             {numberFormat.format(first)}–{numberFormat.format(first + entries.length - 1)} of {countLabel(total, 'participant')}
           </p>
-          <Pagination totalPages={totalPages} currentPage={page} getHref={pageHref} renderLink={renderLink} label="Standings pages" classNames={{ list: 'max-md:flex-wrap' }} />
+          <PageNumbers totalPages={totalPages} currentPage={page} getHref={pageHref} label="Standings pages" classNames={{ list: 'max-md:flex-wrap' }} />
         </div>
       ) : null}
     </>

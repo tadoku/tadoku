@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { EmptyState, Pagination, entryLink, entryList, listFooter, metaLine } from 'paper-ui'
+import { EmptyState, entryLink, entryList, listFooter, metaLine } from 'paper-ui'
 import type { ImmersionLog } from 'api-client'
 import { countLabel, formatDate, formatTracking, isNsfw, logDay, logName, numberFormat, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
@@ -9,7 +9,8 @@ import { ActivityName } from './ActivityName'
 import { Avatar } from './Avatar'
 import { LogDescription } from './LogDescription'
 import { logText } from './log-text'
-import { AppLink, renderLink } from './router-link'
+import { PageNumbers } from './PageTabs'
+import { AppLink } from './router-link'
 /** A page of logs, newest first, each opening its detail page, with its count, pagination and empty states. */
 export function LogEntries({ logs, total, page, pageHref, empty, showParticipant = false, actions }: {
   logs: ImmersionLog[]
@@ -53,7 +54,7 @@ export function LogEntries({ logs, total, page, pageHref, empty, showParticipant
       {pages > 1 ? (
         <div className={footer.root({ className: 'profile-entries-footer border-t border-rule py-4' })}>
           <p className={footer.summary()}>{numberFormat.format(first)}–{numberFormat.format(first + logs.length - 1)} of {countLabel(total, 'log')}</p>
-          <Pagination label="Update pages" totalPages={pages} currentPage={page} getHref={pageHref} renderLink={renderLink} classNames={{ list: 'flex-wrap' }} />
+          <PageNumbers label="Update pages" totalPages={pages} currentPage={page} getHref={pageHref} classNames={{ list: 'flex-wrap' }} />
         </div>
       ) : null}
     </>

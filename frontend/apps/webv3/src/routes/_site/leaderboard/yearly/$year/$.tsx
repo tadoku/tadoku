@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { GlobalLeaderboard } from '../../../../../components/LeaderboardPage'
-import { filterCount, parseFilters, toLogFilters, type ProfileFilters } from '../../../../../lib/contest-filters'
-import { pageNumber, pathNumber, standingsQuery } from '../../../../../lib/leaderboard'
+import { filterCount, parseFilters, type ProfileFilters } from '../../../../../lib/contest-filters'
+import { loadStandings, pageNumber, pathNumber } from '../../../../../lib/leaderboard'
 import { contestLanguagesQuery } from '../../../../../lib/registration'
 import { boardMeta } from '../../../../../lib/page-meta'
 
@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_site/leaderboard/yearly/$year/$')({
     const year = pathNumber(params.year, currentYear)
     await Promise.all([
       filters.language.length ? queryClient.ensureQueryData(contestLanguagesQuery()) : null,
-      cause === 'stay' ? null : queryClient.ensureQueryData(standingsQuery({ kind: 'year', year }, pageNumber(params._splat), toLogFilters(filters))),
+      loadStandings(queryClient, { kind: 'year', year }, pageNumber(params._splat), filters, cause),
     ])
     return { year, currentYear, filtered: filterCount(filters) > 0 }
   },

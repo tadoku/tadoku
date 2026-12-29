@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LatestLeaderboard } from '../../../../components/ContestLeaderboard'
-import { filterCount, parseFilters, toLogFilters, type ProfileFilters } from '../../../../lib/contest-filters'
-import { latestBoardQuery, pageNumber, standingsQuery } from '../../../../lib/leaderboard'
+import { filterCount, parseFilters, type ProfileFilters } from '../../../../lib/contest-filters'
+import { latestBoardQuery, loadStandings, pageNumber } from '../../../../lib/leaderboard'
 import { boardMeta } from '../../../../lib/page-meta'
 import { contestLanguagesQuery, registrationQuery } from '../../../../lib/registration'
 import { viewerQueryOptions } from '../../../../lib/session'
@@ -15,12 +15,7 @@ export const Route = createFileRoute('/_site/leaderboard/latest/$')({
       .then(latest => (latest.kind === 'board' ? latest.board.contest.id : null))
     await Promise.all([
       filters.language.length ? queryClient.ensureQueryData(contestLanguagesQuery()) : null,
-      contestRead.then(contestId => (contestId && cause !== 'stay'
-        ? Promise.all([
-          queryClient.ensureQueryData(standingsQuery({ kind: 'contest', contestId }, pageNumber(params._splat), toLogFilters(filters))),
-          filterCount(filters) ? queryClient.ensureQueryData(standingsQuery({ kind: 'contest', contestId }, 1)) : null,
-        ])
-        : null)),
+      contestRead.then(contestId => contestId ? loadStandings(queryClient, { kind: 'contest', contestId }, pageNumber(params._splat), filters, cause) : null),
       Promise.all([viewerRead, contestRead]).then(([viewer, contestId]) => (viewer.status === 'signed-in' && contestId
         ? queryClient.ensureQueryData(registrationQuery(contestId))
         : null)),

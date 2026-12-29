@@ -1,8 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { z } from '../../../../../lib/zod'
 import { ContestNotFound, ContestPage } from '../../../../../components/ContestPage'
-import { filterCount, parseFilters, toLogFilters, type ProfileFilters } from '../../../../../lib/contest-filters'
-import { contestBoardQuery, pageNumber, standingsQuery } from '../../../../../lib/leaderboard'
+import { filterCount, parseFilters, type ProfileFilters } from '../../../../../lib/contest-filters'
+import { contestBoardQuery, loadStandings, pageNumber } from '../../../../../lib/leaderboard'
 import { contestLanguagesQuery, registrationQuery } from '../../../../../lib/registration'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
@@ -18,14 +18,9 @@ export const Route = createFileRoute('/_site/contests/$id/leaderboard/$')({
     const scope = { kind: 'contest', contestId: params.id } as const
     const viewerRead = queryClient.ensureQueryData(viewerQueryOptions())
     const boardRead = queryClient.ensureQueryData(contestBoardQuery(params.id))
-    // A filter change keeps showing the current standings while the new ones load.
-    const standingsRead = cause === 'stay' ? null : Promise.all([
-      queryClient.ensureQueryData(standingsQuery(scope, pageNumber(params._splat), toLogFilters(filters))),
-      filterCount(filters) ? queryClient.ensureQueryData(standingsQuery(scope, 1)) : null,
-    ])
     const [board] = await Promise.all([
       boardRead,
-      standingsRead,
+      loadStandings(queryClient, scope, pageNumber(params._splat), filters, cause),
       filters.language.length ? queryClient.ensureQueryData(contestLanguagesQuery()) : null,
       viewerRead.then(viewer => (viewer.status === 'signed-in'
         ? queryClient.ensureQueryData(registrationQuery(params.id))

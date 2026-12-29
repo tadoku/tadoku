@@ -346,8 +346,8 @@ if ((lanes > 1)) && [[ ${1:-} =~ ^(deploy|test|verify|handoff|down)$ ]]; then
       force_failure
       pids=()
       for shard in "${shards[@]}"; do
-        GATE_LANES=1 GATE_SHARD=$shard GATE_FORCE_FAILURE=false "$self" test "$dir/${shard%/*}" \
-          > >(sed -u "/^::/!s|^|[$shard] |") 2>&1 &
+        (GATE_LANES=1 GATE_SHARD=$shard GATE_FORCE_FAILURE=false "$self" test "$dir/${shard%/*}" 2>&1 |
+          sed -u "/^::/!s|^|[$shard] |") &
         pids+=("$!")
       done
       for pid in "${pids[@]}"; do wait "$pid" || status=1; done

@@ -186,6 +186,37 @@ test('dismissing announcements in separate tabs keeps both dismissed after reloa
   }
 })
 
+test('an announcement can lead to a filter or section on the current page', async ({ adminContext }) => {
+  test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
+  const board = '/leaderboard/all-time/1'
+  const filtered = `${board}?activity=reading`
+  const run = `Reading standings ${Date.now().toString(36)}`
+  const ids: string[] = []
+  try {
+    ids.push(await announce(adminContext, run, filtered))
+    ids.push(await announce(adminContext, `Jump to ${run}`, `${filtered}#main-content`))
+    const page = await adminContext.newPage()
+    await page.goto(board)
+    await hydrated(page)
+    const banner = (id: string) => page.locator(`[data-announcement="${id}"]`)
+    const link = (id: string) => banner(id).getByRole('link', { name: 'Learn more' })
+    await expect(link(ids[0])).toHaveAttribute('href', filtered)
+    await link(ids[0]).click()
+    await expect(page).toHaveURL(filtered)
+    await hydrated(page)
+    await expect(page.getByRole('table')).toHaveAccessibleName(/filtered by Reading$/)
+    await expect(banner(ids[0])).toBeVisible()
+    await expect(link(ids[0])).toHaveCount(0)
+    await expect(link(ids[1])).toHaveAttribute('href', `${filtered}#main-content`)
+    await link(ids[1]).click()
+    await expect(page).toHaveURL(`${filtered}#main-content`)
+    await expect(banner(ids[1])).toBeVisible()
+    await expect(link(ids[1])).toHaveCount(0)
+  } finally {
+    for (const id of ids) await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
+  }
+})
+
 test('an announcement links only to an HTTPS or same-site page, and its images load lazily', async ({ adminContext, page }, testInfo) => {
   test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
   const run = Date.now().toString(36)

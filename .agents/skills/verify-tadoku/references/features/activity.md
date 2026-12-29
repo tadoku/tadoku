@@ -135,6 +135,10 @@ the link still uses the English activity label.
 
 ## Profile Overview
 
+Expand Score by tag with enough tags to extend past the screen. Show fewer
+stays at the bottom until it reaches the last row, then scrolls away with the
+list. Collapse midway and at the end. Check that the six tags return to view.
+
 On Dev Reader’s Home and yearly Profile, Tab into Daily activity. Focus starts on
 the latest logged day. Use the arrows to cross gaps in date order, Tab out and
 Shift+Tab back, then press Enter to open that date’s logs. Check that the

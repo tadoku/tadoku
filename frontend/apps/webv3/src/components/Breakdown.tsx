@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Button, cn, SectionHeading } from 'paper-ui'
 import { ChevronDownIcon } from 'paper-ui/icons'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
@@ -52,23 +53,31 @@ export function TagBreakdown<T>({ id, title, section, items, empty }: {
 
   return (
     <BreakdownSection id={id} title={title} failed={!section.ok} empty={rows.length ? undefined : empty}>
-      <ol id={`${id}-list`} className="m-0 list-none p-0 [&>li+li]:mt-5">
-        {(expanded ? rows : rows.slice(0, shownTags)).map(row => (
-          <BreakdownRow key={row.label} label={row.label} detail={`${pointsUnit(row.score)} · ${countLabel(row.logs, 'log')}`} score={row.score} width={top ? row.score / top * 100 : 0} />
-        ))}
-      </ol>
-      {rows.length > shownTags ? (
-        <Button
-          variant="outline"
-          className="mt-5 max-sm:w-full"
-          aria-expanded={expanded}
-          aria-controls={`${id}-list`}
-          onClick={() => setExpanded(!expanded)}
-          trailingIcon={<ChevronDownIcon className={cn('transition-transform duration-quick ease-out motion-reduce:transition-none', expanded && 'rotate-flip')} />}
-        >
-          {expanded ? 'Show fewer' : `Show all ${rows.length} tags`}
-        </Button>
-      ) : null}
+      <div>
+        <ol id={`${id}-list`} className="m-0 list-none p-0 [&>li+li]:mt-5">
+          {(expanded ? rows : rows.slice(0, shownTags)).map(row => (
+            <BreakdownRow key={row.label} label={row.label} detail={`${pointsUnit(row.score)} · ${countLabel(row.logs, 'log')}`} score={row.score} width={top ? row.score / top * 100 : 0} />
+          ))}
+        </ol>
+        {rows.length > shownTags ? (
+          <div className={cn('pt-5', expanded && 'sticky bottom-0 -mb-3 bg-canvas pb-3')}>
+            <Button
+              variant="outline"
+              className="max-sm:w-full"
+              aria-expanded={expanded}
+              aria-controls={`${id}-list`}
+              onClick={event => {
+                if (!expanded) return setExpanded(true)
+                flushSync(() => setExpanded(false))
+                event.currentTarget.closest('section')?.scrollIntoView({ block: 'nearest' })
+              }}
+              trailingIcon={<ChevronDownIcon className={cn('transition-transform duration-quick ease-out motion-reduce:transition-none', expanded && 'rotate-flip')} />}
+            >
+              {expanded ? 'Show fewer' : `Show all ${rows.length} tags`}
+            </Button>
+          </div>
+        ) : null}
+      </div>
     </BreakdownSection>
   )
 }

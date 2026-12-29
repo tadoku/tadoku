@@ -64,6 +64,12 @@ the homelab reaches. The `tadoku-release-gate` runner set is defined in the
 homelab repository's runner runbook: it admits only this workflow's runs from
 `main`, runs no Docker daemon and has limited egress.
 
+Each node keeps the runner set's `$BAZELISK_HOME` across jobs. Besides
+Bazel's repository cache, the gate keeps the pinned dev-cli binary there under
+`dev-cli/<version>/dev`, so a gate on that node skips the Actions cache
+download. Nothing checks that copy; like the repository cache, it is safe only
+because no other workflow can write the directory.
+
 The runner set mounts `kubeconfig` and `fixtures.env` for the whole job, so any
 step could read them; scoping `KUBECONFIG` only prevents accidental use. The
 real limit is that the ServiceAccount, which the homelab repository defines, is

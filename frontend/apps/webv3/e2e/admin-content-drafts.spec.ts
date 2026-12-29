@@ -10,6 +10,7 @@ import {
   namespaceButton,
   namespaceList,
   pressWhileClosing,
+  preview,
   proveBranch,
   publishAt,
   publishing,
@@ -17,9 +18,23 @@ import {
   titleBox,
   toasted,
   toasts,
+  typeContent,
   unique,
 } from './admin-content-helpers'
 import { admin, api, expect, isSaveRequest, test, webv3 } from './logging-fixtures'
+
+test('formatting page HTML preserves escaped quotes in a code sample', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/admin/pages/tadoku/new')
+  await adminHydrated(page)
+  const sample = String.raw`{"message":"She said \"Hello\"."}`
+  await typeContent(page, /^Content/, `<div   class="example"><pre>${sample}</pre></div>`)
+  await page.getByRole('button', { name: 'Format HTML' }).click()
+  await expect(editor(page, /^Content/)).toContainText(/<div class="example">/)
+  await expect(preview(page).locator('pre')).toHaveText(sample)
+})
 
 test('an editor keeps unsaved changes until the administrator discards them, and survives a failed refresh', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')

@@ -244,7 +244,7 @@ export async function formatBody(body: string, format: 'html' | 'markdown') {
   const { format: print } = await import('prettier/standalone')
   if (format === 'html') {
     const html = await import('prettier/plugins/html')
-    return print(body.replace(/\\"/g, '"'), { parser: 'html', plugins: [html], tabWidth: 2, printWidth: 80 })
+    return print(body, { parser: 'html', plugins: [html], tabWidth: 2, printWidth: 80 })
   }
   const markdown = await import('prettier/plugins/markdown')
   return print(body, { parser: 'markdown', plugins: [markdown], tabWidth: 2, proseWrap: 'always', printWidth: 80 })

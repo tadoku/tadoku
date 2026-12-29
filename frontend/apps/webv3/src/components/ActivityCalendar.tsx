@@ -65,7 +65,12 @@ function HeatmapScroll({ latest, labelledBy, children }: { latest: boolean; labe
     if (todayCell) scroller.scrollLeft += todayCell.getBoundingClientRect().right - (scroller.getBoundingClientRect().right - 48)
     hideCoveredMonths()
     scroller.addEventListener('scroll', hideCoveredMonths, { passive: true })
-    return () => scroller.removeEventListener('scroll', hideCoveredMonths)
+    const observer = new ResizeObserver(hideCoveredMonths)
+    observer.observe(scroller)
+    return () => {
+      observer.disconnect()
+      scroller.removeEventListener('scroll', hideCoveredMonths)
+    }
   }, [latest])
   return (
     <div ref={ref} className={focusRing({ className: 'max-w-full overflow-x-auto overscroll-x-contain pb-3 pt-6' })} role="region" aria-labelledby={labelledBy}>

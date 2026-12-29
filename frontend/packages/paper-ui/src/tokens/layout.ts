@@ -144,8 +144,6 @@ export const layoutGridTemplateColumns = {
   'standings-filters-yearly': 'minmax(5.5rem, 0.6fr) 1fr 1fr minmax(11.25rem, 1.25fr)',
   /** Webv3 log form beside its suggested tags. */
   log: 'minmax(0, 40rem) minmax(12rem, 16rem)',
-  /** A title with its status tags beside it. */
-  'title-tags': 'minmax(0, max-content) auto',
   /** Webv3 standings: the board beside its aside. */
   workspace: 'minmax(0, 1fr) 16rem',
   'workspace-narrow': 'minmax(0, 1fr) 14rem',

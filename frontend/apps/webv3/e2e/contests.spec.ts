@@ -30,13 +30,18 @@ async function contests(request: APIRequestContext, official: boolean, page = 1,
   return response.json() as Promise<Contests>
 }
 
-/** The round tag a contest shows on the UTC day `today`. */
-function statuses(contest: Contest, today = new Date().toISOString().slice(0, 10)) {
-  const round = today > contest.contest_end ? 'Ended' : today >= contest.contest_start ? 'Live now' : 'Upcoming'
-  return contest.private ? [round, 'Unlisted'] : [round]
+const endDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
+const countdown = new Intl.RelativeTimeFormat('en-US')
+
+function statusLine(contest: Contest, today = new Date().toISOString().slice(0, 10)) {
+  const until = (date: string) => countdown.format((Date.parse(date) - Date.parse(today)) / 86_400_000, 'day')
+  const phase = today < contest.contest_start ? `Upcoming · starts ${until(contest.contest_start)}`
+    : today > contest.contest_end ? `Ended ${endDate.format(new Date(contest.contest_end))}`
+    : today === contest.contest_end ? 'Live · ends today'
+    : `Live · ends ${until(contest.contest_end)}`
+  return contest.private ? `${phase} · Unlisted` : phase
 }
 
-/** Every API contest is a row in the API's order, linking to its contest page, with its privacy and status tags. */
 async function expectRows(page: Page, data: Contests, pageNumber = 1) {
   const rows = contestRows(page)
   await expect(rows).toHaveCount(data.contests.length)
@@ -45,7 +50,7 @@ async function expectRows(page: Page, data: Contests, pageNumber = 1) {
     await expect(row.getByRole('heading', { level: 2 })).toHaveText(contest.title)
     await expect(row.getByRole('link', { name: contest.title, exact: true }))
       .toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
-    await expect(row.getByText(/^(Ended|Live now|Upcoming|Unlisted)$/)).toHaveText(statuses(contest))
+    await expect(row.getByRole('paragraph').first()).toHaveText(statusLine(contest))
   }
   if (data.total_size === 0) {
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(/No contests found|You don’t organize any contests yet/)
@@ -156,7 +161,7 @@ test('server-rendered official and community lists show the API contests and lin
     await expect(page.getByRole('link', { name: 'Contests', exact: true }).first()).toHaveAttribute('href', '/contests/official/1')
     // Guests see no create action and no restrictions; a row may still name its deadline.
     await expect(page.getByRole('link', { name: 'Create contest' })).toHaveCount(0)
-    for (const meta of await contestRows(page).locator('p > span').allTextContents()) {
+    for (const meta of await contestRows(page).locator('p + p > span').allTextContents()) {
       expect(meta).toMatch(/^Registration closes \d+ \w+ \d{4}$/)
     }
     await expectRows(page, data)

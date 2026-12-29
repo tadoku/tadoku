@@ -15,6 +15,10 @@ and an unbreakable name don't break the layout.
 
 ## Verify
 
+- On Official, Community, Joined and Organizing, compare row order and paging
+  with the API. Under each title, check the days until the start or end,
+  "Live · ends today" on the final UTC day and the end date afterward.
+  Unlisted contests show a crossed-out eye and "Unlisted" beside the status.
 - Read-only starting point: open the seeded Dev Tadoku Round leaderboard and
   confirm real participant rows. Branch tenants seed sixty Field Readers who
   outscore the fixtures, and the board shows 50 participants a page, so Dev

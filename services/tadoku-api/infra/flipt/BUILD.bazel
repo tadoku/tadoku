@@ -29,7 +29,7 @@ go_test(
         "snapshot_refresh_test.go",
     ],
     embed = [":flipt"],
-    shard_count = 3,
+    shard_count = 4,
     deps = [
         "//services/tadoku-api/internal/featureflags",
         "//services/tadoku-api/internal/serialtest",

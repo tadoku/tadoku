@@ -83,7 +83,9 @@ permissions:
 jobs:
   check:
     name: webv3 / container journeys
-    # PRs build locally. Main checks the published digest alongside the gate.
+    permissions:
+      contents: read
+      actions: read
     needs: publish
     if: ${{ !cancelled() && needs.publish.outputs.mode != 'handoff' && (needs.publish.result == 'success' || needs.publish.result == 'skipped') }}
     uses: ./.github/workflows/build-frontend-webv3-called-check.yaml

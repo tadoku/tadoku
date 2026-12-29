@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   check:
@@ -73,12 +74,27 @@ jobs:
           sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
           sudo apt-get --fix-broken install -y
           install 600
+      - name: Load the PR image from the heap job
+        id: shared
+        if: env.CANDIDATE == '' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          until timeout 20 gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n webv3-pr-image -D "$RUNNER_TEMP/image"; do
+            if (( SECONDS >= 25 )); then
+              echo "Image unavailable. Building locally."
+              exit 0
+            fi
+            sleep 5
+          done
+          docker load -i "$RUNNER_TEMP/image/webv3.tar.zst"
+          echo "loaded=true" >> "$GITHUB_OUTPUT"
       - name: Pull the published image
         if: env.CANDIDATE != ''
         run: |
           docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"
           docker tag "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE" webv3:ci
-      - if: env.CANDIDATE == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+      - if: env.CANDIDATE == '' && steps.shared.outputs.loaded != 'true' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
@@ -86,7 +102,7 @@ jobs:
             [registry."docker.io"]
               mirrors = ["mirror.gcr.io"]
       - name: Build webv3 image
-        if: env.CANDIDATE == '' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+        if: env.CANDIDATE == '' && steps.shared.outputs.loaded != 'true' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: frontend

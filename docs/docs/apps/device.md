@@ -43,7 +43,8 @@ authenticated the same way.
 | `access_denied` | The user chose Deny. Stop. |
 | `expired_token` | 10 minutes passed. Stop, and start again if the user wants. |
 | `invalid_grant` | The device code is unknown or already used. Stop. |
-| `temporarily_unavailable` | With status `429`, you reached a [rate limit](./tokens.md#rate-limits). Wait the seconds in `Retry-After`, or `interval` if that is longer, then poll again. |
+| `temporarily_unavailable` (`429`) | You reached a [rate limit](./tokens.md#rate-limits). Wait the seconds in `Retry-After`, or `interval` if that is longer, then poll again. |
+| `temporarily_unavailable` (`503`) | Tadoku can't answer the poll right now. The response may omit `Retry-After`. Don't automatically repeat the poll. |
 
 Once the user allows, the next poll returns an access token and a refresh
 token. From then on, [refresh and revoke](./tokens.md) them as any other app
@@ -60,8 +61,8 @@ response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", 
 ```
 
 `Config.DeviceAccessToken` polls for you. In v0.38.0, it stops with an error
-when Tadoku returns 429 or 5xx. See the [Shiori example](#example-shiori)
-for a loop that waits and polls again with the same device code.
+when Tadoku returns 429 or 5xx. [Shiori](#example-shiori) handles these
+responses in its own polling loop.
 
 Set `config.Endpoint.AuthStyle` before polling, even if you write your own
 loop with `Config.Exchange`.

@@ -77,7 +77,8 @@ When the endpoint is available, OAuth errors have a JSON body such as
 | `invalid_grant` | The code or refresh token is expired, used, revoked, or doesn't match the app, `redirect_uri` or `code_verifier` |
 | `invalid_scope` | A scope the app isn't allowed, or more than the connection has |
 | `unsupported_grant_type` | A grant Tadoku doesn't offer |
-| `temporarily_unavailable` | A rate limit (status `429`) |
+| `temporarily_unavailable` (`429`) | You reached a [rate limit](#rate-limits). Wait the number of seconds in `Retry-After`. |
+| `temporarily_unavailable` (`503`) | Tadoku can't answer the request right now. The response may omit `Retry-After`. Don't automatically repeat the request. |
 
 The API answers with an HTTP status:
 

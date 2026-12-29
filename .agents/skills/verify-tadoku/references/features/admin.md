@@ -49,6 +49,8 @@ administrators get neither of those two.
   Format a page containing a JSON example in `<pre>`. Check that escaped
   quotes survive in Preview. Posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.
+  Save a post or page titled `A!` with a body. Check that the generated slug
+  `a` opens for editing with the two-character minimum. Correct it and save.
   Submit a new post with a duplicate slug using Enter on Save draft. Check
   that the slug error appears and Save draft has focus. On a saved draft,
   Cancel or Escape returns focus to the Schedule… button. Press Enter in the time field

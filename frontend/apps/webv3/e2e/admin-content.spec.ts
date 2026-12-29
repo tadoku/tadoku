@@ -155,6 +155,13 @@ test('a post is formatted, scheduled, its slug must be unique, and its old edit 
   await expect(editor(page, /^Content/)).toContainText('- first')
   await expect(preview(page).getByRole('heading', { name: `Heading ${run}` })).toBeVisible()
   const saveDraft = publishing(page).getByRole('button', { name: 'Save draft' })
+  await titleBox(page).fill('A!')
+  await saveDraft.click()
+  await expect(publishing(page).getByText('Use at least 2 characters for the slug.')).toBeVisible()
+  await expect(slugBox(page)).toHaveValue('a')
+  await expect(slugBox(page)).toBeFocused()
+  await titleBox(page).fill(`Webv3 post ${run}`)
+  await expect(slugBox(page)).toHaveValue(`webv3-post-${run}`)
   await saveDraft.click()
   await expect(page).toHaveURL(/\/admin\/posts\/tadoku\/[0-9a-f-]{36}$/)
 

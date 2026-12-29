@@ -52,7 +52,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          # Reuse the canary's Chromium cache without putting a partial install in the WebKit cache.
+          key: playwright-${{ (matrix.part == 'runtime' || matrix.part == 'array') && 'chromium-' || '' }}${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Check Webv3 and prepare browsers for journeys
         working-directory: frontend
         env:
@@ -72,6 +73,11 @@ jobs:
           types=$!
           (
             [[ $DRAFT == true ]] && exit 0
+            if [[ $WEBV3_IMAGE_CHECK == runtime || $WEBV3_IMAGE_CHECK == array ]]; then
+              [[ $CACHE_HIT == true ]] && exit 0
+              pnpm --filter webv3 exec playwright install chromium
+              exit
+            fi
             command=(install --with-deps)
             [[ $CACHE_HIT == true ]] && command=(install-deps)
             install() { timeout --kill-after=10 "$1" pnpm --filter webv3 exec playwright "${command[@]}" chromium webkit; }
@@ -152,7 +158,7 @@ jobs:
   result:
     name: run
     needs: check
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

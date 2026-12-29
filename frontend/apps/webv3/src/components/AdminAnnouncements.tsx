@@ -14,7 +14,7 @@ import {
 } from '../lib/admin-announcements'
 import { formatInstant } from '../lib/admin-content'
 import { stringifySearch } from '../lib/search'
-import { NamespacePicker } from './AdminContentList'
+import { EmptyContentList, NamespacePicker } from './AdminContentList'
 import { AdminListDetail } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
@@ -76,7 +76,7 @@ function AnnouncementList({ namespace, page, path, open }: { namespace: string; 
       ) : list.data ? (
         <>
           {list.data.data.announcements.length === 0 ? (
-            <p className="m-0 text-sm text-muted">No announcements in this namespace yet.</p>
+            <EmptyContentList path={path} plural="Announcements" total={list.data.data.total} />
           ) : (
             <ul aria-label="Announcements" className="m-0 grid list-none gap-1 p-0 lg:-mx-2">
               {list.data.data.announcements.map(announcement => {
@@ -89,11 +89,11 @@ function AnnouncementList({ namespace, page, path, open }: { namespace: string; 
               })}
             </ul>
           )}
-          {pages > 1 ? (
+          {pages > 1 && page <= pages ? (
             <Pagination
               label="Announcement pages"
               totalPages={pages}
-              currentPage={Math.min(page, pages)}
+              currentPage={page}
               getHref={target => `${path}${stringifySearch({ page: target })}`}
               renderLink={renderLink}
               classNames={{ list: 'flex-wrap' }}

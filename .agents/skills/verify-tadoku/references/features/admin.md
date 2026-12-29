@@ -62,6 +62,9 @@ administrators get neither of those two.
   Next and open page 2 directly. Check that the tab title includes page 2.
   Open a record and check its own title, then go Back to the list. Page 1
   should omit the number and no list title should include the search query.
+  For Posts, Pages and Announcements, open a populated namespace with
+  `?page=99` beyond its last page. Follow **Go to the first page** and check
+  that the same namespace's records appear. An empty namespace has no such link.
 - Announcements: verify title/body/style/link and start/end window, reload the
   edit form, then observe the matching public display. Save a title and link
   with surrounding spaces (use a nonbreaking space for the URL). Check both

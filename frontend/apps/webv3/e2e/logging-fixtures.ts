@@ -39,8 +39,12 @@ export async function authenticate(page: Page, account = reader, link?: Locator)
 }
 
 /** Opens the activity form anonymously, logs in through authv2 and waits for the form on its return. */
-export async function signIn(page: Page, account = reader) {
-  await page.goto('/logs/new')
+export async function signIn(page: Page, account = reader, { retryGatewayTimeout = false } = {}) {
+  const response = await page.goto('/logs/new')
+  if (retryGatewayTimeout && response?.status() === 504) {
+    const retry = await page.goto('/logs/new')
+    expect(retry?.status(), 'Activity form after gateway timeout').toBe(200)
+  }
   await hydrated(page)
   await authenticate(page, account, page.getByRole('link', { name: 'Log in', exact: true }).first())
   await page.waitForURL(`${webv3}/logs/new`)
@@ -206,7 +210,7 @@ export async function accountId(context: BrowserContext) {
 async function session(browser: Browser, account: Account) {
   const context = await browser.newContext({ baseURL: webv3, javaScriptEnabled: true })
   try {
-    await signIn(await context.newPage(), account)
+    await signIn(await context.newPage(), account, { retryGatewayTimeout: true })
     return await context.cookies()
   } finally {
     await context.close()
@@ -344,7 +348,7 @@ export const test = base.extend<{
   video: ['off', { scope: 'worker' }],
   ignoreHTTPSErrors: false,
   readerCookies: [async ({ browser }, provide) => provide(await storedSession(browser, reader)), { scope: 'worker', timeout: 60_000 }],
-  adminCookies: [async ({ browser }, provide) => provide(await storedSession(browser, admin)), { scope: 'worker' }],
+  adminCookies: [async ({ browser }, provide) => provide(await storedSession(browser, admin)), { scope: 'worker', timeout: 60_000 }],
   loginLearner: [async ({ browser }, provide) => {
     base.skip(!credentialed, 'Set the credentialed development environment')
     const { email, password, name } = await storedLearner(browser, true)

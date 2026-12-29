@@ -84,7 +84,7 @@ STEPS = {
         "pnpm --filter paper-ui build => pnpm build",
         "pnpm --filter webv3 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-webv3.yaml check: Verify lint and Paper boundaries before promotion @10783c72": "ci-only: not on pull requests",
-    "build-frontend-webv3.yaml check: Load the PR image from the heap job @259fddea": "ci-only: share the PR image between runners",
+    "build-frontend-webv3.yaml check: Load the PR image from the heap job @e21d4430": "ci-only: share the PR image between runners",
     "build-frontend-webv3.yaml check: Pull the published image @72a50df1": "ci-only: main only",
     "build-frontend-webv3.yaml check: Keep server configuration out of the browser bundle @56e6f8e0": [
         "node --test scripts/check-client-bundle.test.mjs",

@@ -34,14 +34,6 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --filter frontend --filter webv3...
         working-directory: frontend
-      - run: pnpm --filter paper-ui build
-        working-directory: frontend
-      - name: Verify lint and Paper boundaries before promotion
-        if: github.event_name != 'pull_request'
-        working-directory: frontend
-        run: pnpm check:paper-boundaries && pnpm --filter webv3 lint
-      - run: pnpm --filter webv3 typecheck
-        working-directory: frontend
       - name: Resolve Playwright version
         id: playwright
         if: github.event_name != 'pull_request' || !github.event.pull_request.draft
@@ -56,24 +48,43 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Install Playwright browsers and system dependencies
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+      - name: Typecheck Webv3 while installing Playwright
         working-directory: frontend
         env:
+          DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
           CACHE_HIT: ${{ steps.playwright_cache.outputs.cache-hit }}
         run: |
-          command=(install --with-deps)
-          [[ $CACHE_HIT == true ]] && command=(install-deps)
-          install() { timeout --kill-after=10 "$1" pnpm --filter webv3 exec playwright "${command[@]}" chromium webkit; }
-          install 120 && exit
-          # The runner's first package mirror sometimes serves the 140 MB at under 250 kB/s. apt keeps what it has.
-          echo "::warning::The browser install failed or took over 2 minutes; trying again without the Azure mirror."
-          sudo pkill -x apt-get || true
-          timeout 60 bash -c 'while sudo fuser -s /var/lib/dpkg/lock{,-frontend} /var/lib/apt/lists/lock; do sleep 1; done'
-          sudo dpkg --configure -a
-          sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-          sudo apt-get --fix-broken install -y
-          install 600
+          (
+            pnpm --filter paper-ui build
+            pnpm --filter webv3 typecheck
+            echo "Paper build and Webv3 typecheck took ${SECONDS}s."
+          ) &
+          types=$!
+          (
+            [[ $DRAFT == true ]] && exit 0
+            command=(install --with-deps)
+            [[ $CACHE_HIT == true ]] && command=(install-deps)
+            install() { timeout --kill-after=10 "$1" pnpm --filter webv3 exec playwright "${command[@]}" chromium webkit; }
+            install 120 && exit
+            # The runner's first package mirror sometimes serves the 140 MB at under 250 kB/s. apt keeps what it has.
+            echo "::warning::The browser install failed or took over 2 minutes; trying again without the Azure mirror."
+            sudo pkill -x apt-get || true
+            timeout 60 bash -c 'while sudo fuser -s /var/lib/dpkg/lock{,-frontend} /var/lib/apt/lists/lock; do sleep 1; done'
+            sudo dpkg --configure -a
+            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+            sudo apt-get --fix-broken install -y
+            install 600
+          ) &
+          browsers=$!
+
+          status=0
+          wait "$types" || { status=$?; echo "::error::Paper build or Webv3 typecheck failed ($status)"; }
+          wait "$browsers" || { status=$?; echo "::error::Playwright installation failed ($status)"; }
+          exit "$status"
+      - name: Verify lint and Paper boundaries before promotion
+        if: github.event_name != 'pull_request'
+        working-directory: frontend
+        run: pnpm check:paper-boundaries && pnpm --filter webv3 lint
       - name: Load the PR image from the heap job
         id: shared
         if: env.CANDIDATE == '' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1'

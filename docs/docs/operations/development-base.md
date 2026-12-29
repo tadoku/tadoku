@@ -56,8 +56,12 @@ Full Argo CD syncs apply the resources in the order of their
   Fix forward and run another full sync. If a Tadoku API migration left
   `schema_migrations` dirty, follow
   [Database migration recovery](./migration-recovery.md).
-- **Never use selective resource sync to release an application**: it skips
-  Argo CD hooks. Do not configure `ApplyOutOfSyncOnly=true`.
+- **Never use selective resource sync (`--resource`) to release an
+  application**: it skips Argo CD hooks. `ApplyOutOfSyncOnly=true` is allowed
+  because Argo CD keeps all Sync hooks on every sync and skips only in-sync
+  non-hook resources (a wave runs only when at least one of its resources
+  changed, so unchanged earlier-wave Deployments are not health-checked before
+  wave 30 rolls).
 
 ## Credentials
 

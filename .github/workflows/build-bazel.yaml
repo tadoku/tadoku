@@ -169,8 +169,9 @@ jobs:
             .github/workflows/build-bazel.yaml | sha256sum | cut -d' ' -f1)"
           # tools/bazel sets the heap on the command line, which takes precedence over .bazelrc.
           echo "TADOKU_CI_BAZEL=true" >> "$GITHUB_ENV"
-          cat > "$HOME/.bazelrc" <<EOF
-          startup --output_user_root=$RUNNER_TEMP/bazel
+          {
+            [[ -s /etc/bazel.bazelrc ]] || echo "startup --output_user_root=$RUNNER_TEMP/bazel"
+            cat <<EOF
           startup --host_jvm_args=-XX:ActiveProcessorCount=4
           startup --experimental_remote_repo_contents_cache
           common --repository_cache=$HOME/bazelisk/repositories
@@ -186,6 +187,7 @@ jobs:
           test --remote_download_regex=.*test[.](xml|log)$
           build --test_env=TADOKU_TEST_SERVICES=$services
           EOF
+          } > "$HOME/.bazelrc"
           # Idle runner Pods prefetch main's module metadata, Gazelle, the OpenAPI generator and service images.
           # Prewarm failure falls back to cold setup; the receipt then reports cold.
           if test -r "$HOME/bazelisk/repositories/prewarm.json"; then

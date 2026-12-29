@@ -113,6 +113,9 @@ components:
               items:
                 type: string
             scoring_engine_enabled:
+              deprecated: true
+              x-deprecated-reason: Scoring is always enabled.
+              description: Always true. Clients can ignore this field.
               type: boolean
     ImmersionUnit:
       type: object

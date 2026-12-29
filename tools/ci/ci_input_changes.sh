@@ -2,8 +2,8 @@
 # Usage: tools/ci/ci_input_changes.sh
 #
 # Resolves the last verified revision (HEAD^1 on pull requests, PREVIOUS_RELEASE on main releases)
-# and classifies whether Go module/source, OpenAPI, or development-image inputs changed since then.
-# Fails closed (all true) when no comparison base can be verified.
+# and classifies whether Go module/source, OpenAPI, development-image, or E2E golden-refusal inputs
+# changed since then. Fails closed (all true) when no comparison base can be verified.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -47,10 +47,17 @@ dev_images_changed=$(changed \
   .bazelversion .bazelrc REPO.bazel MODULE.bazel MODULE.bazel.lock \
   .github/workflows/build-bazel.yaml .github/workflows/release-bazel.yaml)
 
+golden_refusal_changed=$(changed \
+  services/tadoku-api/e2e tools/ci/check_e2e_golden_refusal.sh tools/bazel \
+  .bazelversion .bazelrc REPO.bazel MODULE.bazel MODULE.bazel.lock \
+  tools/ci/ci_input_changes.sh \
+  .github/workflows/build-bazel.yaml .github/workflows/release-bazel.yaml)
+
 out="base=$base
 go_changed=$go_changed
 openapi_changed=$openapi_changed
-dev_images_changed=$dev_images_changed"
+dev_images_changed=$dev_images_changed
+golden_refusal_changed=$golden_refusal_changed"
 
 echo "$out"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then

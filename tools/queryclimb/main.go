@@ -29,7 +29,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	if flags.NArg() < 1 {
 		return errors.New("command required: inventory, init, clone, seed, inspect, baseline, gate, " +
-			"page-evidence, isolation, selfcheck, sqlc, attempt, record, dashboard, fidelity, seed-sql or exec")
+			"page-evidence, isolation, selfcheck, sqlc, attempt, seed-sql or exec")
 	}
 	rootPath, err := filepath.Abs(*root)
 	if err != nil {
@@ -39,9 +39,7 @@ func run(ctx context.Context, args []string) error {
 	if command == "seed-sql" {
 		return printSeedScript(flags.Args()[1:])
 	}
-	if !map[string]bool{
-		"exec": true, "inventory": true, "selfcheck": true, "sqlc": true, "dashboard": true,
-	}[command] {
+	if !map[string]bool{"exec": true, "inventory": true, "selfcheck": true, "sqlc": true}[command] {
 		if err := frozenBinary(rootPath); err != nil {
 			return err
 		}
@@ -52,12 +50,8 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	defer lock.Close()
-	lockMode := syscall.LOCK_EX
-	if command == "dashboard" {
-		lockMode |= syscall.LOCK_NB
-	}
-	if err := syscall.Flock(int(lock.Fd()), lockMode); err != nil {
-		return errors.New("another harness operation holds the measurement/build/load lock")
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return fmt.Errorf("take the measurement/build/load lock: %w", err)
 	}
 	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
 
@@ -69,12 +63,6 @@ func run(ctx context.Context, args []string) error {
 		return isolation(ctx, rootPath, rest)
 	case "attempt":
 		return attempt(ctx, rootPath, rest)
-	case "record":
-		return recordAttempt(rest)
-	case "dashboard":
-		return dashboard(rest)
-	case "fidelity":
-		return fidelity(rest)
 	case "gate":
 		return gate(rest)
 	case "clone":
@@ -118,8 +106,7 @@ func output(value any) error {
 
 var evidenceFlags = map[string]bool{
 	"cases": true, "output": true, "page-oracles": true, "aa-calibration": true, "baseline": true,
-	"candidate": true, "latency": true, "buffer-proof": true, "calibration": true, "state": true,
-	"input": true, "map": true, "metrics": true,
+	"candidate": true, "latency": true, "buffer-proof": true, "calibration": true,
 }
 
 // parseFlags keeps evidence outside Git and the binary outside every measured checkout. evidenceFlags name the

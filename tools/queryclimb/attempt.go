@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -285,61 +284,6 @@ func writeJSON(path string, value any) error {
 		return err
 	}
 	return os.WriteFile(path, append(b, '\n'), 0644)
-}
-
-func recordAttempt(args []string) error {
-	flags := flag.NewFlagSet("record", flag.ContinueOnError)
-	state := flags.String("state", "", "dashboard state directory")
-	input := flags.String("input", "", "attempt JSON; kept result must name a passing gate file")
-	if err := parseFlags(flags, args); err != nil {
-		return err
-	}
-	var row map[string]string
-	if err := readJSON(*input, &row); err != nil {
-		return err
-	}
-	if row["kept"] == "true" {
-		var judged struct {
-			Pass  bool    `json:"pass"`
-			Mode  string  `json:"mode"`
-			Ratio float64 `json:"latency_ratio"`
-		}
-		if err := readJSON(row["gate_file"], &judged); err != nil {
-			return err
-		}
-		if !judged.Pass || judged.Mode != "candidate" {
-			return errors.New("cannot record a keep without a passing harness gate")
-		}
-		row["latency_ratio"] = strconv.FormatFloat(judged.Ratio, 'g', -1, 64)
-	}
-	path := filepath.Join(*state, "results.tsv")
-	source, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	reader := csv.NewReader(source)
-	reader.Comma = '\t'
-	header, err := reader.Read()
-	source.Close()
-	if err != nil {
-		return err
-	}
-	file, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0644)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	values := make([]string, len(header))
-	for i, name := range header {
-		values[i] = row[name]
-	}
-	writer := csv.NewWriter(file)
-	writer.Comma = '\t'
-	if err := writer.Write(values); err != nil {
-		return err
-	}
-	writer.Flush()
-	return writer.Error()
 }
 
 func revision(root string) (string, error) {

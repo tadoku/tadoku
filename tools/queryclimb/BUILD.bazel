@@ -11,8 +11,6 @@ go_library(
     srcs = [
         "attempt.go",
         "baseline.go",
-        "dashboard.go",
-        "fidelity.go",
         "gates.go",
         "generator.go",
         "interface.go",
@@ -27,7 +25,6 @@ go_library(
         "qualification.go",
         "selfcheck.go",
     ],
-    embedsrcs = ["dashboard.html"],
     importpath = "github.com/tadoku/tadoku/tools/queryclimb",
     visibility = ["//visibility:private"],
     deps = [

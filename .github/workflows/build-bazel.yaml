@@ -290,6 +290,13 @@ jobs:
             --profile="$RUNNER_TEMP/bazel-tests.profile" --build_event_json_file="$RUNNER_TEMP/bazel-tests.json" \
             -- //... "${excluded[@]/#/-}"
 
+      - name: Prefetch the Trivy database after tests
+        if: github.event_name != 'pull_request' && runner.environment == 'self-hosted'
+        run: |
+          exec 9>"$RUNNER_TEMP/trivy.lock"
+          flock 9
+          trivy image --download-db-only --no-progress >"$RUNNER_TEMP/trivy.log" 2>&1 &
+
       - name: Require the API E2E suite to refuse -update-goldens in CI
         run: tools/ci/check_e2e_golden_refusal.sh
 
@@ -352,6 +359,9 @@ jobs:
             'labels(image, kind("oci_push", labels(data, //:push_images)))' > "$images"
           test -s "$images"
 
+          if [[ -f "$RUNNER_TEMP/trivy.lock" ]]; then
+            flock "$RUNNER_TEMP/trivy.lock" cat "$RUNNER_TEMP/trivy.log"
+          fi
           scan_status=0
           while read -r image; do
             digest=$(jq -er '.manifests[0].digest' "$image/index.json")

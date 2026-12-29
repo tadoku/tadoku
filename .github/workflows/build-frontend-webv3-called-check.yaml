@@ -16,10 +16,15 @@ permissions:
 
 jobs:
   check:
-    name: run
+    name: ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(github.event_name == 'pull_request' && !github.event.pull_request.draft && '["runtime","browsers","array"]' || '["all"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
+      WEBV3_IMAGE_CHECK: ${{ matrix.part }}
       CANDIDATE: ${{ inputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +61,7 @@ jobs:
         run: |
           (
             pnpm --filter paper-ui build
+            [[ $WEBV3_IMAGE_CHECK == array || $WEBV3_IMAGE_CHECK == browsers ]] && exit 0
             if [[ $GITHUB_EVENT_NAME != pull_request ]]; then
               pnpm check:paper-boundaries
               pnpm --filter webv3 lint
@@ -126,7 +132,7 @@ jobs:
           tags: webv3:ci
           cache-from: type=gha,scope=webv3
       - name: Keep server configuration out of the browser bundle
-        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        if: matrix.part == 'runtime' || (matrix.part == 'all' && (github.event_name != 'pull_request' || !github.event.pull_request.draft))
         run: |
           node --test scripts/check-client-bundle.test.mjs
           docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node webv3:ci /check/check-client-bundle.mjs /app/public
@@ -140,5 +146,17 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
         with:
-          name: webv3-container-journeys
+          name: ${{ (matrix.part == 'all' || matrix.part == 'runtime') && 'webv3-container-journeys' || format('webv3-container-journeys-{0}', matrix.part) }}
           path: ${{ runner.temp }}/webv3-evidence
+
+  result:
+    name: run
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every container check
+        env:
+          RESULT: ${{ needs.check.result }}
+        run: test "$RESULT" = success

@@ -80,7 +80,7 @@ STEPS = {
     "build-frontend-webv3.yaml check: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-webv3.yaml check: Resolve Playwright version @e149bc65": "ci-only: computes browser cache key",
-    "build-frontend-webv3.yaml check: Check Webv3 and prepare browsers for journeys @4325b76a": [
+    "build-frontend-webv3.yaml check: Check Webv3 and prepare browsers for journeys @7650cabf": [
         "pnpm --filter paper-ui build => pnpm build",
         "pnpm --filter webv3 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-webv3.yaml check: Load the PR image from the heap job @e21d4430": "ci-only: share the PR image between runners",
@@ -89,6 +89,7 @@ STEPS = {
         "node --test scripts/check-client-bundle.test.mjs",
         "check-client-bundle.mjs /app/public => node scripts/check-client-bundle.mjs apps/webv3/.output/public"],
     "build-frontend-webv3.yaml check: Run container journeys @a9da6489": "ci-only: image build",
+    "build-frontend-webv3.yaml check: Require every container check @5b803dec": "ci-only: combine container job results",
     "build-frontend-webv3.yaml heap: Pull the published image @72a50df1": "ci-only: main only",
     "build-frontend-webv3.yaml heap: Save the PR image for the container journeys @eb660bd9": "ci-only: share the PR image between runners",
     "build-frontend-webv3.yaml heap: Run heap check @210ec60d": "ci-only: image build",

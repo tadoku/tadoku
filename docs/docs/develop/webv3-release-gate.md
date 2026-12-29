@@ -83,7 +83,7 @@ failure fails the shard at once.
 
 ## Shard balance
 
-Each of the three gate shards runs whole spec files on its own branch.
+Each of the four gate shards runs whole spec files on its own branch.
 `frontend/apps/webv3/e2e/release-gate-shards.jq` places the longest file
 first onto the least loaded shard, using the seconds in
 `release-gate-weights.json` next to it. A file without a recorded time counts

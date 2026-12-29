@@ -200,7 +200,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     needs: publish
     # This private pool admits only this workflow on main. See docs/docs/develop/webv3-release-gate.md.
     runs-on: tadoku-release-gate

@@ -155,7 +155,6 @@ export function MemberDashboard({ viewer, year, boardContestId, className }: {
   return (
     <div className={cn("grid gap-10 *:min-w-0", className ?? '')}>
       <div className="border-t border-rule pt-7 grid grid-cols-halves items-start gap-x-16 gap-y-10 max-lg:gap-x-8 max-tablet:grid-cols-single *:min-w-0">
-        <MemberContests viewer={viewer} year={year} boardContestId={boardContestId} />
         {logs ? (
           <section aria-labelledby="home-recent-title">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -177,6 +176,7 @@ export function MemberDashboard({ viewer, year, boardContestId, className }: {
             />
           </section>
         ) : null}
+        <MemberContests viewer={viewer} year={year} boardContestId={boardContestId} />
       </div>
 
     </div>

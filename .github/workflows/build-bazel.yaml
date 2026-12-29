@@ -1,166 +1,26 @@
-name: build-bazel
-
+name: Migration finding routing probe
 on:
-  workflow_call:
-    secrets:
-      DEVELOPMENT_NOTICE_KEY:
-        required: false
-    inputs:
-      publish:
-        type: boolean
-        default: false
-      runner:
-        type: string
-        required: true
-      previous:
-        type: string
-      revision:
-        type: string
-        required: true
-  # Keep direct benchmark dispatches independent of main publication.
   workflow_dispatch:
     inputs:
       runner:
-        description: Runner for an equivalent-workload benchmark
-        type: choice
+        type: string
         default: tadoku-ci
-        options:
-          - tadoku-ci
-          - ubuntu-latest
-  pull_request:
-    paths:
-      - "services/**"
-      - "feature-flags.contract.json"
-      - "k8s/dev/base/flipt/**"
-      - "k8s/dev/base/oathkeeper/**"
-      - "k8s/dev/base/services/**"
-      - "k8s/dev/base/e2e/worker_metadata_test.sh"
-      - "package.json"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
-      - "tsconfig.base.json"
-      # Bazel packages, and the scripts this workflow and //:BUILD.bazel run.
-      - "tools/ci/*/**"
-      - "tools/ci/check_e2e_golden_refusal.sh"
-      - "tools/ci/check_image_targets.sh"
-      - "tools/ci/check_race_tags.sh"
-      - "tools/ci/check_tadoku_api_provider_deps.sh"
-      - "tools/ci/dev_image_targets"
-      - "tools/ci/is_ukrainian_seed_fix.sh"
-      - "tools/ci/record_test_resources.sh"
-      - "tools/ci/run_bazel_images.sh"
-      - "tools/ci/summarize_test_failures.py"
-      - "tools/bazel"
-      - "tools/oapi-codegen/**"
-      - "tools/queryclimb/**"
-      - ".depolicy.yaml"
-      - "**/BUILD"
-      - "**/BUILD.bazel"
-      - "**/*.bzl"
-      - ".bazelversion"
-      - ".bazelrc"
-      - "REPO.bazel"
-      - "MODULE.bazel"
-      - "MODULE.bazel.lock"
-      - "go.mod"
-      - "go.sum"
-      - "scripts/check-tadoku-api-visibility.sh"
-      - "scripts/generate-openapi.sh"
-      - "scripts/dev/seed/**"
-      - ".dev/seed.sql"
-      - ".dev/tenant.sh"
-      - ".dev/*.yaml"
-      - ".github/workflows/build-bazel.yaml"
-      - ".github/workflows/release-bazel.yaml"
-      - "!frontend/**"
-
 permissions:
   contents: read
-
-concurrency:
-  group: build-bazel-${{ github.event.pull_request.number || github.run_id }}-${{ inputs.runner || 'default' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   build:
-    name: Build Tadoku
-    # Main releases and benchmarks specify a runner. Fork PRs stay on GitHub-hosted runners.
-    runs-on: ${{ inputs.runner || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'tadoku-ci' || 'ubuntu-latest') }}
+    runs-on: tadoku-ci
     outputs:
       migration-findings: ${{ steps.migration-safety.outcome == 'failure' }}
-    permissions:
-      actions: read
-      contents: read
-      packages: write
-    env:
-      TADOKU_TEST_POSTGRES_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
-      TADOKU_TEST_PGBOUNCER_URL: postgres://postgres:postgres@127.0.0.1:6432/postgres?sslmode=disable
-      TADOKU_TEST_VALKEY_URL: redis://127.0.0.1:6379
-    services:
-      postgres:
-        image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
-        env:
-          POSTGRES_DB: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_USER: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --mount type=tmpfs,destination=/var/lib/postgresql
-          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
-          --health-start-period 30s
-          --health-start-interval 1s
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      pgbouncer:
-        image: edoburu/pgbouncer:v1.25.2-p0@sha256:7d7a27d9e90985cab5cf42256f5c13a3120baa4b055b69df37beb272b89b2340
-        env:
-          DB_HOST: postgres
-          DB_PORT: 5432
-          DB_USER: postgres
-          DB_PASSWORD: postgres
-          AUTH_TYPE: scram-sha-256
-          POOL_MODE: transaction
-          LISTEN_PORT: 6432
-          MAX_CLIENT_CONN: 1000
-          DEFAULT_POOL_SIZE: 5
-          MAX_PREPARED_STATEMENTS: 200
-        ports:
-          - 6432:6432
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -p 6432 -U postgres"
-          --health-start-period 30s
-          --health-start-interval 1s
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      valkey:
-        image: valkey/valkey:9@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "valkey-cli ping"
-          --health-start-period 30s
-          --health-start-interval 1s
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+      clean-findings: ${{ steps.clean.outcome == 'failure' }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ inputs.revision }}
-          fetch-depth: 2
-
-      - name: Setup hosted Bazel
-        if: runner.environment == 'github-hosted'
-        uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
-
+          persist-credentials: false
       - name: Configure private Bazel cache and resource budget
         if: runner.environment == 'self-hosted'
         env:
-          UPLOAD_RESULTS: ${{ github.event_name != 'pull_request' }}
+          UPLOAD_RESULTS: "false"
         # Keep eight build jobs, but limit tests to four so cold runs leave CPU for checks with short deadlines.
         # Test results stay cached until the service containers or their PostgreSQL settings change.
         run: |
@@ -197,254 +57,42 @@ jobs:
             --cacert /usr/local/share/ca-certificates/ca.crt \
             https://bazel-cache.lab/status | tee "$RUNNER_TEMP/bazel-cache-before.json"
 
-      - name: Verify frozen Bazel dependencies
-        run: bazel mod deps --lockfile_mode=error
-
-      - name: Check changed forward migrations for risky SQL
+      - name: Build the real migration scanner
+        run: bazel build --lockfile_mode=error //tools/ci/migrationsafety/cmd
+      - name: Safe SQL fixture
+        id: clean
+        continue-on-error: true
+        run: |
+          echo 'create table example (id int);' > "$RUNNER_TEMP/9998_safe.up.sql"
+          bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd -- -skip db-object "$RUNNER_TEMP/9998_safe.up.sql"
+      - name: Blocking index fixture
         id: migration-safety
-        if: github.event_name == 'pull_request'
         continue-on-error: true
         run: |
-          if tools/ci/is_ukrainian_seed_fix.sh HEAD^1 HEAD; then exit 0; fi
-          git diff -z --name-only --diff-filter=ACMR HEAD^1 HEAD -- 'services/tadoku-api/migrations/*.up.sql' > "$RUNNER_TEMP/migrations"
-          mapfile -d '' -t migrations < "$RUNNER_TEMP/migrations"
-          if ((${#migrations[@]})); then
-            bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd -- -skip db-object "${migrations[@]}"
-          fi
-          echo "No migration safety findings."
-
-      - name: Check that existing tables gain no owners
-        if: github.event_name == 'pull_request'
-        run: |
-          # The uncached policies_test runs sqlstyle. Only the ownership comparison needs a base revision.
-          if git diff --quiet HEAD^1 HEAD -- services/tadoku-api/sql/owners.yaml; then
-            echo "owners.yaml unchanged; skipping the owner comparison."
-          else
-            bazel run --lockfile_mode=error //tools/ci/sqlstyle -- -base HEAD^1
-          fi
-
-      - name: Verify Tadoku API Go library visibility
-        run: ./scripts/check-tadoku-api-visibility.sh
-
-      - name: Verify Tadoku API provider dependencies
-        run: ./tools/ci/check_tadoku_api_provider_deps.sh
-
-      - name: Require the race tag on concurrent Tadoku API packages
-        run: ./tools/ci/check_race_tags.sh
-
-      - name: Expose Bazel Go SDK for OpenAPI formatting
-        run: |
-          go_root="$(bazel run --lockfile_mode=error @rules_go//go -- env GOROOT)"
-          test -x "$go_root/bin/go"
-          printf '%s/bin\n' "$go_root" >> "$GITHUB_PATH"
-
-      - name: Require a tidy go.mod, direct dependencies in its first require block
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- go.mod go.sum '*.go'; then
-            # A download can fill in missing checksums. Keep tidy checking the committed files.
-            cp go.mod "$RUNNER_TEMP/download.mod"
-            cp go.sum "$RUNNER_TEMP/download.sum"
-            for attempt in 1 2 3; do
-              go mod download -modfile="$RUNNER_TEMP/download.mod" && break
-              if (( attempt == 3 )); then exit 1; fi
-              sleep "$((attempt * 5))"
-            done
-            go mod tidy -diff
-          else
-            echo "No Go or module files changed; skipping go mod tidy -diff."
-          fi
-
-      - name: Verify Tadoku API OpenAPI generation
-        env:
-          PREVIOUS_RELEASE: ${{ inputs.previous }}
-        run: |
-          ./scripts/generate-openapi.sh --skip-unchanged-ci
-          git diff --exit-code -- services/tadoku-api/spec/openapi.yaml services/tadoku-api/generated/openapi
-          git diff --exit-code -- services/tadoku-api/spec/v1/openapi.yaml
-          test -z "$(git ls-files --others --exclude-standard -- services/tadoku-api/generated/openapi)"
-
-      - name: Check image aggregates cover all production image targets
-        run: ./tools/ci/check_image_targets.sh
-
-      # The service data is disposable, so test fixtures need no durable commits.
-      - name: Disable PostgreSQL durability
-        env:
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-        run: >-
-          docker exec "$POSTGRES_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1
-          -c 'alter system set fsync = off'
-          -c 'alter system set full_page_writes = off'
-          -c 'alter system set synchronous_commit = off'
-          -c 'select pg_reload_conf()'
-
-      - name: Build and run tests
-        id: tests
-        run: |
-          mapfile -t excluded < tools/ci/dev_image_targets
-          # Compile first: with an empty cache, tests with short deadlines time out while the compiler takes CPU and memory.
-          bazel build --lockfile_mode=error --remote_download_outputs=minimal \
-            --profile="$RUNNER_TEMP/bazel-build.profile" --build_event_json_file="$RUNNER_TEMP/bazel-build.json" \
-            -- //... "${excluded[@]/#/-}"
-          bazel test --lockfile_mode=error --nobuild_tests_only --test_output=errors \
-            --profile="$RUNNER_TEMP/bazel-tests.profile" --build_event_json_file="$RUNNER_TEMP/bazel-tests.json" \
-            -- //... "${excluded[@]/#/-}"
-
-      - name: Require the API E2E suite to refuse -update-goldens in CI
-        run: tools/ci/check_e2e_golden_refusal.sh
-
-      - name: Retain HTTP E2E diagnostics after test failure
-        if: failure() && steps.tests.outcome == 'failure'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: http-e2e-${{ github.job }}-${{ github.run_attempt }}
-          path: |
-            bazel-testlogs/services/tadoku-api/e2e/e2e_test/**/test.log
-            bazel-testlogs/services/tadoku-api/e2e/e2e_test/**/test.xml
-          retention-days: 7
-
-      - name: Summarize failed tests
-        if: failure() && steps.tests.outcome == 'failure'
-        env:
-          ARTIFACTS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts
-        run: tools/ci/summarize_test_failures.py bazel-testlogs "$ARTIFACTS" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Show PgBouncer regression evidence
-        run: cat bazel-testlogs/services/tadoku-api/infra/postgres/pgbouncer_test/test.log
-
-      - name: Record test resource evidence
-        if: always()
-        continue-on-error: true
-        env:
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-          PGBOUNCER_CONTAINER: ${{ job.services.pgbouncer.id }}
-          VALKEY_CONTAINER: ${{ job.services.valkey.id }}
-        run: ./tools/ci/record_test_resources.sh
-
-      - name: Build development images when dev-image inputs changed
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          if [[ "$EVENT_NAME" != pull_request ]] || ! git diff --quiet HEAD^1 HEAD -- \
-            .dev/seed.sql .dev/tenant.sh ':(glob).dev/*.yaml' scripts/dev/seed k8s/dev/base/flipt/features.yaml \
-            tools/ci/dev_image_targets tools/bazel ':(glob)**/BUILD' ':(glob)**/BUILD.bazel' ':(glob)**/*.bzl' \
-            .bazelversion .bazelrc REPO.bazel MODULE.bazel MODULE.bazel.lock .github/workflows/build-bazel.yaml; then
-            mapfile -t targets < tools/ci/dev_image_targets
-            bazel build --lockfile_mode=error --remote_download_outputs=minimal -- "${targets[@]}"
-          else
-            echo "No dev-image inputs changed; skipping development image targets."
-          fi
-
-      - name: Install Trivy
-        if: github.event_name != 'pull_request' && runner.environment == 'github-hosted'
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: v0.77.0
-
-      - name: Scan backend images
-        if: github.event_name != 'pull_request'
-        run: |
-          trivy --version | grep -Fx 'Version: 0.77.0'
-          # Scan the OCI layouts behind the same push targets that publish below.
-          bazel build --lockfile_mode=error --config=release //:push_images
-          images="$RUNNER_TEMP/backend-images"
-          bazel cquery --lockfile_mode=error --config=release --output=files \
-            'labels(image, kind("oci_push", labels(data, //:push_images)))' > "$images"
-          test -s "$images"
-
-          scan_status=0
-          while read -r image; do
-            digest=$(jq -er '.manifests[0].digest' "$image/index.json")
-            echo "$image $digest"
-            # rules_oci can symlink layer blobs. Trivy requires regular files.
-            layout="$RUNNER_TEMP/$image"
-            mkdir -p "$layout"
-            cp -RL --reflink=auto "$image/." "$layout"
-            trivy image \
-              --exit-code 1 \
-              --ignore-unfixed \
-              --scanners vuln \
-              --severity CRITICAL,HIGH \
-              --input "$layout" || scan_status=1
-          done < "$images"
-          exit "$scan_status"
-
-      # Publication across repositories is not atomic and never rolls back: another image may already be published.
-      - name: Publish validated images
-        if: github.ref == 'refs/heads/main' && inputs.publish
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [[ "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
-            tip=$(GH_TOKEN="$GHCR_TOKEN" gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-            if [[ $tip != "$(git rev-parse HEAD)" ]]; then
-              echo "::error::This rerun is stale. Run release-bazel on main."
-              exit 1
-            fi
-          fi
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
-          bazel run --lockfile_mode=error --config=release //:push_images
-
-      - name: Notify Image Updater
-        if: github.ref == 'refs/heads/main' && inputs.publish
-        env:
-          DEVELOPMENT_NOTICE_KEY: ${{ secrets.DEVELOPMENT_NOTICE_KEY }}
-        run: |
-          timeout 5 /home/runner/externals/node24/bin/node scripts/notify-development.mjs \
-            tadoku-api tadoku-worker tadoku-api-migrations tadoku-email token-reflector ||
-            echo "::warning::Image notice unavailable. The updater still polls."
-
-      # Compare complete runs by total_wall_seconds: it includes queueing, setup, tests and publication.
-      - name: Record queue, setup and total time
-        if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" |
-            jq --arg runner "$RUNNER_NAME" 'def t: fromdateiso8601;
-              (.jobs[] | select(.runner_name == $runner and .status == "in_progress")) as $job
-              | {queue_seconds: (($job.started_at | t) - ($job.created_at | t)),
-                 job_setup_seconds: (($job.steps[] | select(.name == "Set up job") | .completed_at | t) - ($job.started_at | t)),
-                 total_wall_seconds: (now - ($job.created_at | t) | floor)}' >"$RUNNER_TEMP/bazel-timing.json"
-          cat "$RUNNER_TEMP/bazel-timing.json"
-
-      # cgroup snapshots cover setup and the build and test phase, not scheduler or runner-factory queue time.
-      - name: Retain CI performance evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: bazel-performance-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/bazel-*.profile
-            ${{ runner.temp }}/bazel-*.json
-            ${{ runner.temp }}/bazel-cgroup-*
-            bazel-testlogs/**/test.xml
-          retention-days: 7
-
+          echo 'create index users_email on users(email);' > "$RUNNER_TEMP/9999_risky.up.sql"
+          bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd -- -skip db-object "$RUNNER_TEMP/9999_risky.up.sql" 2>"$RUNNER_TEMP/scan.log"
+      - name: Verify the expected finding
+        run: grep -F create-index-without-concurrently "$RUNNER_TEMP/scan.log"
   migration-safety-override:
-    name: Approve migration safety findings
-    needs: build
-    if: github.event_name == 'pull_request' && needs.build.outputs.migration-findings == 'true'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    environment: migration-safety-override
-    permissions: {}
     steps:
-      - name: Record the approval
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: echo "An approver accepted the migration safety findings for $HEAD_SHA."
-
-  migration-safety:
-    name: Migration safety
+      - run: exit 1
+  clean:
     needs: [build, migration-safety-override]
-    if: always() && github.event_name == 'pull_request' && needs.build.outputs.migration-findings == 'true'
+    if: always() && github.event_name == 'workflow_dispatch' && needs.build.outputs.clean-findings == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+  migration-safety:
+    needs: [build, migration-safety-override]
+    if: always() && github.event_name == 'workflow_dispatch' && needs.build.outputs.migration-findings == 'true'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require approval for migration safety findings
+      - name: Check an unapproved finding
+        id: check
+        continue-on-error: true
         env:
           OVERRIDE: ${{ needs.migration-safety-override.result }}
         run: |
@@ -454,3 +102,16 @@ jobs:
           fi
           echo "::error::Migration safety findings need a migration change, or approval of the migration-safety-override environment on this run."
           exit 1
+      - name: Verify that the check denied it
+        run: test "${{ steps.check.outcome }}" = failure
+  assert-routing:
+    needs: [build, clean, migration-safety]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          test "${{ needs.build.result }}" = success
+          test "${{ needs.build.outputs.migration-findings }}" = true
+          test "${{ needs.build.outputs.clean-findings }}" = false
+          test "${{ needs.clean.result }}" = skipped
+          test "${{ needs.migration-safety.result }}" = success

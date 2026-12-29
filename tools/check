@@ -162,7 +162,7 @@ fi
 if has '^scripts/dev/|^Makefile$|^k8s/dev/base/routing/resources\.yaml$|^\.dev/acceptance\.md$|^\.claude/hooks/|^tools/queryclimb/(qualify|testdata/qualify/)|^scripts/(clean-branch-images|testdata/)|^tools/ci/(pr_branch_authorize|testdata/pr_branch_authorize/)|^\.github/workflows/(pr-branch|verify-dev-scripts)\.yaml$'; then
   run 'for test in scripts/dev/*_test.sh scripts/clean-branch-images_test.sh tools/ci/pr_branch_authorize_test.sh tools/queryclimb/qualify_test.sh .claude/hooks/*_test.sh; do "$test" || exit 1; done'
 fi
-if has '^scripts/ops/|^scripts/webv3-release-gate\.sh$|^frontend/apps/webv3/e2e/release-gate-|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
+if has '^scripts/ops/|^scripts/webv3-release-gate|^frontend/apps/webv3/e2e/release-gate-|^tools/ci/image_migrations\.sh$|^tools/test-services\.sh$|^\.github/workflows/verify-ops-scripts\.yaml$'; then
   if $all; then
     run scripts/ops/check.sh --all
   else
@@ -192,7 +192,7 @@ if has '^\.github/workflows/race-bazel\.yaml$'; then
   run "$services"' bazel test --lockfile_mode=error --@rules_go//go/config:race --nocache_test_results --test_output=errors' \
     "\$(bazel query --lockfile_mode=error 'attr(tags, \"(\\[| )race(,|\\])\", tests(//services/tadoku-api/...))')"
 fi
-if has '^frontend/|^\.github/actions/webv3-dev-cli/action\.yml$|^scripts/(webv3-release-gate|current-frontend)\.sh$|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
+if has '^frontend/|^\.github/actions/webv3-dev-cli/action\.yml$|^scripts/(webv3-release-gate|current-frontend\.sh$)|^\.github/workflows/(build-frontend-[^/]+|verify-frontend-lint)\.yaml$'; then
   # The inputs that verify-frontend-lint.yaml's "Check whether linter self-test inputs changed" step lists.
   lint_rules='' paper=''
   if has '^frontend/(\.oxlintrc[^/]*\.json$|paper-boundaries\.json$|package\.json$|pnpm-lock\.yaml$|packages/(lint|paper-ui)/|packages/api-client/tsconfig\.json$|scripts/(check-(lint|paper-lint|config|config\.test|paper-boundaries|paper-boundaries\.test)|lint-(batch-runner|compat|cases-[^/]*))\.mjs$)|^\.github/workflows/verify-frontend-lint\.yaml$'; then

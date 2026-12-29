@@ -38,7 +38,7 @@ on:
       - "frontend/packages/lint/**"
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
-      - "scripts/webv3-release-gate.sh"
+      - "scripts/webv3-release-gate*"
       - ".github/actions/webv3-dev-cli/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
@@ -66,7 +66,7 @@ on:
       - "frontend/packages/lint/**"
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
-      - "scripts/webv3-release-gate.sh"
+      - "scripts/webv3-release-gate*"
       - ".github/actions/webv3-dev-cli/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
@@ -130,7 +130,7 @@ jobs:
             exit 0
           fi
           git fetch --no-tags --depth=1 origin refs/heads/main
-          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend scripts/webv3-release-gate.sh .github/actions/webv3-dev-cli '.github/workflows/build-frontend-webv3*.yaml'; then
+          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend 'scripts/webv3-release-gate*' .github/actions/webv3-dev-cli '.github/workflows/build-frontend-webv3*.yaml'; then
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
             status=$?

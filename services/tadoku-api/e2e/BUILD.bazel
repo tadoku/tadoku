@@ -213,7 +213,7 @@ go_test(
     ],
     shard_count = select({
         ":race_enabled": 1,
-        "//conditions:default": 5,
+        "//conditions:default": 4,
     }),
     tags = [
         "no-remote-exec",

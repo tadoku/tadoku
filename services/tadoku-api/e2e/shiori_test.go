@@ -27,8 +27,8 @@ import (
 // another Tadoku account, forgets it.
 func TestShiori(t *testing.T) {
 	g := startOAuthGateway(t)
-	owner, alice, bob := g.user(true), g.user(true), g.user(true)
-	ownerCookie, aliceCookie, bobCookie := g.signIn(owner), g.signIn(alice), g.signIn(bob)
+	owner, alice, bob, carol := g.user(true), g.user(true), g.user(true), g.user(true)
+	ownerCookie, aliceCookie, bobCookie, carolCookie := g.signIn(owner), g.signIn(alice), g.signIn(bob), g.signIn(carol)
 	g.account("Shiori", "POST", "/api/internal/identity/oauth/apps", ownerCookie,
 		`{"name":"Shiori","scopes":["profile:read","logs:write"],"server":true,"redirect_uris":[]}`, 201)
 	shioriID, clientID := g.clientID("Shiori")
@@ -114,6 +114,7 @@ func TestShiori(t *testing.T) {
 	denied := link("denier", aliceCookie, false)
 	aliceLink := link("alice#1", aliceCookie, true)
 	bobLink := link("bob#2", bobCookie, true)
+	ownerLink := link("owner#3", ownerCookie, true)
 	polls.Wait()
 	if err := denied.err; err == nil || !strings.Contains(err.Error(), "access_denied") {
 		t.Fatalf("denied link: err %v, want access_denied", err)
@@ -121,6 +122,10 @@ func TestShiori(t *testing.T) {
 	if _, _, err := shiori.Log(t.Context(), "denier", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("denied link stored a connection: err %v", err)
 	}
+	if err := ownerLink.err; err != nil {
+		t.Fatalf("link owner#3: %v", err)
+	}
+	logAs("owner#3: first log", "owner#3", entry, owner)
 
 	for _, each := range []struct {
 		discordID string
@@ -197,7 +202,7 @@ func TestShiori(t *testing.T) {
 		t.Fatalf("second unlink of alice#1: %v (unlinked %t)", err, unlinked)
 	}
 	aliceRelink := link("alice#1", aliceCookie, true)
-	ownerLink := link("owner#3", ownerCookie, true)
+	ownerRelink := link("owner#3", carolCookie, true)
 	polls.Wait()
 	if err := aliceRelink.err; err != nil {
 		t.Fatalf("relink alice#1: %v", err)
@@ -213,14 +218,8 @@ func TestShiori(t *testing.T) {
 	if _, _, err := shiori.Log(t.Context(), "bob#2", entry); !errors.Is(err, bot.ErrNotLinked) {
 		t.Fatalf("bob#2: log after removing the app: err %v, want not linked", err)
 	}
-	if err := ownerLink.err; err != nil {
-		t.Fatalf("link owner#3: %v", err)
-	}
-	logAs("owner#3: first log", "owner#3", entry, owner)
-	ownerRelink := link("owner#3", aliceCookie, true)
-	polls.Wait()
 	if err := ownerRelink.err; err != nil {
-		t.Fatalf("relink owner#3 to alice: %v", err)
+		t.Fatalf("relink owner#3 to carol: %v", err)
 	}
 	wantProblem("owner#3: log after relinking to another account", "owner#3", bot.Draft{Amount: "7"},
 		"Add a language and an activity.")

@@ -55,6 +55,8 @@ administrators get neither of those two.
   original control on failure. Publish moves focus to Save changes.
   Publish now, Unschedule and Unpublish keep focus in the Status row,
   on the action that failed or on the one that replaced it.
+  Publish a page with `#3` in its slug. View on site must open that page with
+  `%233` in the path.
 - In Users, Posts, Pages and Announcements with more than 20 records, follow
   Next and open page 2 directly. Check that the tab title includes page 2.
   Open a record and check its own title, then go Back to the list. Page 1

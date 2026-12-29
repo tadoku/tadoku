@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { watchToast } from './contest-announcement'
 import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, register, submitLog, type Contest, type Logs, type NewLog, day } from './contest-profile'
-import { accountId, activityEntries, admin, api, expect, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
+import { accountId, activityEntries, admin, api, expect, hydrated, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score, standingRows } from './standings'
 
 interface Profile { scores: { language_code: string; score: number }[] }
@@ -69,6 +69,7 @@ test('the server-rendered updates feed lists the API\'s contest logs, pages thro
 
   const live = await browser.newPage()
   await live.goto(`/contests/${contest.id}/leaderboard/1`)
+  await hydrated(live)
   await live.getByRole('link', { name: 'Activity', exact: true }).click()
   await expect(live).toHaveURL(new RegExp(`${updatesPath(contest.id)}$`))
   if (first.total_size > 25) {

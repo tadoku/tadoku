@@ -16,6 +16,7 @@ import (
 )
 
 func TestWorkerCountsOnlyTerminalFailures(t *testing.T) {
+	t.Parallel()
 	f, err := newWorkerFixture(tenant.WithKey(t.Context(), tenant.Production()))
 	if err != nil {
 		t.Fatal(err)

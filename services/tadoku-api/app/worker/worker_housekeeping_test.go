@@ -24,6 +24,7 @@ import (
 )
 
 func TestBaseWorkerHousekeepingUsesAllTenants(t *testing.T) {
+	t.Parallel()
 	f, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -125,6 +126,7 @@ func TestBaseWorkerHousekeepingUsesAllTenants(t *testing.T) {
 }
 
 func TestWorkerCleansUpExpiredCompletedJobsAtStartup(t *testing.T) {
+	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
 	f, fixtureErr := newWorkerFixture(tenantCtx)
 	if fixtureErr != nil {
@@ -335,6 +337,7 @@ func (tracer *emailMaintenanceTracer) seen() []string {
 }
 
 func TestMaintainEmailsStopsAfterBoundedCancellation(t *testing.T) {
+	t.Parallel()
 	database, err := testpostgres.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -392,6 +395,7 @@ func TestMaintainEmailsStopsAfterBoundedCancellation(t *testing.T) {
 }
 
 func TestMaintainEmailsOmitsCanceledTenantListError(t *testing.T) {
+	t.Parallel()
 	database, err := testpostgres.New(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -425,6 +429,7 @@ func TestMaintainEmailsOmitsCanceledTenantListError(t *testing.T) {
 }
 
 func TestExpireCredentialsPurgesSignInsAfterTheCredentialPass(t *testing.T) {
+	t.Parallel()
 	f, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)

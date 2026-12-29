@@ -30,6 +30,7 @@ func (handler *jobTenantHandler) Handle(ctx context.Context, record slog.Record)
 }
 
 func TestWorkerObservationUsesPersistedTenant(t *testing.T) {
+	t.Parallel()
 	fixture, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)

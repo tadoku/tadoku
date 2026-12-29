@@ -145,7 +145,7 @@ export const FilterMenu = forwardRef<FilterMenuHandle, FilterMenuProps>(function
     <>
       <FunnelIcon className={iconClassName("compact")} aria-hidden="true" />
       <span className="sr-only">{count ? `${label}, ${count} selected: ${selectionLabels.join(", ")}` : label}</span>
-      <span aria-hidden="true" className="truncate">{count ? selectionLabels.slice(0, 2).join(", ") : label}</span>
+      <span aria-hidden="true" className="truncate leading-150">{count ? selectionLabels.slice(0, 2).join(", ") : label}</span>
       {count > 2 ? <span aria-hidden="true" className="flex-none tabular-nums">+{count - 2}</span> : null}
       <ChevronDownIcon className={iconClassName("compact")} aria-hidden="true" />
     </>

@@ -24,6 +24,7 @@ go_test(
         "register_test.go",
     ],
     env_inherit = ["TADOKU_TEST_POSTGRES_URL"],
+    shard_count = 4,
     tags = [
         "no-remote-exec",
         "requires-network",

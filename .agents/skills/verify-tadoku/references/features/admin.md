@@ -64,6 +64,9 @@ administrators get neither of those two.
   Next and open page 2 directly. Check that the tab title includes page 2.
   Open a record and check its own title, then go Back to the list. Page 1
   should omit the number and no list title should include the search query.
+  In Posts, Pages and Announcements, try a 51-letter namespace. The picker
+  should stay open with an error and a direct editor link should return 404.
+  Remove one letter, open the namespace and save a draft there.
   For Posts, Pages and Announcements, open a populated namespace with
   `?page=99` beyond its last page. Follow **Go to the first page** and check
   that the same namespace's records appear. An empty namespace has no such link.

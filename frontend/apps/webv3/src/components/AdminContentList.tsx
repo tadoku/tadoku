@@ -248,7 +248,7 @@ function NamespaceForm({ namespace, listHref, label = 'Namespace', submitLabel =
         <form.AppField
           name="namespace"
           validators={{
-            onSubmit: ({ value }) => namespacePattern.test(value.trim()) ? undefined : 'Use lowercase letters, digits and hyphens.',
+            onSubmit: ({ value }) => namespacePattern.test(value.trim()) ? undefined : 'Use 1 to 50 lowercase letters, digits or hyphens.',
           }}
         >
           {field => <field.Input label={label} className="min-w-0 max-w-filter-search-max flex-1" autoCapitalize="off" spellCheck={false} />}

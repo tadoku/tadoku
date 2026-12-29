@@ -24,7 +24,8 @@ leaderboard values; don't edit seed logs or another run's records.
    description-only edit. Adding one more character should focus Tags on submit
    and leave the saved log unchanged.
    Enter `İ`, `i`, `ΟΣ` and `οσ` as tags. Check for two chips before saving and
-   two tags, `i` and `οσ`, on the reloaded log.
+   two tags, `i` and `οσ`, on the reloaded log. Open the learner's all-time
+   profile with `?tag=İ` and then `?tag=ΟΣ`. Both must count that log.
    On touch, hold the suggestions response while typing `bo` in Tags. Release
    it and tap where Add “bo” was. Check for the `bo` chip with the menu both
    above and below the field. Repeat on edit and with `book`, where the

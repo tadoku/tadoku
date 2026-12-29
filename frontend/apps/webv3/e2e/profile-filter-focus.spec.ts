@@ -1,9 +1,20 @@
 import type { Locator } from '@playwright/test'
-import { api, expect, hydrated, test } from './logging-fixtures'
+import { api, expect, hydrated, statValue, test } from './logging-fixtures'
 
 /** Resolves once `popup` has finished opening, so its boxes are final. */
 const opened = (popup: Locator) =>
   popup.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
+
+test('profile links match tags using the same lowercase spelling as saved logs', async ({ learner, page }) => {
+  const response = await learner.context.request.post(`${api}/immersion/logs`, {
+    data: { language_code: 'jpn', activity_id: 2, duration_seconds: 600, tags: ['ΟΣ', 'İ'], registration_ids: [] },
+  })
+  expect(response.status()).toBe(200)
+  for (const tag of ['ΟΣ', 'İ']) {
+    await page.goto(`/profile/${learner.id}/statistics/all?tag=${tag}`)
+    await expect(statValue(page, 'Logs')).toHaveText('1 of 1')
+  }
+})
 
 for (const phone of [false, true]) {
   test(`Filters keeps keyboard focus after Show all, Clear and unchecking a tag in the ${phone ? 'sheet' : 'menu'}`, async ({ learner, page }) => {

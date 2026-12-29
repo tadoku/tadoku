@@ -1,5 +1,6 @@
 import type { FilterMenuSection, FilterMenuValue } from 'paper-ui'
 import { z } from './zod'
+import { normalizeTag } from './log-draft'
 import { activityId, activitySlug, type ActivitySlug } from './activity'
 import type { ImmersionContestProfileSummary } from 'api-client'
 
@@ -20,8 +21,8 @@ export const logFiltersSchema = z.object({
 
 export type LogFilters = z.infer<typeof logFiltersSchema>
 
-const values = (raw: unknown) =>
-  (Array.isArray(raw) ? raw : [raw]).flatMap(value => (typeof value === 'string' ? [value.trim()] : []))
+const values = (raw: unknown, normalize = (value: string) => value.trim()) =>
+  (Array.isArray(raw) ? raw : [raw]).flatMap(value => (typeof value === 'string' ? [normalize(value)] : []))
 
 const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0, limit)
 
@@ -34,7 +35,7 @@ export function parseFilters(search: Record<string, unknown>): ProfileFilters {
   return {
     language: distinct(values(search.language).filter(code => /^[\w-]{1,10}$/.test(code)), 10),
     activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined), 10) as ActivitySlug[],
-    tag: distinct(values(search.tag).map(tag => tag.toLowerCase()).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
+    tag: distinct(values(search.tag, normalizeTag).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
   }
 }
 

@@ -325,25 +325,26 @@ jobs:
             echo "No dev-image inputs changed; skipping development image targets."
           fi
 
-      - name: Print release image digests
+      - name: Install Trivy
+        if: github.event_name != 'pull_request' && runner.environment == 'github-hosted'
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+
+      - name: Prepare release images and Trivy database
         if: github.event_name != 'pull_request'
         run: |
+          trivy --version | grep -Fx 'Version: 0.77.0'
+          trivy image --download-db-only &
+          db=$!
           targets='set(//services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image)'
           bazel build --lockfile_mode=error --config=release //services/tadoku-api:image //services/tadoku-api/cmd/tadoku-worker:image
           while read -r image; do
             printf '%s ' "$image"
             jq -r '.manifests[0].digest' "$image/index.json"
           done < <(bazel cquery --lockfile_mode=error --config=release --output=files "$targets")
-
-      - name: Load backend images for scanning
-        if: github.event_name != 'pull_request'
-        run: bazel run --lockfile_mode=error --config=release //:load_images
-
-      - name: Install Trivy
-        if: github.event_name != 'pull_request' && runner.environment == 'github-hosted'
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: v0.77.0
+          bazel run --lockfile_mode=error --config=release //:load_images
+          wait "$db"
 
       - name: Scan backend images
         if: github.event_name != 'pull_request'
@@ -357,7 +358,6 @@ jobs:
             ghcr.io/tadoku/tadoku/tadoku-email:latest
             ghcr.io/tadoku/tadoku/token-reflector:latest
         run: |
-          trivy --version | grep -Fx 'Version: 0.77.0'
           scan_status=0
           while read -r image; do
             [[ -z "${image}" ]] && continue

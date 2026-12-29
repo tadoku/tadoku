@@ -22,6 +22,7 @@ func TestUpdatePage(t *testing.T) {
 		{description: []string{"missing", "html"}, want: http.StatusBadRequest},
 		{description: []string{"null", "html"}, want: http.StatusBadRequest},
 		{description: []string{"single", "rune", "slug"}, want: http.StatusBadRequest},
+		{description: []string{"dot", "dot", "slug"}, want: http.StatusBadRequest},
 		{description: []string{"nul", "title"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "id"}, want: http.StatusBadRequest},
 		{description: []string{"zero", "id"}, want: http.StatusBadRequest},

@@ -2,6 +2,7 @@ package logs
 
 import (
 	"context"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -134,6 +135,8 @@ func completeSummary(summary *ContestProfileSummary) ([]DayScore, error) {
 		summary.Activities[i].ActivityName = activity.Name
 	}
 
+	const scale = 10_000
+	var dayUnits float64
 	totals := []DayScore{}
 	for _, day := range summary.Days {
 		summary.Score += day.Score
@@ -143,8 +146,10 @@ func completeSummary(summary *ContestProfileSummary) ([]DayScore, error) {
 		if last < 0 || !totals[last].Date.Equal(day.Date) {
 			totals = append(totals, DayScore{Date: day.Date})
 			last++
+			dayUnits = 0
 		}
-		totals[last].Score += day.Score
+		dayUnits += math.Round(float64(day.Score) * scale)
+		totals[last].Score = float32(dayUnits / scale)
 	}
 
 	summary.ActiveDays = len(totals)

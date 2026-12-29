@@ -13,7 +13,7 @@ import type { Read } from '../lib/result'
 import { stringifySearch } from '../lib/search'
 import { ActivityCalendar } from './ActivityCalendar'
 import { Breakdown, TagBreakdown } from './Breakdown'
-import { ProfileFilterMenu } from './ContestProfileFilters'
+import { FilterLimitErrors, ProfileFilterMenu } from './ContestProfileFilters'
 import { ProfileHeader } from './ProfileHeader'
 import { PageTabs } from './PageTabs'
 import { AppLink, renderLink } from './router-link'
@@ -77,6 +77,7 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
           />
         </div>
         <div className="p-8 max-tablet:p-4">
+          <FilterLimitErrors filters={filters} className="mb-6" />
           {empty ? (
             <EmptyState
               variant="plain"

@@ -9,8 +9,10 @@ function shown(section: FilterMenuSection, count: number, expanded: boolean) {
   return section.values.filter((value, index) => index < count || section.selected.includes(value.value));
 }
 
+export const full = (section: FilterMenuSection) => section.max !== undefined && section.selected.length >= section.max;
+
 export const inapplicable = (section: FilterMenuSection, value: FilterMenuValue) =>
-  value.points <= 0 && !section.selected.includes(value.value);
+  (value.points <= 0 || full(section)) && !section.selected.includes(value.value);
 
 export function useSections(visibleCount: number, onChange: FilterMenuProps["onChange"]) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());

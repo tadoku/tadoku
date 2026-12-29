@@ -1,7 +1,7 @@
 import { useHydrated } from '@tanstack/react-router'
-import { AppliedFilters, Button, FilterMenu, buttonClassName, cn, surface, type FilterMenuHandle, type FilterMenuSection } from 'paper-ui'
+import { AppliedFilters, Button, FilterMenu, Flash, buttonClassName, cn, surface, type FilterMenuHandle, type FilterMenuSection } from 'paper-ui'
 import type { Ref } from 'react'
-import { filterCount, noFilters, type ProfileFilters } from '../lib/contest-filters'
+import { filterCount, limitErrors, noFilters, type ProfileFilters } from '../lib/contest-filters'
 import type { ActivitySlug } from '../lib/activity'
 import { scoreFormat } from '../lib/format'
 
@@ -82,6 +82,12 @@ export function ProfileFilterMenu({ menu, sections, action, resultLabel, onChang
       </form>
     </details>
   )
+}
+
+/** Names each filter holding more values than it accepts, which the plain form can submit. */
+export function FilterLimitErrors({ filters, className }: { filters: ProfileFilters; className?: string }) {
+  const errors = limitErrors(filters)
+  return errors.length ? <Flash variant="danger" role="alert" className={className}>{errors.join(' ')}</Flash> : null
 }
 
 /** The applied values as removable chips with Clear all and the filtered count, under the Activity heading. */

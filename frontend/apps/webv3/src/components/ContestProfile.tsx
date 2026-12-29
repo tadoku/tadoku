@@ -12,7 +12,7 @@ import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
 import { Breakdown, TagBreakdown } from './Breakdown'
 import { ContestLogs } from './ContestUpdates'
-import { ProfileAppliedFilters, ProfileFilterMenu } from './ContestProfileFilters'
+import { FilterLimitErrors, ProfileAppliedFilters, ProfileFilterMenu } from './ContestProfileFilters'
 import { renderLink } from './router-link'
 import { PageActions } from './PageActions'
 type Found = Extract<Profile, { status: 'found' }>
@@ -79,6 +79,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
             />
           )}
         />
+        <FilterLimitErrors filters={filters} className="mb-4" />
         <ProfileAppliedFilters
           filters={filters}
           labels={{ language: languageName, activity: activityName }}

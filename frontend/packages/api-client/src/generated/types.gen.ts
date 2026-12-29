@@ -167,6 +167,11 @@ export type ImmersionActivitySplit = {
 
 export type ImmersionLogConfigurationOptions = ImmersionLanguages & ImmersionActivities & ImmersionUnits & {
     user_language_codes?: Array<string>;
+    /**
+     * Always true. Clients can ignore this field.
+     *
+     * @deprecated
+     */
     scoring_engine_enabled: boolean;
 };
 

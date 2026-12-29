@@ -1845,11 +1845,14 @@ type ImmersionLog struct {
 
 // ImmersionLogConfigurationOptions defines model for ImmersionLogConfigurationOptions.
 type ImmersionLogConfigurationOptions struct {
-	Activities           []ImmersionActivity `json:"activities"`
-	Languages            []ImmersionLanguage `json:"languages"`
-	ScoringEngineEnabled bool                `json:"scoring_engine_enabled"`
-	Units                []ImmersionUnit     `json:"units"`
-	UserLanguageCodes    *[]string           `json:"user_language_codes,omitempty"`
+	Activities []ImmersionActivity `json:"activities"`
+	Languages  []ImmersionLanguage `json:"languages"`
+
+	// ScoringEngineEnabled Always true. Clients can ignore this field.
+	// Deprecated: Scoring is always enabled.
+	ScoringEngineEnabled bool            `json:"scoring_engine_enabled"`
+	Units                []ImmersionUnit `json:"units"`
+	UserLanguageCodes    *[]string       `json:"user_language_codes,omitempty"`
 }
 
 // ImmersionLogCreateConflictResponse defines model for ImmersionLogCreateConflictResponse.

@@ -28,6 +28,14 @@ already waiting, and the gateway answered those requests with a 503.
 check. `node frontend/scripts/smoke-webv3-heap.mjs --help` describes the heap
 check, which fails an image that keeps finished requests in memory.
 
+On ready pull requests, three runners check the image in parallel. The
+`runtime` runner checks the server and page budgets. The `browsers` runner
+runs the full browser suite and checks client error reports. The `array`
+runner repeats the language tests with a list of allowed languages. The
+`run` check requires all three. Browser reports are in
+`webv3-container-journeys-browsers` and `webv3-container-journeys-array`.
+On main and by default locally, one process runs all three checks.
+
 The smoke check also fails when a first visit to the home, contest or profile
 page takes more requests, more KiB of scripts, styles, fonts and images, or
 more milliseconds until it has hydrated than the budget in

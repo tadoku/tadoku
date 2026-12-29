@@ -6,14 +6,15 @@ import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { serverFunctionId } from '../apps/webv3/server-function-id.mjs'
 import { checkPageBudgets } from './smoke-webv3-budget.mjs'
-import { apiPort, checkLanguageShapes, checkLogRates, checkStall, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
+import { apiPort, checkLanguageShapes, checkLogRates, checkOutage, checkStall, contest, fixture, fixtureOptions, learner, requestIds, writes } from './smoke-webv3-fixture.mjs'
 
 const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
 
 Runs a Webv3 image against a synthetic GET-only API and retains a browser report, container log and result under
 PLAYWRIGHT_OUTPUT_DIR (default /tmp/tadoku-webv3-image). It proves container behavior only, not the real API,
 authentication, DNS, ingress or deployment. It needs Docker on Linux and Node 22, and removes only its own containers.
-build-frontend-webv3.yaml runs it on Webv3 pull requests unless they are drafts. From frontend/:
+CI runs runtime, browsers and array on separate runners for ready PRs. Set WEBV3_IMAGE_CHECK to one of these
+to reproduce a single job, or leave it unset for the complete check. From frontend/:
 
   docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:check .
   pnpm --filter webv3 exec playwright install --with-deps chromium webkit
@@ -90,16 +91,11 @@ let container
 let developmentContainer
 const runtimeLinks = []
 const mutationProtection = []
-let outcome = 'failed'
-try {
-  container = docker('run', '-d', '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
-    '--label', 'tadoku.check=webv3-image', '--add-host', 'host.docker.internal:host-gateway',
-    '-p', '127.0.0.1::3000', '-e', `TADOKU_API_URL=http://host.docker.internal:${apiPort}`, image)
-  const info = JSON.parse(docker('inspect', container))[0]
+const part = process.env.WEBV3_IMAGE_CHECK ?? 'all'
+
+async function checkRuntime(base) {
   assert.deepEqual(JSON.parse(docker('exec', container, 'node', '-e',
     'console.log(JSON.stringify([process.getuid(), process.getgid()]))')), [1000, 1000])
-  const base = `http://127.0.0.1:${info.NetworkSettings.Ports['3000/tcp'][0].HostPort}`
-  await waitForHealth(base)
   for (const path of ['/pages/%FF', '/pages/%E0%A4', '/pages/%']) {
     const answer = await fetch(base + path, { signal: AbortSignal.timeout(5_000) }).catch(() => assert.fail(`${path} hung`))
     assert([400, 404].includes(answer.status), `${path} answered ${answer.status}`)
@@ -236,6 +232,9 @@ try {
   assert(assets.length > 0, 'SSR has no built assets')
   for (const [, asset] of assets) assert((await fetch(new URL(asset, base), { signal: AbortSignal.timeout(5_000) })).ok, `Asset missing: ${asset}`)
   await checkPageBudgets(base, artifacts)
+}
+
+async function checkBrowsers(base) {
   const runPlaywright = (extraArgs, outputDir) => new Promise((resolve, reject) => {
     const child = spawn('pnpm', ['--filter', 'webv3', 'test:e2e', '--workers=4', '--fully-parallel', ...extraArgs], {
       stdio: 'inherit', env: { ...process.env, WEBV3_BASE_URL: base,
@@ -244,8 +243,8 @@ try {
     child.once('error', reject)
     child.once('exit', resolve)
   })
-  assert.equal(await runPlaywright([], artifacts), 0, 'Browser journeys failed')
-  if (fixtureOptions.languageFixture !== 'array') {
+  if (part !== 'array') assert.equal(await runPlaywright([], artifacts), 0, 'Browser journeys failed')
+  if (part === 'array' || (part === 'all' && fixtureOptions.languageFixture !== 'array')) {
     const prevFixture = fixtureOptions.languageFixture
     fixtureOptions.languageFixture = 'array'
     try {
@@ -258,6 +257,7 @@ try {
       fixtureOptions.languageFixture = prevFixture
     }
   }
+  if (part === 'array') return
   // client-errors.spec.ts threw in the page and posted reports the endpoint must refuse.
   const containerLog = docker('logs', container)
   const clientErrors = containerLog.split('\n').filter(line => line.includes('"event":"client_error"')).map(line => JSON.parse(line))
@@ -272,29 +272,21 @@ try {
     for (const secret of ['SECRET', 'token=', 'alice@example.com']) assert(!text.includes(secret), `${secret} reached the log: ${text}`)
     for (const frame of ['index-abc.js:12:34', 'index-abc.js:56:78', 'index-abc.js:9:10']) assert(text.includes(frame), `Lost ${frame}: ${text}`)
   }
-  const newLog = await fetch(`${base}/logs/new`)
-  assert.equal(newLog.status, 200)
-  assert((await newLog.text()).includes('Sign in to log activity'), 'Anonymous native logging prompt missing')
+}
+
+let outcome = 'failed'
+try {
+  assert(['all', 'runtime', 'browsers', 'array'].includes(part), 'Unknown Webv3 image check')
+  container = docker('run', '-d', '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
+    '--label', 'tadoku.check=webv3-image', '--add-host', 'host.docker.internal:host-gateway',
+    '-p', '127.0.0.1::3000', '-e', `TADOKU_API_URL=http://host.docker.internal:${apiPort}`, image)
+  const info = JSON.parse(docker('inspect', container))[0]
+  const base = `http://127.0.0.1:${info.NetworkSettings.Ports['3000/tcp'][0].HostPort}`
+  await waitForHealth(base)
+  if (part === 'all' || part === 'runtime') await checkRuntime(base)
+  if (part !== 'runtime') await checkBrowsers(base)
+  if (part === 'all' || part === 'runtime') await checkOutage(base, container)
   assert.deepEqual(writes, [], 'Application attempted upstream writes')
-  await new Promise(resolve => fixture.close(resolve))
-  const health = await fetch(`${base}/healthz`, { signal: AbortSignal.timeout(2_000) })
-  assert.equal(health.status, 200, 'API outage broke health')
-  assert.equal(await health.text(), 'ok\n')
-  // Without the API, a contest page's main read fails: 503, the error page, one record per failed read and one for the page.
-  const apiOutage = await fetch(`${base}/contests/${contest.id}/leaderboard/1`, { headers: { 'X-Request-ID': 'smoke-outage' } })
-  assert.equal(apiOutage.status, 503, 'An API outage did not answer 503')
-  assert((await apiOutage.text()).includes('This page couldn’t load'), 'An API outage did not render the error page')
-  const records = docker('logs', container).split('\n').filter(line => line.includes('"correlation_id":"smoke-outage"')).map(line => JSON.parse(line))
-  const failedReads = records.filter(record => record.event === 'upstream_failure').map(record => record.operation)
-  assert(failedReads.length > 0, 'An API outage logged no failed read')
-  assert.equal(new Set(failedReads).size, failedReads.length, 'An API outage logged a failed read twice')
-  assert.deepEqual(records.filter(record => record.event === 'ssr_error').map(record => record.status), [503], 'An API outage did not log exactly one page failure')
-  // A logout the API cannot confirm renders its error page in the app shell.
-  const logout = await fetch(`${base}/logout`, { method: 'POST', redirect: 'manual',
-    headers: { Origin: base.replace('http:', 'https:'), Cookie: 'tadoku_session=fixture', Accept: 'text/html' } })
-  const logoutHtml = await logout.text()
-  assert.equal(logout.status, 503)
-  assert(logoutHtml.includes('Log out is unavailable') && logoutHtml.includes('Skip to content'), 'Failed logout lost the app shell')
   outcome = 'passed'
 } finally {
   if (developmentContainer) {
@@ -306,8 +298,8 @@ try {
     docker('rm', '-f', container)
   }
   fixture.close()
-  await writeFile(`${artifacts}/result.json`, JSON.stringify({ outcome, image, nodeVersion: process.version,
+  await writeFile(`${artifacts}/result.json`, JSON.stringify({ outcome, part, image, nodeVersion: process.version,
     revision: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
     fixture: 'Synthetic local read-only contest and content API (null and array language lists); real API/auth/deployment unverified',
-    command: `node scripts/smoke-webv3-image.mjs ${image}`, writes, runtimeLinks, mutationProtection }, null, 2))
+    command: `WEBV3_IMAGE_CHECK=${part} node scripts/smoke-webv3-image.mjs ${image}`, writes, runtimeLinks, mutationProtection }, null, 2))
 }

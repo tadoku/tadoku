@@ -341,32 +341,44 @@ jobs:
         with:
           version: v0.77.0
 
+      - name: Compute Trivy DB cache bucket
+        id: trivy-db-bucket
+        if: github.event_name != 'pull_request'
+        run: echo "bucket=$(date -u +%Y-%m-%d)-$((10#$(date -u +%H) / 6))" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Trivy vulnerability database
+        if: github.event_name != 'pull_request'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy/db
+          key: trivy-db-v2-${{ steps.trivy-db-bucket.outputs.bucket }}
+
       - name: Scan backend images
         if: github.event_name != 'pull_request'
         run: |
           trivy --version | grep -Fx 'Version: 0.77.0'
-          # Scan the OCI layouts behind the same push targets that publish below.
           bazel build --lockfile_mode=error --config=release //:push_images
           images="$RUNNER_TEMP/backend-images"
           bazel cquery --lockfile_mode=error --config=release --output=files \
             'labels(image, kind("oci_push", labels(data, //:push_images)))' > "$images"
           test -s "$images"
-
+          trivy image --download-db-only --no-progress
           scan_status=0
+          pids=()
           while read -r image; do
             digest=$(jq -er '.manifests[0].digest' "$image/index.json")
             echo "$image $digest"
-            # rules_oci can symlink layer blobs. Trivy requires regular files.
             layout="$RUNNER_TEMP/$image"
             mkdir -p "$layout"
             cp -RL --reflink=auto "$image/." "$layout"
-            trivy image \
-              --exit-code 1 \
-              --ignore-unfixed \
-              --scanners vuln \
-              --severity CRITICAL,HIGH \
-              --input "$layout" || scan_status=1
+            trivy image --skip-db-update --cache-backend memory --exit-code 1 --ignore-unfixed --scanners vuln --severity CRITICAL,HIGH --input "$layout" &
+            pids+=("$!")
+            if (( ${#pids[@]} == 4 )); then
+              for pid in "${pids[@]}"; do wait "$pid" || scan_status=1; done
+              pids=()
+            fi
           done < "$images"
+          for pid in "${pids[@]}"; do wait "$pid" || scan_status=1; done
           exit "$scan_status"
 
       # Publication across repositories is not atomic and never rolls back: another image may already be published.

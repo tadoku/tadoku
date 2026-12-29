@@ -6,7 +6,7 @@ import { forcedHighlight, motion, surface } from "../../../foundations/recipes";
 import { cn, tv } from "../../../foundations/variants";
 import { Button, buttonClassName } from "../../actions/Button";
 import { Drawer } from "../../overlays/Drawer/Drawer";
-import { inapplicable, useSections } from "./useSections";
+import { full, inapplicable, useSections } from "./useSections";
 
 const filterMenu = tv({
   slots: {
@@ -22,6 +22,7 @@ const filterMenu = tv({
     section: "paper-filter-menu__section border-b border-rule-subtle py-1.5",
     header: "paper-filter-menu__header flex items-center justify-between gap-inline px-field-x pb-1 pt-1.5",
     label: "paper-filter-menu__label m-0 text-xs font-bold uppercase tracking-label text-muted",
+    limit: "paper-filter-menu__limit font-regular normal-case",
     clear: [
       "paper-filter-menu__clear cursor-pointer border-0 bg-transparent p-0 text-fine font-semibold text-link",
       "underline underline-offset-link hover:text-link-hover active:text-link-hover",
@@ -77,6 +78,8 @@ export interface FilterMenuSection {
   readonly label: string;
   readonly values: readonly FilterMenuValue[];
   readonly selected: readonly string[];
+  /** The most values the section accepts. Once that many are chosen, the others are disabled. */
+  readonly max?: number;
 }
 
 export interface FilterMenuProps {
@@ -187,6 +190,10 @@ interface PresentationProps {
   readonly loading: boolean;
 }
 
+function LimitReached({ section }: { readonly section: FilterMenuSection }) {
+  return full(section) ? <span className={slots.limit()}>, limit reached</span> : null;
+}
+
 function Loading({ className }: { readonly className?: string }) {
   return <p role="status" className={cn("m-0 py-2 text-sm text-muted", className)}>Loading…</p>;
 }
@@ -252,7 +259,10 @@ function DesktopMenu({
               return (
                 <Menu.Group key={section.id} className={slots.section()}>
                   <div className={slots.header()}>
-                    <Menu.GroupLabel className={slots.label()}>{section.label}</Menu.GroupLabel>
+                    <Menu.GroupLabel className={slots.label()}>
+                      {section.label}
+                      <LimitReached section={section} />
+                    </Menu.GroupLabel>
                     {section.selected.length ? (
                       <Menu.Item
                         className={slots.clear()}
@@ -372,7 +382,10 @@ function PhoneSheet({
         return (
           <div key={section.id} role="group" aria-labelledby={labelId} className={slots.sheetSection()} data-keeps-focus>
             <div className={slots.header({ className: "box-content min-h-target px-0" })}>
-              <p id={labelId} className={slots.label()}>{section.label}</p>
+              <p id={labelId} className={slots.label()}>
+                {section.label}
+                <LimitReached section={section} />
+              </p>
               {section.selected.length ? (
                 <button
                   type="button"

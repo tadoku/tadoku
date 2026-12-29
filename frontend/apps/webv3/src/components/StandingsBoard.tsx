@@ -9,7 +9,7 @@ import { countLabel, numberFormat } from '../lib/format'
 import { facetsQuery, standingsQuery, type StandingsScope } from '../lib/leaderboard'
 import { contestLanguagesQuery } from '../lib/registration'
 import type { Read } from '../lib/result'
-import { ProfileFilterMenu } from './ContestProfileFilters'
+import { FilterLimitErrors, ProfileFilterMenu } from './ContestProfileFilters'
 import { AppLink } from './router-link'
 import { Standings } from './Standings'
 
@@ -104,6 +104,7 @@ export function StandingsBoard({ scope, page, filters, label, heading, caption, 
           </div>
         </div>
       </div>
+      <FilterLimitErrors filters={filters} className="mx-5 mt-4 max-md:mx-4" />
       <Standings
         result={standings.data}
         page={page}

@@ -9,8 +9,10 @@ function shown(section: FilterMenuSection, count: number, expanded: boolean) {
   return section.values.filter((value, index) => index < count || section.selected.includes(value.value));
 }
 
+export const full = (section: FilterMenuSection) => section.max !== undefined && section.selected.length >= section.max;
+
 export const inapplicable = (section: FilterMenuSection, value: FilterMenuValue) =>
-  value.points <= 0 && !section.selected.includes(value.value);
+  (value.points <= 0 || full(section)) && !section.selected.includes(value.value);
 
 export function useSections(visibleCount: number, onChange: FilterMenuProps["onChange"]) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
@@ -52,9 +54,10 @@ export function useSections(visibleCount: number, onChange: FilterMenuProps["onC
 
   function clear(action: HTMLElement, section: FilterMenuSection) {
     const values = valuesFor(section);
-    // A zero-point selection becomes disabled or disappears when cleared.
+    // A zero-point selection becomes disabled or disappears when cleared. In a full section, the other values stay
+    // disabled until the change applies.
     const checked = values.findIndex((value) => value.points > 0 && section.selected.includes(value.value));
-    const target = checked < 0 ? values.findIndex((value) => value.points > 0) : checked;
+    const target = checked < 0 ? values.findIndex((value) => value.points > 0 && !inapplicable(section, value)) : checked;
     focusValue(action, target);
     // A selected value beyond the cutoff was visible only because it was checked.
     if (target >= visibleCount) expand(section.id);

@@ -15,11 +15,14 @@ export const noFilters: ProfileFilters = { language: [], activity: [], tag: [] }
 // The query accepts 1–10 characters, including punctuation. An encoded NUL makes the API return 400.
 const validLanguageFilter = (code: string) => code.length > 0 && [...code].length <= 10 && !code.includes('\0')
 
+/** The most values the API accepts in each filter. */
+export const filterLimits = { language: 10, activity: 10, tag: 20 } as const
+
 /** The filters as the API reads them, with the contract's limits: language codes, activity IDs and tags. */
 export const logFiltersSchema = z.object({
-  language: z.array(z.string().refine(validLanguageFilter)).max(10),
-  activity: z.array(z.int().min(1).max(32767)).max(10),
-  tag: z.array(z.string().refine(tag => tag.length > 0 && [...tag].length <= 50)).max(20),
+  language: z.array(z.string().refine(validLanguageFilter)).max(filterLimits.language),
+  activity: z.array(z.int().min(1).max(32767)).max(filterLimits.activity),
+  tag: z.array(z.string().refine(tag => tag.length > 0 && [...tag].length <= 50)).max(filterLimits.tag),
 })
 
 export type LogFilters = z.infer<typeof logFiltersSchema>
@@ -27,26 +30,33 @@ export type LogFilters = z.infer<typeof logFiltersSchema>
 const values = (raw: unknown, normalize = (value: string) => value.trim()) =>
   (Array.isArray(raw) ? raw : [raw]).flatMap(value => (typeof value === 'string' ? [normalize(value)] : []))
 
-const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0, limit)
+const distinct = (items: string[]) => [...new Set(items)]
 
 /**
  * Reads the filters from an address's search, dropping what the API would refuse or can't match: malformed language
- * codes, unknown activities, empty or overlong tags, repeats and values past each filter's limit. Tags are trimmed and
- * lower-cased, as the API stores them.
+ * codes, unknown activities, empty or overlong tags and repeats. Tags are trimmed and lower-cased, as the API stores
+ * them. Values past a filter's limit stay, so the page can say so; the API reads only the first ones.
  */
 export function parseFilters(search: Record<string, unknown>): ProfileFilters {
   return {
-    language: distinct(values(search.language).filter(validLanguageFilter), 10),
-    activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined), 10) as ActivitySlug[],
-    tag: distinct(values(search.tag, normalizeTag).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
+    language: distinct(values(search.language).filter(validLanguageFilter)),
+    activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined)) as ActivitySlug[],
+    tag: distinct(values(search.tag, normalizeTag).filter(tag => tag.length > 0 && [...tag].length <= 50)),
   }
 }
 
 export const toLogFilters = (filters: ProfileFilters): LogFilters => ({
-  language: filters.language,
-  activity: filters.activity.map(name => activityId(name)!),
-  tag: filters.tag,
+  language: filters.language.slice(0, filterLimits.language),
+  activity: filters.activity.slice(0, filterLimits.activity).map(name => activityId(name)!),
+  tag: filters.tag.slice(0, filterLimits.tag),
 })
+
+const plurals = { language: 'languages', activity: 'activities', tag: 'tags' }
+
+/** One error per filter holding more values than it accepts, as a plain form submission can. */
+export const limitErrors = (filters: ProfileFilters) => (Object.keys(filterLimits) as (keyof ProfileFilters)[])
+  .filter(id => filters[id].length > filterLimits[id])
+  .map(id => `Choose up to ${filterLimits[id]} ${plurals[id]}. Only the first ${filterLimits[id]} apply.`)
 
 export const filterCount = (filters: ProfileFilters) => filters.language.length + filters.activity.length + filters.tag.length
 
@@ -73,6 +83,7 @@ export function filterSections(summary: Breakdown | undefined, filters: ProfileF
     return {
       id,
       label,
+      max: filterLimits[id],
       selected: filters[id],
       values: values
         .filter((item, index) => values.findIndex(other => other.value === item.value) === index)

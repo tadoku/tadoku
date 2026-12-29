@@ -262,16 +262,22 @@ test('an Undo closes as soon as the next status change starts, and works only on
   await expect(toasts(page).getByText('Unpublished.', { exact: true })).toBeVisible()
   expect(writes, 'the second press wrote nothing').toBe(1)
   await expect(page.getByText('Another change is still being saved.')).toHaveCount(0)
+  await page.clock.install()
   await page.reload()
   await adminHydrated(page)
   await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
 
-  // Leaving the post uses its Undo up too, even while its toast is still closing.
+  // Keep Undo from expiring while Pages loads. Only leaving the editor should close the toast.
+  await page.clock.pauseAt(Date.now() + 1_000)
   const post = page.url()
   await publish()
   await expect(undo).toBeVisible()
   writes = 0
-  await pressWhileClosing(undo, () => adminSections(page).getByRole('link', { name: 'Pages' }).click())
+  await pressWhileClosing(undo, async () => {
+    await adminSections(page).getByRole('link', { name: 'Pages' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Pages' })).toBeVisible({ timeout: 15_000 })
+    await page.clock.resume()
+  })
   await page.goto(post)
   await adminHydrated(page)
   await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()

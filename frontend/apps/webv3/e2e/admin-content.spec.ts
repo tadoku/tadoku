@@ -260,7 +260,7 @@ test('the namespace picker lists namespaces with their counts, opens one that is
   test.setTimeout(90_000)
   await proveBranch(adminContext)
   const run = unique()
-  const namespace = `ns-${run}`
+  const namespace = `ns-${run}`.padEnd(50, 'a')
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/admin/posts/tadoku')
@@ -271,11 +271,14 @@ test('the namespace picker lists namespaces with their counts, opens one that is
   await expect(namespaceList(page).getByRole('link', { name: /^tadoku \d+ posts?$/ })).toHaveAttribute('aria-current', 'page')
 
   const another = page.getByRole('textbox', { name: 'Open another namespace' })
-  await another.fill('Not Valid')
-  await page.getByRole('button', { name: 'Open', exact: true }).click()
-  await expect(page.getByText('Use lowercase letters, digits and hyphens.')).toBeVisible()
-  await another.fill(namespace)
-  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  const open = page.getByRole('button', { name: 'Open', exact: true })
+  for (const invalid of [`${namespace}a`, 'Not Valid']) {
+    await another.fill(invalid)
+    await open.click()
+    await expect(page.getByText('Use 1 to 50 lowercase letters, digits or hyphens.')).toBeVisible()
+  }
+  await another.fill(` ${namespace} `)
+  await open.click()
   await expect(page).toHaveURL(`${webv3}/admin/posts/${namespace}`)
   await expect(page.getByText('No posts in this namespace yet.')).toBeVisible()
   await expect(adminSections(page).getByRole('link', { name: 'Posts', exact: true })).toHaveAttribute('aria-current', 'page')

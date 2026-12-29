@@ -73,7 +73,7 @@ for image_operation in "$@"; do
   if [[ "${TADOKU_PARALLEL_IMAGE_PUSH:-0}" == 1 ]]; then
     run_operation "${image_operation}" "${resolved_operation}" &
     pids+=("$!")
-    if (( ${#pids[@]} == 3 )); then
+    if (( ${#pids[@]} == 7 )); then
       wait_batch
     fi
   else

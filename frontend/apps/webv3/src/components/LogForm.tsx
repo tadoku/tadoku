@@ -29,7 +29,6 @@ import {
   type LogOptions,
   type SaveLogFailure,
 } from '../lib/logs'
-import { failureMessage } from '../lib/result'
 import { useLoginUrl } from '../lib/session'
 import { logBackLink } from './log-text'
 import { TagsSidebar, maxTags } from './TagsSidebar'
@@ -382,10 +381,12 @@ const editFailureMessages: Record<SaveLogFailure, string> = {
 
 /** Explains why nothing was saved. The draft stays in the form. */
 function SaveFailure({ failure, viewerId, editing }: { failure: SaveLogFailure; viewerId: string; editing: ImmersionLog | null }) {
+  const messages = editing ? editFailureMessages : failureMessages
+  const reason = Object.hasOwn(messages, failure) ? failure : 'unavailable'
   return (
     <div role="alert" className="mx-record-inset mt-4">
-      <p>{failureMessage(editing ? editFailureMessages : failureMessages, failure)}</p>
-      {editing ? <EditFailureAction failure={failure} /> : <FailureAction failure={failure} viewerId={viewerId} />}
+      <p>{messages[reason]}</p>
+      {editing ? <EditFailureAction failure={reason} /> : <FailureAction failure={reason} viewerId={viewerId} />}
     </div>
   )
 }

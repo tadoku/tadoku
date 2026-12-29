@@ -54,6 +54,27 @@ test('an interrupted save leaves focus on Cancel when the learner has moved ther
   await expect(cancel).toBeFocused()
 })
 
+test('an unknown save failure keeps the draft and links to the learner’s activity', async ({ page, readerContext }) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development fixture credentials')
+  const owner = await accountId(readerContext)
+  await openForm(page)
+  await fillNewDraft(page, '12', 'The moonlit garden')
+  await readerContext.addCookies([{ ...await sessionCookie(readerContext), value: 'expired' }])
+  await page.route('**/_serverFn/**', async route => {
+    if (!isSaveRequest(route.request())) return route.continue()
+    const response = await route.fetch()
+    const body = await response.text()
+    expect(body).toContain('"signed-out"')
+    await route.fulfill({ response, body: body.replace('"signed-out"', '"new-server-reason"') })
+  })
+
+  await saveButton(page).click()
+  const alert = logFormAlert(page)
+  await expect(alert).toContainText('We could not confirm whether your activity was saved.')
+  await expectDraftKept(page, '12', 'The moonlit garden')
+  await expect(alert.getByRole('link', { name: 'Check your activity' })).toHaveAttribute('href', `/profile/${owner}/updates/1`)
+})
+
 test('expired session keeps draft, rejects save and recovers through authv2 login', async ({ page, readerContext }) => {
   test.skip(!webv3 || !reader.email, 'Set development fixture credentials')
   const description = `expired-session-${Date.now()}`

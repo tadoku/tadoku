@@ -26,6 +26,7 @@ on:
       - "tools/ci/dev_image_targets"
       - "tools/ci/record_test_resources.sh"
       - "tools/ci/run_bazel_images.sh"
+      - "tools/ci/scan_backend_images.sh"
       - "tools/ci/summarize_test_failures.py"
       - "tools/bazel"
       - "tools/oapi-codegen/**"

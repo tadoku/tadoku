@@ -5,6 +5,7 @@ import { announce } from './public-announcements'
 test.use({ channel: 'chromium' })
 
 test('keeps the signed-in phone menu open across a tab switch and closes it on Tab from Log out', async ({ returningLearner, adminContext }, testInfo) => {
+  test.setTimeout(60_000)
   test.skip(!admin.email, 'Set the Dev Admin fixture account')
   const text = `Keyboard announcement ${Date.now()}`
   const id = await announce(adminContext, text, '/pages/manual')

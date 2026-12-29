@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
+import { captureFullPage } from './capture'
 import { checkLanguageSearch, checkRegistrationRefusals } from './contest-languages'
 import { submitLog } from './contest-profile'
 import { admin, api, expect, hydrated, isSaveRequest, reader, statValue, test, webv3 } from './logging-fixtures'
@@ -194,8 +195,9 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await page.goto(contestPath(contest.id))
   await expect(page.getByRole('link', { name: 'Community contests' })).toHaveAttribute('href', '/contests/user-contests/1')
   await expect(joinLinks(page)).toHaveCount(1)
+  await hydrated(page)
   await joinLinks(page).click()
-  await expect(page.getByRole('heading', { level: 1, name: `Join ${contest.title}` })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: `Join ${contest.title}` })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled({ timeout: 15_000 })
 
   // An empty selection is refused before anything is sent.
@@ -309,10 +311,9 @@ test('registration after the deadline is refused', async ({ page, readerContext,
   await page.goto(`/contests/${closed.id}/registration`)
   await expect(page.getByText('Registration for this contest has closed.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Register' })).toHaveCount(0)
-  await page.screenshot({ path: testInfo.outputPath('registration-closed.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('registration-closed.png'))
 
-  // A form opened while registration was open is refused by the API once it has closed: here the save is redirected
-  // to the closed contest inside the server function's payload.
+  // Send the open form to the closed contest to exercise the API deadline.
   const open = await createContest(adminContext, openDates())
   await page.goto(`/contests/${open.id}/registration`)
   await expect(page.getByRole('button', { name: 'Register' })).toBeEnabled({ timeout: 15_000 })

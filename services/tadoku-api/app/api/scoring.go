@@ -61,6 +61,10 @@ func (a *Application) PreviewScore(ctx context.Context, parameters ScorePreviewP
 	if err := scoring.ValidatePreview(featureParameters); err != nil {
 		return nil, err
 	}
+	if err := a.languages.RequireExistingLanguages(ctx, []string{parameters.LanguageCode}); err != nil {
+		return nil, err
+	}
+
 	if len(parameters.RegistrationIDs) == 0 {
 		return a.scoring.Preview(ctx, featureParameters)
 	}

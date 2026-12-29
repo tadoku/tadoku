@@ -270,7 +270,7 @@ func mainTables(stmt node) []string {
 		visit := func(n node) bool { return scan(n, ctes) }
 		if rv, ok := n["RangeVar"].(node); ok {
 			table := str(rv["relname"])
-			if resolve, ok := ctes[table]; ok {
+			if resolve, ok := ctes[table]; ok && str(rv["schemaname"]) == "" {
 				return resolve()
 			}
 			if unqualified(rv) {

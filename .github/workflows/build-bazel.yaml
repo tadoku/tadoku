@@ -147,6 +147,39 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
+      - name: Sample cgroup memory during the benchmark
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python3 -u - > "$RUNNER_TEMP/bazel-cgroup-samples" 2> "$RUNNER_TEMP/bazel-cgroup-sample-errors" <<'PYTHON' &
+          import time, json, collections, os
+          from pathlib import Path
+          def fields(p):
+           return {a:int(b) for a,b in (l.split() for l in p.read_text().splitlines())}
+          c=Path('/sys/fs/cgroup')
+          path=c/Path('/proc/self/cgroup').read_text().strip().split('::')[-1].lstrip('/')
+          if (path/'memory.stat').exists():c=path
+          def pressure(name):
+           return [int(l.split('total=')[-1]) for l in (c/(name+'.pressure')).read_text().splitlines()]
+          def snapshot():
+           r={'t':time.time(),'max':fields(c/'memory.events')['max'],'current':int((c/'memory.current').read_text()),'peak':int((c/'memory.peak').read_text())}
+           r.update({k:v for k,v in fields(c/'memory.stat').items() if k in ('anon','file','file_dirty','shmem','kernel','file_writeback','workingset_refault_file','pgmajfault','pgscan','pgsteal')})
+           for k in ('cpu','memory','io'):
+            r[k]=pressure(k)
+           names=collections.Counter()
+           for f in Path('/proc').glob('[0-9]*/statm'):
+            try:
+             name=(f.parent/'comm').read_text().strip()
+             if name not in ('java','bazel','bazelisk','go','trivy','compile','link','node','git','Runner.Listener','Runner.Worker','python3','e2e_test','docker','gofmt','tar','gzip','zstd','bash'):name='other'
+             names[name]+=int(f.read_text().split()[1])*os.sysconf('SC_PAGE_SIZE')
+            except (OSError,ValueError,IndexError):pass
+           r['rss']=dict(names)
+           print(json.dumps(r),flush=True)
+          for i in range(900):
+           snapshot()
+           time.sleep(.5)
+          PYTHON
+          echo "$!" > "$RUNNER_TEMP/sampler.pid"
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -411,6 +444,14 @@ jobs:
           cat "$RUNNER_TEMP/bazel-timing.json"
 
       # cgroup snapshots cover setup and the build and test phase, not scheduler or runner-factory queue time.
+      - name: Finish sampling
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: |
+          kill "$(cat "$RUNNER_TEMP/sampler.pid")"
+          cat "$RUNNER_TEMP/bazel-cgroup-sample-errors"
+          test -s "$RUNNER_TEMP/bazel-cgroup-samples"
+          cat "$RUNNER_TEMP/bazel-cgroup-samples"
+
       - name: Retain CI performance evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

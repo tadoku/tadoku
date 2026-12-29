@@ -11,7 +11,8 @@ the OAuth endpoints and `/api/v1`, through `golang.org/x/oauth2`.
 | `/log` | Adds a log: language, activity, amount and unit or minutes, and a description. Without options it opens a dialog with choices for the language, activity and unit, preselecting the last saved log's. A missing language, activity or unit comes from the user's last saved log, so `/log amount:30` repeats it. The reply links to the log with a **Log again** button; a log Shiori or Tadoku rejects gets the problem and a **Fix** button. Both open the dialog filled with the log. The dialog lists 25 languages, the selected one and then the most logged; `/log language:` reaches every language | `logs:write` |
 | `/unlink` | Revokes the user's connection at Tadoku and deletes their tokens | none |
 
-`bot/` is the Tadoku side and `main.go` and `dialog.go` the Discord side. Shiori stores one row
+`main.go` opens the Discord session. `commands/` handles interactions and
+registers commands. `bot/` calls Tadoku. Shiori stores one row
 per Discord user in its own Postgres database, with both tokens encrypted and
 the last saved log's language, activity and unit; `/unlink` deletes the row. The
 logs behind Fix and Log again buttons stay in memory, so after a restart those

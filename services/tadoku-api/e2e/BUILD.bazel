@@ -187,7 +187,10 @@ go_test(
         "webv3_gate_test.go",
         "worker_journey_test.go",
     ],
-    args = ["-test.parallel=2"],
+    args = select({
+        ":race_enabled": ["-test.parallel=2"],
+        "//conditions:default": ["-test.parallel=6"],
+    }),
     data = glob([
         "testdata/**/*.http",
         "testdata/**/*.json",

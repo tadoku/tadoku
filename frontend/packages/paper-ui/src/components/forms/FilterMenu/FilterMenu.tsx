@@ -22,7 +22,7 @@ const filterMenu = tv({
     section: "paper-filter-menu__section border-b border-rule-subtle py-1.5",
     header: "paper-filter-menu__header flex items-center justify-between gap-inline px-field-x pb-1 pt-1.5",
     label: "paper-filter-menu__label m-0 text-xs font-bold uppercase tracking-label text-muted",
-    limit: "font-regular normal-case",
+    limit: "paper-filter-menu__limit font-regular normal-case",
     clear: [
       "paper-filter-menu__clear cursor-pointer border-0 bg-transparent p-0 text-fine font-semibold text-link",
       "underline underline-offset-link hover:text-link-hover active:text-link-hover",

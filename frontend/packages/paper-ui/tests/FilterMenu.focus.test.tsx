@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import type { FilterMenuSection } from "../src/components/forms/FilterMenu/FilterMenu";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
@@ -64,5 +65,38 @@ describe("FilterMenu focus as choices change", () => {
     act(() => sheet.getByRole("button", { name: "Show all 9" }).focus());
     await user.keyboard("{Enter}");
     expect(sheet.getByRole("checkbox", { name: /drama/ })).toHaveFocus();
+  });
+
+  // At its limit, the section's other values are disabled until Clear applies, so focus moves to the next section.
+  const full: FilterMenuSection = {
+    id: "tag",
+    label: "Tags",
+    max: 2,
+    values: [
+      { value: "manga", label: "manga", points: 0 },
+      { value: "news", label: "news", points: 0 },
+      { value: "drama", label: "drama", points: 5 },
+    ],
+    selected: ["manga", "news"],
+  };
+
+  it("moves focus past a full section's disabled values when Clear removes its unmatched choices in the menu", async () => {
+    const user = userEvent.setup();
+    render(<Controlled sections={[full, baseSections[0]]} />);
+    await user.click(menuTrigger());
+    const menu = within(await screen.findByRole("menu"));
+    act(() => menu.getByRole("menuitem", { name: "Clear Tags" }).focus());
+    await user.keyboard("{Enter}");
+    expect(menu.getByRole("menuitemcheckbox", { name: /Reading/ })).toHaveFocus();
+  });
+
+  it("moves focus past a full section's disabled values when Clear removes its unmatched choices in the sheet", async () => {
+    const user = userEvent.setup();
+    render(<Controlled sections={[full, baseSections[0]]} />);
+    await user.click(sheetTrigger());
+    const sheet = within(await screen.findByRole("dialog"));
+    act(() => sheet.getByRole("button", { name: "Clear Tags" }).focus());
+    await user.keyboard("{Enter}");
+    expect(sheet.getByRole("checkbox", { name: /Reading/ })).toHaveFocus();
   });
 });

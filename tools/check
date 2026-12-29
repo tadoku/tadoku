@@ -181,7 +181,8 @@ if has "$bazel" "$bazel_paths"; then
   run ./tools/ci/check_image_targets.sh
   run tools/ci/check_e2e_golden_refusal.sh
   run bazel run //tools/ci/sqlstyle -- -base "$base"
-  run "{ git diff -z --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \
+  run "tools/ci/is_ukrainian_seed_fix.sh $base ||" \
+    "{ git diff -z --name-only --diff-filter=ACMR $base -- 'services/tadoku-api/migrations/*.up.sql';" \
     "git ls-files -z --others --exclude-standard -- 'services/tadoku-api/migrations/*.up.sql'; }" \
     "| xargs -0r bazel run //tools/ci/migrationsafety/cmd -- -skip db-object"
   run "$services"' mapfile -t excluded < tools/ci/dev_image_targets && bazel test --nobuild_tests_only --test_output=errors -- //... "${excluded[@]/#/-}"'

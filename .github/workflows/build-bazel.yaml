@@ -209,7 +209,8 @@ jobs:
               echo "No Go or module files changed; skipping go mod tidy -diff."
             fi
             echo "METRIC tidy-end $(date +%s%3N)"
-          )
+          ) &
+          tidy=$!
           (
             set -euo pipefail
             echo "METRIC build-start $(date +%s%3N)"
@@ -220,13 +221,15 @@ jobs:
               -- //... "${excluded[@]/#/-}"
             echo "METRIC build-end $(date +%s%3N)"
           )
+          wait "$tidy"
           (
             set -euo pipefail
             echo "METRIC database-start $(date +%s%3N)"
             trivy --version | grep -Fx 'Version: 0.77.0'
             trivy image --download-db-only
             echo "METRIC database-end $(date +%s%3N)"
-          )
+          ) &
+          database=$!
           (
             set -euo pipefail
             echo "METRIC tests-start $(date +%s%3N)"
@@ -235,6 +238,7 @@ jobs:
               -- //... "${excluded[@]/#/-}"
             echo "METRIC tests-end $(date +%s%3N)"
           )
+          wait "$database"
 
       - name: Require the API E2E suite to refuse -update-goldens in CI
         run: tools/ci/check_e2e_golden_refusal.sh

@@ -74,8 +74,8 @@ on:
 
 concurrency:
   # A recheck must never replace a pending build. Both use the same tag lock below.
-  group: webv3-${{ github.workflow }}-${{ github.ref }}${{ github.event_name != 'pull_request' && (github.run_attempt != '1' || (github.event_name == 'workflow_dispatch' && !(inputs.rebuild && !inputs.dry_run && !inputs.force_failure))) && '-recheck' || '' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: webv3-${{ github.workflow }}-${{ github.ref }}${{ !(github.event_name == 'pull_request' || github.run_attempt == '1' && (github.event_name == 'push' || inputs.rebuild && !inputs.dry_run && !inputs.force_failure)) && '-recheck' || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.run_attempt == '1' && (github.event_name == 'push' || inputs.rebuild && !inputs.dry_run && !inputs.force_failure) }}
 
 permissions:
   contents: read
@@ -345,9 +345,8 @@ jobs:
   promote:
     name: webv3 / promote to prod
     needs: [publish, check, heap, gate]
-    # Runs after every result so a dry run reports a blocked release too, but never in a cancelled run. Only container
-    # journeys, a heap check and a gate that all passed on the published digest move prod, only while that digest is
-    # still latest, and they move it to that digest without rebuilding.
+    # Runs after every result so a dry run reports a blocked release too, but never in a cancelled run. Prod moves
+    # only to the published digest while it is still latest and passed the journeys, heap check and gate.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.publish.result == 'success' && needs.publish.outputs.mode != 'handoff' }}
     concurrency: webv3-release-tags
     runs-on: ubuntu-latest
@@ -365,7 +364,7 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       FORCED: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
     steps:
-      # latest names the newest published candidate, so an older run, or a re-run after a newer push, cannot move prod.
+      # latest names the newest published candidate, so an older run or a re-run after a newer push cannot move prod.
       - name: Decide
         run: |
           latest="$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Manifest.Digest}}' | jq -r .)" ||

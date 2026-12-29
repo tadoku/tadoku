@@ -16,8 +16,9 @@ STEPS = {
     "build-bazel.yaml build: Verify Tadoku API Go library visibility @767d7e7d": ["./scripts/check-tadoku-api-visibility.sh"],
     "build-bazel.yaml build: Verify Tadoku API provider dependencies @4b5f8a44": ["./tools/ci/check_tadoku_api_provider_deps.sh"],
     "build-bazel.yaml build: Require the race tag on concurrent Tadoku API packages @301f5927": ["tools/ci/check_race_tags.sh"],
+    "build-bazel.yaml build: Classify changed backend inputs @035b4589": "ci-only: skips unchanged inputs against base revision",
     "build-bazel.yaml build: Expose Bazel Go SDK for OpenAPI formatting @efd7a1a1": "ci-only: puts Bazel's Go on the runner's PATH",
-    "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @d03693cb": [
+    "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @fedea0c9": [
         "go mod tidy -diff => @rules_go//go -- mod tidy -diff"],
     "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @827d4325": ["./scripts/generate-openapi.sh"],
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [
@@ -29,7 +30,7 @@ STEPS = {
     "build-bazel.yaml build: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "build-bazel.yaml build: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
     "build-bazel.yaml build: Record test resource evidence @03a2356b": "ci-only: records runner resource use",
-    "build-bazel.yaml build: Build development images when dev-image inputs changed @fc9540c3": "ci-only: image builds pull base images",
+    "build-bazel.yaml build: Build development images when dev-image inputs changed @1376e9a5": "ci-only: image builds pull base images",
     "build-bazel.yaml build: Scan backend images @affd4387": "ci-only: not on pull requests",
     "build-bazel.yaml build: Publish validated images @c9ec613c": "ci-only: main only",
     "build-bazel.yaml build: Notify Image Updater @233e35ed": "ci-only: main only",

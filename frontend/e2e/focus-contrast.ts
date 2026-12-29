@@ -1,4 +1,5 @@
 import { expect, type Locator, type TestInfo } from '@playwright/test'
+import { captureScreenshot } from './capture'
 
 /** Sample the painted ring and the adjacent fill, including any transparency over the page. */
 export async function checkFocus(control: Locator, key: string, name: string, info: TestInfo) {
@@ -12,11 +13,11 @@ export async function checkFocus(control: Locator, key: string, name: string, in
   await expect(control).not.toBeFocused()
   const { x, y, inset } = await position(true)
   const clip = { x: x - 6, y: y - 5, width: 12, height: 14 }
-  const capture = async () => (await page.screenshot({ clip, animations: 'disabled', scale: 'css' })).toString('base64')
+  const capture = async () => (await captureScreenshot(page, { clip, animations: 'disabled', scale: 'css' })).toString('base64')
   const before = await capture()
   await page.keyboard.press(key)
   await expect(control).toBeFocused()
-  await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' })
+  await captureScreenshot(page, { path: info.outputPath(name + '.png'), animations: 'disabled' })
   expect(await position(), 'sample the same pixels before and after focus').toEqual({ x, y, inset })
   const after = await capture()
   const [unfocused, ring, fill] = await page.evaluate(async ({ before, after, inset }) => {

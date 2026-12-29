@@ -215,7 +215,6 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await expect(updateRegistration(page)).toBeVisible()
   await expect(contestOptions(page)).toHaveCount(0)
 
-  // On a phone the menu holds it, on the title's row below the back link, centred on the title's first line.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   await expect(joinLinks(page)).toHaveCount(0)
@@ -236,7 +235,9 @@ test('a signed-in learner joins an open contest, sees it on the contest page and
   await page.screenshot({ path: testInfo.outputPath('contest-registered-390.png'), fullPage: true })
   await page.getByRole('menuitem', { name: 'Update registration' }).click()
   await page.setViewportSize({ width: 1280, height: 720 })
-  await expect(page.getByRole('heading', { level: 1, name: 'Update registration' })).toBeVisible()
+  await expect(heading).toHaveText('Update registration')
+  await expect(heading).toBeVisible()
+  await expect(heading).toBeFocused()
   await expect(page.getByRole('button', { name: 'Update registration' })).toBeEnabled({ timeout: 15_000 })
   await languages.fill('No such language')
   await languages.press('Enter')

@@ -143,13 +143,14 @@ func (b *Bot) linkedUser(ctx context.Context, token *oauth2.Token, until time.Ti
 		until = minimum
 	}
 	var user User
-	for wait := 5 * time.Second; ; wait = min(2*wait, time.Minute) {
+	for backoff := 5 * time.Second; ; backoff = min(2*backoff, time.Minute) {
 		err := b.call(ctx, token, "GET", "/me", nil, http.StatusOK, &user)
 		if err == nil || ctx.Err() != nil {
 			return user, err
 		}
 		status, answered := errors.AsType[statusError](err)
-		refused := answered && status != http.StatusTooManyRequests && status < http.StatusInternalServerError
+		refused := answered && status.code != http.StatusTooManyRequests && status.code < http.StatusInternalServerError
+		wait := max(backoff, status.retryAfter)
 		if refused || time.Until(until) < wait {
 			return user, fmt.Errorf("read the linked user: %v", err)
 		}
@@ -268,7 +269,7 @@ func (b *Bot) doLocked(ctx context.Context, discordID, method, path string, body
 		}
 		err = b.call(ctx, token, method, path, body, want, into)
 		var status statusError
-		if attempt > 0 || !errors.As(err, &status) || status != http.StatusUnauthorized {
+		if attempt > 0 || !errors.As(err, &status) || status.code != http.StatusUnauthorized {
 			return err
 		}
 		found.token.Expiry = time.Now().Add(-time.Minute)
@@ -294,9 +295,12 @@ func (b *Bot) call(ctx context.Context, token *oauth2.Token, method, path string
 }
 
 // statusError is an answer other than the one a call wanted.
-type statusError int
+type statusError struct {
+	code       int
+	retryAfter time.Duration
+}
 
-func (s statusError) Error() string { return fmt.Sprintf("Tadoku answered %d", int(s)) }
+func (s statusError) Error() string { return fmt.Sprintf("Tadoku answered %d", s.code) }
 
 func send(client *http.Client, request *http.Request, want int, into any) error {
 	response, err := client.Do(request)
@@ -305,7 +309,8 @@ func send(client *http.Client, request *http.Request, want int, into any) error 
 	}
 	defer response.Body.Close()
 	if response.StatusCode != want {
-		return statusError(response.StatusCode)
+		seconds, _ := strconv.ParseInt(response.Header.Get("Retry-After"), 10, 32)
+		return statusError{code: response.StatusCode, retryAfter: time.Duration(seconds) * time.Second}
 	}
 	if into == nil {
 		return nil

@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 base=${1:?pass a base revision or --all}
 gate=scripts/ops/webv3-release-gate_test.sh
-other=(. ':(exclude)scripts/webv3-release-gate.sh' ":(exclude)$gate")
+other=(. ':(exclude)scripts/webv3-release-gate.sh' ':(exclude)frontend/apps/webv3/e2e/release-gate-*' \
+  ':(exclude)scripts/ops/webv3-release-gate*_test.sh')
 
 if [[ ! -x $gate ]]; then
   echo "Missing executable gate test: $gate" >&2
@@ -15,7 +16,8 @@ fi
 if [[ $base != --all ]] && commit=$(git rev-parse -q --verify --end-of-options "$base^{commit}") &&
   git diff --quiet --no-renames "$commit" -- "${other[@]}" &&
   untracked=$(git ls-files --others --exclude-standard -- "${other[@]}") && [[ -z $untracked ]]; then
-  exec "$gate"
+  "$gate"
+  exec scripts/ops/webv3-release-gate-shards_test.sh
 fi
 for test in scripts/ops/*_test.sh; do
   "$test"

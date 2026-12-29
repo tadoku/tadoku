@@ -5,6 +5,7 @@ on:
     paths:
       - scripts/ops/**
       - scripts/webv3-release-gate.sh
+      - frontend/apps/webv3/e2e/release-gate-*
       - tools/ci/image_migrations.sh
       - tools/test-services.sh
       - .github/workflows/verify-ops-scripts.yaml

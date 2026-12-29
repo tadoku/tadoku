@@ -69,8 +69,8 @@ check "an unknown command prints usage and fails" says 'Usage:' "$tool" promote
 report passed
 check "the suite passes with the development fixtures" gate "$tool" test "$evidence"
 check "manual runs keep the complete suite" test "$(cat "$STUB/args")" = "--filter webv3 test:e2e"
-# The second shard gets the second and fifth files in sorted order, with
-# every browser project and test in those files.
+# Files without recorded times count as the median file, so the second shard gets the second and fifth files in
+# sorted order, with every browser project and test in those files.
 jq -n '{suites: [{specs: [(("e", "a", "d", "b", "c") as $id |
   {file: ($id + ".spec.ts"), id: $id, tests: [{projectName: "chromium", status: "expected"}]}),
   {file: "b.spec.ts", id: "more", tests: [{projectName: "webkit", status: "expected"}]}]}]}' >"$STUB/list.json"

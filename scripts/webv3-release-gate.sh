@@ -16,7 +16,7 @@
 # and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
 # dev@tadoku.app, or TADOKU_DEV_READER_EMAIL and TADOKU_DEV_ADMIN_EMAIL as scripts/dev/seed-db.sh takes them).
 # NODE_EXTRA_CA_CERTS defaults to k8s/dev/base/lab-root-ca.crt. GATE_OWNER selects the dev-cli owner, and
-# GATE_SHARD=i/n selects every nth sorted spec file starting at i. Omit it to run the entire suite.
+# GATE_SHARD=i/n selects shard i of n spec files balanced by their recorded times. Omit it to run the entire suite.
 # GATE_FORCE_FAILURE=true adds a failing spec for a dry run.
 #
 # preflight checks the runner: Chromium ignores NODE_EXTRA_CA_CERTS, so the Lab CA (k8s/dev/base/lab-root-ca.crt)
@@ -209,7 +209,8 @@ cases() {
 }
 
 test_suite() {
-  local evidence forced=$root/frontend/apps/webv3/e2e/release-gate-forced-failure.spec.ts code=0 summary
+  local evidence e2e=$root/frontend/apps/webv3/e2e code=0 summary
+  local forced=$e2e/release-gate-forced-failure.spec.ts
   local -a args=()
   evidence=$(realpath "$1")
   if [[ -v GATE_SHARD ]]; then
@@ -236,14 +237,11 @@ test_suite() {
     trap 'rm -f "$forced"' EXIT
   fi
   if [[ -v GATE_SHARD ]]; then
-    # Contiguous shards put almost all of the slow admin journeys on one
-    # tenant. Deal sorted files round-robin and keep each file together.
     (cd "$root/frontend" && timeout 120 pnpm --silent --filter webv3 test:e2e --list --reporter=json) |
       cases >"$evidence/discovered.json" || fail "Playwright could not list the suite for shard $GATE_SHARD."
-    jq --argjson index "${GATE_SHARD%/*}" --argjson count "${GATE_SHARD#*/}" '
-      (map(.[0]) | unique | to_entries | map(select(.key % $count == $index - 1) | .value)) as $files
-      | map(select(.[0] as $file | $files | index($file)))
-    ' "$evidence/discovered.json" >"$evidence/expected.json"
+    jq --argjson index "${GATE_SHARD%/*}" --argjson count "${GATE_SHARD#*/}" \
+      -f "$e2e/release-gate-shards.jq" --slurpfile weights "$e2e/release-gate-weights.json" \
+      "$evidence/discovered.json" >"$evidence/expected.json"
     jq -er 'map(.[0]) | unique[]' "$evidence/expected.json" >"$evidence/files.txt" ||
       fail "No test files for shard $GATE_SHARD."
     args=("--test-list=$evidence/files.txt")

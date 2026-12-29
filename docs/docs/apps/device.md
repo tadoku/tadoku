@@ -59,8 +59,12 @@ If your app has a client secret, include it in that request.
 response, err := config.DeviceAuth(ctx, oauth2.SetAuthURLParam("client_secret", config.ClientSecret))
 ```
 
-`Config.DeviceAccessToken` polls for you. Set `config.Endpoint.AuthStyle`
-before polling, even if you write your own loop with `Config.Exchange`.
+`Config.DeviceAccessToken` polls for you. In v0.38.0, it stops with an error
+when Tadoku returns 429 or 5xx. See the [Shiori example](#example-shiori)
+for a loop that waits and polls again with the same device code.
+
+Set `config.Endpoint.AuthStyle` before polling, even if you write your own
+loop with `Config.Exchange`.
 
 - If your app has a client secret, use `oauth2.AuthStyleInHeader`.
 - If it has no secret, use `oauth2.AuthStyleInParams`.

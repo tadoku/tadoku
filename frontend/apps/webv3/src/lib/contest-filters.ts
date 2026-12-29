@@ -12,9 +12,12 @@ export type ProfileFilters = { language: string[]; activity: ActivitySlug[]; tag
 
 export const noFilters: ProfileFilters = { language: [], activity: [], tag: [] }
 
+// The query accepts 1–10 characters, including punctuation. An encoded NUL makes the API return 400.
+const validLanguageFilter = (code: string) => code.length > 0 && [...code].length <= 10 && !code.includes('\0')
+
 /** The filters as the API reads them, with the contract's limits: language codes, activity IDs and tags. */
 export const logFiltersSchema = z.object({
-  language: z.array(z.string().min(1).max(10)).max(10),
+  language: z.array(z.string().refine(validLanguageFilter)).max(10),
   activity: z.array(z.int().min(1).max(32767)).max(10),
   tag: z.array(z.string().refine(tag => tag.length > 0 && [...tag].length <= 50)).max(20),
 })
@@ -33,7 +36,7 @@ const distinct = (items: string[], limit: number) => [...new Set(items)].slice(0
  */
 export function parseFilters(search: Record<string, unknown>): ProfileFilters {
   return {
-    language: distinct(values(search.language).filter(code => /^[\w-]{1,10}$/.test(code)), 10),
+    language: distinct(values(search.language).filter(validLanguageFilter), 10),
     activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined), 10) as ActivitySlug[],
     tag: distinct(values(search.tag, normalizeTag).filter(tag => tag.length > 0 && [...tag].length <= 50), 20),
   }

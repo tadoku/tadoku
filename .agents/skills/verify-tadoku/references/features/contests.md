@@ -51,7 +51,9 @@ and an unbreakable name don't break the layout.
   width. From tablet width the score lists sit beside the logs; on phones they
   fold into a disclosure above the logs. On a participant profile with no
   matching logs, press Enter on Clear filters. Check that the unfiltered logs
-  return and Filters has focus.
+  return and Filters has focus. On a Japanese and Korean profile, open
+  `?language=zh.cn`. Expect no matches. Add Korean and reload. Both filters
+  should stay selected and only the Korean logs should appear.
 - For creation and registration changes, use a uniquely named contest in your
   branch tenant. Verify allowed languages and activities, dates and privacy;
   exercise invalid input, save, reload and visibility from another identity.

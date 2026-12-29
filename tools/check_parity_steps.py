@@ -29,7 +29,7 @@ STEPS = {
     "build-bazel.yaml build: Summarize failed tests @78d64082": "ci-only: writes the job summary",
     "build-bazel.yaml build: Show PgBouncer regression evidence @2a796c2b": "ci-only: prints a test log",
     "build-bazel.yaml build: Record test resource evidence @03a2356b": "ci-only: records runner resource use",
-    "build-bazel.yaml build: Build development images when dev-image inputs changed @c9575102": "ci-only: image builds pull base images",
+    "build-bazel.yaml build: Build development images when dev-image inputs changed @fc9540c3": "ci-only: image builds pull base images",
     "build-bazel.yaml build: Scan backend images @affd4387": "ci-only: not on pull requests",
     "build-bazel.yaml build: Publish validated images @c9ec613c": "ci-only: main only",
     "build-bazel.yaml build: Notify Image Updater @233e35ed": "ci-only: main only",

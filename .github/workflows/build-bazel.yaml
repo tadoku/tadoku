@@ -330,7 +330,7 @@ jobs:
             tools/ci/dev_image_targets tools/bazel ':(glob)**/BUILD' ':(glob)**/BUILD.bazel' ':(glob)**/*.bzl' \
             .bazelversion .bazelrc REPO.bazel MODULE.bazel MODULE.bazel.lock .github/workflows/build-bazel.yaml; then
             mapfile -t targets < tools/ci/dev_image_targets
-            bazel build --lockfile_mode=error -- "${targets[@]}"
+            bazel build --lockfile_mode=error --remote_download_outputs=minimal -- "${targets[@]}"
           else
             echo "No dev-image inputs changed; skipping development image targets."
           fi

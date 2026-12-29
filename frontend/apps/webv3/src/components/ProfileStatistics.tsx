@@ -102,12 +102,12 @@ export function ProfileStatistics({ statistics, year, page, owner, filters }: {
       </section>
       {!empty && summary?.ok ? (
         <div className="mt-10 grid grid-cols-halves gap-x-12 gap-y-10 max-tablet:grid-cols-single *:min-w-0 [&_h2]:text-heading [&_h2]:leading-section">
-          <Breakdown id="profile-activities" title="Score by activity" section={summary} items={s => s.activities.map(item => ({ label: item.name, score: item.score, fill: activityTone(item.id).fill }))} empty="No scores recorded." />
-          <Breakdown id="profile-languages" title="Score by language" section={summary} items={s => s.languages.map(item => ({ label: item.name, score: item.score }))} empty="No scores recorded." />
-          <div className="col-span-full max-tablet:order-first">
+          <div className="col-span-full tablet:order-last">
             <TagBreakdown id="profile-tags" title="Score by tag" section={summary}
               items={s => s.tags.map(item => ({ label: item.tag, score: item.score, logs: item.log_count }))} empty="No tagged logs." />
           </div>
+          <Breakdown id="profile-activities" title="Score by activity" section={summary} items={s => s.activities.map(item => ({ label: item.name, score: item.score, fill: activityTone(item.id).fill }))} empty="No scores recorded." />
+          <Breakdown id="profile-languages" title="Score by language" section={summary} items={s => s.languages.map(item => ({ label: item.name, score: item.score }))} empty="No scores recorded." />
         </div>
       ) : null}
       {year !== 'all' && contests ? (

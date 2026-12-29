@@ -135,7 +135,9 @@ the link still uses the English activity label.
 
 ## Profile Overview
 
-Expand Score by tag with enough tags to extend past the screen. Show fewer
+On a phone, scroll until Score by tag is just below the header and Score by
+activity is visible. Expand a list longer than the screen. The first six tags
+stay in place and the seventh appears below them. Show fewer
 stays at the bottom until it reaches the last row, then scrolls away with the
 list. Collapse midway and at the end. Check that the six tags return to view.
 

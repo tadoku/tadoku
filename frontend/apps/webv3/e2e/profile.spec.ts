@@ -331,6 +331,15 @@ test('Score by tag shows six of ten tags, then all ten in place, and a language 
   await page.setViewportSize({ width: 390, height: 700 })
   await expectTagList(page, all)
 
+  await page.setViewportSize({ width: 390, height: 844 })
+  const breakdown = page.getByRole('region', { name: 'Score by tag' })
+  await breakdown.evaluate(section => section.scrollIntoView())
+  await expect(page.getByRole('heading', { name: 'Score by activity' })).toBeInViewport()
+  const position = await page.evaluate(() => window.scrollY)
+  await breakdown.getByRole('button', { name: 'Show all 10 tags' }).click()
+  await expect(breakdown.getByRole('listitem').nth(6)).toBeInViewport()
+  expect(await page.evaluate(() => window.scrollY)).toBe(position)
+
   await page.goto(`/profile/${learner.id}/statistics/${year}?language=kor`)
   await hydrated(page)
   const korean = await tags('&language=kor')

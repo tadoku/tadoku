@@ -32,11 +32,14 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+          # Every Webv3 release gate waits for a new candidate to be ready here, so probe each second. Thirty failures
+          # keep a ready pod in the Service at least as long as three failures every 10 seconds did.
           readinessProbe:
             httpGet:
               path: /healthz
               port: http
-            initialDelaySeconds: 3
+            periodSeconds: 1
+            failureThreshold: 30
             timeoutSeconds: 3
           livenessProbe:
             httpGet:

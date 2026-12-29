@@ -203,6 +203,7 @@ go_test(
         "@oathkeeper_v25_4_0//:oathkeeper",
         "@oathkeeper_v26_2_0//:oathkeeper",
     ],
+    env = {"GO_TEST_WRAP_TESTV": "1"},
     env_inherit = [
         "CI",
         "TADOKU_GOLDEN_SOURCE_ROOT",

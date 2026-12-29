@@ -20,6 +20,7 @@ const journeyProbeEnv = "TADOKU_E2E_JOURNEY_PROBE"
 // this test. The child gets no Bazel shard or XML report variables, so it runs the probe and leaves this test's
 // report alone.
 func TestJourneyRunnerGuards(t *testing.T) {
+	t.Parallel()
 	for _, probe := range []struct {
 		name string
 		want []string

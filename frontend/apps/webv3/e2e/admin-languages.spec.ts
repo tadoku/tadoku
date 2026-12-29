@@ -129,11 +129,12 @@ test('a branch tenant may not change the shared list, and the refusal keeps what
 
   const form = page.getByRole('form', { name: 'New language' })
   await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill(code)
-  await form.getByRole('textbox', { name: 'Display name' }).fill(`Webv3 check ${code}`)
+  const fullName = '𠮷'.repeat(99) + '語'
+  await form.getByRole('textbox', { name: 'Display name' }).fill(fullName)
   await inspector(page).getByRole('button', { name: 'Add language' }).click()
   await expect(inspector(page).getByRole('alert')).toHaveText(refusal)
   await expect(form.getByRole('textbox', { name: 'Code (ISO 639-3)' })).toHaveValue(code)
-  await expect(form.getByRole('textbox', { name: 'Display name' })).toHaveValue(`Webv3 check ${code}`)
+  await expect(form.getByRole('textbox', { name: 'Display name' })).toHaveValue(fullName)
 
   await page.getByRole('searchbox', { name: 'Name or code' }).fill(code)
   await expect(page.getByText('No languages match this search.')).toBeVisible()
@@ -146,7 +147,7 @@ test('a branch tenant may not change the shared list, and the refusal keeps what
   await name.fill('')
   await name.press('Enter')
   await expect(inspector(page).getByText('Enter a name.')).toBeVisible()
-  await name.fill('Japanese (renamed)')
+  await name.fill(fullName)
   await page.route('**/_serverFn/**', async route => {
     if (!isSaveRequest(route.request())) return route.continue()
     const response = await route.fetch()
@@ -156,11 +157,11 @@ test('a branch tenant may not change the shared list, and the refusal keeps what
   })
   await name.press('Enter')
   await expect(inspector(page).getByRole('alert')).toHaveText('Couldn’t confirm the language change. Reload to check before trying again.')
-  await expect(name).toHaveValue('Japanese (renamed)')
+  await expect(name).toHaveValue(fullName)
   await page.unroute('**/_serverFn/**')
   await name.press('Enter')
   await expect(inspector(page).getByRole('alert')).toHaveText(refusal)
-  await expect(name).toHaveValue('Japanese (renamed)')
+  await expect(name).toHaveValue(fullName)
   await name.press('Escape')
   await expect(inspector(page).getByRole('button', { name: 'Rename' })).toBeFocused()
   await expect(inspector(page)).toContainText('Japanese')
@@ -168,7 +169,7 @@ test('a branch tenant may not change the shared list, and the refusal keeps what
   await page.reload()
   await adminHydrated(page)
   await expect(detailTitle(page)).toHaveText('Japanese')
-  await expect(languageLinks(page).first()).not.toContainText('renamed')
+  await expect(languageLinks(page).first()).not.toContainText(fullName)
 })
 
 test('on a phone the list and a language are separate pages', async ({ adminContext }) => {

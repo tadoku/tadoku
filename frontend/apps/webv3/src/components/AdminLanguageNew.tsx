@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { Button, Flash, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
 import { useEffect, useId, useRef, useState } from 'react'
-import { languageCode, languageFailures, languageHref, languageLimits, languagesQuery, requiredText, useSaveLanguage } from '../lib/admin-languages'
+import { languageCode, languageCodeLimit, languageFailures, languageHref, languageName, languagesQuery, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
 import { stringifySearch } from '../lib/search'
 import { failureMessage } from '../lib/result'
@@ -114,7 +114,7 @@ export function AdminLanguageNew() {
                     ? 'Not an ISO 639-3 code.'
                     : 'Can’t be changed once added.'}
                   required
-                  maxLength={languageLimits.code}
+                  maxLength={languageCodeLimit}
                   autoCapitalize="off"
                   spellCheck={false}
                   readOnly={pending}
@@ -123,8 +123,8 @@ export function AdminLanguageNew() {
             </form.AppField>
             {code ? <p className="m-0 text-metadata text-muted">Check the code on Wikipedia: <IsoReference code={code} /></p> : null}
           </div>
-          <form.AppField name="name" validators={{ onSubmit: requiredText('name', languageLimits.name) }}>
-            {field => <field.Input label="Display name" required maxLength={languageLimits.name} readOnly={pending} />}
+          <form.AppField name="name" validators={{ onSubmit: languageName }}>
+            {field => <field.Input label="Display name" required readOnly={pending} />}
           </form.AppField>
         </form.Form>
       </form.AppForm>

@@ -110,7 +110,7 @@ tlc_test(
     spec = "LeaderboardCache.tla",
 )
 
-# Three readers, three writes and two faults: larger bounds than CI runs.
+# One more reader and write than the CI key-loss check.
 tlc_test(
     name = "leaderboardcache_large_test",
     size = "large",

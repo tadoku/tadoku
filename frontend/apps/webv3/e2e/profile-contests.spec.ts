@@ -49,9 +49,14 @@ test('contest pages announce the new title once and keep focus near Contests', a
     })
     const expected: string[] = []
     const pager = page.getByRole('navigation', { name: 'Contest pages', exact: true })
+    await page.route('**/_serverFn/**', async route => {
+      await new Promise(resolve => setTimeout(resolve, 2_000))
+      await route.continue()
+    })
     for (const [link, number, title] of [['Next page', 2, second], ['Previous page', 1, first]] as const) {
       await pager.getByRole('link', { name: link }).press('Enter')
       await expect(page).toHaveURL(`${url}?contests=${number}#profile-contests`)
+      await expect(pager.locator('[aria-current="page"]')).toHaveAccessibleName(`Page ${number} of 2`, { timeout: 1_000 })
       await expect(page).toHaveTitle(title)
       await page.screenshot({ path: testInfo.outputPath(`contests-${number}.png`) })
       expected.push(title)

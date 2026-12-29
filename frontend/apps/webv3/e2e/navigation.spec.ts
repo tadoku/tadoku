@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { admin, expect, fillDraft, hydrated, joinedContest, openForm, reader, savedLogUrl, saveButton, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, fillDraft, hydrated, joinedContest, openForm, reader, savedLogUrl, saveButton, statValue, test, webv3 } from './logging-fixtures'
 
 /** Every document request the page makes from now on; client navigation makes none. */
 function documentRequests(page: Page) {
@@ -253,6 +253,42 @@ test('contest and profile tabs and periods keep the page on screen until the nex
   await page.getByRole('menuitem', { name: 'All time' }).click()
   await expect(page.getByRole('main').getByRole('button', { name: 'All time', exact: true })).toBeVisible({ timeout: 1_000 })
   await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+})
+
+test('quick filter ticks add up at once and the figures stay on screen until the filtered ones are ready', async ({ learner, page }) => {
+  for (const activity_id of [1, 2, 2]) {
+    const response = await learner.context.request.post(`${api}/immersion/logs`, {
+      data: { language_code: 'jpn', activity_id, duration_seconds: 600, registration_ids: [] },
+    })
+    expect(response.status(), await response.text()).toBe(200)
+  }
+  await page.goto(`/profile/${learner.id}/statistics`)
+  await hydrated(page)
+  const filters = page.getByRole('button', { name: /^Filters/ })
+  const option = (name: string) => page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name}`) })
+  await filters.click()
+  // Slower than the skeleton's 400 ms, so every tick below is made before the first one's figures arrive.
+  await page.route('**/_serverFn/**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 2_000))
+    await route.continue()
+  })
+  await option('Reading').click()
+  await expect(option('Reading'), 'a tick shows before its figures load').toBeChecked({ timeout: 1_000 })
+  await option('Listening').click()
+  await expect(option('Listening')).toBeChecked({ timeout: 1_000 })
+  await expect(option('Reading'), 'the second tick keeps the first').toBeChecked()
+  // Longer than the skeleton takes to appear.
+  await page.waitForTimeout(600)
+  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+  await expect(page.getByRole('status').filter({ hasText: 'Loading navigation' })).toBeVisible()
+  await expect(statValue(page, 'Logs'), 'the figures on screen stay').toHaveText('3')
+  await expect(page.getByRole('menu').getByRole('status'), 'the menu counts no logs until the filtered ones are read').toHaveText('2 selected · …')
+  await expect(filters).toBeVisible()
+
+  await expect(statValue(page, 'Logs')).toHaveText('3 of 3', { timeout: 15_000 })
+  await expect(page).toHaveURL(/\/statistics(\/\d{4})?\?activity=reading&activity=listening$/)
+  await expect(page.getByRole('menu').getByRole('status')).toHaveText('2 selected · 3 logs')
+  await expect(option('Listening'), 'focus stays in the open menu').toBeFocused()
 })
 
 test('the activity form stays on screen until the saved log is ready', async ({ learner }) => {

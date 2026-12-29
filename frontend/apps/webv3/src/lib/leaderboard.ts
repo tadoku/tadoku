@@ -2,7 +2,7 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContestView, ImmersionLeaderboard, ImmersionLeaderboardEntry, ImmersionLeaderboardFacets } from 'api-client'
 import { z } from './zod'
-import { logFiltersSchema, noFilters, toLogFilters, type LogFilters } from './contest-filters'
+import { filterCount, logFiltersSchema, noFilters, toLogFilters, type LogFilters, type ProfileFilters } from './contest-filters'
 import type { Identified } from './home'
 import type { Read } from './result'
 import { perViewer } from './session'
@@ -97,9 +97,19 @@ export const standingsQuery = (scope: StandingsScope, page: number, filters: Log
   retry: false,
 })
 
-/** Whether the page on screen shows this board, which then loads its other pages and filters in place. */
-export const boardOnScreen = (queryClient: QueryClient, scope: StandingsScope) =>
-  queryClient.getQueryCache().findAll({ queryKey: [...leaderboardKeys.standings, scope], type: 'active' }).length > 0
+// Filter controls update in place. Page and year changes wait for the rows so the range still describes them.
+export function loadStandings(queryClient: QueryClient, scope: StandingsScope, page: number, filters: ProfileFilters, cause: 'stay' | 'enter' | 'preload') {
+  const query = toLogFilters(filters)
+  if (cause === 'stay') {
+    const boards = queryClient.getQueryCache().findAll({ queryKey: [...leaderboardKeys.standings, scope], type: 'active' })
+      .filter(({ queryKey }) => typeof queryKey[2] === 'number')
+    if (boards.length && !boards.some(({ queryKey }) => same(queryKey[3], query))) return
+  }
+  return Promise.all([
+    queryClient.ensureQueryData(standingsQuery(scope, page, query)),
+    scope.kind === 'contest' && filterCount(filters) ? queryClient.ensureQueryData(standingsQuery(scope, 1)) : null,
+  ])
+}
 
 /**
  * How many people each language, activity and tag would still match under the other filters; read when Filters opens.

@@ -16,7 +16,7 @@ import { Breakdown, TagBreakdown } from './Breakdown'
 import { ProfileFilterMenu } from './ContestProfileFilters'
 import { ProfileHeader } from './ProfileHeader'
 import { PageTabs } from './PageTabs'
-import { AppLink } from './router-link'
+import { AppLink, renderLink } from './router-link'
 
 type Found = Extract<Statistics, { status: 'found' }>
 type Period = number | 'all'
@@ -199,6 +199,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
   filters: ProfileFilters
 }) {
   const links = useLinks()
+  const requested = useRouterState({ select: state => state.location.pathname === `${links.profile(userId)}/${year}` ? state.location.search.contests : undefined })
   const pages = history.ok ? Math.ceil(history.data.total / contestPageSize) : 0
 
   return (
@@ -222,7 +223,7 @@ function ContestHistorySection({ history, userId, year, page, filters }: {
           className="mt-5"
           label="Contest pages"
           totalPages={pages}
-          currentPage={page}
+          currentPage={typeof requested === 'number' && Number.isInteger(requested) && requested > 0 && requested <= pages ? requested : page}
           getHref={target => `/profile/${userId}/statistics/${year}${stringifySearch({ ...filters, contests: target })}#profile-contests`}
           renderLink={renderLink}
         />

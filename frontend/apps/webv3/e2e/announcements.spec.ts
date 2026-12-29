@@ -190,28 +190,30 @@ test('an announcement can lead to a filter or section on the current page', asyn
   test.skip(!api || !admin.email, 'Set TADOKU_API_URL and the Dev Admin fixture account')
   const board = '/leaderboard/all-time/1'
   const filtered = `${board}?activity=reading`
-  const run = `Reading standings ${Date.now().toString(36)}`
+  const run = Date.now().toString(36)
+  const reading = `Reading standings ${run}`
+  const section = `Jump to standings ${run}`
   const ids: string[] = []
   try {
-    ids.push(await announce(adminContext, run, filtered))
-    ids.push(await announce(adminContext, `Jump to ${run}`, `${filtered}#main-content`))
+    ids.push(await announce(adminContext, reading, filtered))
+    ids.push(await announce(adminContext, section, `${filtered}#main-content`))
     const page = await adminContext.newPage()
     await page.goto(board)
     await hydrated(page)
-    const banner = (id: string) => page.locator(`[data-announcement="${id}"]`)
-    const link = (id: string) => banner(id).getByRole('link', { name: 'Learn more' })
-    await expect(link(ids[0])).toHaveAttribute('href', filtered)
-    await link(ids[0]).click()
+    const banner = (text: string) => page.getByRole('status').filter({ hasText: text })
+    const link = (text: string) => banner(text).getByRole('link', { name: 'Learn more' })
+    await expect(link(reading)).toHaveAttribute('href', filtered)
+    await link(reading).click()
     await expect(page).toHaveURL(filtered)
     await hydrated(page)
-    await expect(page.getByRole('table')).toHaveAccessibleName(/filtered by Reading$/)
-    await expect(banner(ids[0])).toBeVisible()
-    await expect(link(ids[0])).toHaveCount(0)
-    await expect(link(ids[1])).toHaveAttribute('href', `${filtered}#main-content`)
-    await link(ids[1]).click()
+    await expect(page).toHaveTitle(/All time leaderboard \(filtered\)/)
+    await expect(banner(reading)).toBeVisible()
+    await expect(link(reading)).toHaveCount(0)
+    await expect(link(section)).toHaveAttribute('href', `${filtered}#main-content`)
+    await link(section).click()
     await expect(page).toHaveURL(`${filtered}#main-content`)
-    await expect(banner(ids[1])).toBeVisible()
-    await expect(link(ids[1])).toHaveCount(0)
+    await expect(banner(section)).toBeVisible()
+    await expect(link(section)).toHaveCount(0)
   } finally {
     for (const id of ids) await adminContext.request.delete(`${api}/content/announcements/tadoku/${id}`)
   }

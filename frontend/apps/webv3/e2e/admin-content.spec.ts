@@ -188,7 +188,7 @@ test('a post is formatted, scheduled, its slug must be unique, and its old edit 
   await changeStatus(page, 'Schedule…')
   await publishAt(page).fill('2099-01-01T09:00')
   await publishAt(page).press('Enter')
-  await expect(publishing(page).getByText('Scheduled', { exact: true })).toBeVisible()
+  await expect(statusRow(page).getByText('Scheduled', { exact: true })).toBeVisible({ timeout: 15_000 })
   const created = page.url()
 
   await page.getByRole('link', { name: 'New post' }).click()

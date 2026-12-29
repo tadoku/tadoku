@@ -21,7 +21,7 @@ import uuid
 
 FAILURE_CASES = [
     "unauthenticated push accepted or Docker config lost",
-    "parallel publication remains serial or exceeds three children",
+    "parallel publication remains serial or exceeds seven children",
     "default image loading overlaps",
     "missing images, distinct digests or latest/prod tags",
     "failed child or unresolved runfile returns success or leaves children running",
@@ -117,11 +117,11 @@ def main():
         ["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
         "failure_cases": FAILURE_CASES,
         "command": ["python3", str(Path(__file__).resolve()), "--evidence-dir", str(evidence)],
-        "boundary": "Real Docker registry, rules_oci and CI image runner; five config-only images, synthetic credentials, loopback HTTP only. No GHCR publication. Synthetic children cover lifecycle failures only."}
+        "boundary": "Real Docker registry, rules_oci and CI image runner; eight config-only images, synthetic credentials, loopback HTTP only. No GHCR publication. Synthetic children cover lifecycle failures only."}
     (evidence / "tested.diff").write_bytes(subprocess.check_output(["git", "diff"], cwd=root))
     for source in (Path(__file__), root / "tools/ci/run_bazel_images.sh", root / "BUILD.bazel", root / "tools/bazel"):
         shutil.copyfile(source, evidence / (source.name + ".source"))
-    load_tags = [f"{name}/image-{i}:check" for i in range(5)]
+    load_tags = [f"{name}/image-{i}:check" for i in range(8)]
     try:
         run("registry-start", ["docker", "run", "--detach", "--name", name,
             "--memory=128m", "--cpus=1", "--pids-limit=64", "--label", "tadoku.fixture=" + name,
@@ -174,8 +174,8 @@ bazel_dep(name = "rules_shell", version = "0.10.0")
                     deps.append(":" + target)
                 build.append(f'sh_binary(name = "observe_{target}", srcs = ["{script}"], data = {deps!r})')
         for target, operation, parallel, count in (
-                ("push_serial", "push", False, 5), ("push_parallel", "push", True, 5),
-                ("load_images", "load", False, 5), ("child_failure", "lifecycle", True, 5),
+                ("push_serial", "push", False, 8), ("push_parallel", "push", True, 8),
+                ("load_images", "load", False, 8), ("child_failure", "lifecycle", True, 8),
                 ("resolution_failure", "lifecycle", True, 2)):
             paths = [f"$(rlocationpath :observe_{operation}_{i})" for i in range(count)]
             if target == "resolution_failure":
@@ -210,7 +210,7 @@ bazel_dep(name = "rules_shell", version = "0.10.0")
             stdin=password + "\n")
         assert (home / ".docker/config.json").is_file()
 
-        def readback(repository, indices=range(5)):
+        def readback(repository, indices=range(8)):
             def fetch(path):
                 request = urllib.request.Request(f"http://{address}/v2/{path}", headers={
                     "Authorization": "Basic " + base64.b64encode(f"wrapper:{password}".encode()).decode(),
@@ -235,38 +235,38 @@ bazel_dep(name = "rules_shell", version = "0.10.0")
         for label, target in (("serial-publish", "push_serial"), ("parallel-publish", "push_parallel")):
             observed = execute(label, target, address + "/check/" + label)
             result[label]["images"] = readback("check/" + label)
-            assert len(observed["children"]) == 5 and all(c["status"] == 0 for c in observed["children"])
+            assert len(observed["children"]) == 8 and all(c["status"] == 0 for c in observed["children"])
             if label == "serial-publish":
                 assert observed["max_active"] == 1, "default runner overlapped"
             else:
-                assert 1 < observed["max_active"] <= 3, "parallel publication must overlap with at most three children"
+                assert 1 < observed["max_active"] <= 7, "parallel publication must overlap with at most seven children"
         config = evidence / "docker-config"
         shutil.move(str(home / ".docker"), config)
         env["DOCKER_CONFIG"] = str(config)
         observed = execute("docker-config-publish", "push_parallel", address + "/check/docker-config")
         result["docker-config-publish"]["images"] = readback("check/docker-config")
-        assert 1 < observed["max_active"] <= 3
+        assert 1 < observed["max_active"] <= 7
         failed_push = execute("failed-push", "push_parallel", address + "/check/failed", expected=1)
-        assert len(failed_push["children"]) == 5 and 1 < failed_push["max_active"] <= 3
+        assert len(failed_push["children"]) == 8 and 1 < failed_push["max_active"] <= 7
         assert [c["image"] for c in failed_push["children"] if c["status"] != 0] == [1]
         assert "UNAUTHORIZED" in (evidence / "failed-push.log").read_text().upper()
-        result["failed-push"]["images"] = readback("check/failed", (0, 2, 3, 4))
+        result["failed-push"]["images"] = readback("check/failed", (0, 2, 3, 4, 5, 6, 7))
         loaded = execute("serial-load", "load_images")
-        assert len(loaded["children"]) == 5 and loaded["max_active"] == 1, "default loads must remain serial"
+        assert len(loaded["children"]) == 8 and loaded["max_active"] == 1, "default loads must remain serial"
         for i, tag in enumerate(load_tags):
             config = json.loads(subprocess.check_output(["docker", "image", "inspect", tag], env=env, text=True))[0]
             assert f"CHECK_IMAGE={i}" in config["Config"]["Env"]
         failed = execute("failed-child", "child_failure", expected=1)
         assert any(c["status"] == 17 for c in failed["children"]), "failure child never executed"
-        assert 1 < failed["max_active"] <= 3
-        assert len(failed["children"]) == 5
+        assert 3 < failed["max_active"] <= 7
+        assert len(failed["children"]) == 8
         unresolved = execute("unresolved-child", "resolution_failure", expected=1)
         assert len(unresolved["children"]) == 2 and all(c["status"] == 0 for c in unresolved["children"])
         credential = base64.b64encode(f"wrapper:{password}".encode()).decode()
         for log in [*evidence.glob("*.log"), *(evidence.parent / "bazel-publish-output").glob("*/java.log*")]:
             contents = log.read_text(errors="replace")
             assert password not in contents and credential not in contents, f"credential leaked to {log.name}"
-        result["result"] = "PASS: authenticated bounded OCI publication; five distinct digests and both tags; serial Docker loads; failure propagation and reaping"
+        result["result"] = "PASS: authenticated bounded OCI publication; eight distinct digests and both tags; serial Docker loads; failure propagation and reaping"
         print(result["result"])
     except Exception as error:
         result["result"] = "FAIL: " + str(error)

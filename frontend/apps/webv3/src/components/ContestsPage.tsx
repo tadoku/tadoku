@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { PlusIcon } from 'paper-ui/icons'
 import { Link } from '@tanstack/react-router'
 import type { ComponentProps } from 'react'
-import { Button, buttonClassName, EmptyState, listFooter, PageHeader, StatusTag, typography, touchTarget } from 'paper-ui'
+import { Button, buttonClassName, EmptyState, listFooter, PageHeader, typography, touchTarget } from 'paper-ui'
 import {
   canCreateContestQuery,
   contestScope,
@@ -159,7 +159,10 @@ function ContestRow({ contest, names, today }: {
   const links = useLinks()
   const started = today >= contest.contest_start
   const ended = today > contest.contest_end
-  const round = ended ? <StatusTag>Ended</StatusTag> : started ? <StatusTag tone="success">Live now</StatusTag> : <StatusTag tone="information">Upcoming</StatusTag>
+  const days = (Date.parse(started ? contest.contest_end : contest.contest_start) - Date.parse(today)) / 86_400_000
+  const round = ended ? `Ended ${formatDate(contest.contest_end)}` : started
+    ? <><span className="font-semibold text-success">Live</span> · ends {days === 0 ? 'today' : `in ${countLabel(days, 'day')}`}</>
+    : <><span className="font-semibold text-information">Upcoming</span> · starts in {countLabel(days, 'day')}</>
   const registration = !ended && today <= contest.registration_end ? `Registration closes ${formatDate(contest.registration_end)}` : null
   // Only restrictions earn a mention; an unrestricted language or activity list is the default.
   const languages = contest.language_code_allow_list?.length
@@ -174,17 +177,24 @@ function ContestRow({ contest, names, today }: {
   return (
     <li className="border-t border-rule py-4 first:border-t-0">
       <div className="min-w-0 wrap-anywhere lg:grid lg:grid-cols-content-end lg:items-baseline lg:gap-x-8">
-        <div
-          className="grid grid-cols-title-tags items-start justify-start gap-x-2 gap-y-1 max-sm:grid-cols-single"
-        >
+        <div>
           <h2 className={typography({ role: 'component', className: 'm-0 font-body text-base leading-150 font-semibold' })}>
             <AppLink className={touchTarget({ className: 'text-inherit no-underline hover:text-link hover:underline max-lg:underline max-lg:decoration-rule max-lg:underline-offset-link' })} href={links.contest(contest.id)}>
               {contest.title}
             </AppLink>
           </h2>
-          <span className="mt-0.5 flex flex-wrap gap-x-1.5 gap-y-1 max-sm:mt-0">
-            {round}{contest.private ? <StatusTag>Unlisted</StatusTag> : null}
-          </span>
+          <p className="mb-0 mt-1 text-sm leading-160 text-muted">
+            {round}
+            {contest.private ? (
+              <span className="whitespace-nowrap">
+                {' · '}
+                <svg className="mr-1 inline-block size-3.5 align-middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M10.7 5.1A10 10 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" />
+                </svg>
+                Unlisted
+              </span>
+            ) : null}
+          </p>
         </div>
         <div className="lg:max-w-measure-sm lg:text-end">
           <p className="mb-0 mt-1.5 text-sm leading-160 text-muted lg:mt-0">{formatPeriod(contest)}</p>

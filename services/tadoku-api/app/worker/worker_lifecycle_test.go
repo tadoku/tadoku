@@ -17,6 +17,7 @@ import (
 )
 
 func TestRunReturnsScopeErrorAndIgnoresCancellation(t *testing.T) {
+	t.Parallel()
 	t.Run("scope failure", func(t *testing.T) {
 		application := &Application{runner: &runner{
 			logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -79,6 +80,7 @@ func TestRunReturnsScopeErrorAndIgnoresCancellation(t *testing.T) {
 }
 
 func TestWorkerJobLifecycle(t *testing.T) {
+	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
 	f, err := newWorkerFixture(tenantCtx)
 	if err != nil {

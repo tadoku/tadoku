@@ -18,6 +18,7 @@ import (
 )
 
 func TestWorkerRetainsTenantAcrossGracefulShutdown(t *testing.T) {
+	t.Parallel()
 	f, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -116,6 +117,7 @@ func TestWorkerRetainsTenantAcrossGracefulShutdown(t *testing.T) {
 }
 
 func TestWorkerProcessUsesPersistedTenant(t *testing.T) {
+	t.Parallel()
 	f, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)

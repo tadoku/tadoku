@@ -17,6 +17,7 @@ import (
 )
 
 func TestWorkerLogsTransitionFailureAfterSuccessfulHandler(t *testing.T) {
+	t.Parallel()
 	fixture, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -103,6 +104,7 @@ func TestWorkerLogsTransitionFailureAfterSuccessfulHandler(t *testing.T) {
 }
 
 func TestWorkerLogsHandlerErrorWhenTransitionFails(t *testing.T) {
+	t.Parallel()
 	fixture, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -187,6 +189,7 @@ func TestWorkerLogsHandlerErrorWhenTransitionFails(t *testing.T) {
 }
 
 func TestWorkerLogsHandlerFailureOnce(t *testing.T) {
+	t.Parallel()
 	fixture, err := newWorkerFixture(t.Context())
 	if err != nil {
 		t.Fatal(err)

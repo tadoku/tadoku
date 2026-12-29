@@ -198,7 +198,18 @@ jobs:
             https://bazel-cache.lab/status | tee "$RUNNER_TEMP/bazel-cache-before.json"
 
       - name: Verify frozen Bazel dependencies
-        run: bazel mod deps --lockfile_mode=error
+        run: |
+          receipt="$RUNNER_TEMP/bazel-prewarm.json"
+          lock="$(cat MODULE.bazel.lock tools/oapi-codegen/MODULE.bazel.lock | sha256sum | cut -d' ' -f1)"
+          jq -e --arg lock "$lock" '.status == "ready" and .lock == $lock' "$receipt"
+          bazel mod deps --lockfile_mode=error --repository_disable_download --profile="$RUNNER_TEMP/deps.json.gz"
+          python3 - <<'PYTHON'
+          import collections, gzip, json, os
+          with gzip.open(os.environ['RUNNER_TEMP']+'/deps.json.gz') as f:
+              events=json.load(f)['traceEvents']
+          print('PROFILE categories',collections.Counter(e.get('cat') for e in events).most_common(30))
+          print('PROFILE top',[(e.get('cat'),e.get('name','')[:96],round(e.get('dur',0)/1e6,2)) for e in sorted(events,key=lambda e:-e.get('dur',0))[:12]])
+          PYTHON
 
       - name: Check changed forward migrations for risky SQL
         id: migration-safety

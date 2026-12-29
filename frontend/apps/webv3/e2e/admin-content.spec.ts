@@ -54,8 +54,9 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   await expect(publishing(page).getByText('Enter a slug.')).toBeVisible()
   await titleBox(page).fill(`Webv3 page ${run}`)
   await expect(slugBox(page)).toHaveValue(`webv3-page-${run}`)
+  await slugBox(page).fill(`webv3-page-${run}#3`)
   await slugBox(page).press('Enter')
-  const slug = publishing(page).getByText(`/pages/webv3-page-${run}`, { exact: true })
+  const slug = publishing(page).getByText(`/pages/webv3-page-${run}#3`, { exact: true })
   await expect(slug).toBeVisible()
   await typeContent(page, /^Content/, `<p>First body ${run}</p><img src="x" onerror="window.pwned=1">`)
   await expect(preview(page).getByText(`First body ${run}`)).toBeVisible()
@@ -72,17 +73,15 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   expect(await page.evaluate(() => (window as { pwned?: number }).pwned)).toBeUndefined()
 
   const reading = await readerContext.newPage()
-  expect((await reading.goto(`/pages/webv3-page-${run}`))?.status(), 'a draft is not public').toBe(404)
-  // Publish saves the page and publishes it in one click, stamping the server's time.
+  expect((await reading.goto(`/pages/webv3-page-${run}%233`))?.status(), 'a draft is not public').toBe(404)
   await publishing(page).getByRole('button', { name: 'Publish', exact: true }).click()
   await expect(statusRow(page).getByText('Published', { exact: true })).toBeVisible()
   await expect(statusRow(page).getByText(/^Since \d{1,2} \S+ \d{4}$/)).toBeVisible()
   await expect(publishing(page).getByRole('button', { name: 'Publish', exact: true })).toHaveCount(0)
-  // A published page only goes back to a draft; its time is never edited in place.
   await expect(statusRow(page).getByRole('button')).toHaveText(['Unpublish'])
   await expectRowStatus(listed, 'Published')
-  await expect(publishing(page).getByRole('link', { name: `/pages/webv3-page-${run}` })).toHaveAttribute('href', `/pages/webv3-page-${run}`)
-  await expect.poll(async () => (await reading.goto(`/pages/webv3-page-${run}`))?.status(), { message: 'the published page is public', timeout: 15_000 })
+  await expect(publishing(page).getByRole('link', { name: `/pages/webv3-page-${run}#3` })).toHaveAttribute('href', `/pages/webv3-page-${run}%233`)
+  await expect.poll(async () => (await reading.goto(`/pages/webv3-page-${run}%233`))?.status(), { message: 'the published page is public', timeout: 15_000 })
     .toBe(200)
   await expect(reading.getByText(`First body ${run}`)).toBeVisible()
 
@@ -111,7 +110,7 @@ test('a page goes from draft to published, keeps its versions, restores one and 
   await deleteOpen(page, 'page')
   await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku`)
   await expect(documentLink(page, 'Pages', `Webv3 page ${run}`)).toHaveCount(0)
-  expect((await reading.goto(`/pages/webv3-page-${run}`))?.status(), 'a deleted page is gone').toBe(404)
+  expect((await reading.goto(`/pages/webv3-page-${run}%233`))?.status(), 'a deleted page is gone').toBe(404)
 })
 
 test('a post is formatted, scheduled, its slug must be unique, and its old edit address still opens it', async ({ adminContext }) => {

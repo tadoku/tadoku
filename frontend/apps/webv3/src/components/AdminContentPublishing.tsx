@@ -82,7 +82,7 @@ export const AdminContentPublishing = withPaperForm({
       : status === 'scheduled' ? `Goes live ${formatInstant(saved.publishedAt)}`
       : `Since ${formatDate(saved.publishedAt.slice(0, 10))}`
     // The public site shows the default namespace's documents.
-    const publicHref = saved && status === 'published' && namespace === defaultNamespace ? `${publicPath}/${saved.slug}` : null
+    const publicHref = saved && status === 'published' && namespace === defaultNamespace ? `${publicPath}/${encodeURIComponent(saved.slug)}` : null
 
     const confirmTime = async () => {
       confirming.current = true

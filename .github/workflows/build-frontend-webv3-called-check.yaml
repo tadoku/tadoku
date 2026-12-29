@@ -48,7 +48,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - name: Typecheck Webv3 while installing Playwright
+      - name: Check Webv3 and prepare browsers for journeys
         working-directory: frontend
         env:
           DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
@@ -56,8 +56,12 @@ jobs:
         run: |
           (
             pnpm --filter paper-ui build
+            if [[ $GITHUB_EVENT_NAME != pull_request ]]; then
+              pnpm check:paper-boundaries
+              pnpm --filter webv3 lint
+            fi
             pnpm --filter webv3 typecheck
-            echo "Paper build and Webv3 typecheck took ${SECONDS}s."
+            echo "Webv3 checks took ${SECONDS}s."
           ) &
           types=$!
           (
@@ -74,17 +78,14 @@ jobs:
             sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
             sudo apt-get --fix-broken install -y
             install 600
-          ) &
+          ) > "$RUNNER_TEMP/playwright.log" 2>&1 &
           browsers=$!
 
           status=0
-          wait "$types" || { status=$?; echo "::error::Paper build or Webv3 typecheck failed ($status)"; }
+          wait "$types" || { status=$?; echo "::error::Webv3 checks failed ($status)"; }
           wait "$browsers" || { status=$?; echo "::error::Playwright installation failed ($status)"; }
+          cat "$RUNNER_TEMP/playwright.log"
           exit "$status"
-      - name: Verify lint and Paper boundaries before promotion
-        if: github.event_name != 'pull_request'
-        working-directory: frontend
-        run: pnpm check:paper-boundaries && pnpm --filter webv3 lint
       - name: Load the PR image from the heap job
         id: shared
         if: env.CANDIDATE == '' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1'

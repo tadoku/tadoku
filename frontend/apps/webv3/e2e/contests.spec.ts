@@ -347,4 +347,10 @@ test('the collection tabs fade at the edge that hides more tabs, and not where e
   await expect(list).toHaveCSS('mask-image', /^linear-gradient\(to right, rgba\(0, 0, 0, 0\), rgb\(0, 0, 0\) 24px\)$/)
   await page.setViewportSize({ width: 1280, height: 844 })
   await expect(list).toHaveCSS('mask-image', 'none')
+
+  // A resize must not scroll the current page back over the tab that has keyboard focus.
+  await page.setViewportSize({ width: 320, height: 844 })
+  await expect(list).not.toHaveCSS('mask-image', 'none')
+  await expect(organizing).toBeFocused()
+  await expect(organizing).toBeInViewport({ ratio: 1 })
 })

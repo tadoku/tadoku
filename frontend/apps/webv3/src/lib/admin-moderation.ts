@@ -32,6 +32,14 @@ const getLogs = createServerFn({ method: 'GET' })
     return readLogs(data)
   })
 
+const getOriginalLog = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ contestId: z.guid(), userId: z.guid(), logId: z.guid() }))
+  .handler(async ({ data }) => {
+    const { readOriginalLog } = await import('./admin-moderation.server')
+    return readOriginalLog(data)
+  })
+
 const getAudit = createServerFn({ method: 'GET' })
   .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid().optional(), page }))
@@ -74,6 +82,12 @@ export const moderationLogs = (contestId: string, userId: string, page: number) 
   ...moderation,
   queryKey: [...key, 'logs', contestId, userId, page],
   queryFn: ({ client }) => checked(client, getLogs({ data: { contestId, userId, page } })),
+})
+
+export const moderationOriginal = (contestId: string, userId: string, logId: string) => queryOptions({
+  ...moderation,
+  queryKey: [...key, 'original', contestId, userId, logId],
+  queryFn: ({ client }) => checked(client, getOriginalLog({ data: { contestId, userId, logId } })),
 })
 
 export const moderationAudit = (contestId: string, page: number, userId?: string) => queryOptions({

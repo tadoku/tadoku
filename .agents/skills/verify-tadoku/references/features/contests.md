@@ -72,6 +72,9 @@ and an unbreakable name don't break the layout.
 - A new member sees the 28-day wait on **Organizing** and at `/contests/new`,
   with no create action. Check permission and submission just before and exactly
   28 days after signup, then across month-end, with `TestContestCreationAfter28Days`.
+  Leave the refusal open at `/contests/new` until the member qualifies. Return
+  to the tab and check that the form appears without reloading. Type a title,
+  switch tabs again and check that the title stays put.
   Members can create up to 12 contests per year. Admins bypass both limits.
 - For creation and registration changes, use a uniquely named contest in your
   branch tenant. Verify allowed languages and activities, dates and privacy;

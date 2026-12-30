@@ -67,9 +67,21 @@ export function useSections(visibleCount: number, onChange: FilterMenuProps["onC
     onChange(section.id, []);
   }
 
-  function toggle(section: FilterMenuSection, value: FilterMenuValue, checked: boolean) {
-    if (!checked && section.values.indexOf(value) >= visibleCount) expand(section.id);
+  function toggle(action: HTMLElement, section: FilterMenuSection, value: FilterMenuValue, checked: boolean) {
     const rest = section.selected.filter((item) => item !== value.value);
+    // An over-limit selection can leave the unchecked row disabled. Move before the browser drops focus.
+    if (!checked && section.max !== undefined && rest.length >= section.max) {
+      const values = valuesFor(section);
+      const from = values.indexOf(value);
+      let target = -1;
+      for (const [index, item] of values.entries()) {
+        if (!rest.includes(item.value)) continue;
+        target = index;
+        if (index > from) break;
+      }
+      focusValue(action, target);
+    }
+    if (!checked && section.values.indexOf(value) >= visibleCount) expand(section.id);
     onChange(section.id, checked ? [...rest, value.value] : rest);
   }
 

@@ -54,6 +54,33 @@ test('at 20 tags the menu stops further tags, and removing one makes them availa
   await expect(page).toHaveURL(url => url.searchParams.getAll('tag').at(-1) === tags[20])
 })
 
+for (const phone of [false, true]) {
+  test(`unchecking an excess tag keeps focus on a selected tag in the ${phone ? 'sheet' : 'menu'}`, async ({ page, profile }, testInfo) => {
+    if (phone) await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`${profilePath(profile.contest.id, profile.userId)}?${query(tags)}`)
+    await hydrated(page)
+    await page.getByRole('button', { name: /^Filters/ }).filter({ visible: true }).press('Enter')
+    const popup = page.getByRole(phone ? 'dialog' : 'menu')
+    const group = popup.getByRole('group', { name: /^Tag/ })
+    const tag = (name: string) => group.getByRole(phone ? 'checkbox' : 'menuitemcheckbox', { name: new RegExp(`^${name}`) })
+    await tag(tags[0]).press('Space')
+    await expect(tag(tags[0])).toBeDisabled()
+    await expect(group).toHaveAccessibleName(/Tag, limit reached/i)
+    await expect(tag(tags[1])).toBeFocused()
+    await expect(page).toHaveURL(url => url.searchParams.getAll('tag').length === 20)
+    await page.screenshot({ path: testInfo.outputPath('tag-limit-focus.png'), animations: 'disabled' })
+
+    await page.keyboard.press('Space')
+    await expect(tag(tags[0])).toBeEnabled()
+    const label = group.getByText('Tag', { exact: true })
+    await expect(label).toHaveAttribute('aria-live', 'polite')
+    await expect(label).toHaveAttribute('aria-atomic', 'true')
+    await tag(tags[0]).press('Space')
+    await expect(group).toHaveAccessibleName(/Tag, limit reached/i)
+    await expect(tag(tags[0])).toBeFocused()
+  })
+}
+
 test('without JavaScript, submitting 21 tags says only the first 20 apply', async ({ browser, profile }, testInfo) => {
   const context = await browser.newContext({ baseURL: webv3, javaScriptEnabled: false })
   const page = await context.newPage()

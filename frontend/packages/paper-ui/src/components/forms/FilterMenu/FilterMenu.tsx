@@ -259,7 +259,7 @@ function DesktopMenu({
               return (
                 <Menu.Group key={section.id} className={slots.section()}>
                   <div className={slots.header()}>
-                    <Menu.GroupLabel className={slots.label()}>
+                    <Menu.GroupLabel className={slots.label()} aria-live="polite" aria-atomic="true">
                       {section.label}
                       <LimitReached section={section} />
                     </Menu.GroupLabel>
@@ -285,7 +285,10 @@ function DesktopMenu({
                         className={slots.item()}
                         checked={checked}
                         disabled={inapplicable(section, value)}
-                        onCheckedChange={(next) => toggle(section, value, next)}
+                        onClick={(event) => {
+                          event.preventBaseUIHandler();
+                          toggle(event.currentTarget, section, value, !checked);
+                        }}
                       >
                         <span className={slots.box({ className: checked ? slots.boxChecked() : undefined })}>
                           <Menu.CheckboxItemIndicator className="grid place-items-center">
@@ -382,7 +385,7 @@ function PhoneSheet({
         return (
           <div key={section.id} role="group" aria-labelledby={labelId} className={slots.sheetSection()} data-keeps-focus>
             <div className={slots.header({ className: "box-content min-h-target px-0" })}>
-              <p id={labelId} className={slots.label()}>
+              <p id={labelId} className={slots.label()} aria-live="polite" aria-atomic="true">
                 {section.label}
                 <LimitReached section={section} />
               </p>
@@ -404,7 +407,7 @@ function PhoneSheet({
                   className={slots.sheetInput()}
                   checked={section.selected.includes(value.value)}
                   disabled={inapplicable(section, value)}
-                  onChange={(event) => toggle(section, value, event.target.checked)}
+                  onChange={(event) => toggle(event.currentTarget, section, value, event.target.checked)}
                 />
                 <span className={slots.value()}>{value.label}</span>
                 <span className={slots.points()}>{pointsFormat.format(value.points)}</span>

@@ -64,6 +64,11 @@ and an unbreakable name don't break the layout.
   return and Filters has focus. On a Japanese and Korean profile, open
   `?language=zh.cn`. Expect no matches. Add Korean and reload. Both filters
   should stay selected and only the Korean logs should appear.
+- Open a participant profile with 21 distinct `tag` parameters. In the desktop
+  menu and phone sheet, press Space on the first tag. It should become
+  disabled and focus should move to the next selected tag. Uncheck that tag
+  and choose the first again. Check that focus stays there and the live
+  section label changes to “Tag, limit reached”.
 - A new member sees the 28-day wait on **Organizing** and at `/contests/new`,
   with no create action. Check permission and submission just before and exactly
   28 days after signup, then across month-end, with `TestContestCreationAfter28Days`.

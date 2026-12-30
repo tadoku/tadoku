@@ -33,7 +33,9 @@ for (const name in nitroEnvs) nitroEnvs[name] = undefined
 // Once the new config loads, replace the CLI process. Never replace a program embedding Vite.
 const restartVite: Plugin = {
   name: 'webv3:restart-vite',
-  configureServer() {
+  configureServer(server) {
+    // A fresh CLI would reopen the browser or discard the running CPU profile.
+    if (server.config.server.open || '__vite_profile_session' in globalThis) return
     if (nitroEnvs && process.argv[1]?.endsWith('/vite/bin/vite.js')) {
       process.execve?.(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)])
     }

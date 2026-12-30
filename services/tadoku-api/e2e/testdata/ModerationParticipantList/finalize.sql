@@ -26,3 +26,21 @@ insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, 
 select 'f0000000-0000-4000-8000-000000000002', id, duration_seconds, computed_score,
   user_id, language_code, log_activity_id, tags, deleted_at
 from logs;
+
+update logs
+set description = 'Current profile note',
+  duration_seconds = 600,
+  computed_score = 4
+where id = 'd0000000-0000-4000-8000-000000000002';
+
+update contest_logs
+set corrected_at = '2026-09-06'
+where log_id = 'd0000000-0000-4000-8000-000000000002';
+
+insert into logs (
+  id, user_id, language_code, log_activity_id, duration_seconds, computed_score,
+  eligible_official_leaderboard, created_at, updated_at
+) values (
+  'd0000000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111',
+  'eng', 1, 60, 0.2, false, '2026-09-02', '2026-09-02'
+);

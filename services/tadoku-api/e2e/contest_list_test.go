@@ -67,6 +67,7 @@ func TestModerationContestList(t *testing.T) {
 	const dir = "testdata/ModerationContestList"
 	const participants = "testdata/ModerationParticipantList"
 	const logs = "testdata/ModerationParticipantLogs"
+	const original = "testdata/ModerationOriginalLog"
 	const audit = "testdata/ModerationContestAudit"
 	access, err := os.ReadFile(filepath.Join(dir, "contest-moderation-access.json"))
 	if err != nil {
@@ -95,6 +96,7 @@ func TestModerationContestList(t *testing.T) {
 			"/immersion/admin/contests/invalid/moderation/participants",
 			"/immersion/admin/contests/invalid/moderation/audit",
 			"/immersion/admin/contests/invalid/moderation/participants/invalid/logs",
+			"/immersion/admin/contests/invalid/moderation/participants/invalid/logs/invalid/original",
 		} {
 			req := httptest.NewRequest(http.MethodGet, path, nil)
 			got := s.serve(t, primaryRole, admin, req)
@@ -135,6 +137,11 @@ func TestModerationContestList(t *testing.T) {
 		{logs, "200_no_logs", http.StatusOK},
 		{logs, "404_removed", http.StatusNotFound},
 		{logs, "404_deleted_contest", http.StatusNotFound},
+		{original, "401_guest", http.StatusUnauthorized},
+		{original, "403_non_admin", http.StatusForbidden},
+		{original, "200_profile", http.StatusOK},
+		{original, "404_wrong_participant", http.StatusNotFound},
+		{original, "404_detached", http.StatusNotFound},
 		{audit, "401_guest", http.StatusUnauthorized},
 		{audit, "403_non_admin", http.StatusForbidden},
 		{audit, "200_first_page", http.StatusOK},
@@ -156,6 +163,7 @@ func TestModerationContestList(t *testing.T) {
 	other.checkCase(t, filepath.Join(dir, "200_empty_tenant"), http.StatusOK, impl)
 	other.checkCase(t, filepath.Join(participants, "404_other_tenant"), http.StatusNotFound, impl)
 	other.checkCase(t, filepath.Join(logs, "404_other_tenant"), http.StatusNotFound, impl)
+	other.checkCase(t, filepath.Join(original, "404_other_tenant"), http.StatusNotFound, impl)
 	other.checkCase(t, filepath.Join(audit, "404_other_tenant"), http.StatusNotFound, impl)
 
 	err = api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {

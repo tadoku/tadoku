@@ -1648,6 +1648,58 @@ paths:
       x-tadoku-exposure: internal
       x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/logs
       x-legacy-operation-id: ModerationParticipantLogs
+  "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original":
+    get:
+      summary: Read the current profile log for a participant's contest entry
+      operationId: ModerationOriginalLog
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: contestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: logId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Current profile values without contest registrations.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLog"
+        "400":
+          description: Invalid contest, user or log ID
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator role required
+        "404":
+          description: Contest, registration or entry not found, or contest moderation is disabled for the caller
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original
+      x-legacy-operation-id: ModerationOriginalLog
   "/immersion/admin/contests/{contestId}/moderation/audit":
     get:
       summary: List moderation actions in this contest, newest first

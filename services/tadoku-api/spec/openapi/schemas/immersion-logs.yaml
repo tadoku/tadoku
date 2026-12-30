@@ -10,7 +10,6 @@ components:
         - unit_name
         - tags
         - amount
-        - modifier
         - score
         - created_at
         - deleted

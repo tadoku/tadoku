@@ -164,7 +164,7 @@ export const zImmersionUnit = z.object({
     unit_key: z.string(),
     log_activity_id: z.int(),
     name: z.string(),
-    modifier: z.number(),
+    modifier: z.number().optional(),
     language_code: z.string().optional()
 });
 
@@ -468,7 +468,7 @@ export const zImmersionLog = z.object({
     unit_name: z.string(),
     tags: z.array(z.string()),
     amount: z.number(),
-    modifier: z.number(),
+    modifier: z.number().optional(),
     score: z.number(),
     duration_seconds: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
     registrations: z.array(zImmersionContestRegistrationReference).optional(),

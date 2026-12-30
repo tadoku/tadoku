@@ -32,7 +32,7 @@ func (s *server) ImmersionLogGetConfigurations(ctx context.Context, _ openapi.Im
 			UnitKey:       unit.Key,
 			LogActivityId: int(unit.ActivityID),
 			Name:          unit.Name,
-			Modifier:      unit.Modifier,
+			Modifier:      &unit.Modifier,
 			LanguageCode:  unit.LanguageCode,
 		})
 	}

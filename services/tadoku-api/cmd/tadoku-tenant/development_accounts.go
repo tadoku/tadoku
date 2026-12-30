@@ -141,6 +141,9 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 			return fmt.Errorf("grant oauth-apps to development account %s in %s: %w", id, key, err)
 		}
 	}
+	if _, err := management.SetNamedUserAccess(ctx, contestModerationAccess, adminID, true); err != nil {
+		return fmt.Errorf("grant contest-moderation to development account %s in %s: %w", adminID, key, err)
+	}
 	return nil
 }
 
@@ -148,4 +151,10 @@ var oauthAppsAccess = fliptmanagement.Segment{
 	Key:         "oauth-apps-access",
 	Name:        "OAuth apps access",
 	Description: "Account IDs explicitly granted OAuth apps access.",
+}
+
+var contestModerationAccess = fliptmanagement.Segment{
+	Key:         "contest-moderation-access",
+	Name:        "Contest moderation access",
+	Description: "Administrator account IDs granted contest moderation access.",
 }

@@ -108,23 +108,30 @@ func TestWebv3GateScope(t *testing.T) {
 	})
 }
 
-func startWorkerBinary(t *testing.T, rendererURL string, extra ...string) {
+func workerCommand(t *testing.T, args ...string) *exec.Cmd {
 	t.Helper()
 	bin, err := runfiles.Rlocation("tadoku/services/tadoku-api/cmd/tadoku-worker/tadoku-worker_/tadoku-worker")
 	if err != nil {
 		t.Fatal(err)
 	}
 	db := api.db.AppPool.Config().ConnConfig
-	cmd := exec.CommandContext(t.Context(), bin)
-	cmd.Env = append([]string{
-		"WORKER_EMAIL_RENDERER_URL=" + rendererURL,
+	cmd := exec.CommandContext(t.Context(), bin, args...)
+	cmd.Env = []string{
 		"WORKER_POSTGRES_HOST=" + db.Host,
 		fmt.Sprintf("WORKER_POSTGRES_PORT=%d", db.Port),
 		"WORKER_POSTGRES_DATABASE=" + db.Database,
 		"WORKER_POSTGRES_USER=" + db.User,
 		"WORKER_POSTGRES_PASSWORD=" + db.Password,
 		"WORKER_POSTGRES_SSLMODE=disable",
-	}, extra...)
+	}
+	return cmd
+}
+
+func startWorkerBinary(t *testing.T, rendererURL string, extra ...string) {
+	t.Helper()
+	cmd := workerCommand(t)
+	cmd.Env = append(cmd.Env, "WORKER_EMAIL_RENDERER_URL="+rendererURL)
+	cmd.Env = append(cmd.Env, extra...)
 	startServiceBinary(t, cmd, "WORKER")
 }
 

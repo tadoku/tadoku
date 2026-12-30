@@ -1,6 +1,7 @@
 package e2e_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -188,4 +189,67 @@ func TestAccountDeletionErasesContestCorrections(t *testing.T) {
 	}
 	s.checkVerifyGolden(t, journey+"/07_deleted")
 	s.checkVerifyGolden(t, journey+"/09_contest_events")
+}
+
+func TestAccountDeletionWorkerListsBothJobVersions(t *testing.T) {
+	t.Parallel()
+	s := newScenario(t, deletionRole)
+	s.seed(t, deletionRole, tenantSeed{})
+	tenant := s.tenant(t, deletionRole).String()
+	const other = "44444444-4444-4444-8444-444444444444"
+	_, err := api.db.Pool.Exec(t.Context(), `update users
+		set deletion_locked_at = $1
+		where tenant = $2
+		  and id in ($3, $4)`, s.clock.Now(), tenant, readerUserID, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	failed := func(version, user string) string {
+		t.Helper()
+		var id int64
+		err := api.db.Pool.QueryRow(t.Context(), `insert into jobs
+			(tenant, task_type, payload, state, attempts, failed_at, last_error)
+			values ($1, $2, jsonb_build_object('user_id', $3::text), 'failed', 5, $4, 'handler_error')
+			returning id`, tenant, version, user, s.clock.Now()).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(id)
+	}
+	v1 := failed("account.delete.v1", other)
+	v2 := failed("account.delete.v2", readerUserID)
+
+	run := func(args ...string) string {
+		t.Helper()
+		out, err := workerCommand(t, args...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("worker %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+	run("replay", "--tenant", tenant, "--id", v2, "--actor", "operator", "--reason", "repaired")
+	all := run("deletions", "--tenant", tenant)
+	one := run("deletions", "--tenant", tenant, "--account", readerUserID)
+
+	hasJob := func(out, user, id, details string) bool {
+		for line := range strings.Lines(out) {
+			row := strings.Fields(line)
+			if len(row) == 8 && row[0] == user && (id == "" || row[3] == id) && strings.Join(row[4:], " ") == details {
+				return true
+			}
+		}
+		return false
+	}
+
+	const failure = "failed 5 handler_error -"
+	if !hasJob(all, other, v1, failure) || strings.Contains(one, other) {
+		t.Errorf("expected v1 job %s only in the tenant listing", v1)
+	}
+	for _, listing := range []string{all, one} {
+		t.Log(listing)
+		if !hasJob(listing, readerUserID, v2, failure) || !hasJob(listing, readerUserID, "", "pending 0 - "+v2) {
+			t.Errorf("missing failed v2 job %s or its replay", v2)
+		}
+	}
 }

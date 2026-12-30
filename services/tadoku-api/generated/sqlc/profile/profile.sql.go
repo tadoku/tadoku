@@ -66,7 +66,7 @@ select users.id, users.deletion_locked_at, users.deleted_at,
 from users
 left join jobs
   on jobs.tenant = users.tenant
-  and jobs.task_type = $1::text
+  and jobs.task_type = any($1::text[])
   and jobs.payload->>'user_id' = users.id::text
 where users.deletion_locked_at is not null
   and ($2::uuid is null
@@ -76,7 +76,7 @@ order by users.deletion_locked_at, users.id, jobs.id
 `
 
 type ListDeletionsParams struct {
-	TaskType  string
+	TaskTypes []string
 	AccountID pgtype.UUID
 }
 
@@ -92,7 +92,7 @@ type ListDeletionsRow struct {
 }
 
 func (q *Queries) ListDeletions(ctx context.Context, arg ListDeletionsParams) ([]ListDeletionsRow, error) {
-	rows, err := q.db.Query(ctx, listDeletions, arg.TaskType, arg.AccountID)
+	rows, err := q.db.Query(ctx, listDeletions, arg.TaskTypes, arg.AccountID)
 	if err != nil {
 		return nil, err
 	}

@@ -151,7 +151,7 @@ func (r *Repository) ListDeletions(ctx context.Context, account *uuid.UUID) ([]D
 		return nil, err
 	}
 	rows, err := queries.New(executor).ListDeletions(ctx, queries.ListDeletionsParams{
-		TaskType:  string(jobs.AccountDeleteV1),
+		TaskTypes: []string{string(jobs.AccountDeleteV1), string(jobs.AccountDeleteV2)},
 		AccountID: postgres.NullableUUID(account),
 	})
 	if err != nil {

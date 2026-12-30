@@ -72,6 +72,8 @@ administrators get neither of those two.
   should stay open with an error and a direct editor link should return 404.
   Remove one letter, open the namespace and save a record. Check that both
   the list and editor URLs preserve its case and the record survives a reload.
+  Open a record in `study.notes` through the picker and directly. Check that
+  the picker rejects `.` and `..` without navigating away.
   For Posts, Pages and Announcements, open a populated namespace with
   `?page=99` beyond its last page. Follow **Go to the first page** and check
   that the same namespace's records appear. An empty namespace has no such link.

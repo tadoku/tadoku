@@ -792,7 +792,8 @@ export const zIdentitySession = z.object({
 export const zIdentityRegistration = z.object({
     email: z.string().regex(/^[\s\S]{0,320}$/u),
     display_name: z.string().regex(/^[\s\S]{2,32}$/u),
-    password: z.string().regex(/^[\s\S]{8,72}$/u)
+    password: z.string().regex(/^[\s\S]{8,72}$/u),
+    favorite_book: z.string().regex(/^[\s\S]{0,1000}$/u).optional()
 });
 
 export const zIdentityLogin = z.object({

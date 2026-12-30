@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 
+	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/authz"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/callbackauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
@@ -12,11 +15,45 @@ import (
 
 var ErrIdentityTenantNotServed = errors.New("tenant not served by this deployment")
 
+// IdentityRegister bans the new account in the same transaction when the sign-up form's hidden decoy field came back
+// filled, which only bots do, and answers as it would for anyone else.
 func (a *Application) IdentityRegister(
 	ctx context.Context,
 	registration identity.Registration,
+	decoyFilled bool,
 ) (identity.LoginResult, error) {
-	return a.identity.Register(ctx, registration)
+	if !decoyFilled {
+		return a.identity.Register(ctx, registration)
+	}
+	const reason = "decoy field filled"
+	var result identity.LoginResult
+	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+		var err error
+		if result, err = a.identity.Register(ctx, registration); err != nil {
+			return err
+		}
+		id := result.Session.Account.ID
+		update, err := a.authorization.PrepareRoleUpdate(ctx, authz.RoleUpdateParameters{
+			UserID: id, Role: authz.RoleBanned, Reason: reason,
+		})
+		if err != nil {
+			return err
+		}
+		if err := a.profile.LockUser(ctx, id); err != nil {
+			return err
+		}
+		if _, err := a.authorization.UpdateRole(ctx, update); err != nil {
+			return err
+		}
+		return a.audit.Record(ctx, audit.Event{
+			ActorID:     id,
+			Subject:     &id,
+			Action:      "ban_user",
+			Metadata:    map[string]any{"new_role": string(authz.RoleBanned)},
+			Description: reason,
+		})
+	})
+	return result, err
 }
 
 func (a *Application) IdentityLogin(ctx context.Context, login identity.Login) (identity.LoginResult, error) {

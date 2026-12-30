@@ -255,6 +255,42 @@ test('native registration forwards the request and only passes on a successful s
   })
 })
 
+// Bots fill every field they find; people, keyboards and screen readers never reach the decoy, and the API bans an
+// account whose sign-up filled it. A sign-up that leaves it empty sends the same body as before.
+test('only a filled decoy field reaches the API, from either submission path', async ({ page, request }) => {
+  await page.route(api, answerBrowser)
+  await page.goto('/register')
+  await waitForHydration(page)
+  const form = page.locator('form#register')
+  const decoy = form.locator('input[name="favorite_book"]')
+  await expect(decoy).toHaveCount(1)
+  await expect(form.getByRole('textbox')).toHaveCount(3)
+  expect(await decoy.evaluate(input => input.getBoundingClientRect().right <= 0), 'off-screen').toBe(true)
+  await form.getByLabel('Password').focus()
+  await page.keyboard.press('Tab')
+  await expect(form.getByRole('button', { name: 'Create account' })).toBeFocused()
+
+  const filled = { ...values, favorite_book: 'Buy cheap pills' }
+  answer = { status: 201, body: created, cookie }
+  await form.getByLabel('Display name').fill(values.display_name)
+  await form.getByLabel('Email').fill(values.email)
+  await form.getByLabel('Password').fill(values.password)
+  await decoy.fill(filled.favorite_book)
+  await form.getByRole('button', { name: 'Create account' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect.soft(sent[0]?.body, 'hydrated').toEqual(filled)
+
+  sent.length = 0
+  const response = await request.post('/actions/register', {
+    form: filled,
+    headers: { Host: host, Origin: `https://${host}` },
+    maxRedirects: 0,
+  })
+  expect.soft(response.status()).toBe(303)
+  expect.soft(response.headers()['set-cookie']).toBe(cookie)
+  expect.soft(sent[0]?.body, 'native').toEqual(filled)
+})
+
 test('a session outage after sending a recovery link keeps the confirmation focused', async ({ page }) => {
   await stubAvatars(page)
   await page.route(`${identity}/recovery`, async route => {

@@ -105,3 +105,59 @@ func TestIdentityRegistrationPreservesUTCInNonUTCSession(t *testing.T) {
 		t.Errorf("login account=%+v, want created_at=%s", view.Account, instant)
 	}
 }
+
+func TestIdentityRegistrationDecoyBansTheAccount(t *testing.T) {
+	t.Parallel()
+	s := newIdentityScenario(t)
+	key := s.tenant(t, "identity-a").String()
+	for _, test := range []struct {
+		name, email, decoy string
+		banned             int
+	}{
+		{"empty decoy", "kept@example.test", `,"favorite_book":""`, 0},
+		{"no decoy", "plain@example.test", "", 0},
+		{"filled decoy", "bot@example.test", `,"favorite_book":"Buy cheap pills"`, 1},
+	} {
+		body := `{"email":"` + test.email + `","display_name":"Decoy Reader",` +
+			`"password":"Independent-653!"` + test.decoy + `}`
+		response := s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/registration", body, "", nil)
+		requireIdentityStatus(t, response, http.StatusCreated)
+		var view struct {
+			Account struct{ ID string } `json:"account"`
+		}
+		if err := json.Unmarshal(response.Body.Bytes(), &view); err != nil {
+			t.Fatal(err)
+		}
+		if len(response.Result().Cookies()) != 1 || view.Account.ID == "" {
+			t.Fatalf("%s: registration answered %s, want a session", test.name, response.Body)
+		}
+		var bans, audits int
+		err := api.db.Pool.QueryRow(t.Context(), `
+			select
+				(
+					select count(*)
+					from permission_relationships
+					where tenant = $1
+						and object_type = 'app'
+						and relation = 'banned'
+						and subject_type = 'user'
+						and subject_id = $2
+				),
+				(
+					select count(*)
+					from moderation_audit_log
+					where tenant = $1
+						and action = 'ban_user'
+						and user_id = $2::uuid
+						and target_user_id = $2::uuid
+						and description = 'decoy field filled'
+				)`,
+			key, view.Account.ID).Scan(&bans, &audits)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bans != test.banned || audits != test.banned {
+			t.Errorf("%s: bans=%d audit entries=%d, want %d of each", test.name, bans, audits, test.banned)
+		}
+	}
+}

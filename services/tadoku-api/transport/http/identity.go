@@ -54,11 +54,13 @@ func (s *server) IdentityRegistrationCreate(
 ) (openapi.IdentityRegistrationCreateResponseObject, error) {
 	metadata := ctx.Value(identityRequestKey{}).(identityRequestMetadata)
 	command := api.IdentityRegistration{IP: metadata.ip, Device: metadata.device}
+	decoyFilled := false
 	if request.Body != nil {
 		command.Email = string(request.Body.Email)
 		command.DisplayName, command.Password = request.Body.DisplayName, request.Body.Password
+		decoyFilled = request.Body.FavoriteBook != nil && *request.Body.FavoriteBook != ""
 	}
-	result, err := s.application.IdentityRegister(ctx, command)
+	result, err := s.application.IdentityRegister(ctx, command, decoyFilled)
 	if err != nil {
 		s.logOperationError(ctx, "register identity account", err)
 		return nil, err

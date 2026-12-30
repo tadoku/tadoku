@@ -69,7 +69,7 @@ export const operations = {
     page: '/register',
     send: (request, v) => identityRegistrationCreate({
       ...request,
-      body: { display_name: v.display_name, email: v.email, password: v.password },
+      body: { display_name: v.display_name, email: v.email, password: v.password, ...(v.favorite_book ? { favorite_book: v.favorite_book } : {}) },
     }),
   },
   recover: {

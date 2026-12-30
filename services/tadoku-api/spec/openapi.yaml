@@ -7106,6 +7106,11 @@ components:
             whose lowercase form is within Levenshtein distance 4 of the lowercase
             email or shares with it a common substring longer than half the
             password.
+        favorite_book:
+          type: string
+          maxLength: 1000
+          description: A decoy the sign-up form hides from people. When it is filled, the account is created and
+            banned at once, and the answer is the same as for any other registration.
       required:
       - email
       - display_name

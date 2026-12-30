@@ -67,6 +67,7 @@ function excerpt(markdown: string, maxLength: number): string {
   const html = renderToStaticMarkup(createElement(Markdown, { children: markdown }))
   const article = purify.sanitize(html, { RETURN_DOM_FRAGMENT: true })
   for (const element of article.querySelectorAll('img, pre, br')) element.replaceWith(' ')
+  for (const cell of article.querySelectorAll('th, td')) cell.append(' ')
   const text = article.textContent.replace(/\s+/g, ' ').trim()
   if (text.length <= maxLength) return text
   return text.slice(0, maxLength).replace(/\s\S*$/, '') + '…'

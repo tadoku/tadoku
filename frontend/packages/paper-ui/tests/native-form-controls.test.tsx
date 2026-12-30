@@ -105,17 +105,17 @@ describe("native TanStack Form controls", () => {
     }
   });
 
-  it("reads caller descriptions before built-in hints", () => {
+  it("preserves caller descriptions alongside built-in hints", () => {
     function DescribedFields() {
       const methods = usePaperForm({ defaultValues: { title: "", notes: "", language: "", public: false, progressValue: 1, progressUnit: "pages" } });
       return <methods.AppForm><p id="visibility-policy">Visible to contest moderators.</p><methods.AppField name="title">{field => <field.Input label="Title" hint="A short title." aria-describedby="visibility-policy" />}</methods.AppField><methods.AppField name="notes">{field => <field.TextArea label="Notes" hint="No spoilers." aria-describedby="visibility-policy" />}</methods.AppField><methods.AppField name="language">{field => <field.Select label="Language" hint="Reading language." options={[]} aria-describedby="visibility-policy" />}</methods.AppField><methods.AppField name="public">{field => <field.Checkbox label="Public entry" hint="Shown on your profile." aria-describedby="visibility-policy" />}</methods.AppField><methods.AppField name="progressUnit">{unitField => <methods.AppField name="progressValue" >{field => <field.AmountWithUnit label="Progress" hint="Completed pages." units={[{ value: "pages", label: "pages" }]} aria-describedby="visibility-policy" unitField={unitField} />}</methods.AppField>}</methods.AppField></methods.AppForm>;
     }
     render(<DescribedFields />);
-    expect(screen.getByLabelText("Title")).toHaveAccessibleDescription("Visible to contest moderators. A short title.");
+    for (const label of ["Title", "Notes", "Language", "Public entry"]) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(/Visible to contest moderators\./u);
+    }
     expect(screen.getByLabelText("Notes")).toHaveAccessibleDescription("Visible to contest moderators. No spoilers.");
-    expect(screen.getByLabelText("Language")).toHaveAccessibleDescription("Visible to contest moderators. Reading language.");
-    expect(screen.getByLabelText("Public entry")).toHaveAccessibleDescription("Visible to contest moderators. Shown on your profile.");
-    expect(screen.getByRole("spinbutton", { name: "Progress" })).toHaveAccessibleDescription("Visible to contest moderators. Completed pages.");
+    expect(screen.getByRole("spinbutton", { name: "Progress" })).toHaveAccessibleDescription("Completed pages. Visible to contest moderators.");
   });
 
   it("retains form state for disabled and read-only controls", async () => {

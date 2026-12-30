@@ -65,8 +65,8 @@ export function FieldFrame({
   );
 }
 
-export function describedBy(id: string, hint?: string, error?: unknown, external?: string, trailing?: string): string | undefined {
-  return [external, hint ? `${id}-hint` : undefined, error ? `${id}-error` : undefined, trailing]
+export function describedBy(id: string, hint?: string, error?: unknown, external?: string): string | undefined {
+  return [hint ? `${id}-hint` : undefined, error ? `${id}-error` : undefined, external]
     .filter(Boolean)
     .join(" ") || undefined;
 }

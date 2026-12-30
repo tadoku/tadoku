@@ -1,4 +1,4 @@
-import { describedBy, enterTrimmedNumber, useField } from "../field"
+import { enterTrimmedNumber, useField } from "../field"
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react"
 import { cn } from "../../../foundations/variants"
 import { control, field as fieldStyles, inputAction } from "../styles"
@@ -48,6 +48,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId, props["aria-describedby"]].filter(Boolean).join(" ") || undefined;
 
   const slots = fieldStyles({ invalid: Boolean(error), disabled: Boolean(disabled), labelVisibility });
   const end = inputAction();
@@ -67,7 +68,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       readOnly={readOnly}
       disabled={disabled}
       aria-invalid={error ? true : undefined}
-      aria-describedby={describedBy(id, hint, error, props["aria-describedby"])}
+      aria-describedby={describedBy}
       className={cn(
         control({ interactive: !readOnly && !error, readOnly: Boolean(readOnly), invalid: Boolean(error) }),
         action ? end.input() : undefined,

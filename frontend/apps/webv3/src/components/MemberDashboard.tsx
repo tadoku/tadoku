@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { cn, EmptyState, entryLink, listRows, metaLine, RecentHeatmap, StatGrid, touchTarget } from 'paper-ui'
+import { cn, EmptyState, entryLink, listRows, metaLine, StatGrid, touchTarget } from 'paper-ui'
 import { CheckCircleIcon, iconClassName } from 'paper-ui/icons'
 import type { ReactNode } from 'react'
 import { contestsHref } from '../lib/contests'
-import { dayAndMonth, formatDay, pointsUnit, scoreFormat } from '../lib/format'
+import { dayAndMonth, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { earlierActivityQuery, gettingGoingClearedQuery, memberDashboardQueries } from '../lib/home'
-import { activeDaysGoal, activityWeeks, homeActivity, type ContestPeriod } from '../lib/recent-activity'
+import { activeDaysGoal, homeActivity, type ContestPeriod } from '../lib/recent-activity'
 import type { Read } from '../lib/result'
 import type { Viewer } from '../lib/session'
 import { LogEntries } from './LogEntries'
-import { AppLink, renderDayLink } from './router-link'
+import { ActivityHeatmap } from './ActivityHeatmap'
+import { AppLink } from './router-link'
 type SignedIn = Extract<Viewer, { status: 'signed-in' }>
 
 const runningCount = 5
@@ -54,18 +55,7 @@ export function MemberActivity({ viewer, year }: { viewer: SignedIn; year: numbe
               { label: 'Active days', value: activity.activeDays, unit: 'of 30' },
             ]}
           />
-          <RecentHeatmap
-            className="mt-7"
-            weeks={activityWeeks}
-            today={statistics.today}
-            getHref={date => links.profileUpdates(viewer.userId, date)}
-            renderLink={renderDayLink}
-            data={days.map(day => ({
-              date: day.date,
-              value: day.score,
-              tooltip: `${scoreFormat.format(day.score)} ${pointsUnit(day.score)} on ${formatDay(day.date)}`,
-            }))}
-          />
+          <ActivityHeatmap days={days} today={statistics.today} userId={viewer.userId} />
         </>
       ) : (
         <>

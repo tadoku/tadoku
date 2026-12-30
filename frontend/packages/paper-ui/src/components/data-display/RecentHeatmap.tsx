@@ -2,7 +2,7 @@ import { DateTime } from "luxon";
 import { tv } from "../../foundations/variants";
 import { renderNavigationLink, type NavigationLinkRenderer } from "../navigation/navigation";
 import { ChartTooltip, useChartTooltip } from "./ChartTooltip";
-import { getCellDepth, HeatLegend, levelBackgrounds, useHeatmapFocus, type HeatmapChartDatum } from "./HeatmapChart";
+import { getCellDepth, HeatLegend, levelBackgrounds, useHeatmapNavigation, type HeatmapChartDatum, type HeatmapChartProps } from "./HeatmapChart";
 
 const recentHeatmap = tv({
   slots: {
@@ -30,6 +30,7 @@ export interface RecentHeatmapProps {
   readonly getHref?: (date: string) => string;
   /** Renders each day's link with the application router; forward every prop to the final anchor. */
   readonly renderLink?: NavigationLinkRenderer;
+  readonly onDayTap?: HeatmapChartProps["onDayTap"];
   readonly className?: string;
 }
 
@@ -37,14 +38,15 @@ export interface RecentHeatmapProps {
  * The last few weeks of daily activity in the annual calendar's colours and legend, with cells that grow to fill the
  * container's width, for places too narrow or too short-lived for a whole year.
  */
-export function RecentHeatmap({ data, today, weeks, getHref, renderLink, className }: RecentHeatmapProps) {
+export function RecentHeatmap({ data, today, weeks, getHref, renderLink, onDayTap, className }: RecentHeatmapProps) {
   const tooltip = useChartTooltip<string>();
   const values = new Map(data.map((datum) => [datum.date, datum]));
   const start = DateTime.fromISO(today, { zone: "utc" }).startOf("week").minus({ weeks: weeks - 1 });
   const columns = Array.from({ length: weeks }, (_, week) =>
     Array.from({ length: 7 }, (_, day) => start.plus({ weeks: week, days: day }).toISODate()!),
   );
-  const { moveFocus, dayProps } = useHeatmapFocus(columns.flat().filter((date) => date <= today && values.has(date)));
+  const dates = columns.flat().filter((date) => date <= today && values.has(date));
+  const { gridProps, dayProps } = useHeatmapNavigation(dates, onDayTap, tooltip.close);
   // A month is named over the week holding its first day, and the first week names its month unless a new one
   // starts within the next two weeks, where the labels would collide.
   const months = columns.map((column, index) => {
@@ -61,7 +63,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, renderLink, classNa
       <div
         className={slots.root()}
         role="group"
-        onKeyDown={moveFocus}
+        {...gridProps}
         aria-label={`Daily activity for the past ${weeks} weeks`}
         style={{ gridTemplateColumns: `auto repeat(${weeks}, minmax(0, 1fr))` }}
       >

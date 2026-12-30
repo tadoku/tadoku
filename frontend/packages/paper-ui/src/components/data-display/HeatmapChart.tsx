@@ -138,6 +138,25 @@ export function HeatLegend({ tooltip, className }: {
   );
 }
 
+/** A tap in the gutter between days lands on the grid itself. */
+function tappedDate(event: MouseEvent) {
+  const target = event.target instanceof Element ? event.target : null;
+  const date = target?.getAttribute("data-date") ?? target?.getAttribute("data-day");
+  if (date) return date;
+
+  let nearest: string | undefined;
+  let distance = Infinity;
+  for (const cell of event.currentTarget.querySelectorAll<HTMLElement | SVGElement>("[data-date]")) {
+    const { left, top, width, height } = cell.getBoundingClientRect();
+    const gap = Math.hypot(event.clientX - left - width / 2, event.clientY - top - height / 2);
+    if (gap < distance) {
+      distance = gap;
+      nearest = cell.dataset.date;
+    }
+  }
+  return nearest;
+}
+
 /** Both maps navigate in date order, even when the DOM groups days by weekday. */
 export function useHeatmapNavigation(dates: readonly string[], onDayTap: HeatmapChartProps["onDayTap"], closeTooltip: () => void) {
   const touch = useRef(false);
@@ -170,8 +189,7 @@ export function useHeatmapNavigation(dates: readonly string[], onDayTap: Heatmap
         event.preventDefault();
         event.stopPropagation();
         closeTooltip();
-        const target = event.target instanceof Element ? event.target : null;
-        onDayTap(dates, target?.getAttribute("data-date") ?? target?.getAttribute("data-day") ?? undefined);
+        onDayTap(dates, tappedDate(event));
       },
     },
     dayProps: (date: string) => ({

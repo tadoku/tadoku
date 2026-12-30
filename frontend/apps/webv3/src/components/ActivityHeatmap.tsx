@@ -7,6 +7,7 @@ import { activityWeeks } from '../lib/recent-activity'
 import { AppLink, renderDayLink } from './router-link'
 
 const rows = listRows()
+const centerDay = (item: HTMLLIElement | null) => item?.scrollIntoView({ block: 'center' })
 const points = (score: number) => `${scoreFormat.format(score)} ${pointsUnit(score)}`
 
 type Day = { date: string; score: number }
@@ -42,7 +43,7 @@ export function ActivityHeatmap({ days, today, userId, year, surface }: {
         <ul className={rows.root()}>
           {picker?.days.map(({ date, score }) => (
             <li key={date} className={rows.item({ className: 'py-0' })}
-              ref={date === picker.start ? item => item?.scrollIntoView({ block: 'center' }) : undefined}>
+              ref={date === picker.start ? centerDay : undefined}>
               <AppLink href={getHref(date)} preload={false} className="flex min-h-target items-center gap-3 text-link no-underline hover:underline">
                 <span className="grow font-semibold">{formatDay(date)}</span>
                 <span className="text-metadata tabular-nums text-muted">{points(score)}</span>

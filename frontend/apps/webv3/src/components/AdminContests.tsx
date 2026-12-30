@@ -39,7 +39,7 @@ export function AdminContests() {
 }
 
 function ContestSelection() {
-  const { type, contests = 1, contest, audit } = route.useSearch()
+  const { type, contests, contest, q, page, participant, audit } = route.useSearch()
   const choices = useQuery(moderationContests(!type, contests))
   if (choices.data?.kind === 'not-found') return <NotFoundView />
   if (choices.isError || choices.data?.kind === 'unavailable') return <Failed retry={() => void choices.refetch()} />
@@ -50,7 +50,7 @@ function ContestSelection() {
   const picker = (
     <>
       <ContestPicker key={current?.id ?? type} selected={current?.id ?? ''} items={items} />
-      <Pages label="Contest pages" page={contests} total={total} to={contests => ({ type, contests })} />
+      <Pages label="Contest pages" page={contests ?? 1} total={total} to={contests => ({ type, contests })} />
     </>
   )
   if (!current) return (
@@ -59,7 +59,7 @@ function ContestSelection() {
       <EmptyState headingLevel={1} title={contest ? 'Contest not on this page' : 'No contests on this page'} />
     </div>
   )
-  const base = { type, contests, contest: current.id }
+  const base = { type, contests, contest: current.id, q, page, participant }
   const controls = (
     <>
       {picker}
@@ -70,7 +70,7 @@ function ContestSelection() {
     </>
   )
   return audit
-    ? <ContestAudit contestId={current.id} page={audit} picker={controls} />
+    ? <ContestAudit base={base} page={audit} picker={controls} />
     : <Leaderboard contestId={current.id} picker={controls} />
 }
 
@@ -266,9 +266,9 @@ function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
 
-function ContestAudit({ contestId, page, picker }: { contestId: string; page: number; picker: React.ReactNode }) {
-  const { type, contests, event, history } = route.useSearch()
-  const base = { type, contests, contest: contestId }
+function ContestAudit({ base, page, picker }: { base: Selection & { contest: string }; page: number; picker: React.ReactNode }) {
+  const { event, history } = route.useSearch()
+  const contestId = base.contest
   const result = useQuery(moderationAudit(contestId, page))
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const selected = event ? data?.events.find(item => item.id === event) : data?.events[0]

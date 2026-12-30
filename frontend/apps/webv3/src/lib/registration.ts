@@ -90,22 +90,26 @@ export function useSaveRegistration() {
 
   return async (save: RegistrationSave): Promise<RegistrationResult> => {
     const { contestId, viewerId } = save
-    return settleMutation(queryClient, putRegistration({ data: save }), {
-      // The contest page and the log submission form both need the saved languages on their first render.
-      refetchNow: [contestRegistrations(contestId), logKeys.ownerRegistrations(viewerId, viewerId)],
-      // Dropping a language detaches its logs, which can move points on any board and change other participants' ranks.
-      refetch: [
-        leaderboardKeys.standings,
-        contestActivityKeys.contestLogs(contestId),
-        logKeys.logs,
-        homeKeys.board(contestId),
-        leaderboardKeys.contestEntries(contestId),
-        contestActivityKeys.profile(contestId, viewerId),
-        contestKeys.list({ kind: 'joined' }),
-        profileKeys.statistics(viewerId),
-        logKeys.options(viewerId),
-      ],
-    })
+    return settleMutation(queryClient, putRegistration({ data: save }), registrationChanges(contestId, viewerId))
+  }
+}
+
+export function registrationChanges(contestId: string, userId: string) {
+  return {
+    // The contest page and the log submission form both need the saved languages on their first render.
+    refetchNow: [contestRegistrations(contestId), logKeys.ownerRegistrations(userId, userId)],
+    // Dropping a language detaches its logs, which can move points on any board and change other participants' ranks.
+    refetch: [
+      leaderboardKeys.standings,
+      contestActivityKeys.contestLogs(contestId),
+      logKeys.logs,
+      homeKeys.board(contestId),
+      leaderboardKeys.contestEntries(contestId),
+      contestActivityKeys.profile(contestId, userId),
+      contestKeys.list({ kind: 'joined' }),
+      profileKeys.statistics(userId),
+      logKeys.options(userId),
+    ],
   }
 }
 

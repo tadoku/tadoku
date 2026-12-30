@@ -1,6 +1,8 @@
-import { queryOptions, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
+import { settleMutation } from './mutation'
+import { registrationChanges } from './registration'
 import type { Content } from './result'
 import { perViewer, viewerQueryOptions } from './session'
 import { z } from './zod'
@@ -46,6 +48,25 @@ const getAudit = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const { readAudit } = await import('./admin-moderation.server')
     return readAudit(data)
+  })
+
+const registration = z.object({ contestId: z.guid(), userId: z.guid(), languageCodes: z.array(z.string()) })
+export type RegistrationChange = z.infer<typeof registration>
+
+const previewRegistration = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(registration)
+  .handler(async ({ data }) => {
+    const { readRegistrationImpact } = await import('./admin-moderation.server')
+    return readRegistrationImpact(data)
+  })
+
+const saveRegistration = createServerFn({ method: 'POST' })
+  .middleware([adminOnly])
+  .inputValidator(registration.extend({ revision: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    const { writeRegistration } = await import('./admin-moderation.server')
+    return writeRegistration(data)
   })
 
 // Each tenant has its own origin and QueryClient. Drop private pages as soon as their view closes.
@@ -95,3 +116,30 @@ export const moderationAudit = (contestId: string, page: number, userId?: string
   queryKey: [...key, 'audit', contestId, userId, page],
   queryFn: ({ client }) => checked(client, getAudit({ data: { contestId, userId, page } })),
 })
+
+export const registrationImpact = (data: RegistrationChange) => queryOptions({
+  ...moderation,
+  // Keep the revision the admin reviewed until they change the selection or the API rejects it.
+  staleTime: Infinity,
+  queryKey: [...key, 'registration', data],
+  queryFn: ({ client, signal }) => checked(client, previewRegistration({ data, signal })),
+})
+
+export function useUpdateRegistration() {
+  const client = useQueryClient()
+  return async (data: RegistrationChange & { revision: string }) => {
+    const changes = registrationChanges(data.contestId, data.userId)
+    const participants = [...key, 'participants', data.contestId]
+    const result = await settleMutation(client, saveRegistration({ data }), {
+      ...changes,
+      refetch: [...changes.refetch, participants, [...key, 'logs', data.contestId], [...key, 'audit', data.contestId]],
+    })
+    if (!result.ok && result.reason === 'conflict') {
+      await client.invalidateQueries({ queryKey: participants })
+    } else if (!result.ok && result.reason === 'forbidden') {
+      client.setQueriesData({ queryKey: key }, { kind: 'not-found' })
+      void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+    }
+    return result
+  }
+}

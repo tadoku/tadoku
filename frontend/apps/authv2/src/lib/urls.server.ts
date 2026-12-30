@@ -28,5 +28,7 @@ export function requestUrls() {
     api.href = new URL(api.pathname + api.search, web).href
   }
 
-  return { origin, webUrl: web.origin, apiUrl: api.href.replace(/\/$/, '') }
+  // On a branch the bare host serves only the API. Public profiles live on the Webv3 sibling.
+  const appUrl = branchRoot ? web.origin.replace(`.${branchDomain}`, `.next.${branchDomain}`) : web.origin
+  return { origin, webUrl: web.origin, appUrl, apiUrl: api.href.replace(/\/$/, '') }
 }

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react'
 import {
   allScopes, appsHref, clientType, connectedUsers, isActive, nativeError, scopeAccess, shortDate, statusLabels, unreviewedLimit, type AppSearch,
 } from '../lib/oauth'
+import { useIdentity } from '../lib/session'
 import type { Code } from '../lib/identity'
 import { AppForm } from './AppForm'
 import { AppsPage, DeleteApp, ScopeName, Standing, appDelete } from './Apps'
@@ -131,6 +132,7 @@ export function AppDetails({ app, secret: shown, notice: given, readAt, search =
   const navigate = useNavigate()
   const toast = useToast()
   const hydrated = useHydrated()
+  const { appUrl } = useIdentity()
   const [secret, setSecret] = useState(shown)
   const [notice, setNotice] = useState(given)
   const active = isActive(app.status)
@@ -177,7 +179,12 @@ export function AppDetails({ app, secret: shown, notice: given, readAt, search =
       title={app.name}
       back={{ href: appsHref, label: 'Apps' }}
       lead={<>{clientType(app)} · {connectedUsers(app)}<Standing status={app.status} /></>}
-      actions={active ? <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'outline' })}>Edit</Link> : null}
+      actions={active ? (
+        <>
+          {app.published ? <a className={buttonClassName({ variant: 'ghost' })} href={appUrl + appHref}>Public profile</a> : null}
+          <Link to="/apps/$id" params={{ id: app.id }} search={{ view: 'edit' }} className={buttonClassName({ variant: 'outline' })}>Edit</Link>
+        </>
+      ) : null}
     >
       <div className="grid gap-8">
         {notice ? <Flash variant="success" icon={<CheckCircleIcon className={iconClassName()} />}>{notice}</Flash> : null}

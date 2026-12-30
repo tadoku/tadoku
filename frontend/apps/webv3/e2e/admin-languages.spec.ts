@@ -1,20 +1,15 @@
 import { join } from 'node:path'
 import type { BrowserContext, Page, Route } from '@playwright/test'
 import type { ImmersionLanguage } from 'api-client'
-import { pressWhileClosing } from './admin-content-helpers'
+import { pressWhileClosing, proveBranch } from './admin-content-helpers'
 import { faultyWebv3, type Fault } from './fault-server'
-import { admin, api, branch, expect, isSaveRequest, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, isSaveRequest, test, webv3 } from './logging-fixtures'
 
 const refusal = 'Every tenant shares the language list, so only an administrator in production can change it. Nothing changed.'
 
 // The local Vite server can still be compiling the language form after its HTML is visible.
 const adminHydrated = (page: Page) =>
   expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 30_000 })
-
-async function proveBranch(context: BrowserContext) {
-  // Writes go to this branch's tenant only.
-  expect((await context.request.get(`${api}/authz/current-user/role`)).headers()['x-dev-selected']).toBe(branch)
-}
 
 const languageList = (page: Page) => page.getByRole('list', { name: /^Languages/ })
 const languageLinks = (page: Page) => languageList(page).getByRole('link')
@@ -256,17 +251,23 @@ test.describe('successful changes', () => {
 
   test('leaving a language uses its Undo up, even while its toast is still closing', async ({ adminContext }) => {
     await proveBranch(adminContext)
+    await adminContext.clock.install()
     const { page } = await localAdmin(adminContext)
     const write: Fault & { kind: 'json' } = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
 
     await inspector(page).getByRole('button', { name: 'Rename' }).click()
     inject(write)
     await inspector(page).getByRole('textbox', { name: 'Display name' }).fill('Japanese (renamed)')
+    // Keep Undo from expiring before leaving Japanese closes the toast.
+    await page.clock.pauseAt(Date.now() + 1_000)
     await inspector(page).getByRole('textbox', { name: 'Display name' }).press('Enter')
     const undo = page.getByRole('button', { name: 'Undo' })
     await expect(undo).toBeVisible()
-    await pressWhileClosing(undo, () => languageList(page).getByRole('link', { name: /English/ }).click())
-    await expect(detailTitle(page)).toHaveText('English')
+    await pressWhileClosing(undo, async () => {
+      await languageList(page).getByRole('link', { name: /English/ }).click()
+      await expect(detailTitle(page)).toHaveText('English')
+      await page.clock.resume()
+    })
     await page.reload()
     await adminHydrated(page)
     expect(write.bodies, 'the late press wrote nothing').toEqual([JSON.stringify({ name: 'Japanese (renamed)' })])

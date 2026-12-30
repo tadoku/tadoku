@@ -31,3 +31,24 @@ jobs:
           # Scheduled runs delete; manual runs delete only when dry_run is unchecked.
           EXECUTE: ${{ inputs.dry_run != true && 'true' || '' }}
         run: ./scripts/clean-branch-images.sh ${EXECUTE:+--execute}
+
+  alert:
+    name: Report failed branch image cleanup
+    needs: clean
+    if: >-
+      always() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' && needs.clean.result == 'failure'
+    runs-on: tadoku-ci
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Send Notify alert
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          jq -nc --arg link "$RUN_URL" '{
+            topic: "ci", severity: "warning", title: "Tadoku branch image cleanup failed",
+            body: "Check the scheduled run for packages that failed cleanup.", link: $link
+          }' | curl --fail-with-body --silent --show-error --max-time 10 \
+            --header 'Content-Type: application/json' --data @- \
+            http://notify.notify.svc.cluster.local/v1/notifications

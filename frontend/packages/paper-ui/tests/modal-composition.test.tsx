@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useRef, useState, type Ref } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Modal } from "../src";
+import { Modal, usePaperForm } from "../src";
 
 function ComposableModal({
   onOpenChange = vi.fn(),
@@ -226,6 +226,44 @@ describe("Modal confirm footer", () => {
 });
 
 describe("Modal initial focus", () => {
+  it("opens on the checked radio so Space keeps the current choice", async () => {
+    const user = userEvent.setup();
+    render(
+      <Modal trigger={<button type="button">Format</button>} title="Format" footer={{ kind: "none" }}>
+        <label><input type="radio" name="format" />Print</label>
+        <label><input type="radio" name="format" defaultChecked />Audio</label>
+      </Modal>,
+    );
+    await user.click(screen.getByRole("button", { name: "Format" }));
+    const audio = screen.getByRole("radio", { name: "Audio" });
+    await waitFor(() => expect(audio).toHaveFocus());
+    await user.keyboard(" ");
+    expect(audio).toBeChecked();
+  });
+
+  it("focuses the first enabled ToggleSelect option before a later textbox", async () => {
+    const user = userEvent.setup();
+    function Options() {
+      const form = usePaperForm({ defaultValues: { format: [] as string[] } });
+      return (
+        <Modal trigger={<button type="button">Options</button>} title="Options" footer={{ kind: "none" }}>
+          <form.AppForm>
+            <form.AppField name="format">
+              {field => <field.ToggleSelect label="Format" options={[
+                { value: "print", label: "Print", disabled: true },
+                { value: "audio", label: "Audio" },
+              ]} />}
+            </form.AppField>
+          </form.AppForm>
+          <input aria-label="Notes" />
+        </Modal>
+      );
+    }
+    render(<Options />);
+    await user.click(screen.getByRole("button", { name: "Options" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Audio" })).toHaveFocus());
+  });
+
   it("focuses the first field a keyboard user can type in", async () => {
     const user = userEvent.setup();
     render(
@@ -233,6 +271,7 @@ describe("Modal initial focus", () => {
         <input aria-label="Previous name" disabled />
         <input aria-label="Form state" type="hidden" />
         <input aria-label="Mirror" tabIndex={-1} />
+        <div {...{ inert: "" }}><input aria-label="Inactive" /></div>
         <textarea aria-label="New name" />
         <input aria-label="Reason" />
       </Modal>,

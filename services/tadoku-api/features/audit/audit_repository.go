@@ -166,3 +166,40 @@ func (r *Repository) ListAppEvents(ctx context.Context, appID uuid.UUID, actions
 	}
 	return events, nil
 }
+
+func (r *Repository) ListContestEvents(ctx context.Context, params ContestEventsParameters) (*ContestEventList, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := queries.New(executor).ListContestAuditEvents(ctx, queries.ListContestAuditEventsParams{
+		ContestID: postgres.UUID(params.ContestID),
+		SubjectID: postgres.NullableUUID(params.SubjectID),
+		StartFrom: params.Page.Offset32(),
+		PageSize:  int32(params.Page.Size()),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read audit history for contest %s: %w", params.ContestID, err)
+	}
+
+	result := &ContestEventList{Events: make([]ContestEvent, 0, len(rows))}
+	for _, row := range rows {
+		result.TotalSize = int(row.TotalSize)
+		if !row.ID.Valid {
+			continue
+		}
+		event := ContestEvent{
+			ID:         row.ID.Bytes,
+			OccurredAt: row.CreatedAt.Time,
+			Action:     row.Action.String,
+			Actor:      User{ID: row.ActorID.Bytes, DisplayName: postgres.TextPointer(row.ActorDisplayName)},
+			LogID:      postgres.UUIDPointer(row.LogID),
+			Reason:     postgres.TextPointer(row.Reason),
+		}
+		if row.SubjectID.Valid {
+			event.Subject = &User{ID: row.SubjectID.Bytes, DisplayName: postgres.TextPointer(row.SubjectDisplayName)}
+		}
+		result.Events = append(result.Events, event)
+	}
+	return result, nil
+}

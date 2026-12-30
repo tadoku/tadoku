@@ -123,6 +123,101 @@ func (q *Queries) ListAppAuditEvents(ctx context.Context, arg ListAppAuditEvents
 	return items, nil
 }
 
+const listContestAuditEvents = `-- name: ListContestAuditEvents :many
+with selected as (
+  select id, user_id, target_user_id, action, created_at, description, metadata ->> 'log_id' as log_id
+  from moderation_audit_log
+  where action = 'detach_log'
+    and metadata ->> 'contest_id' = $1::uuid::text
+    and ($2::uuid is null or target_user_id = $2)
+), page as (
+  select
+    selected.id,
+    selected.user_id as actor_id,
+    actors.display_name as actor_display_name,
+    selected.target_user_id as subject_id,
+    subjects.display_name as subject_display_name,
+    selected.action,
+    selected.created_at,
+    nullif(selected.description, '')::text as reason,
+    (
+      case
+        when pg_input_is_valid(selected.log_id, 'uuid') then selected.log_id::uuid
+      end
+    )::uuid as log_id
+  from selected
+  left join users as actors
+    on actors.id = selected.user_id
+    and actors.deleted_at is null
+  left join users as subjects
+    on subjects.id = selected.target_user_id
+    and subjects.deleted_at is null
+  order by selected.created_at desc, selected.id desc
+  limit $4
+  offset $3
+)
+select page.id, page.actor_id, page.actor_display_name, page.subject_id, page.subject_display_name, page.action, page.created_at, page.reason, page.log_id, total.total_size
+from (select count(*) as total_size from selected) as total
+left join page on true
+order by page.created_at desc, page.id desc
+`
+
+type ListContestAuditEventsParams struct {
+	ContestID pgtype.UUID
+	SubjectID pgtype.UUID
+	StartFrom int32
+	PageSize  int32
+}
+
+type ListContestAuditEventsRow struct {
+	ID                 pgtype.UUID
+	ActorID            pgtype.UUID
+	ActorDisplayName   pgtype.Text
+	SubjectID          pgtype.UUID
+	SubjectDisplayName pgtype.Text
+	Action             pgtype.Text
+	CreatedAt          pgtype.Timestamp
+	Reason             pgtype.Text
+	LogID              pgtype.UUID
+	TotalSize          int64
+}
+
+func (q *Queries) ListContestAuditEvents(ctx context.Context, arg ListContestAuditEventsParams) ([]ListContestAuditEventsRow, error) {
+	rows, err := q.db.Query(ctx, listContestAuditEvents,
+		arg.ContestID,
+		arg.SubjectID,
+		arg.StartFrom,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListContestAuditEventsRow{}
+	for rows.Next() {
+		var i ListContestAuditEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ActorID,
+			&i.ActorDisplayName,
+			&i.SubjectID,
+			&i.SubjectDisplayName,
+			&i.Action,
+			&i.CreatedAt,
+			&i.Reason,
+			&i.LogID,
+			&i.TotalSize,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDeletionEvents = `-- name: ListDeletionEvents :many
 select user_id, action, metadata, description, created_at
 from moderation_audit_log

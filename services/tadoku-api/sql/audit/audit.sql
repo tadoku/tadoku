@@ -160,3 +160,41 @@ left join users as actors on actors.id = moderation_audit_log.user_id
 where moderation_audit_log.metadata ->> 'app_id' = sqlc.arg(app_id)::uuid::text
   and moderation_audit_log.action = any(sqlc.arg(actions)::text[])
 order by moderation_audit_log.created_at desc, moderation_audit_log.id desc;
+
+-- name: ListContestAuditEvents :many
+with selected as (
+  select id, user_id, target_user_id, action, created_at, description, metadata ->> 'log_id' as log_id
+  from moderation_audit_log
+  where action = 'detach_log'
+    and metadata ->> 'contest_id' = sqlc.arg(contest_id)::uuid::text
+    and (sqlc.narg(subject_id)::uuid is null or target_user_id = sqlc.narg(subject_id))
+), page as (
+  select
+    selected.id,
+    selected.user_id as actor_id,
+    actors.display_name as actor_display_name,
+    selected.target_user_id as subject_id,
+    subjects.display_name as subject_display_name,
+    selected.action,
+    selected.created_at,
+    nullif(selected.description, '')::text as reason,
+    (
+      case
+        when pg_input_is_valid(selected.log_id, 'uuid') then selected.log_id::uuid
+      end
+    )::uuid as log_id
+  from selected
+  left join users as actors
+    on actors.id = selected.user_id
+    and actors.deleted_at is null
+  left join users as subjects
+    on subjects.id = selected.target_user_id
+    and subjects.deleted_at is null
+  order by selected.created_at desc, selected.id desc
+  limit sqlc.arg(page_size)
+  offset sqlc.arg(start_from)
+)
+select page.*, total.total_size
+from (select count(*) as total_size from selected) as total
+left join page on true
+order by page.created_at desc, page.id desc;

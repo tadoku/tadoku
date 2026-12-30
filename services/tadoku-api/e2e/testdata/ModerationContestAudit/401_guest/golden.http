@@ -1,0 +1,4 @@
+>>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/audit
+HTTP/1.1 401 Unauthorized
+Content-Length: 0
+

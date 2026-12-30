@@ -17,7 +17,7 @@ spec:
         - name: WORKER_POSTGRES_SSLMODE
           value: require
         - name: WORKER_POSTGRES_MAX_CONNECTIONS
-          value: "4"
+          value: "2"
         - name: WORKER_POSTGRES_USER
           valueFrom:
             secretKeyRef:

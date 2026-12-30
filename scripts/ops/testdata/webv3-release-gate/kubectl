@@ -1,4 +1,23 @@
 #!/usr/bin/env bash
+if [[ " $* " == *" logs "* ]]; then
+  touch "$STUB/log-request"
+  echo "private" >&2
+  [[ ! -e $STUB/deny-logs && " $* " == *" --since-time=2026-12-27T11:30:41Z --tail=-1 "* ]] || exit 1
+  [[ ! -e $STUB/no-timings ]] || exit 0
+  echo 'private non-JSON'
+  echo '{"time":"private","event":"slow_request","latency":5,"msg":"request completed"}'
+  echo '{"time":"2026-12-27T11:30:43.004Z","event":"slow_request","latency":"private","msg":"request completed"}'
+  echo '{"time":"2026-12-27T11:30:43.005Z","event":"client_error","latency":2,"msg":"private"}'
+  case "$*" in
+    *"-n tdk-dev-tadoku-api logs -l dev-cli.io/route=gha-webv3-gate-1-2-abcdef01,dev-cli.io/service=tadoku-api -c tadoku-api "*)
+      echo '{"time":"2026-12-27T11:30:43.001Z","msg":"request completed","latency":2100000000,"route":"private"}' ;;
+    *"-n tdk-dev-frontend-webv3 logs -l app=frontend-webv3,!dev-cli.io/route -c frontend-webv3 "*)
+      echo '{"time":"2026-12-27T11:30:43.002Z","event":"slow_request","latency":4200000000,"path":"private"}'
+      echo '{"time":"2026-12-27T11:30:43.003Z","event":"slow_upstream","latency":1400000000,"operation":"private"}' ;;
+    *) exit 2 ;;
+  esac
+  exit
+fi
 if [[ " $* " == *" -n tdk-dev-tadoku-api get pods "* ]]; then
   [[ " $* " == *" -l dev-cli.io/route=r1,dev-cli.io/service=tadoku-api "* ||
      " $* " == *" -l dev-cli.io/route=gha-webv3-gate-1-2-abcdef01,dev-cli.io/service=tadoku-api "* ]] || exit 2

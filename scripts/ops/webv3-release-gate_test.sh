@@ -241,6 +241,9 @@ echo '{"items":[{"metadata":{"uid":"second"},"status":{"conditions":[{"type":"Re
 check "handoff works without a suite result" prints true handoff
 check "handoff records a replacement pod before teardown" jq -e '. == [{"uid":"second","ready":false,"restarts":2}]' \
   "$STUB/handoff/api-after.json"
+check "the suite records its start before testing" grep -Ex '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z' "$evidence/suite-start"
+# shellcheck source=scripts/ops/testdata/webv3-release-gate/timings.sh
+. "$root/scripts/ops/testdata/webv3-release-gate/timings.sh"
 echo '{"items":[]}' >"$STUB/api"
 check "teardown with no pods" prints true handoff
 check "empty snapshot" jq -e '. == []' "$STUB/handoff/api-after.json"

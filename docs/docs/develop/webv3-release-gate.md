@@ -112,6 +112,22 @@ jq -s '[.. | objects | .specs[]? | {file, ms: ([.tests[].results[].duration] | a
   "$gate"/*/*/playwright/results.json >frontend/apps/webv3/e2e/release-gate-weights.json
 ```
 
+## Failure evidence
+
+Compare `api-before.json` and `api-after.json` for changes to the branch API
+pod's UID, readiness and restart count. If the suite starts but fails or
+writes no verdict, the gate also requests timings since the start of that
+lane's suite, before asking Devboard to remove the branch.
+
+- `api-timings.json` records completion times and durations in nanoseconds
+  for branch API requests.
+- `webv3-timings.json` records the same fields for the development base's
+  `slow_request` and `slow_upstream` events, plus the event type.
+
+The files contain only those fields. An empty array means no matching
+records came back. A failed log request produces `null` and a warning.
+The gate still requests cleanup.
+
 ## Branch cleanup
 
 After the suite and digest check, each shard asks Devboard to run

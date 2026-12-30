@@ -3,7 +3,6 @@ import { useHydrated, useNavigate } from '@tanstack/react-router'
 import type { ImmersionContestView, ImmersionLanguage } from 'api-client'
 import { Button, buttonClassName, EmptyState, Flash, formFooter, PageHeader, Surface, typography, usePaperForm, useStore } from 'paper-ui'
 import { useId, useState } from 'react'
-import { matchesLanguage } from '../lib/contest-form'
 import { contestBoardQuery, contestPhase, readDay, type ContestPhase } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import {
@@ -15,8 +14,10 @@ import {
 import { useLoginUrl, viewerQueryOptions } from '../lib/session'
 import { ContestFacts } from './ContestLeaderboard'
 import { ContestNotFound } from './ContestPage'
+import { RegistrationLanguages } from './RegistrationLanguages'
 import { AppLink, renderLink } from './router-link'
 import { PendingView } from './StatusViews'
+
 /** Joining a contest or changing the languages of a registration, for the signed-in viewer. */
 export function ContestRegistrationPage({ contestId }: { contestId: string }) {
   const viewerQuery = useQuery(viewerQueryOptions())
@@ -139,13 +140,6 @@ function RegistrationState({ contest, viewerId, phase }: { contest: ImmersionCon
   )
 }
 
-function validateLanguages({ value }: { value: ImmersionLanguage[] }) {
-  if (value.length === 0) return 'Select at least one language.'
-  if (value.length > 3) return 'Select up to three languages.'
-  if (new Set(value.map(language => language.code)).size !== value.length) return 'Select each language only once.'
-  return undefined
-}
-
 function RegistrationForm({ contest, viewerId, previous, options }: {
   contest: ImmersionContestView & { id: string }
   viewerId: string
@@ -183,22 +177,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
       <form.AppForm>
         <form.Form className="min-w-0" aria-busy={pending}>
           <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0" disabled={disabled}>
-            <form.AppField name="languages" validators={{ onChange: validateLanguages, onSubmit: validateLanguages }}>
-              {field => (
-                <field.AutocompleteMultiInput
-                  label="Languages (up to 3)"
-                  required
-                  maxSelections={3}
-                  options={options}
-                  maxResults={options.length}
-                  format={language => language.name}
-                  match={matchesLanguage}
-                  getId={language => language.code}
-                  placeholder="Add a language"
-                  disabled={disabled}
-                />
-              )}
-            </form.AppField>
+            <RegistrationLanguages form={form} options={options} minLanguages={1} maxLanguages={3} disabled={disabled} />
             {removed.length > 0 ? (
               <Flash variant="warning" id={warningId}>
                 Removing {removed.map(language => language.name).join(', ')} will also remove any contest logs you’ve

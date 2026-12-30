@@ -1,5 +1,5 @@
 import type { BrowserContext, Page, Route } from '@playwright/test'
-import { createContest, register, submitLog } from './contest-profile'
+import { createContest, createLog, fitsViewport, register, submitLog } from './contest-profile'
 import { accountId, admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score } from './standings'
 import { serverFunctionIds } from './server-function-ids'
@@ -8,6 +8,10 @@ import { sessionChange } from './session-change'
 async function openContests(page: Page, context: BrowserContext, contestId: string) {
   await page.goto('/admin')
   await hydrated(page)
+  return openModeration(page, context, contestId)
+}
+
+async function openModeration(page: Page, context: BrowserContext, contestId: string) {
   await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Moderation' }).click()
   await page.getByRole('combobox', { name: 'Contest type' }).selectOption('community')
   await expect(page).toHaveURL(url => url.searchParams.get('type') === 'community')
@@ -105,6 +109,55 @@ test('contest moderation follows the selected reader and closes on loss of admin
   await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
   const response = await page.goto('/admin/contests')
   expect(response?.status()).toBe(404)
+})
+
+test('an admin sees changed languages on the user and log forms without a reload', async ({ adminContext, readerContext }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  const log = await submitLog(readerContext, contest.id, 'A listening break')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1920, height: 1000 })
+  await page.goto(`/logs/${log.id}/contests`)
+  await hydrated(page)
+  const choice = page.getByRole('checkbox', { name: new RegExp(contest.title) })
+  await expect(choice).toBeEnabled()
+  const logStep = await page.evaluate(() => history.length)
+  const start = await page.evaluate(() => performance.timeOrigin)
+
+  await page.getByRole('button', { name: admin.name, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Users' }).click()
+  const search = page.getByRole('searchbox', { name: 'Name or email' })
+  await search.fill(reader.name)
+  await search.press('Enter')
+  await page.getByRole('list', { name: /Users matching/ }).getByRole('link', { name: new RegExp(reader.name) }).click()
+  const contests = page.getByRole('region', { name: 'Contests' })
+  const row = contests.getByRole('row').filter({ hasText: contest.title })
+  const first = contests.getByRole('table').getByRole('link').first()
+  await expect(first).toBeVisible()
+  while (!await row.count()) {
+    const href = await first.getAttribute('href')
+    await contests.getByRole('link', { name: 'Next page' }).click()
+    await expect.poll(() => first.getAttribute('href')).not.toBe(href)
+  }
+  await expect(row).toContainText('Japanese')
+  const userStep = await page.evaluate(() => history.length)
+
+  const picker = await openModeration(page, adminContext, contest.id)
+  await picker.selectOption(contest.id)
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Update registration' }).click()
+  await page.getByRole('combobox', { name: 'Languages' }).fill('Spanish')
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove Japanese' }).click()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText(/0 logs · Spanish/)).toBeVisible()
+
+  await page.evaluate(step => history.go(step - history.length), userStep)
+  await expect.soft(row).toContainText('Spanish')
+  await page.evaluate(steps => history.go(steps), logStep - userStep)
+  await expect(choice).toBeDisabled()
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(start)
 })
 
 test('reopening an original log after changing sessions discards the pending admin response', async ({ adminContext, readerCookies }) => {
@@ -215,4 +268,57 @@ test('contest audit shows registration changes and removals for the selected par
   await tabs.getByRole('link', { name: 'Logs' }).click()
   await expect(page.getByText('No logs in this contest.')).toBeVisible()
   await expect(history).toHaveCount(0)
+})
+
+test('an admin reviews a changed withdrawal before updating a registration', async ({ adminContext, readerContext, readerCookies }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  const registration = await register(readerContext, contest.id)
+  const listening = { language: 'jpn', activity: 2 as const, minutes: 10, tags: [] }
+  const log = await createLog(readerContext, registration, listening, 'First chapter')
+  const page = await adminContext.newPage()
+  const picker = await openContests(page, adminContext, contest.id)
+  await picker.selectOption(contest.id)
+  await page.getByRole('list', { name: 'Participants' }).getByRole('link', { name: new RegExp(reader.name) }).press('Enter')
+  const edit = page.getByRole('button', { name: 'Update registration' })
+  await edit.click()
+  const save = page.getByRole('button', { name: 'Save changes' })
+  await expect(save).toBeDisabled()
+  await page.getByRole('combobox', { name: 'Languages' }).fill('Spanish')
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
+  await expect(page.getByText('No logs will be withdrawn.')).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Japanese' }).click()
+  await expect(save).toHaveAccessibleDescription(`1 log worth ${score.format(log.score)} points will be withdrawn from this contest.`)
+
+  await createLog(readerContext, registration, listening, 'Next chapter')
+  const preview = await apiJson<{ removed_score: number }>(adminContext.request,
+    `/immersion/admin/contests/${contest.id}/moderation/participants/${await accountId(readerContext)}/registration-preview?language=spa`)
+  await save.click()
+  await expect(page.getByText('Nothing saved. Review the latest impact.')).toBeVisible()
+  await expect(save).toHaveAccessibleDescription(`2 logs worth ${score.format(preview.removed_score)} points will be withdrawn from this contest.`)
+  await expect(page.getByRole('list', { name: 'Participants' })).toContainText('2 logs')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await fitsViewport(page)).toBe(true)
+  await save.click()
+  await expect(page.getByText('No logs in this contest.')).toBeVisible()
+  await expect(page.getByText(/0 logs · Spanish/)).toBeVisible()
+  await page.getByRole('navigation', { name: 'Participant' }).getByRole('link', { name: 'Audit log' }).click()
+  const history = page.getByRole('list', { name: 'Participant audit events' })
+  await expect(history.getByRole('heading', { name: 'Registration updated' })).toHaveCount(1)
+  await expect(history).toContainText('Japanese → Spanish')
+  await page.reload()
+  await expect(history).toContainText('2 logs withdrawn')
+  await edit.click()
+  await expect(page.getByRole('button', { name: 'Remove Spanish' })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(history).toBeVisible()
+
+  await edit.click()
+  await page.getByRole('combobox', { name: 'Languages' }).fill('Japanese')
+  await page.getByRole('option', { name: 'Japanese', exact: true }).click()
+  await expect(save).toBeEnabled()
+  await sessionChange(page).switchTo(readerCookies)
+  await save.click()
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  await expect(save).toHaveCount(0)
 })

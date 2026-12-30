@@ -3,12 +3,14 @@ import { getRouteApi } from '@tanstack/react-router'
 import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
 import { Button, EmptyState, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
+import { useState } from 'react'
 import { languagesQuery } from '../lib/admin-languages'
 import { moderationAudit, moderationContests, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/admin-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
 import { AdminContestLog } from './AdminContestLog'
 import { AdminDetail, AdminListDetail } from './AdminListDetail'
+import { AdminRegistration, type ModerationContest } from './AdminRegistration'
 import { Avatar } from './Avatar'
 import { NotFoundView, PendingView } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
@@ -71,7 +73,7 @@ function ContestSelection() {
   )
   return audit
     ? <ContestAudit base={base} page={audit} picker={controls} />
-    : <Leaderboard contestId={current.id} picker={controls} />
+    : <Leaderboard contest={current} picker={controls} />
 }
 
 function ContestPicker({ selected, items }: { selected: string; items: { id: string; title: string; private: boolean }[] }) {
@@ -99,7 +101,8 @@ function ContestPicker({ selected, items }: { selected: string; items: { id: str
   )
 }
 
-function Leaderboard({ contestId, picker }: { contestId: string; picker: React.ReactNode }) {
+function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: React.ReactNode }) {
+  const contestId = contest.id
   const { type, contests, q = '', page = 1, participant } = route.useSearch()
   const base = { type, contests, contest: contestId }
   const filter = { ...base, q: q || undefined }
@@ -145,7 +148,8 @@ function Leaderboard({ contestId, picker }: { contestId: string; picker: React.R
   )
   return (
     <AdminListDetail list={list} open={Boolean(participant && selected)}>
-      {selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }} contestId={contestId} />
+      {selected ? <Participant key={contestId + selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
+        contest={contest} editable={data?.registration_changes_open === true} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
     </AdminListDetail>
@@ -175,18 +179,28 @@ function ParticipantSearch({ query, base }: { query: string; base: Selection }) 
 function useLanguageNames() {
   const languages = useQuery(languagesQuery()).data
   const name = (code: string) => languages?.ok ? languages.data.find(item => item.code === code)?.name ?? code : code
-  return (codes: string[]) => codes.map(name).join(', ')
+  return { languages: languages?.ok ? languages.data : undefined, languageNames: (codes: string[]) => codes.map(name).join(', ') }
 }
 
-function Participant({ user, selection, contestId }: { user: ModerationParticipant; selection: Selection; contestId: string }) {
+function Participant({ user, selection, contest, editable }: {
+  user: ModerationParticipant; selection: Selection; contest: ModerationContest; editable: boolean
+}) {
+  const contestId = contest.id
+  const [editing, setEditing] = useState(false)
   const { history } = route.useSearch()
-  const languageNames = useLanguageNames()
+  const { languages, languageNames } = useLanguageNames()
+  if (editing && editable && languages) return (
+    <AdminDetail label="Registration">
+      <AdminRegistration contest={contest} user={user} languages={languages} close={() => setEditing(false)} />
+    </AdminDetail>
+  )
   const header = (
     <>
       <AppLink href={href({ ...selection, participant: undefined })} className="mb-4 inline-flex items-center gap-1 text-link lg:hidden">
         <ChevronLeftIcon className={iconClassName('compact')} />Leaderboard
       </AppLink>
       <PageHeader title={<span className="flex min-w-0 items-center gap-3"><Avatar userId={user.user_id} name={user.display_name} size="lg" /><span className="min-w-0 break-words">{user.display_name}</span></span>}
+        actions={editable && languages ? <Button variant="outline" onClick={() => setEditing(true)}>Update registration</Button> : null}
         lead={[`#${user.rank}`, `${scoreFormat.format(user.score)} ${pointsUnit(user.score)}`, countLabel(user.log_count, 'log'), languageNames(user.language_codes)].join(' · ')} />
     </>
   )
@@ -332,7 +346,7 @@ function AuditEntry({ event }: { event: ModerationAuditEvent }) {
 }
 
 function RegistrationSummary({ change }: { change: ModerationRegistrationChange }) {
-  const languageNames = useLanguageNames()
+  const { languageNames } = useLanguageNames()
   const { removed_log_count: count, removed_score: points } = change
   return (
     <>

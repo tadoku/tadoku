@@ -36,6 +36,13 @@ check "a real run deletes the old untagged version" "$tool" --execute
 check "the real run deleted one version per package" test "$(deletes)" = 5
 check "no calls for retired frontend-auth" no_calls 'frontend-auth(/| |$)'
 reset
+echo frontend-authv2 >"$STUB/internal"
+check "the dry run accepts internal Authv2 images" "$tool"
+check "no deletes during the internal dry run" test "$(deletes)" = 0
+check "cleanup accepts an internal package" "$tool" --execute
+check "the expired internal version is deleted" grep -q 'DELETE .*frontend-authv2/versions/1 ' "$STUB/calls"
+check "the tagged and recent internal versions survive" no_calls 'DELETE .*frontend-authv2/versions/[23] '
+reset
 echo tenant >"$STUB/private"
 check "a private branch package fails, naming it" says 'tadoku/branches/tenant is private' "$tool"
 check "the other packages were still cleaned" grep -q 'frontend-webv3%2Fversions\|frontend-webv3/versions' "$STUB/calls"

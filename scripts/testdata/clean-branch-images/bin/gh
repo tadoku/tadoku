@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Stand-in gh for clean-branch-images_test.sh. Every package is public, last pushed long ago, with an old tagged, an
-# old untagged and a recent untagged version; $STUB/private lists private packages and $STUB/forbid makes deletes
-# return HTTP 403.
+# Stand-in gh for clean-branch-images_test.sh. Packages default to public with three versions.
+# $STUB/internal and $STUB/private override visibility. $STUB/forbid makes deletes return HTTP 403.
 set -euo pipefail
 
 echo "gh $*" >>"$STUB/calls"
@@ -38,6 +37,7 @@ else
     exit 1
   fi
   visibility=public
+  grep -qx "$image" "$STUB/internal" 2>/dev/null && visibility=internal
   grep -qx "$image" "$STUB/private" 2>/dev/null && visibility=private
   jq -r "$jq_expr" <<<"{\"visibility\": \"$visibility\", \"updated_at\": \"2020-01-02T00:00:00Z\"}"
 fi

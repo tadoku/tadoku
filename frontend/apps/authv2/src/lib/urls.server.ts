@@ -24,8 +24,8 @@ export function requestUrls() {
     const branch = hostname.slice(0, -(branchRoot.length + 1))
     if (!labelPattern.test(branch)) throw new Error('Invalid account branch host')
     web.hostname = `${branch}.${branchDomain}`
-    api.host = web.host
-    api.protocol = web.protocol
+    // Only the path: an in-cluster API URL's port must not reach the branch's public host.
+    api.href = new URL(api.pathname + api.search, web).href
   }
 
   return { origin, webUrl: web.origin, apiUrl: api.href.replace(/\/$/, '') }

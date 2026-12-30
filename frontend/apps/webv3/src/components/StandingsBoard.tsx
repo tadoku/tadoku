@@ -63,10 +63,10 @@ export function StandingsBoard({ scope, page, filters, label, heading, caption, 
       : result
   const languageList = languages.data?.ok ? languages.data.data : []
   const languageName = (code: string) => languageList.find(language => language.code === code)?.name ?? code
-  const applied = [...filters.language.map(languageName), ...filters.activity.map(activityName), ...filters.tag].join(', ')
+  const applied = [...query.language.map(languageName), ...query.activity.map(activityName), ...query.tag].join(', ')
   const breakdown = (read: typeof facets.data) => read?.ok ? {
     languages: read.data.languages.map(item => ({ code: item.code, name: languageName(item.code), score: item.participants })),
-    activities: read.data.activities.map(item => ({ id: item.id, name: activityName(activitySlug(item.id) ?? String(item.id)), score: item.participants })),
+    activities: read.data.activities.map(item => ({ id: item.id, name: activityName(item.id), score: item.participants })),
     tags: read.data.tags.map(item => ({ tag: item.tag, score: item.participants, log_count: item.participants })),
   } : undefined
   const counts = breakdown(facets.data)
@@ -130,4 +130,7 @@ const shown = (read: UseQueryResult<Read<ImmersionLeaderboard>>, format: (total:
 
 const people = (total: number) => `${numberFormat.format(total)} ${total === 1 ? 'person' : 'people'}`
 
-const activityName = (slug: string) => slug.charAt(0).toUpperCase() + slug.slice(1)
+function activityName(id: number) {
+  const slug = activitySlug(id) ?? String(id)
+  return slug.charAt(0).toUpperCase() + slug.slice(1)
+}

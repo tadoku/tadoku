@@ -33,7 +33,7 @@ and an unbreakable name don't break the layout.
 - Every board's header counts who it ranks beside **Filters**. On filtered
   boards, check that the count reads as a share of the field on contest boards,
   **Filters (n)** counts the chosen values, the table's accessible name lists
-  them, the column headings stay Rank, Participant and Score, and no rank has a
+  only the applied values, the column headings stay Rank, Participant and Score, and no rank has a
   podium mark. Nothing below the header repeats the filters: choose, remove and
   clear them in the Filters menu, or in its sheet on phones. Arrow through the
   menu values and tab to a section’s **Clear** in the sheet. Both show a focus
@@ -43,6 +43,8 @@ and an unbreakable name don't break the layout.
   returns to page 1 with focus on **Filters**. Repeat at 320px: the count and
   Filters share a line, and neither the headings wrap nor the table scrolls
   sideways. Without JavaScript, unticking a value and **Apply** removes it.
+  Open a board with more than 21 distinct tags. The table names the first 20.
+  Profile links and the plain form keep 21 so removing one clears the warning.
   On ended contests, verify the tag filter stays in the address and Filters lists the Tag section, counting the
   tags each log had when the contest ended.
 - With 30 participant logs, hold the uncached **Next page** read. Logs shows

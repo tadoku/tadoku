@@ -82,6 +82,7 @@ type ContestDayScore struct {
 	Date       time.Time
 	ActivityID int
 	Score      float32
+	dailyTotal float64
 	logCount   int
 }
 

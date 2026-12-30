@@ -1,0 +1,6 @@
+>>> GET /immersion/contests/f1111111-1111-4111-8111-111111111111/profile/11111111-1111-4111-8111-111111111111/summary
+HTTP/1.1 200 OK
+Content-Length: 448
+Content-Type: application/json; charset=UTF-8
+
+{"active_days":2,"activities":[{"id":1,"name":"Reading","score":4096.2},{"id":2,"name":"Listening","score":0.0667}],"best_day":{"date":"2026-01-01","score":2048.1333},"days":[{"activity_id":1,"date":"2026-01-01","score":2048.1333},{"activity_id":1,"date":"2026-01-02","score":2048.0667},{"activity_id":2,"date":"2026-01-02","score":0.0667}],"languages":[{"code":"jpn","name":"Japanese","score":4096.2666}],"log_count":6,"score":4096.267,"tags":[]}

@@ -122,6 +122,8 @@ them.
   disclosure sends `allow_log_attribution`. Existing connections can opt in
   from Connected apps. Publication and automatic approvals leave the learner’s
   choice unchanged. A new grant never inherits a revoked grant’s choice.
+  Narrowing a grant to remove `logs:write` also clears credit. Both sign-in
+  flows record a new opt-in in the grant’s consent audit event.
 - Completing a password recovery ends every grant of the account and its
   tokens in the recovery's transaction, with `oauth-apps` on or off, and
   audits each with source `password_recovery`.

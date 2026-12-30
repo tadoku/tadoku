@@ -66,11 +66,12 @@ type Answer struct {
 // Decision is the location for the browser after an authorize request. GrantID is the grant an allowed request
 // connected; Denied is true when the user said no. Neither is set when the request was invalid.
 type Decision struct {
-	Location string
-	AppID    uuid.UUID
-	GrantID  *uuid.UUID
-	Denied   bool
-	Scopes   []Scope
+	GrantedLogAttribution bool
+	Location              string
+	AppID                 uuid.UUID
+	GrantID               *uuid.UUID
+	Denied                bool
+	Scopes                []Scope
 }
 
 type authorizeApp struct {

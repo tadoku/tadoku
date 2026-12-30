@@ -29,7 +29,9 @@ values (@id, @user_id, @app_id, @scopes::text[], @created_at);
 
 -- name: UpdateGrantScopes :exec
 update oauth_grants
-set scopes = @scopes::text[]
+set
+  scopes = @scopes::text[],
+  allow_log_attribution = allow_log_attribution and 'logs:write' = any(@scopes::text[])
 where tenant = current_setting('tadoku.tenant')
   and id = @id;
 

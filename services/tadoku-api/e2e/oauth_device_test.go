@@ -295,8 +295,6 @@ func TestOAuthLogAttributionConsent(t *testing.T) {
 	g.account("agree in Connected apps", "PUT", optIn, user, "", 204)
 	g.account("agreed", "GET", connections, user, "", 200, `"log_attribution":true`)
 	g.account("disconnect", "DELETE", connections+"/"+id, user, "", 204)
-	g.account("disclose credit", "GET", authorization+"?query="+url.QueryEscape(write), user, "", 200,
-		`"disclose_log_attribution":true`)
 	g.account("old client without disclosure", "POST", authorization, user,
 		fmt.Sprintf(`{"query":%q,"allow":true}`, write), 200)
 	g.account("fresh grant needs consent", "GET", connections, user, "", 200, `"log_attribution":false`)
@@ -304,6 +302,30 @@ func TestOAuthLogAttributionConsent(t *testing.T) {
 	g.account("agree at authorization", "POST", authorization, user, allow, 200)
 	g.account("authorization saved credit", "GET", connections, user, "", 200, `"log_attribution":true`)
 	checkDeviceAttribution(t, g, client, optIn)
+	checkAttributionAudit(t, g, id)
+
+	g.account("drop write access", "PUT", apps+"/"+id, owner,
+		`{"scopes":["logs:read"],"redirect_uris":[]}`, 200)
+	read := authorizeQuery(client, gatewayCodePage, "logs:read")
+	g.account("narrow the grant", "POST", authorization, user, fmt.Sprintf(`{"query":%q,"allow":true}`, read), 200)
+	g.account("restore app scope", "PUT", apps+"/"+id, owner, `{`+settings+`}`, 200)
+	g.account("restore write without credit", "POST", authorization, user,
+		fmt.Sprintf(`{"query":%q,"allow":true}`, write), 200)
+	g.account("old consent expired with write access", "GET", connections, user, "", 200, `"log_attribution":false`)
+}
+
+func checkAttributionAudit(t *testing.T, g *oauthGateway, id string) {
+	t.Helper()
+	var audited int
+	err := api.db.Pool.QueryRow(t.Context(), `select count(distinct metadata->>'grant_id')
+		from moderation_audit_log
+		where tenant = $1
+			and action = 'grant_oauth_consent'
+			and metadata->>'app_id' = $2
+			and metadata->>'log_attribution' = 'true'`, g.key.String(), id).Scan(&audited)
+	if err != nil || audited != 2 {
+		t.Errorf("audited opt-ins across authorization and device grants = %d, err=%v, want 2", audited, err)
+	}
 }
 
 func checkDeviceAttribution(t *testing.T, g *oauthGateway, client, optIn string) {
@@ -320,10 +342,6 @@ func checkDeviceAttribution(t *testing.T, g *oauthGateway, client, optIn string)
 		device, err := config.DeviceAuth(ctx)
 		if err != nil {
 			t.Fatal(err)
-		}
-		_, consent := g.account("device consent", "GET", devicePath+"?user_code="+device.UserCode, user, "", 200)
-		if strings.Contains(consent, `"disclose_log_attribution":true`) != (scope == "logs:write") {
-			t.Fatalf("device disclosure for %s: %s", scope, consent)
 		}
 		g.account("agree on device", "POST", devicePath, user,
 			fmt.Sprintf(`{"user_code":%q,"allow":true,"allow_log_attribution":true}`, device.UserCode), 204)

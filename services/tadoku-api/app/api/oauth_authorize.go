@@ -157,6 +157,9 @@ func (a *Application) recordConsent(ctx postgres.TxContext, userID uuid.UUID, de
 	case decision.GrantID != nil:
 		event.Action = "grant_oauth_consent"
 		event.Metadata["grant_id"] = *decision.GrantID
+		if decision.GrantedLogAttribution {
+			event.Metadata["log_attribution"] = true
+		}
 	case decision.Denied:
 		event.Action = "deny_oauth_consent"
 	default:

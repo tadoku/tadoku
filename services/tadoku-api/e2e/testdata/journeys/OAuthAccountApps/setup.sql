@@ -23,3 +23,7 @@ insert into oauth_grants (id, user_id, app_id, scopes, created_at, last_used_at)
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111',
    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '{logs:write,profile:read}', '2026-09-02 00:00:00Z',
    '2026-09-10 08:00:00Z');
+
+insert into oauth_device_codes (device_code_hash, user_code, app_id, scopes, expires_at) values
+  (repeat('a', 64), 'BCDFGHJL', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '{profile:read}', '2026-09-12 12:10:00Z'),
+  (repeat('b', 64), 'BCDFGHJM', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '{logs:write}', '2026-09-12 12:10:00Z');

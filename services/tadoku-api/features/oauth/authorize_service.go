@@ -111,7 +111,7 @@ func (s *Service) connect(
 	recentLogin bool,
 	at time.Time,
 ) (Decision, error) {
-	grantID, err := s.allow(ctx, userID, app, request.scopes, answer, recentLogin, at)
+	grantID, optedIn, err := s.allow(ctx, userID, app, request.scopes, answer, recentLogin, at)
 	if err != nil {
 		return Decision{}, err
 	}
@@ -128,10 +128,11 @@ func (s *Service) connect(
 		return Decision{}, err
 	}
 	return Decision{
-		Location: request.location(issuer, "code", code),
-		AppID:    app.id,
-		GrantID:  &grantID,
-		Scopes:   request.scopes,
+		Location:              request.location(issuer, "code", code),
+		AppID:                 app.id,
+		GrantID:               &grantID,
+		GrantedLogAttribution: optedIn,
+		Scopes:                request.scopes,
 	}, nil
 }
 
@@ -145,26 +146,27 @@ func (s *Service) allow(
 	answer Answer,
 	recentLogin bool,
 	at time.Time,
-) (uuid.UUID, error) {
+) (uuid.UUID, bool, error) {
 	if _, _, err := s.repository.lockGrant(ctx, userID, app.id); err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, false, err
 	}
 	granted, others, err := s.repository.findConsent(ctx, app.id, userID)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, false, err
 	}
 	newWrite := newWriteAccess(scopes, effectiveScopes(granted, app.scopes))
 	if !recentLogin && newWrite {
-		return uuid.Nil, errConsentNeedsRecentLogin
+		return uuid.Nil, false, errConsentNeedsRecentLogin
 	}
 	if appFull(app, granted, others) {
-		return uuid.Nil, errAppFull
+		return uuid.Nil, false, errAppFull
 	}
 	id, err := s.grant(ctx, userID, app.id, scopes, app.scopes, at)
 	if err != nil || !newWrite || !app.published || !answer.AllowLogAttribution {
-		return id, err
+		return id, false, err
 	}
-	return s.AllowLogAttribution(ctx, userID, app.id)
+	id, err = s.AllowLogAttribution(ctx, userID, app.id)
+	return id, err == nil, err
 }
 
 func checkAuthorize(values url.Values, app authorizeApp, found bool, issuer string) (authorizeRequest, error) {

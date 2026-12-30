@@ -170,11 +170,12 @@ func (s *Service) DecideDevice(
 		decision.Denied = true
 		return decision, s.repository.decideDeviceCode(ctx, device.hash, "denied", nil)
 	}
-	grantID, err := s.allow(ctx, userID, app, scopes, answer, recentLogin, at)
+	grantID, optedIn, err := s.allow(ctx, userID, app, scopes, answer, recentLogin, at)
 	if err != nil {
 		return Decision{}, err
 	}
 	decision.GrantID = &grantID
+	decision.GrantedLogAttribution = optedIn
 	return decision, s.repository.decideDeviceCode(ctx, device.hash, "approved", &grantID)
 }
 

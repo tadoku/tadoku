@@ -42,6 +42,8 @@ lab_ca=$root/k8s/dev/base/lab-root-ca.crt
 export NODE_EXTRA_CA_CERTS=${NODE_EXTRA_CA_CERTS:-$lab_ca}
 # shellcheck source=scripts/webv3-release-gate-checks.sh
 . "$root/scripts/webv3-release-gate-checks.sh"
+# shellcheck source=scripts/webv3-release-gate-evidence.sh
+. "$root/scripts/webv3-release-gate-evidence.sh"
 
 fail() {
   echo "::error::$*" >&2
@@ -106,19 +108,6 @@ base_state() {
     done <<<"$others"
   fi
   echo "$state"
-}
-
-api_snapshot() {
-  local route=$1 file=$2
-  if ! timeout 5 kubectl --context "$context" -n tdk-dev-tadoku-api get pods \
-    -l "dev-cli.io/route=$route,dev-cli.io/service=tadoku-api" -o json 2>/dev/null |
-    jq -e '[.items[] | {uid: .metadata.uid,
-      ready: any(.status.conditions[]?; .type == "Ready" and .status == "True"),
-      restarts: [.status.containerStatuses[]? | select(.name == "tadoku-api") | .restartCount][0]}]' \
-      >"$file" 2>/dev/null; then
-    echo "::warning::Branch API pod snapshot unavailable."
-    echo null >"$file" || echo "::warning::Could not write the snapshot file."
-  fi
 }
 
 # Keep arbitrary Job fields out of the public log.
@@ -253,6 +242,7 @@ test_suite() {
       fail "No test files for shard $GATE_SHARD."
     args=("--test-list=$evidence/files.txt")
   fi
+  date -u +%Y-%m-%dT%H:%M:%SZ >"$evidence/suite-start"
   (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" timeout --kill-after=60 "${GATE_SUITE_TIMEOUT:-1800}" \
     pnpm --filter webv3 test:e2e "${args[@]}") || code=$?
 
@@ -310,6 +300,7 @@ handoff() {
     $route =~ ^gha-webv3-gate-[0-9]+-[0-9]+-[a-f0-9]{8}$ ]] || fail "Expected this shard's gate branch."
 
   api_snapshot "$route" "$evidence/api-after.json"
+  failure_timings "$route" "$evidence"
   "${kube[@]}" get configmap "lifecycle-dev-$route" -o json |
     jq -e --arg route "$route" --arg branch "$branch" --arg sha "$GITHUB_SHA" '
       .metadata as $m | $m.annotations as $a |

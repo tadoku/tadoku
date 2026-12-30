@@ -7,7 +7,7 @@ import { parseSearch } from '../lib/search'
  * plain links. The router marks a link current only when the whole path and search match, as it would otherwise also
  * mark a link on every page under it.
  */
-export function renderLink({ href, preload, ...props }: NavigationLinkProps & { preload?: false }) {
+export function renderLink({ href, preload, resetScroll, ...props }: NavigationLinkProps & { preload?: false; resetScroll?: false }) {
   if (!href.startsWith('/') || href.startsWith('//')) return <a href={href} {...props} />
 
   const url = new URL(href, 'http://same-host')
@@ -15,6 +15,7 @@ export function renderLink({ href, preload, ...props }: NavigationLinkProps & { 
     <Link
       to={url.pathname}
       preload={preload}
+      resetScroll={resetScroll}
       search={parseSearch(url.search)}
       hash={url.hash.slice(1) || undefined}
       activeOptions={{ exact: true }}

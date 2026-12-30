@@ -65,7 +65,8 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
     <LogEntries
       logs={logs.data.data.logs}
       total={logs.data.data.total_size}
-      page={page}
+      page={logs.data.page}
+      localPaging={userId ? { loading: logs.isPlaceholderData } : undefined}
       pageHref={pageHref}
       showParticipant={showParticipant}
       actions={moderatorId

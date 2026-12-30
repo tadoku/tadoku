@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { EmptyState, entryLink, entryList, listFooter, metaLine } from 'paper-ui'
+import { EmptyState, Pagination, entryLink, entryList, listFooter, metaLine } from 'paper-ui'
 import type { ImmersionLog } from 'api-client'
 import { countLabel, formatDate, formatTracking, isNsfw, logDay, logName, numberFormat, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
@@ -10,13 +10,15 @@ import { Avatar } from './Avatar'
 import { LogDescription } from './LogDescription'
 import { logText } from './log-text'
 import { PageNumbers } from './PageTabs'
-import { AppLink } from './router-link'
+import { AppLink, renderLink } from './router-link'
 /** A page of logs, newest first, each opening its detail page, with its count, pagination and empty states. */
-export function LogEntries({ logs, total, page, pageHref, empty, showParticipant = false, actions }: {
+export function LogEntries({ logs, total, page, pageHref, localPaging, empty, showParticipant = false, actions }: {
   logs: ImmersionLog[]
   total: number
   page: number
   pageHref: (page: number) => string
+  /** A local read keeps the pager in view and marks the page that supplied the rows. */
+  localPaging?: { loading: boolean }
   empty: ReactNode
   /** Names each log's learner, for lists that mix learners. */
   showParticipant?: boolean
@@ -37,6 +39,7 @@ export function LogEntries({ logs, total, page, pageHref, empty, showParticipant
 
   const first = (page - 1) * activityPageSize + 1
   const pages = Math.ceil(total / activityPageSize)
+  const pager = { label: 'Update pages', totalPages: pages, currentPage: page, getHref: pageHref, classNames: { list: 'flex-wrap' } }
 
   return (
     <>
@@ -54,7 +57,14 @@ export function LogEntries({ logs, total, page, pageHref, empty, showParticipant
       {pages > 1 ? (
         <div className={footer.root({ className: 'profile-entries-footer border-t border-rule py-4' })}>
           <p className={footer.summary()}>{numberFormat.format(first)}–{numberFormat.format(first + logs.length - 1)} of {countLabel(total, 'log')}</p>
-          <PageNumbers label="Update pages" totalPages={pages} currentPage={page} getHref={pageHref} classNames={{ list: 'flex-wrap' }} />
+          {localPaging?.loading ? (
+            <nav aria-label={pager.label} className="flex min-h-control items-center gap-4">
+              <span role="status">Loading logs…</span>
+              <span aria-current="page" aria-label={`Page ${page} of ${pages}`}>Page {page} of {pages}</span>
+            </nav>
+          ) : localPaging ? (
+            <Pagination {...pager} renderLink={props => renderLink({ ...props, resetScroll: false })} />
+          ) : <PageNumbers {...pager} />}
         </div>
       ) : null}
     </>

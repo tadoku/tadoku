@@ -90,7 +90,10 @@ export const contestActivityKeys = {
 /** A page of a contest's logs, newest first, counted from 1, optionally only those the filters match. */
 export const contestLogsQuery = (input: z.infer<typeof logsInput>) => queryOptions({
   queryKey: [...contestActivityKeys.contestLogs(input.contestId), input.userId, input.page, input.filters],
-  queryFn: (): Promise<Read<ImmersionLogs>> => getContestLogs({ data: input }),
+  queryFn: async (): Promise<Read<ImmersionLogs> & { page: number }> => ({
+    ...await getContestLogs({ data: input }),
+    page: input.page,
+  }),
   placeholderData: sameList(input),
   staleTime: 30_000,
   retry: false,

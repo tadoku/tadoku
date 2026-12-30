@@ -131,7 +131,8 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
   )
 }
 
-// The refreshed summary can hide Logs after the removal dialog has already returned focus there.
+// After the dialog closes, the contest success handler schedules focus on Logs.
+// A later summary refresh can remove that heading while it still has focus.
 function restoreActivityFocus(section: HTMLElement | null) {
   if (section || document.activeElement?.id !== 'contest-profile-logs') return
   const activity = document.getElementById('contest-profile-activity')

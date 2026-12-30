@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, BrowserContext, Locator, Page } from '@playwright/test'
-import { api, expect, statValue } from './logging-fixtures'
+import { accountId, api, expect, statValue } from './logging-fixtures'
 import { apiJson, score } from './standings'
 
 export interface Contest { id: string; title: string; contest_start: string; contest_end: string }
@@ -66,6 +66,21 @@ export async function createContest(context: BrowserContext, days = 30, title = 
   })
   expect(response.ok(), `contest creation answered ${response.status()}`).toBeTruthy()
   return { ...(await response.json()), title }
+}
+
+/**
+ * A contest Dev Reader owns that is open today. The yearly creation quota counts every contest an account has created,
+ * so this reuses an open one, such as the seeded contest, and otherwise creates one that stays open for most of a year.
+ */
+export async function readerOwnContest(context: BrowserContext): Promise<Contest> {
+  const query = `page_size=25&page=0&official=false&include_deleted=false&user_id=${await accountId(context)}`
+  const { contests } = await apiJson<{ contests: (Contest & { contest_start: string; contest_end: string; registration_end: string })[] }>(
+    context.request,
+    `/immersion/contests?${query}`,
+  )
+  const today = day()
+  return contests.find(contest => contest.contest_start <= today && today < contest.contest_end && today < contest.registration_end)
+    ?? createContest(context, 360)
 }
 
 /** Registers the context's account for the contest in these languages and returns the registration's ID. */

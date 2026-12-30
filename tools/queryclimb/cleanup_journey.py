@@ -9,10 +9,11 @@ import time
 binary, evidence = sys.argv[1:]
 root = Path(evidence).resolve()
 root.mkdir(parents=True)
-api = root / 'services/tadoku-api'
+fixture = root / 'fixture'
+api = fixture / 'services/tadoku-api'
 for folder in ('sql/probe', 'generated/sqlc/probe', 'migrations'):
     (api / folder).mkdir(parents=True)
-(api / 'migrations/001.up.sql').write_text('create table sample(id int);')
+(api / 'migrations/001_fixture.up.sql').write_text('create table sample(id int);')
 query = '-- name: Pause :one\nselect 1 from pg_sleep(10);'
 (api / 'sql/probe/pause.sql').write_text(query)
 (api / 'generated/sqlc/probe/pause.go').write_text('package probe\nconst pause = `' + query + '`')
@@ -20,7 +21,7 @@ cases = root / 'cases.json'
 cases.write_text(json.dumps([dict(query='probe.Pause', name='pause', tenant='test')]))
 empty = root / 'empty.json'
 empty.write_text('[]')
-command = [binary, '--root', str(root)]
+command = [binary, '--root', str(fixture)]
 image = 'postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328'
 container = subprocess.check_output([
     'docker', 'run', '--rm', '-d', '-p', '127.0.0.1:55436:5432', '-e', 'POSTGRES_PASSWORD=queryclimb',
@@ -41,10 +42,10 @@ def run(*args):
     subprocess.run([*command, *args], check=True, timeout=45)
 
 
-def interrupt(phase, wait_for, count):
+def interrupt(phase, wait_for, count, args=('baseline', '--cases', str(cases))):
     before = databases()
     with (root / (phase + '.log')).open('w') as log, subprocess.Popen(
-            [*command, 'baseline', '--cases', str(cases)], stdout=log, stderr=log) as process:
+            [*command, *args], stdout=log, stderr=log) as process:
         try:
             deadline = time.monotonic() + 30
             while time.monotonic() < deadline:
@@ -107,13 +108,54 @@ try:
     assert interrupted not in after_clone and stale not in after_measurement, (
         'leftovers after clone and measurement', interrupted in after_clone, stale in after_measurement)
     assert after_measurement == keep and databases() == keep, ('protected database changed', databases())
-    changed = interrupt('new-owner', 'pg_sleep', 3)[0]
+    # The attempt's main comparison and SQL generator use the same synthetic fixture.
+    (fixture / 'scripts').mkdir()
+    generator = fixture / 'scripts/generate-sqlc.sh'
+    generator.write_text('#!/bin/sh\ncp pause.go services/tadoku-api/generated/sqlc/probe/\n')
+    generator.chmod(0o755)
+    (fixture / 'pause.go').write_bytes((api / 'generated/sqlc/probe/pause.go').read_bytes())
+    for args in (['init', '-q', '-b', 'main'], ['add', 'services'],
+                 ['-c', 'user.name=fixture', '-c', 'user.email=test@example.org', 'commit', '-qm', 'fixture'],
+                 ['remote', 'add', 'origin', str(fixture)]):
+        subprocess.run(['git', *args], cwd=fixture, check=True)
+    changed, other = interrupt('attempt', 'pg_sleep', 2, [
+        'attempt', '--candidate-root', str(fixture), '--target', 'probe.Pause', '--output', str(root / 'attempt'),
+        '--templates', 'qc_schema,qc_schema', '--cases', f'{cases},{cases}', '--aa-calibration', f'{empty},{empty}'])
+
     sql(f'alter database {changed} owner to postgres')
     keep[changed] = databases()[changed]
     run('baseline', '--cases', str(empty))
     assert databases() == keep, ('changed owner or uncollected copies', databases())
+    # Keep both renames uncommitted while recovery reads the old identity. Commit
+    # only once its DROP is waiting for the database lock, forcing a name lookup again.
+    racing = interrupt('swap', 'pg_sleep', 3)[0]
+    run('clone', 'qc_schema', 'qc_spare')
+    before = databases()
+    with subprocess.Popen(['docker', 'exec', '-i', container, 'psql', '-XqAt', '-U', 'postgres',
+                           '-v', 'ON_ERROR_STOP=1'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as db:
+        print(f'begin; alter database {racing} rename to qc_moved; alter database qc_spare rename to {racing}; '
+              "select 'locked';", file=db.stdin, flush=True)
+        assert db.stdout.readline().strip() == 'locked'
+        with subprocess.Popen([*command, 'baseline', '--cases', str(empty)]) as collector:
+            try:
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline:
+                    assert collector.poll() is None
+                    if sql("select count(*) from pg_stat_activity where application_name='query-climb' "
+                           f"and wait_event_type='Lock' and query ilike 'drop database %{racing}%'") == '1':
+                        break
+                    time.sleep(0.1)
+                else:
+                    raise TimeoutError('recovery did not wait for the swap')
+                db.communicate('commit;\n', timeout=5)
+                assert db.returncode == 0 and collector.wait(timeout=45) == 0
+            finally:
+                if collector.poll() is None:
+                    collector.kill()
+    keep.update({racing: before['qc_spare'], 'qc_moved': before[racing]})
+    assert databases() == keep, ('replacement during cleanup lost', racing, databases())
     (root / 'summary.json').write_text(json.dumps(dict(
-        binary=binary, image=image, interrupted=[interrupted, stale], preserved=keep), indent=2))
-    print('PASS interrupted clone and measurement, replacement, journeys and supplied candidate')
+        binary=binary, image=image, interrupted=[interrupted, stale, other], preserved=keep), indent=2))
+    print('PASS interrupted clone, measurement and attempt, concurrent swap, journeys and supplied candidate')
 finally:
     subprocess.run(['docker', 'stop', '--timeout', '5', container], check=True)

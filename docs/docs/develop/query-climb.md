@@ -28,15 +28,20 @@ needs `queryclimb init` and `queryclimb seed`, as
 ## Interrupted measurements
 
 Before making copies, `baseline` and `attempt` acquire the host lock and
-recover temporary copies from interrupted runs. Each copy goes into
-`public.queryclimb_clones` in the local `postgres` database after creation
-and before table setup. Cleanup checks the database name, PostgreSQL object
-ID and owner. It never disconnects clients. If a copy is busy, a later run
-can retry.
+recover temporary copies from interrupted runs. Each temporary copy has its
+own PostgreSQL role without login. The migration user inherits that role.
+Before table setup, Queryclimb records the database name, database OID and
+owner OID in `public.queryclimb_clones` in the local `postgres` database.
+
+Cleanup checks all three values and drops the database as its individual
+owner. PostgreSQL checks ownership again under lock if another session
+replaces the database during cleanup. Busy copies wait for the next run.
+Cleanup never disconnects clients.
 
 Explicit `clone` commands, including those used by journeys, never register
 copies. Supplying a tracked copy as an input removes it from tracking. Older
-copies and copies left between creation and registration stay untouched.
+copies and copies left before their database OID was recorded stay untouched.
+Renamed and adopted copies keep their owner roles.
 
 To test interruptions, use a frozen binary and a new evidence directory.
 The test starts its own disposable PostgreSQL container and needs port 55436

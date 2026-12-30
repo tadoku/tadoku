@@ -67,6 +67,7 @@ func TestModerationContestList(t *testing.T) {
 	const dir = "testdata/ModerationContestList"
 	const participants = "testdata/ModerationParticipantList"
 	const logs = "testdata/ModerationParticipantLogs"
+	const preview = "testdata/ModerationScorePreview"
 	const original = "testdata/ModerationOriginalLog"
 	const audit = "testdata/ModerationContestAudit"
 	access, err := os.ReadFile(filepath.Join(dir, "contest-moderation-access.json"))
@@ -88,9 +89,18 @@ func TestModerationContestList(t *testing.T) {
 	}
 	primary.seed(t, primaryRole, seed)
 	key := primary.tenant(t, primaryRole)
-	impl := implementation{name: "tadoku-api", handler: api.handler}
+	handler, registry := scoringTestRouter(t)
+	impl := implementation{name: "tadoku-api", handler: handler}
 	denied := func(s *fixtureScenario, want int) {
 		t.Helper()
+		req := httptest.NewRequest(
+			http.MethodPost,
+			"/immersion/admin/contests/invalid/moderation/participants/invalid/logs/invalid/score-preview",
+			nil,
+		)
+		if got := s.serve(t, primaryRole, admin, req); got.Code != want || got.Body.Len() != 0 {
+			t.Fatalf("score preview got %d %s, want %d before parsing input", got.Code, got.Body, want)
+		}
 		for _, path := range []string{
 			"/immersion/admin/contests?page=bad",
 			"/immersion/admin/contests/invalid/moderation/participants",
@@ -129,6 +139,10 @@ func TestModerationContestList(t *testing.T) {
 		{participants, "200_empty", http.StatusOK},
 		{participants, "404_deleted", http.StatusNotFound},
 		{participants, "404_missing_owner", http.StatusNotFound},
+		{preview, "401_guest", http.StatusUnauthorized},
+		{preview, "403_non_admin", http.StatusForbidden},
+		{preview, "200_contest", http.StatusOK},
+		{preview, "200_duration", http.StatusOK},
 		{logs, "401_guest", http.StatusUnauthorized},
 		{logs, "403_non_admin", http.StatusForbidden},
 		{logs, "400_negative_page", http.StatusBadRequest},
@@ -153,6 +167,7 @@ func TestModerationContestList(t *testing.T) {
 			primary.checkCase(t, filepath.Join(test.directory, test.name), test.status, impl)
 		})
 	}
+	checkScoringOutcomes(t, registry, "")
 	primary.checkCase(t, "testdata/ImmersionFeatureFlagDecisions/200_user_safe_default", http.StatusOK, impl)
 
 	denied(other, http.StatusNotFound)
@@ -165,6 +180,15 @@ func TestModerationContestList(t *testing.T) {
 	other.checkCase(t, filepath.Join(logs, "404_other_tenant"), http.StatusNotFound, impl)
 	other.checkCase(t, filepath.Join(original, "404_other_tenant"), http.StatusNotFound, impl)
 	other.checkCase(t, filepath.Join(audit, "404_other_tenant"), http.StatusNotFound, impl)
+
+	req := readHTTPRequest(t, filepath.Join(preview, "200_contest"))
+	defer req.Body.Close()
+	if got := other.serveFixture(t, impl.handler, req, ""); got.Code != http.StatusNotFound || got.Body.Len() != 0 {
+		t.Fatalf("cross-tenant score preview got %d %s, want 404", got.Code, got.Body)
+	}
+
+	primary.clock.Set(fixtureInstant.AddDate(0, 1, 0))
+	primary.checkCase(t, filepath.Join(preview, "200_contest"), http.StatusOK, impl)
 
 	err = api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "delete from permission_relationships where relation = 'admins'")

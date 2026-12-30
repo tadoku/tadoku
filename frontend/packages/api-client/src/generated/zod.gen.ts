@@ -1476,6 +1476,26 @@ export const zModerationOriginalLogPath = z.object({
  */
 export const zModerationOriginalLogResponse = zImmersionLog;
 
+export const zModerationScorePreviewBody = z.object({
+    amount: z.number().optional(),
+    unit_key: z.string().regex(/^[\s\S]{0,10}$/u).optional(),
+    duration_seconds: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
+    tags: z.array(z.string().regex(/^[\s\S]{0,50}$/u)).max(10)
+});
+
+export const zModerationScorePreviewPath = z.object({
+    contestId: z.string().guid(),
+    userId: z.string().guid(),
+    logId: z.string().guid()
+});
+
+/**
+ * Score under the selected contest’s rules.
+ */
+export const zModerationScorePreviewResponse = z.object({
+    score: z.number()
+});
+
 export const zModerationContestAuditPath = z.object({
     contestId: z.string().guid()
 });

@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/contests"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
@@ -63,6 +64,37 @@ func (a *Application) ModerationOriginalLog(ctx context.Context, contestID, user
 		return nil, err
 	}
 	return a.logs.FindOriginalContestLog(ctx, contestID, userID, logID)
+}
+
+type ModerationScoreParameters struct {
+	UnitKey         *string
+	Amount          *float32
+	DurationSeconds *int32
+	Tags            []string
+}
+
+func (a *Application) ModerationScorePreview(
+	ctx context.Context,
+	contestID, userID, logID uuid.UUID,
+	p ModerationScoreParameters,
+) (float32, error) {
+	log, err := a.ModerationOriginalLog(ctx, contestID, userID, logID)
+	if err != nil {
+		return 0, err
+	}
+	preview, err := a.scoring.Preview(ctx, scoring.PreviewParameters{
+		ActivityID:      log.Activity.ID,
+		LanguageCode:    log.LanguageCode,
+		UnitKey:         p.UnitKey,
+		Amount:          p.Amount,
+		DurationSeconds: p.DurationSeconds,
+		Tags:            p.Tags,
+		Contests:        []scoring.PreviewContest{{ContestID: contestID}},
+	})
+	if err != nil {
+		return 0, err
+	}
+	return preview.Contests[0].Estimate.Score, nil
 }
 
 type ContestAuditParameters = audit.ContestEventsParameters

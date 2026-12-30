@@ -208,6 +208,88 @@ paths:
       x-tadoku-exposure: internal
       x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original
       x-legacy-operation-id: ModerationOriginalLog
+  "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/score-preview":
+    post:
+      summary: Preview the score of a contest entry edit without saving it
+      operationId: ModerationScorePreview
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: contestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: logId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tags
+              properties:
+                amount:
+                  type: number
+                  format: float
+                unit_key:
+                  type: string
+                  maxLength: 10
+                duration_seconds:
+                  type: integer
+                  format: int32
+                tags:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    maxLength: 50
+      responses:
+        "200":
+          description: Score under the selected contest’s rules.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - score
+                properties:
+                  score:
+                    type: number
+                    format: float
+        "400":
+          description: Invalid ID or tracking input
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator role required
+        "404":
+          description: Contest, registration or entry not found, or contest moderation is disabled for the caller
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/logs/{logId}/score-preview
+      x-legacy-operation-id: ModerationScorePreview
   "/immersion/admin/contests/{contestId}/moderation/audit":
     get:
       summary: List moderation actions in this contest, newest first

@@ -1,0 +1,6 @@
+POST /immersion/admin/contests/f0000000-0000-4000-8000-000000000001/moderation/participants/11111111-1111-4111-8111-111111111111/logs/d1000000-0000-4000-8000-000000000001/score-preview HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Content-Length: 42
+
+{"amount":10,"unit_key":"pages","tags":[]}

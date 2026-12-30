@@ -81,3 +81,25 @@ func (s *server) ModerationOriginalLog(
 		Headers: openapi.ModerationOriginalLog200ResponseHeaders{CacheControl: pointer(privateNoStore)},
 	}, nil
 }
+
+func (s *server) ModerationScorePreview(
+	ctx context.Context,
+	request openapi.ModerationScorePreviewRequestObject,
+) (openapi.ModerationScorePreviewResponseObject, error) {
+	body := request.Body
+	params := api.ModerationScoreParameters{
+		UnitKey:         body.UnitKey,
+		Amount:          body.Amount,
+		DurationSeconds: body.DurationSeconds,
+		Tags:            body.Tags,
+	}
+	score, err := s.application.ModerationScorePreview(ctx, request.ContestId, request.UserId, request.LogId, params)
+	if err != nil {
+		s.logOperationError(ctx, "preview contest entry score", err)
+		return nil, err
+	}
+	var response openapi.ModerationScorePreview200JSONResponse
+	response.Body.Score = score
+	response.Headers.CacheControl = pointer(privateNoStore)
+	return response, nil
+}

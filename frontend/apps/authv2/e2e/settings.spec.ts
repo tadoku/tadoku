@@ -17,6 +17,12 @@ test('guests log in and come back to Settings with its continuation', async ({ b
   const destination = `${main}/pages/dev-welcome?w2=settings`
   const settings = `${authv2}/settings?return_to=${encodeURIComponent(destination)}`
 
+  // The destination still fits the recovery URL's byte limit if login drops just the tab.
+  const recovery = `${authv2}/?edit=password&return_to=${encodeURIComponent(settings)}`
+  const longest = settings + 'x'.repeat(2048 - recovery.length)
+  await page.goto(`${longest}&tab=security`)
+  await expect(page).toHaveURL(`${authv2}/login?return_to=${encodeURIComponent(longest)}`)
+
   await page.goto(settings)
   await expect(page).toHaveURL(`${authv2}/login?return_to=${encodeURIComponent(settings)}`)
   await logIn(page, readerEmail, readerPassword(), new URL(page.url()).pathname + new URL(page.url()).search)

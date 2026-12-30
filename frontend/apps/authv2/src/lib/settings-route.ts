@@ -11,9 +11,15 @@ export const settingsRoute = {
   beforeLoad: ({ context, location }: { context: { identity: Identity }; location: ParsedLocation }) => {
     const { identity } = context
     if (identity.status !== 'ready' || identity.session.account) return
-    const next = continuation(accountSearch(location.search).return_to, identity.origin)
-    const here = withReturnTo(`${identity.origin}${location.pathname}`, next)
-    throw redirect({ href: next && continuation(here, identity.origin) ? withReturnTo('/login', here) : '/login' })
+    const search = accountSearch(location.search)
+    const next = continuation(search.return_to, identity.origin)
+    const settings = location.pathname === '/settings'
+    const page = `${identity.origin}${location.pathname}`
+    const withTab = settings && search.tab
+      ? continuation(withReturnTo(`${page}?tab=${search.tab}`, next), identity.origin)
+      : undefined
+    const here = withTab ?? continuation(withReturnTo(page, next), identity.origin)
+    throw redirect({ href: settings || next ? withReturnTo('/login', here) : '/login' })
   },
   loaderDeps: ({ search }: { search: AccountSearch }) => ({ apps: search.tab === 'apps' }),
   // Connected apps, which also tell whether the account has the Apps tab, and on that tab the account's own apps.

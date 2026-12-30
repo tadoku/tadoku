@@ -156,6 +156,7 @@ export const contestEditorQuery = (accountId: string) => queryOptions({
   queryFn: (): Promise<ContestEditor> => getAccountContestEditor({ data: accountId }),
   retry: false,
   staleTime: Infinity,
+  refetchOnWindowFocus: ({ state }) => state.data?.kind === 'forbidden' ? 'always' : true,
 })
 
 /**

@@ -2,6 +2,7 @@ package logs
 
 import (
 	"context"
+	"math"
 	"time"
 
 	"github.com/google/uuid"
@@ -135,21 +136,29 @@ func completeSummary(summary *ContestProfileSummary) ([]DayScore, error) {
 	}
 
 	totals := make([]DayScore, 0, len(summary.Days))
-	var bestScore float64
+	var total, bestScore float64
 	for _, day := range summary.Days {
-		summary.Score += day.Score
 		summary.LogCount += day.logCount
 
 		if len(totals) > 0 && totals[len(totals)-1].Date.Equal(day.Date) {
 			continue
 		}
-		totals = append(totals, DayScore{Date: day.Date, Score: float32(day.dailyTotal)})
-		if summary.BestDay == nil || day.dailyTotal > bestScore {
-			bestScore = day.dailyTotal
+		total += day.dailyTotal
+		score := roundScore(day.dailyTotal)
+		totals = append(totals, DayScore{Date: day.Date, Score: float32(score)})
+		if summary.BestDay == nil || score > bestScore {
+			bestScore = score
 			summary.BestDay = &totals[len(totals)-1]
 		}
 	}
 
+	summary.Score = float32(roundScore(total))
 	summary.ActiveDays = len(totals)
 	return totals, nil
+}
+
+// Match PostgreSQL's round(float8) at four decimal places for each completed total.
+func roundScore(score float64) float64 {
+	const scale = 10_000
+	return math.RoundToEven(score*scale) / scale
 }

@@ -107,6 +107,35 @@ test('an announcement shows to members while it runs, keeps its edits and stops 
   await expect(reading.getByRole('main').getByRole('status').filter({ hasText: `Banner ${run}` })).toHaveCount(0)
 })
 
+test('the list and editor follow the saved window while the title is unsaved', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  await proveBranch(adminContext)
+  const title = `Webv3 window ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const page = await adminContext.newPage()
+  const status = async (name: string) => {
+    await expect(statusRow(page).getByText(name, { exact: true })).toBeVisible()
+    await expect(announcementLink(page, title)).toHaveAccessibleName(new RegExp(`, ${name}$`))
+  }
+  try {
+    // The browser's wall clock is already past the end. Only elapsed time should advance the server clock.
+    await page.clock.install({ time: new Date(Date.now() + 800 * hour) })
+    await page.goto(item)
+    await adminHydrated(page)
+    await status('Scheduled')
+    // The 720-hour wait exceeds the limit for one browser timer or Playwright clock jump.
+    await page.clock.fastForward(500 * hour)
+    await page.clock.fastForward(221 * hour)
+    await titleBox(page).fill(`${title} edited`)
+    await status('Active')
+    await page.clock.fastForward(24 * hour)
+    await status('Ended')
+    await expect(titleBox(page)).toHaveValue(`${title} edited`)
+  } finally {
+    await adminContext.request.delete(`${api}/content/announcements/tadoku/${item.split('/').pop()}`)
+  }
+})
+
 test('leaving an announcement with unsaved changes asks first', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(60_000)

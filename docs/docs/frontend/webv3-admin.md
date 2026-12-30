@@ -213,8 +213,8 @@ page.
   page. The list holds a namespace's announcements, ended ones included, 20 to
   a page, each with its window as a coloured dot, named by its tooltip and the
   end of the row's accessible name: active, scheduled while its start is ahead,
-  or ended; and when it starts, ends or ended. Windows compare against the
-  server's time at each read of the list. The namespace picker opens another
+  or ended, and when it starts, ends or ended. The list and editor share the
+  server clock and update at the saved start and end. The namespace picker opens another
   namespace by name; there is no list of namespaces that hold announcements. An
   announcement opens in its editor at `/admin/announcements/<namespace>/<id>`, a
   new one at `/admin/announcements/<namespace>/new`; the old `/<id>/edit`

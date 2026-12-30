@@ -12,10 +12,11 @@ import {
   announcementWindowLabels,
   useDeleteAnnouncement,
   useSaveAnnouncement,
+  useWindowClock,
   type AdminAnnouncement,
   type AnnouncementStyle,
 } from '../lib/admin-announcements'
-import { formatInstant, fromFieldTime, toFieldTime, useLoaderClock } from '../lib/admin-content'
+import { formatInstant, fromFieldTime, toFieldTime } from '../lib/admin-content'
 import { learnMoreHref } from '../lib/content'
 import { stringifySearch } from '../lib/search'
 import { adminRefused } from './admin-refused'
@@ -49,7 +50,7 @@ function useListHref(namespace: string) {
 }
 
 /** A saved announcement's editor, or why it can't be shown. A read that fails once the editor is open keeps it open. */
-export function AnnouncementDocument({ namespace, id, now }: { namespace: string; id: string; now: number }) {
+export function AnnouncementDocument({ namespace, id }: { namespace: string; id: string }) {
   const listHref = useListHref(namespace)
   const item = useQuery(announcementQuery(namespace, id))
   const found = item.data?.kind === 'found' ? item.data.data : undefined
@@ -61,7 +62,7 @@ export function AnnouncementDocument({ namespace, id, now }: { namespace: string
     const stale = found || !item.data ? null
       : item.data.kind === 'not-found' ? 'This announcement no longer exists.'
       : 'The latest copy of this announcement couldn’t be loaded.'
-    return <AnnouncementEditor key={id} namespace={namespace} saved={{ announcement: shown, now }} stale={stale} />
+    return <AnnouncementEditor key={id} namespace={namespace} saved={shown} stale={stale} />
   }
   if (!item.data) return null
   const missing = item.data.kind === 'not-found'
@@ -81,16 +82,15 @@ export function AnnouncementDocument({ namespace, id, now }: { namespace: string
 }
 
 /**
- * Writes a new announcement, or edits one saved by `now`, with the banner members will see below it. The inspector
+ * Writes a new announcement, or edits a saved one, with the banner members will see below it. The inspector
  * saves it, shows its window and changes it, sets its style and link, and deletes it.
  */
-export function AnnouncementEditor({ namespace, saved, stale = null }: {
+export function AnnouncementEditor({ namespace, saved: read, stale = null }: {
   namespace: string
-  saved?: { announcement: AdminAnnouncement; now: number }
+  saved?: AdminAnnouncement
   stale?: string | null
 }) {
   const hydrated = useHydrated()
-  const read = saved?.announcement
   // A write the API acknowledged is the saved copy until a newer read arrives, even when the read after it failed.
   const [written, setWritten] = useState<{ after?: AdminAnnouncement; announcement: AdminAnnouncement }>()
   const announcement = written && written.after === read ? written.announcement : read
@@ -98,7 +98,7 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
   const listHref = useListHref(namespace)
   const saveAnnouncement = useSaveAnnouncement()
   const toast = useToast()
-  const readClock = useLoaderClock(saved?.now ?? 0)
+  const now = useWindowClock(announcement ? [announcement] : [])
   const formId = useId()
   const titleHintId = useId()
   const contentLabelId = useId()
@@ -180,8 +180,8 @@ export function AnnouncementEditor({ namespace, saved, stale = null }: {
     }
     setEditingWindow(editing)
   }
-  const state = announcement ? announcementWindow(announcement, readClock()) : null
-  const past = (iso: string) => Date.parse(iso) <= readClock()
+  const state = announcement ? announcementWindow(announcement, now) : null
+  const past = (iso: string) => Date.parse(iso) <= now
 
   return (
     <form.AppForm>

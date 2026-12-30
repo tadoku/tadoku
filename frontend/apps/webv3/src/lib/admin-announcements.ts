@@ -1,5 +1,6 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
+import { createContext, useContext, useEffect } from 'react'
 import { adminKeys, adminOnly } from './admin-access'
 import { namespacePattern, type ContentWriteResult } from './admin-content'
 import { announcementsQuery } from './content'
@@ -26,8 +27,6 @@ export interface AdminAnnouncement {
 export interface AnnouncementPage {
   announcements: AdminAnnouncement[]
   total: number
-  /** The server's time at the read, which the list's windows compare against. */
-  readAt: number
 }
 
 /** Showing now, still ahead, or over, at `now`. */
@@ -38,6 +37,25 @@ export const announcementWindowLabels: Record<AnnouncementWindow, string> = { ac
 export function announcementWindow({ startsAt, endsAt }: Pick<AdminAnnouncement, 'startsAt' | 'endsAt'>, now: number): AnnouncementWindow {
   if (Date.parse(startsAt) > now) return 'scheduled'
   return Date.parse(endsAt) > now ? 'active' : 'ended'
+}
+
+export const WindowClock = createContext<{ now: number; readClock: () => number; setNow: (now: number) => void } | null>(null)
+
+/** The list and editor advance the same clock, even when the open announcement is on another page. */
+export function useWindowClock(announcements: AdminAnnouncement[]) {
+  const { now, readClock, setNow } = useContext(WindowClock)!
+  const boundaries = announcements.flatMap(item => [Date.parse(item.startsAt), Date.parse(item.endsAt)])
+  const next = Math.min(...boundaries.filter(time => time > now))
+
+  // oxlint-disable-next-line paper/no-effect -- Wake at the next saved start or end, including after a window changes.
+  useEffect(() => {
+    if (!Number.isFinite(next)) return
+    const delay = Math.min(next - readClock(), 2 ** 31 - 1)
+    // oxlint-disable-next-line paper/no-effect -- The enclosing effect clears the timer on change or unmount.
+    const timer = setTimeout(() => setNow(readClock()), delay)
+    return () => clearTimeout(timer)
+  }, [next, now, readClock, setNow])
+  return now
 }
 
 export const announcementPageSize = 20

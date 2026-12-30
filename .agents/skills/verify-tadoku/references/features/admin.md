@@ -76,7 +76,9 @@ administrators get neither of those two.
   with surrounding spaces (use a nonbreaking space for the URL). Check both
   show the trimmed values. Change them through the API while the editor is
   open. The next read should update fields without unsaved edits, and saving
-  just the style should keep the newer values. Use owned records only.
+  just the style should keep the newer values. Leave a title edit unsaved
+  across the saved start and end. Check that the list and editor both show
+  Scheduled, then Active, then Ended, and keep the edit. Use owned records only.
 - Languages: search by name/code, check no-match and clear, open a language and
   check its ISO 639-3 reference, then Rename and New language. A branch tenant
   refuses every language change inline, keeping what was typed; only

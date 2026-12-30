@@ -66,6 +66,7 @@ func TestModerationContestList(t *testing.T) {
 	t.Parallel()
 	const dir = "testdata/ModerationContestList"
 	const participants = "testdata/ModerationParticipantList"
+	const logs = "testdata/ModerationParticipantLogs"
 	access, err := os.ReadFile(filepath.Join(dir, "contest-moderation-access.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -87,6 +88,7 @@ func TestModerationContestList(t *testing.T) {
 		for _, path := range []string{
 			"/immersion/admin/contests?page=bad",
 			"/immersion/admin/contests/invalid/moderation/participants",
+			"/immersion/admin/contests/invalid/moderation/participants/invalid/logs",
 		} {
 			req := httptest.NewRequest(http.MethodGet, path, nil)
 			got := s.serve(t, primaryRole, admin, req)
@@ -119,6 +121,14 @@ func TestModerationContestList(t *testing.T) {
 		{participants, "200_empty", http.StatusOK},
 		{participants, "404_deleted", http.StatusNotFound},
 		{participants, "404_missing_owner", http.StatusNotFound},
+		{logs, "401_guest", http.StatusUnauthorized},
+		{logs, "403_non_admin", http.StatusForbidden},
+		{logs, "400_negative_page", http.StatusBadRequest},
+		{logs, "200_first_page", http.StatusOK},
+		{logs, "200_next_page", http.StatusOK},
+		{logs, "200_no_logs", http.StatusOK},
+		{logs, "404_removed", http.StatusNotFound},
+		{logs, "404_deleted_contest", http.StatusNotFound},
 	} {
 		t.Run(filepath.Base(test.directory)+"/"+test.name, func(t *testing.T) {
 			primary.checkCase(t, filepath.Join(test.directory, test.name), test.status, impl)
@@ -133,6 +143,7 @@ func TestModerationContestList(t *testing.T) {
 	}
 	other.checkCase(t, filepath.Join(dir, "200_empty_tenant"), http.StatusOK, impl)
 	other.checkCase(t, filepath.Join(participants, "404_other_tenant"), http.StatusNotFound, impl)
+	other.checkCase(t, filepath.Join(logs, "404_other_tenant"), http.StatusNotFound, impl)
 
 	err = api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "delete from permission_relationships where relation = 'admins'")

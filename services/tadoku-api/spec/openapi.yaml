@@ -1594,6 +1594,60 @@ paths:
       x-tadoku-exposure: internal
       x-legacy-path: /contests/{contestId}/moderation/participants
       x-legacy-operation-id: ModerationParticipantList
+  "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs":
+    get:
+      summary: List a registered participant's logs in this contest
+      operationId: ModerationParticipantLogs
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: contestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contest entries for this participant, excluding deleted logs.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLogs"
+        "400":
+          description: Invalid contest ID, user ID or page
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator role required
+        "404":
+          description: Contest or registration not found, or contest moderation is disabled for the caller
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/logs
+      x-legacy-operation-id: ModerationParticipantLogs
   "/immersion/contests/{id}/profile/{user_id}/scores":
     get:
       summary: Fetches the scores of a user profile in a contest

@@ -1,0 +1,7 @@
+>>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/participants/22222222-2222-4222-8222-222222222222/logs?include_deleted=true
+HTTP/1.1 200 OK
+Content-Length: 48
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"logs":[],"next_page_token":"","total_size":0}

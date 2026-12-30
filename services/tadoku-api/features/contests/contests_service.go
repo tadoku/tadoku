@@ -445,6 +445,14 @@ func (s *Service) RequireExistingContest(ctx context.Context, id uuid.UUID) erro
 	return err
 }
 
+func (s *Service) RequireModerationParticipant(ctx context.Context, contestID, userID uuid.UUID) error {
+	if err := s.RequireExistingContest(ctx, contestID); err != nil {
+		return err
+	}
+	_, err := s.FindRegistration(ctx, userID, contestID)
+	return err
+}
+
 // ListUserParticipating includes private contests, so callers must require an administrator.
 func (s *Service) ListUserParticipating(
 	ctx context.Context,

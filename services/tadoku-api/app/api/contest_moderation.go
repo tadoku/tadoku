@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/contests"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
@@ -37,4 +38,18 @@ func (a *Application) ModerationParticipantList(
 		return nil, err
 	}
 	return a.contests.ListModerationParticipants(ctx, params)
+}
+
+func (a *Application) ModerationParticipantLogs(
+	ctx context.Context,
+	contestID, userID uuid.UUID,
+	page paging.Page,
+) (*LogList, error) {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return nil, err
+	}
+	if err := a.contests.RequireModerationParticipant(ctx, contestID, userID); err != nil {
+		return nil, err
+	}
+	return a.logs.ListContestLogs(ctx, ContestLogsParameters{ContestID: contestID, UserID: &userID, Page: page})
 }

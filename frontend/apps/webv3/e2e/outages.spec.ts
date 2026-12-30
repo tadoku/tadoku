@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import type { BrowserContext, Cookie, Page } from '@playwright/test'
+import { captureFullPage } from './capture'
 import { createContest, day, type Contest } from './contest-profile'
 import { faultyWebv3, type Fault } from './fault-server'
 import { admin, api, expect, hydrated, reader, statValue, test, webv3 } from './logging-fixtures'
@@ -51,7 +52,7 @@ test.describe('partial outages', () => {
     await expect(page.getByText('Could not retrieve this breakdown.')).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Daily activity' })).toBeVisible()
     await expect(page.getByText('Could not retrieve contests.')).toBeVisible()
-    await page.screenshot({ path: testInfo.outputPath('profile-sections-failed.png'), fullPage: true })
+    await captureFullPage(page, testInfo.outputPath('profile-sections-failed.png'))
 
     inject()
     await page.reload()
@@ -194,7 +195,7 @@ test.describe('partial outages', () => {
     // A running round covers the schedule, so an unreadable one is left out; otherwise its row says so.
     const next = page.getByRole('region', { name: 'Next official round' })
     if (await next.count()) await expect(next).toContainText('Temporarily unavailable')
-    await page.screenshot({ path: testInfo.outputPath('home-schedule-failed.png'), fullPage: true })
+    await captureFullPage(page, testInfo.outputPath('home-schedule-failed.png'))
 
     inject()
     await page.reload()
@@ -248,7 +249,7 @@ test.describe('partial outages', () => {
       expect(fault.hits, fault.kind).toBeGreaterThan(0)
       await expect(errorPage, fault.kind).toBeVisible()
     }
-    await page.screenshot({ path: testInfo.outputPath('contest-unavailable.png'), fullPage: true })
+    await captureFullPage(page, testInfo.outputPath('contest-unavailable.png'))
 
     inject()
     await hydrated(page)
@@ -299,7 +300,7 @@ test.describe('partial outages', () => {
       await expect(page.getByText(/Day \d+ of \d+/)).toHaveCount(0)
       await expect(page.getByRole('link', { name: `Join ${contest.title}` })).toHaveCount(0)
       await expect(page.getByRole('link', { name: 'See final board' })).toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
-      await page.screenshot({ path: testInfo.outputPath('home-ended.png'), fullPage: true })
+      await captureFullPage(page, testInfo.outputPath('home-ended.png'))
     })
 
     test('an upcoming round offers registration and its details', async ({ page, adminContext }, testInfo) => {
@@ -308,14 +309,14 @@ test.describe('partial outages', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('The next round starts soon.')
       await expect(page.getByRole('link', { name: `Join ${contest.title}` })).toHaveAttribute('href', `/contests/${contest.id}/registration`)
       await expect(page.getByRole('link', { name: 'Contest details' })).toHaveAttribute('href', `/contests/${contest.id}/leaderboard/1`)
-      await page.screenshot({ path: testInfo.outputPath('home-upcoming.png'), fullPage: true })
+      await captureFullPage(page, testInfo.outputPath('home-upcoming.png'))
     })
 
     test('no official round offers the contest list', async ({ page }, testInfo) => {
       await showHome(page, { path, kind: 'status', status: 404 })
       await expect(page.getByRole('heading', { name: 'No official round right now' })).toBeVisible()
       await expect(page.getByRole('link', { name: 'Browse contests' })).toHaveAttribute('href', '/contests/official/1')
-      await page.screenshot({ path: testInfo.outputPath('home-no-round.png'), fullPage: true })
+      await captureFullPage(page, testInfo.outputPath('home-no-round.png'))
     })
 
     test('Retry standings shows the round once it can be read again', async ({ page, adminContext }, testInfo) => {
@@ -323,7 +324,7 @@ test.describe('partial outages', () => {
       await showHome(page, { path, kind: 'status', status: 503 })
       await expect(page.getByRole('heading', { name: 'The board could not be loaded' })).toBeVisible()
       const retry = page.getByRole('button', { name: 'Retry standings' })
-      await page.screenshot({ path: testInfo.outputPath('home-unavailable.png'), fullPage: true })
+      await captureFullPage(page, testInfo.outputPath('home-unavailable.png'))
 
       inject({ path, kind: 'json', body: contest })
       await retry.click()

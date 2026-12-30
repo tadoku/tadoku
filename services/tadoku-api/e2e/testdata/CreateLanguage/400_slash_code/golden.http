@@ -1,4 +1,6 @@
 >>> POST /immersion/languages
 HTTP/1.1 400 Bad Request
-Content-Length: 0
+Content-Length: 83
+Content-Type: application/json; charset=UTF-8
 
+{"code":"invalid_code","message":"The code can’t contain a slash or backslash."}

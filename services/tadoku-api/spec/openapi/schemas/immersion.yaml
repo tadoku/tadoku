@@ -177,6 +177,16 @@ components:
           properties:
             can_create_official_round:
               type: boolean
+    ImmersionLanguageErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid_code, invalid_name]
+        message:
+          type: string
+          minLength: 1
     ImmersionLanguage:
       type: object
       required:

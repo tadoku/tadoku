@@ -39,7 +39,11 @@ paths:
         "200":
           description: successful operation
         "400":
-          description: invalid request
+          description: Invalid request. A field refusal includes its reason when available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLanguageErrorResponse"
         "401":
           description: unauthorized
         "403":
@@ -81,7 +85,11 @@ paths:
         "200":
           description: successful operation
         "400":
-          description: invalid request
+          description: Invalid request. A field refusal includes its reason when available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLanguageErrorResponse"
         "401":
           description: unauthorized
         "403":

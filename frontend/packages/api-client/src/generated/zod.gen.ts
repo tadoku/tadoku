@@ -176,6 +176,11 @@ export const zImmersionTagSuggestions = z.object({
     suggestions: z.array(zImmersionTagSuggestion)
 });
 
+export const zImmersionLanguageErrorResponse = z.object({
+    code: z.enum(['invalid_code', 'invalid_name']),
+    message: z.string().regex(/^[\s\S]{1,}$/u)
+});
+
 export const zImmersionLanguage = z.object({
     code: z.string(),
     name: z.string()

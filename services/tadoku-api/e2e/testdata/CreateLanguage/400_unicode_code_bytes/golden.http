@@ -1,4 +1,6 @@
 >>> POST /immersion/languages
 HTTP/1.1 400 Bad Request
-Content-Length: 0
+Content-Length: 70
+Content-Type: application/json; charset=UTF-8
 
+{"code":"invalid_code","message":"The code can be at most 10 bytes."}

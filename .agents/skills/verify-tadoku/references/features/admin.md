@@ -84,6 +84,9 @@ administrators get neither of those two.
   against stand-in API answers. Existing language codes aren't editable.
   In both forms, paste 99 copies of `𠮷` followed by `語`. The branch refusal
   should keep all 100 characters, including the final `語`.
+  Use the language test server for HTTP 400 responses with a message and
+  `invalid_code` or `invalid_name`. Check New language and Rename keep the
+  input, show the message beside the field and clear it on correction.
   For a stale tab, replace the rename refusal reason with an unknown one.
   Check that the save error appears and the typed name stays in the field.
 - Users: the list and its search results put the newest account first, also on

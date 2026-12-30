@@ -3021,7 +3021,11 @@ paths:
         "200":
           description: successful operation
         "400":
-          description: invalid request
+          description: Invalid request. A field refusal includes its reason when available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLanguageErrorResponse"
         "401":
           description: unauthorized
         "403":
@@ -3063,7 +3067,11 @@ paths:
         "200":
           description: successful operation
         "400":
-          description: invalid request
+          description: Invalid request. A field refusal includes its reason when available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionLanguageErrorResponse"
         "401":
           description: unauthorized
         "403":
@@ -5416,6 +5424,16 @@ components:
           properties:
             can_create_official_round:
               type: boolean
+    ImmersionLanguageErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid_code, invalid_name]
+        message:
+          type: string
+          minLength: 1
     ImmersionLanguage:
       type: object
       required:

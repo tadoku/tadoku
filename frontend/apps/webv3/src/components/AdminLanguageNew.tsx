@@ -2,10 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { Button, Flash, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
 import { useEffect, useId, useRef, useState } from 'react'
-import { languageCode, languageCodeLimit, languageFailures, languageHref, languageName, languagesQuery, useSaveLanguage } from '../lib/admin-languages'
+import { languageCode, languageFailure, languageHref, languageName, languagesQuery, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
 import { stringifySearch } from '../lib/search'
-import { failureMessage } from '../lib/result'
 import { IsoReference } from './AdminLanguage'
 import { AdminDetail } from './AdminListDetail'
 import { renderLink } from './router-link'
@@ -38,7 +37,7 @@ export function AdminLanguageNew() {
   }, [])
   const form = usePaperForm({
     defaultValues: { iso: null as IsoLanguage | null, code: '', name: '' },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
       setFailure(null)
       const code = value.code.trim()
       const name = value.name.trim()
@@ -46,10 +45,15 @@ export function AdminLanguageNew() {
       if (!mounted.current) {
         toast.add(result.ok
           ? { title: `${name} added`, variant: 'success' }
-          : { title: failureMessage(languageFailures, result.reason), variant: 'danger' })
+          : { title: languageFailure(result), variant: 'danger' })
         return
       }
-      if (!result.ok) return setFailure(failureMessage(languageFailures, result.reason))
+      if (!result.ok) {
+        if ('field' in result) {
+          return formApi.setFieldMeta(result.field, meta => ({ ...meta, errorMap: { onSubmit: result.message } }))
+        }
+        return setFailure(languageFailure(result))
+      }
       toast.add({ title: `${name} added`, variant: 'success' })
       // Without the list's search, which could hide the language just added.
       await navigate({ href: languageHref(code) })
@@ -114,7 +118,6 @@ export function AdminLanguageNew() {
                     ? 'Not an ISO 639-3 code.'
                     : 'Can’t be changed once added.'}
                   required
-                  maxLength={languageCodeLimit}
                   autoCapitalize="off"
                   spellCheck={false}
                   readOnly={pending}

@@ -1,4 +1,6 @@
 >>> POST /immersion/languages
 HTTP/1.1 400 Bad Request
-Content-Length: 0
+Content-Length: 84
+Content-Type: application/json; charset=UTF-8
 
+{"code":"invalid_name","message":"The display name can be at most 100 characters."}

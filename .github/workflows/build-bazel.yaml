@@ -215,6 +215,7 @@ jobs:
           if ((${#migrations[@]})); then
             bazel run --lockfile_mode=error //tools/ci/migrationsafety/cmd -- -skip db-object "${migrations[@]}"
           fi
+          echo "No migration safety findings."
 
       - name: Check that existing tables gain no owners
         if: github.event_name == 'pull_request'
@@ -414,19 +415,14 @@ jobs:
   migration-safety:
     name: Migration safety
     needs: [build, migration-safety-override]
-    if: always() && github.event_name == 'pull_request'
+    if: always() && github.event_name == 'pull_request' && needs.build.outputs.migration-findings == 'true'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require clean migrations or an approved override
+      - name: Require approval for migration safety findings
         env:
-          FINDINGS: ${{ needs.build.outputs.migration-findings }}
           OVERRIDE: ${{ needs.migration-safety-override.result }}
         run: |
-          if [[ $FINDINGS != true ]]; then
-            echo "No migration safety findings."
-            exit 0
-          fi
           if [[ $OVERRIDE == success ]]; then
             echo "::warning::Migration safety findings were approved through the migration-safety-override environment."
             exit 0

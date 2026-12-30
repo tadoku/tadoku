@@ -9,7 +9,7 @@ step's script and in `tools/check --dry-run --all`; "X => Y" means the step runs
 STEPS = {
     "build-bazel.yaml build: Configure private Bazel cache and resource budget @6e70e4c4": "ci-only: runner cache and resource limits",
     "build-bazel.yaml build: Verify frozen Bazel dependencies @3c1f9f7e": ["bazel mod deps --lockfile_mode=error"],
-    "build-bazel.yaml build: Check changed forward migrations for risky SQL @d71993e2": [
+    "build-bazel.yaml build: Check changed forward migrations for risky SQL @14780528": [
         "tools/ci/is_ukrainian_seed_fix.sh", "//tools/ci/migrationsafety/cmd -- -skip db-object"],
     "build-bazel.yaml build: Check that existing tables gain no owners @1b226be8": [
         "//tools/ci/sqlstyle -- -base"],
@@ -36,7 +36,7 @@ STEPS = {
     "build-bazel.yaml build: Notify Image Updater @233e35ed": "ci-only: main only",
     "build-bazel.yaml build: Record queue, setup and total time @a5b1e0fc": "ci-only: records runner timing",
     "build-bazel.yaml migration-safety-override: Record the approval @21293b4e": "ci-only: approval gate",
-    "build-bazel.yaml migration-safety: Require clean migrations or an approved override @9574665d": "ci-only: approval gate",
+    "build-bazel.yaml migration-safety: Require approval for migration safety findings @8368d8b2": "ci-only: approval gate",
     "build-frontend-authv2.yaml check: pnpm install --frozen-lockfile --filter frontend --filter authv2... @cb9530cd": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-authv2.yaml check: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],

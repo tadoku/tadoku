@@ -50,9 +50,13 @@ func (s *Service) ListOngoingRegistrations(ctx context.Context, userID uuid.UUID
 		return nil, err
 	}
 
+	registrations = slices.DeleteFunc(registrations, func(r Registration) bool {
+		return r.Contest.Deleted
+	})
 	return hydrateRegistrations(registrations)
 }
 
+// listOngoingRegistrations includes deleted contests so scoring can return 404 for a previously selected registration.
 func (s *Service) listOngoingRegistrations(
 	ctx context.Context,
 	userID uuid.UUID,

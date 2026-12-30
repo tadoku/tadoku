@@ -71,6 +71,25 @@ func (s *server) ModerationRegistrationPreview(
 	return response, nil
 }
 
+func (s *server) ModerationRegistrationUpdate(
+	ctx context.Context,
+	request openapi.ModerationRegistrationUpdateRequestObject,
+) (openapi.ModerationRegistrationUpdateResponseObject, error) {
+	if len(request.Body.Revision) != 64 {
+		return nil, errx.NewInvalidInputError("revision must be 64 characters")
+	}
+	params := api.ContestRegistrationUpsertParameters{
+		ContestID:     request.ContestId,
+		LanguageCodes: request.Body.LanguageCodes,
+	}
+	err := s.application.ModerationRegistrationUpdate(ctx, request.UserId, params, request.Body.Revision)
+	if err != nil {
+		s.logOperationError(ctx, "update contest registration", err)
+		return nil, err
+	}
+	return openapi.ModerationRegistrationUpdate204Response{}, nil
+}
+
 func (s *server) ModerationParticipantLogs(
 	ctx context.Context,
 	request openapi.ModerationParticipantLogsRequestObject,

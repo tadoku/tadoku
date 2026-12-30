@@ -1594,6 +1594,68 @@ paths:
       x-tadoku-exposure: internal
       x-legacy-path: /contests/{contestId}/moderation/participants
       x-legacy-operation-id: ModerationParticipantList
+  "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration":
+    put:
+      summary: Update an existing participant’s registered languages after preview
+      operationId: ModerationRegistrationUpdate
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: contestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [language_codes, revision]
+              properties:
+                language_codes:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  uniqueItems: true
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 10
+                revision:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                  description: Revision returned by the preview for these languages.
+      responses:
+        "204":
+          description: Registration updated
+        "400":
+          description: Invalid participant, contest, revision or language codes
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator role required or contest finished
+        "404":
+          description: Contest or registration not found, or moderation disabled
+        "409":
+          description: The preview changed or the participant is deleting their account
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/registration
+      x-legacy-operation-id: ModerationRegistrationUpdate
   "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration-preview":
     get:
       summary: Preview entries and points lost by changing a participant's registered languages

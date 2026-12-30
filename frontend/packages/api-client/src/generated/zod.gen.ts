@@ -1450,6 +1450,21 @@ export const zModerationParticipantListQuery = z.object({
  */
 export const zModerationParticipantListResponse = zModerationParticipants;
 
+export const zModerationRegistrationUpdateBody = z.object({
+    language_codes: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).min(1).max(3),
+    revision: z.string().regex(/^[\s\S]{64,64}$/u)
+});
+
+export const zModerationRegistrationUpdatePath = z.object({
+    contestId: z.string().guid(),
+    userId: z.string().guid()
+});
+
+/**
+ * Registration updated
+ */
+export const zModerationRegistrationUpdateResponse = z.void();
+
 export const zModerationRegistrationPreviewPath = z.object({
     contestId: z.string().guid(),
     userId: z.string().guid()

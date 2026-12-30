@@ -7,8 +7,11 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/contests"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
 
 type ContestList = contests.ContestList
@@ -52,14 +55,57 @@ func (a *Application) ModerationRegistrationPreview(
 	if err := a.AdmitContestModeration(ctx); err != nil {
 		return RegistrationImpact{}, err
 	}
-	change, err := a.contests.PrepareRegistration(ctx, userID, params)
+	change, err := a.prepareContestRegistration(ctx, userID, params)
 	if err != nil {
 		return RegistrationImpact{}, err
 	}
-	if err := a.languages.RequireExistingLanguages(ctx, params.LanguageCodes); err != nil {
-		return RegistrationImpact{}, err
-	}
 	return a.contests.PreviewRegistration(ctx, change)
+}
+
+func (a *Application) ModerationRegistrationUpdate(
+	ctx context.Context,
+	userID uuid.UUID,
+	params ContestRegistrationUpsertParameters,
+	revision string,
+) error {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return err
+	}
+	actor, err := identity.RequireActorID(ctx)
+	if err != nil {
+		return err
+	}
+
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+		if err := a.profile.LockUser(ctx, userID); err != nil {
+			return err
+		}
+		change, err := a.prepareContestRegistration(ctx, userID, params)
+		if err != nil {
+			return err
+		}
+		at := timex.Now(ctx)
+		result, err := a.contests.UpdateRegistration(ctx, change, revision, at)
+		if err != nil || result == nil {
+			return err
+		}
+		if err := a.applyRegistrationWithdrawals(ctx, *result, at); err != nil {
+			return err
+		}
+
+		return a.audit.RecordAt(ctx, audit.Event{
+			ActorID: actor,
+			Subject: &userID,
+			Action:  "update_registration",
+			Metadata: map[string]any{
+				"contest_id":         params.ContestID.String(),
+				"previous_languages": result.PreviousLanguages,
+				"language_codes":     params.LanguageCodes,
+				"removed_log_count":  len(result.WithdrawnLogIDs),
+				"removed_score":      result.RemovedScore,
+			},
+		}, at)
+	})
 }
 
 func (a *Application) ModerationParticipantLogs(

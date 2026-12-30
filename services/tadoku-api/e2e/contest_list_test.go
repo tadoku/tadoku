@@ -63,6 +63,32 @@ func TestListContests(t *testing.T) {
 	}
 }
 
+func moderationAccounts(t *testing.T, dir string) []string {
+	t.Helper()
+	access, err := os.ReadFile(filepath.Join(dir, "contest-moderation-access.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var accounts []string
+	if err := json.Unmarshal(access, &accounts); err != nil {
+		t.Fatal(err)
+	}
+	return accounts
+}
+
+func TestModerationRegistrationUpdateAccess(t *testing.T) {
+	t.Parallel()
+	const dir = "testdata/ModerationRegistrationUpdate"
+	impl := implementation{name: "tadoku-api", handler: api.handler}
+	s := newFixtureScenario(t)
+	key := s.tenant(t, primaryRole)
+	if err := flipt.Grant(key.Key(), featureflags.ContestModeration, moderationAccounts(t, dir)...); err != nil {
+		t.Fatal(err)
+	}
+	s.runCase(t, filepath.Join(dir, "401_guest"), http.StatusUnauthorized, fixtureInstant, impl)
+	s.runCase(t, filepath.Join(dir, "403_non_admin"), http.StatusForbidden, fixtureInstant, impl)
+}
+
 func TestModerationContestList(t *testing.T) {
 	t.Parallel()
 	const dir = "testdata/ModerationContestList"
@@ -72,14 +98,7 @@ func TestModerationContestList(t *testing.T) {
 	const preview = "testdata/ModerationScorePreview"
 	const original = "testdata/ModerationOriginalLog"
 	const audit = "testdata/ModerationContestAudit"
-	access, err := os.ReadFile(filepath.Join(dir, "contest-moderation-access.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var accounts []string
-	if err := json.Unmarshal(access, &accounts); err != nil {
-		t.Fatal(err)
-	}
+	accounts := moderationAccounts(t, dir)
 
 	primary, other := newFixtureScenario(t), newFixtureScenario(t)
 	seed := tenantSeed{relationships: []string{filepath.Join(dir, "relationships.json")}}
@@ -238,7 +257,7 @@ func TestModerationContestList(t *testing.T) {
 	primary.clock.Set(fixtureInstant.AddDate(0, 1, 0))
 	primary.checkCase(t, filepath.Join(preview, "200_contest"), http.StatusOK, impl)
 
-	err = api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {
+	err := api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "delete from permission_relationships where relation = 'admins'")
 		return err
 	})

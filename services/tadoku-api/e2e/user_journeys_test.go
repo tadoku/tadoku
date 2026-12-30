@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
@@ -227,14 +230,17 @@ func TestContestScoringRuleSetLifecycleJourney(t *testing.T) {
 	})
 }
 
+func grantAdminModeration(t *testing.T, s *fixtureScenario) {
+	t.Helper()
+	key := s.tenant(t, primaryRole).Key()
+	if err := flipt.Grant(key, featureflags.ContestModeration, "22222222-2222-4222-8222-222222222222"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestContestModerationDetachLogJourney(t *testing.T) {
 	mutationTime := time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC)
-	runScenarioJourneyWithSetup(t, api.handler, "ContestModerationDetachLog", func(t *testing.T, s *fixtureScenario) {
-		key := s.tenant(t, primaryRole).Key()
-		if err := flipt.Grant(key, featureflags.ContestModeration, "22222222-2222-4222-8222-222222222222"); err != nil {
-			t.Fatal(err)
-		}
-	}, nil, []step{
+	runScenarioJourneyWithSetup(t, api.handler, "ContestModerationDetachLog", grantAdminModeration, nil, []step{
 		{request: "detach", as: user2, want: http.StatusOK, others: cast{user: http.StatusForbidden, guest: http.StatusUnauthorized, banned: http.StatusForbidden}, at: mutationTime},
 		{request: "owner_reads_detached", as: user, want: http.StatusOK, at: mutationTime},
 		{request: "repeat_absent_detach", as: user2, want: http.StatusOK, at: mutationTime},
@@ -322,7 +328,7 @@ func TestYearlyContestRegistrationJourney(t *testing.T) {
 }
 
 func TestContestRegistrationDetachJourney(t *testing.T) {
-	runScenarioJourney(t, api.handler, "ContestRegistrationDetach", nil, []step{
+	runScenarioJourneyWithSetup(t, api.handler, "ContestRegistrationDetach", grantAdminModeration, nil, []step{
 		{
 			request: "existing_registration",
 			as:      user,
@@ -353,6 +359,142 @@ func TestContestRegistrationDetachJourney(t *testing.T) {
 		{verify: "eligibility"},
 		{request: "add_language", as: user, want: http.StatusOK},
 		{request: "language_added", as: user, want: http.StatusOK},
+		{request: "admin_preview", as: admin, want: http.StatusOK},
+		{request: "admin_update", as: admin, want: http.StatusNoContent},
+		{verify: "updated_registration"},
+		{request: "participant_registration", as: user, want: http.StatusOK},
+		{request: "withdrawal_event", as: user, want: http.StatusOK},
+		{request: "participant_log", as: user, want: http.StatusOK},
+	})
+}
+
+func TestModerationRegistrationUpdate(t *testing.T) {
+	const journey = "testdata/journeys/ContestRegistrationDetach"
+	const stepDir = journey + "/11_admin_update"
+	setup := func(t *testing.T) *fixtureScenario {
+		t.Helper()
+		s := newFixtureScenario(t)
+		s.seed(t, primaryRole, tenantSeed{
+			setup:         []string{journey + "/setup.sql"},
+			relationships: []string{"testdata/ModerationContestList/relationships.json"},
+		})
+		return s
+	}
+
+	const contest = "f2222222-2222-4222-8222-222222222222"
+	const logID = "d4444444-4444-4444-8444-444444444444"
+	type snapshot struct{ registration, profile, events, effects string }
+	state := func(t *testing.T, s *fixtureScenario) snapshot {
+		t.Helper()
+		get := func(path string) string {
+			t.Helper()
+			req := httptest.NewRequest(http.MethodGet, "/immersion/"+path, nil)
+			got := s.serve(t, primaryRole, user, req)
+			if got.Code == http.StatusNoContent && strings.HasSuffix(path, "/registration") {
+				return ""
+			}
+			if got.Code != http.StatusOK {
+				t.Fatalf("%s returned %d", path, got.Code)
+			}
+			return got.Body.String()
+		}
+		return snapshot{
+			registration: get("contests/" + contest + "/registration"),
+			profile:      get("logs/" + logID),
+			events:       get("contests/" + contest + "/events"),
+			effects:      s.verifyRows(t, primaryRole, readVerifyQuery(t, journey+"/12_updated_registration")),
+		}
+	}
+	save := func(t *testing.T, s *fixtureScenario, want int) {
+		t.Helper()
+		req := readHTTPRequest(t, stepDir)
+		defer req.Body.Close()
+		requireBody(t, s.serve(t, primaryRole, admin, req), want, "")
+	}
+
+	t.Run("access and retry", func(t *testing.T) {
+		s := setup(t)
+		before := state(t, s)
+		save(t, s, http.StatusNotFound)
+		if before != state(t, s) {
+			t.Fatal("denied request changed contest state")
+		}
+
+		grantAdminModeration(t, s)
+		save(t, s, http.StatusNoContent)
+		after := state(t, s)
+		save(t, s, http.StatusConflict)
+		if after != state(t, s) {
+			t.Fatal("retry changed contest state")
+		}
+	})
+
+	t.Run("finished contest", func(t *testing.T) {
+		s := setup(t)
+		grantAdminModeration(t, s)
+		s.clock.Set(time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC))
+		before := state(t, s)
+		save(t, s, http.StatusForbidden)
+		if before != state(t, s) {
+			t.Fatal("changed a finished contest")
+		}
+	})
+
+	t.Run("missing registration", func(t *testing.T) {
+		s := setup(t)
+		grantAdminModeration(t, s)
+		key := s.tenant(t, primaryRole)
+		const id = "e2222222-2222-4222-8222-222222222222"
+		writeTenantRows(t, key.String(), "delete from contest_registrations where id = $1", id)
+		before := state(t, s)
+		save(t, s, http.StatusNotFound)
+		if before != state(t, s) {
+			t.Fatal("recreated a missing registration")
+		}
+	})
+
+	t.Run("audit failure rolls everything back", func(t *testing.T) {
+		s := setup(t)
+		grantAdminModeration(t, s)
+		before := state(t, s)
+		failInserts(t, "moderation_audit_log")
+		save(t, s, http.StatusServiceUnavailable)
+		if before != state(t, s) {
+			t.Fatal("registration, logs or events survived the failed audit insert")
+		}
+	})
+
+	t.Run("recheck after the participant lock", func(t *testing.T) {
+		s := setup(t)
+		grantAdminModeration(t, s)
+		before := state(t, s)
+		req := readHTTPRequest(t, stepDir)
+		defer req.Body.Close()
+		key := s.tenant(t, primaryRole)
+		token, err := signCastToken(key.Key(), admin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		served := make(chan *httptest.ResponseRecorder, 1)
+		err = api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, "select 1 from users where id = $1 for update", readerUserID); err != nil {
+				return err
+			}
+			go func() { served <- s.serveRequest(api.handler, req) }()
+			waitForLockWaiters(t, 1, served)
+			_, err := tx.Exec(ctx, `update contest_logs
+				set duration_seconds = 120
+				where contest_id = 'f2222222-2222-4222-8222-222222222222'`)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		requireBody(t, <-served, http.StatusConflict, "")
+		if before != state(t, s) {
+			t.Fatal("stale preview changed registration, eligibility, audit or events")
+		}
 	})
 }
 

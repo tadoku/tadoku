@@ -47,6 +47,7 @@ output-options:
     - ModerationParticipantList
     - ModerationParticipantLogs
     - ModerationRegistrationPreview
+    - ModerationRegistrationUpdate
     - ModerationOriginalLog
     - ModerationScorePreview
     - ModerationContestAudit

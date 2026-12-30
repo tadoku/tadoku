@@ -31,8 +31,10 @@ type Language = domainlanguages.Language
 type Activity = activities.Activity
 
 type RegistrationResult struct {
-	Events          []contestevent.Change
-	WithdrawnLogIDs []uuid.UUID
+	Events            []contestevent.Change
+	WithdrawnLogIDs   []uuid.UUID
+	PreviousLanguages []string
+	RemovedScore      float64
 }
 
 type RemovalResult struct {
@@ -172,7 +174,22 @@ type RegistrationList struct {
 	NextPageToken string
 }
 
-// RegistrationChange is a checked registration upsert that only PrepareRegistration builds.
+// RegistrationProposal has passed the contest's language restrictions.
+type RegistrationProposal struct {
+	change RegistrationChange
+}
+
+func (p RegistrationProposal) CheckLanguages(names map[string]string) (RegistrationChange, error) {
+	for _, code := range p.change.languageCodes {
+		if _, ok := names[code]; !ok {
+			return RegistrationChange{}, errx.NewInvalidInputError(
+				"invalid language codes: one or more languages do not exist",
+			)
+		}
+	}
+	return p.change, nil
+}
+
 type RegistrationChange struct {
 	contest       Contest
 	userID        uuid.UUID

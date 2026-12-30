@@ -188,34 +188,76 @@ func (s *Service) PrepareRegistration(
 	ctx context.Context,
 	userID uuid.UUID,
 	parameters RegistrationUpsertParameters,
-) (RegistrationChange, error) {
+) (RegistrationProposal, error) {
 	contest, err := s.contests.FindContestByID(ctx, findParameters{ID: parameters.ContestID})
 	if err != nil {
-		return RegistrationChange{}, err
+		return RegistrationProposal{}, err
 	}
 
 	if err := parameters.Validate(); err != nil {
-		return RegistrationChange{}, err
+		return RegistrationProposal{}, err
 	}
 
 	if len(contest.LanguageCodeAllowList) > 0 {
 		for _, code := range parameters.LanguageCodes {
 			if !slices.Contains(contest.LanguageCodeAllowList, code) {
-				return RegistrationChange{}, errx.NewInvalidInputError("invalid contest registration LanguageCodes: contains a language not allowed by the contest")
+				return RegistrationProposal{}, errx.NewInvalidInputError(
+					"invalid contest registration LanguageCodes: contains a language not allowed by the contest",
+				)
 			}
 		}
 	}
 
-	return RegistrationChange{contest: *contest, userID: userID, languageCodes: parameters.LanguageCodes}, nil
+	change := RegistrationChange{
+		contest:       *contest,
+		userID:        userID,
+		languageCodes: slices.Clone(parameters.LanguageCodes),
+	}
+	return RegistrationProposal{change: change}, nil
 }
 
 func (s *Service) PreviewRegistration(ctx context.Context, change RegistrationChange) (RegistrationImpact, error) {
+	_, impact, err := s.registrationPreview(ctx, change)
+	return impact, err
+}
+
+func (s *Service) registrationPreview(
+	ctx context.Context, change RegistrationChange,
+) (*Registration, RegistrationImpact, error) {
 	existing, err := s.FindRegistration(ctx, change.userID, change.contest.ID)
 	if err != nil {
-		return RegistrationImpact{}, err
+		return nil, RegistrationImpact{}, err
 	}
 	removed := change.removedLanguages(existing)
-	return s.contests.PreviewRegistrationWithdrawals(ctx, existing, change.languageCodes, removed)
+	impact, err := s.contests.PreviewRegistrationWithdrawals(ctx, existing, change.languageCodes, removed)
+	return existing, impact, err
+}
+
+// UpdateRegistration requires the participant lock and returns nil for an unchanged registration.
+func (s *Service) UpdateRegistration(
+	ctx context.Context, change RegistrationChange, revision string, at time.Time,
+) (*RegistrationResult, error) {
+	existing, impact, err := s.registrationPreview(ctx, change)
+	if err != nil {
+		return nil, err
+	}
+	if !contestwindow.Unfinished(change.contest.ContestEnd, at) {
+		return nil, ErrContestEnded
+	}
+	if impact.Revision != revision {
+		return nil, errx.NewConflictError("registration preview changed")
+	}
+	if slices.Equal(existing.LanguageCodes, change.languageCodes) {
+		return nil, nil
+	}
+
+	result, err := s.saveRegistration(ctx, change, existing, at)
+	if err != nil {
+		return nil, err
+	}
+	result.PreviousLanguages = existing.LanguageCodes
+	result.RemovedScore = impact.RemovedScore
+	return &result, nil
 }
 
 // UpsertRegistration requires the user's lock in the caller's transaction. It judges the contest windows at at.
@@ -234,7 +276,13 @@ func (s *Service) UpsertRegistration(ctx context.Context, change RegistrationCha
 	if existing == nil && !contestwindow.RegistrationOpen(contest.RegistrationEnd, at) {
 		return RegistrationResult{}, ErrRegistrationClosed
 	}
+	return s.saveRegistration(ctx, change, existing, at)
+}
 
+func (s *Service) saveRegistration(
+	ctx context.Context, change RegistrationChange, existing *Registration, at time.Time,
+) (RegistrationResult, error) {
+	contest := change.contest
 	result := RegistrationResult{}
 	var removedLanguages []string
 	var registrationID uuid.UUID

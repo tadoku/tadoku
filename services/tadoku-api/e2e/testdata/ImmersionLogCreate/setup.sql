@@ -9,6 +9,8 @@ insert into scoring_rules (id,rule_set_id,priority,stackable,activity_id,unit_ke
  ('bbbbbbbb-bbbb-4bbb-8bbb-000000000002','aaaaaaaa-aaaa-4aaa-8aaa-000000000001',20,false,1,'pages',null,null,'amount',2),
  ('bbbbbbbb-bbbb-4bbb-8bbb-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-000000000001',10,true,1,'pages',null,'manga','amount',0.5),
  ('bbbbbbbb-bbbb-4bbb-8bbb-000000000003','aaaaaaaa-aaaa-4aaa-8aaa-000000000001',30,false,5,null,null,null,'duration_minutes',0.5),
+ ('bbbbbbbb-bbbb-4bbb-8bbb-000000000006','aaaaaaaa-aaaa-4aaa-8aaa-000000000001',40,false,1,
+  'characters','jpn',null,'amount',0),
  ('bbbbbbbb-bbbb-4bbb-8bbb-000000000004','aaaaaaaa-aaaa-4aaa-8aaa-000000000002',5,false,2,null,null,null,'amount',3),
  ('bbbbbbbb-bbbb-4bbb-8bbb-000000000005','aaaaaaaa-aaaa-4aaa-8aaa-000000000003',5,false,5,null,null,null,'duration_minutes',0.8);
 insert into platform_scoring_config (singleton,active_rule_set_id) values (true,'aaaaaaaa-aaaa-4aaa-8aaa-000000000001');

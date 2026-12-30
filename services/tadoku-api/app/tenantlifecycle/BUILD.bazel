@@ -65,6 +65,7 @@ go_test(
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgconn",
         "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_prometheus_client_golang//prometheus",
         "@com_github_valkey_io_valkey_go//:valkey-go",
     ],
 )

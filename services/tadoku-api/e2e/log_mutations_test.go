@@ -1,9 +1,14 @@
 package e2e_test
 
 import (
+	"io"
+	"log/slog"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 func TestImmersionLogCreate(t *testing.T) {
@@ -111,6 +116,48 @@ func TestImmersionLogUpdate(t *testing.T) {
 			runScenarioCaseAt(t, name, test.want, at,
 				implementation{name: "tadoku-api", handler: api.handler},
 			)
+		})
+	}
+}
+
+func TestLogScoringOutcomes(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		fixture string
+		status  int
+		outcome string
+	}{
+		{"ImmersionLogCreate/200_unmatched", http.StatusOK, "unmatched"},
+		{"ImmersionLogCreate/200_language_specific_unit", http.StatusOK, "matched"},
+		{"ImmersionLogCreate/200_contest_modes", http.StatusOK, "matched"},
+		{"ImmersionLogUpdate/200_owner_duration", http.StatusOK, "unmatched"},
+		{"ImmersionScorePreview/200_uncovered_input", http.StatusOK, ""},
+		{"ImmersionLogCreate/404_missing_platform", http.StatusNotFound, ""},
+	} {
+		t.Run(test.fixture, func(t *testing.T) {
+			registry := prometheus.NewRegistry()
+			handler, _, err := newTestRouterWithLogger(
+				t.Context(),
+				api.db.AppPool,
+				api.db.AppPool,
+				slog.New(slog.NewTextHandler(io.Discard, nil)),
+				func(endpoints *routerEndpoints) { endpoints.registry = registry },
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			runScenarioCase(t, test.fixture, test.status, implementation{name: "tadoku-api", handler: handler})
+
+			want := map[string]float64{"matched/production": 0, "unmatched/production": 0}
+			if test.outcome != "" {
+				want[test.outcome+"/test"] = 1
+			}
+			got := outcomeCounts(t, registry, "tadoku_api_scoring_log_inputs_total")
+			if !maps.Equal(got, want) {
+				t.Errorf("scored log inputs = %v, want %v", got, want)
+			}
 		})
 	}
 }

@@ -30,6 +30,11 @@ The private metrics port (`API_METRICS_PORT`) serves Prometheus metrics and
   from PostgreSQL and republished to the cache, `filtered` a language or
   activity filter read from PostgreSQL, and `fallback` read from PostgreSQL
   because the cache read or rebuild failed.
+- `tadoku_api_scoring_log_inputs_total` counts each completed log scoring call
+  on create or update, before the write commits. Its labels are `tenant_kind`
+  and `outcome`. A platform rule with a zero rate counts as `matched`. Only
+  inputs without a matching platform base rule count as `unmatched`.
+  Previews and individual contest scores do not increment the counter.
 - `tadoku_api_valkey_command_duration_seconds` times every Valkey command the
   API sends, labelled `command` with the lowercased command name. A pipeline is
   one observation named by its first command.

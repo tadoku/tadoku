@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -445,7 +446,7 @@ func TestNormalizeTagsCountsCharactersNotBytes(t *testing.T) {
 func TestNormalizeLogInputRejectsLanguageCodeOutsideRuneLimit(t *testing.T) {
 	t.Parallel()
 
-	service := NewService(nil)
+	service := NewService(nil, prometheus.NewRegistry())
 	const want = "language_code must be 1 to 10 characters"
 	exactLimit := strings.Repeat("あ", 10)
 	overLimit := strings.Repeat("あ", 11)

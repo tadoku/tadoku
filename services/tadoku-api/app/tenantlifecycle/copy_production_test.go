@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/pages"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
@@ -80,7 +81,7 @@ func assertCopiedPlatformScoring(t *testing.T, db *testpostgres.Database, key te
 	t.Helper()
 	ctx := tenant.WithKey(t.Context(), key.Key())
 
-	service := scoring.NewService(scoring.NewScoringRepository(db.AppPool))
+	service := scoring.NewService(scoring.NewScoringRepository(db.AppPool), prometheus.NewRegistry())
 	unit := "pages"
 	amount := float32(10)
 	estimate, eligible, err := service.ScorePlatform(ctx, scoring.PreviewParameters{

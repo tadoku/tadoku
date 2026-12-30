@@ -231,6 +231,7 @@ func newTestRouterWithLeaderboardService(
 	options ...routerOption,
 ) (*transport.Router, *featureprofile.Service, error) {
 	endpoints := routerEndpoints{
+		registry:       prometheus.NewRegistry(),
 		permissions:    pool,
 		jwks:           authenticationJWKS.URL,
 		identityValkey: leaderboardValkey.client,
@@ -276,8 +277,7 @@ func newTestRouterWithLeaderboardService(
 	)
 	featureFlagsService := featureflags.NewEvaluator(flipt, nil)
 
-	registry := prometheus.NewRegistry()
-	scoringService := scoring.NewService(scoringRepository)
+	scoringService := scoring.NewService(scoringRepository, endpoints.registry)
 	identityRepository := identity.NewRepository(pool)
 	identityService := identity.NewService(
 		identityRepository,
@@ -344,7 +344,7 @@ func newTestRouterWithLeaderboardService(
 		application,
 		pool.Ping,
 		30*time.Second,
-		registry,
+		endpoints.registry,
 		logger,
 		authenticate,
 		rejectBanned,

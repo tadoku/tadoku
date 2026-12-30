@@ -1,5 +1,5 @@
 import { DateTime, Interval } from "luxon";
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { focusRing } from "../../foundations/recipes";
 import { tv } from "../../foundations/variants";
 import { renderNavigationLink, type NavigationLinkRenderer } from "../navigation/navigation";
@@ -74,6 +74,8 @@ export interface HeatmapChartProps {
   readonly getHref?: (date: string) => string;
   /** Renders each day's link with the application router; forward every prop to the final anchor. */
   readonly renderLink?: NavigationLinkRenderer;
+  /** A touch tap anywhere in the grid can offer larger targets for its days, in date order. */
+  readonly onDayTap?: (dates: readonly string[], date?: string) => void;
   /** The current ISO day; later days are drawn as not yet happened rather than as empty. */
   readonly today?: string;
   /** The surface behind the chart, which the pinned weekday labels repeat. */
@@ -136,8 +138,28 @@ export function HeatLegend({ tooltip, className }: {
   );
 }
 
+/** A tap in the gutter between days lands on the grid itself. */
+function tappedDate(event: MouseEvent) {
+  const target = event.target instanceof Element ? event.target : null;
+  const date = target?.getAttribute("data-date") ?? target?.getAttribute("data-day");
+  if (date) return date;
+
+  let nearest: string | undefined;
+  let distance = Infinity;
+  for (const cell of event.currentTarget.querySelectorAll<HTMLElement | SVGElement>("[data-date]")) {
+    const { left, top, width, height } = cell.getBoundingClientRect();
+    const gap = Math.hypot(event.clientX - left - width / 2, event.clientY - top - height / 2);
+    if (gap < distance) {
+      distance = gap;
+      nearest = cell.dataset.date;
+    }
+  }
+  return nearest;
+}
+
 /** Both maps navigate in date order, even when the DOM groups days by weekday. */
-export function useHeatmapFocus(dates: readonly string[]) {
+export function useHeatmapNavigation(dates: readonly string[], onDayTap: HeatmapChartProps["onDayTap"], closeTooltip: () => void) {
+  const touch = useRef(false);
   const [current, setCurrent] = useState<string>();
   const active = current && dates.includes(current) ? current : dates[dates.length - 1];
 
@@ -156,7 +178,20 @@ export function useHeatmapFocus(dates: readonly string[]) {
   }
 
   return {
-    moveFocus,
+    gridProps: {
+      onKeyDown: moveFocus,
+      onPointerDownCapture: (event: PointerEvent) => {
+        touch.current = event.pointerType === "touch";
+      },
+      // Wait for a click so a swipe still scrolls. Keyboard activation has no click count.
+      onClickCapture: (event: MouseEvent) => {
+        if (!onDayTap || !touch.current || !event.detail || !dates.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeTooltip();
+        onDayTap(dates, tappedDate(event));
+      },
+    },
     dayProps: (date: string) => ({
       "data-day": date,
       tabIndex: date === active ? 0 : -1,
@@ -170,7 +205,7 @@ export function useHeatmapFocus(dates: readonly string[]) {
  * follow the original ui HeatmapChart so existing consumers can pass the
  * same dated activity records without reshaping them into a generic matrix.
  */
-export function HeatmapChart({ id, data, year, getHref, renderLink, today, surface = "paper", scrolls = false }: HeatmapChartProps) {
+export function HeatmapChart({ id, data, year, getHref, renderLink, onDayTap, today, surface = "paper", scrolls = false }: HeatmapChartProps) {
   const tooltip = useChartTooltip<string>();
   const variant = heatmap({ surface });
   const start = DateTime.fromObject({ year, month: 1, day: 1 });
@@ -208,7 +243,7 @@ export function HeatmapChart({ id, data, year, getHref, renderLink, today, surfa
     if (date.weekday === 7) columnIndex += 1;
   }
 
-  const { moveFocus, dayProps } = useHeatmapFocus(focusable);
+  const { gridProps, dayProps } = useHeatmapNavigation(focusable, onDayTap, tooltip.close);
   const weekCount = columns.length;
   let lastMonth = 0;
   const months = columns.map((column) => {
@@ -265,7 +300,7 @@ export function HeatmapChart({ id, data, year, getHref, renderLink, today, surfa
         role="group"
         aria-labelledby={titleId}
         data-year={year}
-        onKeyDown={moveFocus}
+        {...gridProps}
       >
         <title id={titleId}>{`Daily activity for ${year}`}</title>
         {columns.map((column, columnPosition) =>
@@ -309,7 +344,7 @@ function Cell({
   column,
 }: {
   readonly cell: CalendarCell | undefined;
-  readonly dayProps: ReturnType<typeof useHeatmapFocus>["dayProps"];
+  readonly dayProps: ReturnType<typeof useHeatmapNavigation>["dayProps"];
   readonly targetProps: ReturnType<typeof useChartTooltip<string>>["targetProps"];
   readonly getHref: ((date: string) => string) | undefined;
   readonly renderLink: NavigationLinkRenderer | undefined;

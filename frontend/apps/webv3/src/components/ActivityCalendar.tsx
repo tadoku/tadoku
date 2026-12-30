@@ -1,10 +1,7 @@
 import type { ImmersionUserActivity } from 'api-client'
-import { HeatmapChart, focusRing } from 'paper-ui'
+import { focusRing } from 'paper-ui'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { formatDay, pointsUnit, scoreFormat } from '../lib/format'
-import { useLinks } from '../lib/links'
-import { renderDayLink } from './router-link'
-
+import { ActivityHeatmap } from './ActivityHeatmap'
 
 /**
  * A learner's year of daily scores, each day linking to its updates. The region is named by the heading `labelledBy`;
@@ -19,25 +16,11 @@ export function ActivityCalendar({ userId, year, today, activity, labelledBy, su
   labelledBy: string
   surface?: 'paper' | 'canvas'
 }) {
-  const links = useLinks()
   return (
     <>
     <p className="mb-2 mt-0 text-metadata text-muted tablet:hidden">Swipe for earlier months.</p>
     <HeatmapScroll latest={year === Number(today.slice(0, 4))} labelledBy={labelledBy}>
-      <HeatmapChart
-        today={today}
-        surface={surface}
-        scrolls
-        id={`activity-${userId}-${year}`}
-        year={year}
-        getHref={date => links.profileUpdates(userId, date)}
-        renderLink={renderDayLink}
-        data={activity.scores.map(day => ({
-          date: day.date,
-          value: day.score,
-          tooltip: `${scoreFormat.format(day.score)} ${pointsUnit(day.score)} on ${formatDay(day.date)}`,
-        }))}
-      />
+      <ActivityHeatmap days={activity.scores} today={today} userId={userId} year={year} surface={surface} />
     </HeatmapScroll>
     </>
   )

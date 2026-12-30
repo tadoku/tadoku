@@ -88,11 +88,13 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await expect(page).toHaveURL(/\/admin\/languages\/new-language\?q=jpn$/)
   await expect(detailTitle(page)).toHaveText('New language')
   const form = page.getByRole('form', { name: 'New language' })
+  const input = form.getByRole('textbox', { name: 'Code (ISO 639-3)' })
+  const add = inspector(page).getByRole('button', { name: 'Add language' })
   // The ISO trigger changes from a combobox to a button when this form hydrates.
   const showOptions = form.getByRole('button', { name: 'Show search iso 639-3 languages options' })
   await expect(showOptions).toBeVisible({ timeout: 30_000 })
 
-  await inspector(page).getByRole('button', { name: 'Add language' }).click()
+  await add.click()
   await expect(form.getByText('Enter a code.')).toBeVisible()
   await expect(form.getByText('Enter a name.')).toBeVisible()
 
@@ -100,7 +102,7 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await search.fill('cym')
   await expect(page.getByRole('listbox', { name: 'Search ISO 639-3 languages' }).getByRole('option', { name: 'Welsh (cym)' })).toBeVisible()
   await search.press('Enter')
-  await expect(form.getByRole('textbox', { name: 'Code (ISO 639-3)' })).toHaveValue('cym')
+  await expect(input).toHaveValue('cym')
   await expect(form.getByRole('textbox', { name: 'Display name' })).toHaveValue('Welsh')
   await expect(form.getByText('Can’t be changed once added.')).toBeVisible()
   // Reopening after a choice lists the languages again rather than searching for the chosen label.
@@ -108,13 +110,19 @@ test('a new language is picked from ISO 639-3 or typed, and its fields are check
   await expect(page.getByRole('option')).toHaveCount(50)
   await page.keyboard.press('Escape')
 
-  // A dot segment would make the language's address another page's.
-  await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill('..')
-  await inspector(page).getByRole('button', { name: 'Add language' }).click()
-  await expect(form.getByText('A code can’t be “.” or “..”.')).toBeVisible()
+  for (const [value, error] of [
+    ['..', 'A code can’t be “.” or “..”.'],
+    ['日本語語', 'The code can be at most 10 bytes.'],
+    ['abcdefghijk', 'The code can be at most 10 bytes.'],
+  ]) {
+    await input.fill(value)
+    await add.click()
+    await expect(form.getByText(error)).toBeVisible()
+    await expect(input).toHaveValue(value)
+  }
 
   const code = `x${Date.now().toString(36)}`.slice(0, 10)
-  await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill(code)
+  await input.fill(code)
   await expect(form.getByText('Not an ISO 639-3 code.')).toBeVisible()
   await expect(form.getByRole('link', { name: `ISO 639:${code}` })).toHaveAttribute('href', `https://en.wikipedia.org/wiki/ISO_639:${code}`)
 })
@@ -123,18 +131,20 @@ test('a branch tenant may not change the shared list, and the refusal keeps what
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   // Languages are shared by every tenant, so the API lets only production administrators change them.
   await proveBranch(adminContext)
-  const code = `x${Date.now().toString(36)}`.slice(0, 10)
+  const code = '日本語x' // Exactly 10 UTF-8 bytes.
   const page = await adminContext.newPage()
   await openLanguages(page, '/admin/languages/new-language')
 
   const form = page.getByRole('form', { name: 'New language' })
-  await form.getByRole('textbox', { name: 'Code (ISO 639-3)' }).fill(code)
+  const input = form.getByRole('textbox', { name: 'Code (ISO 639-3)' })
+  const displayName = form.getByRole('textbox', { name: 'Display name' })
+  await input.fill(code)
   const fullName = '𠮷'.repeat(99) + '語'
-  await form.getByRole('textbox', { name: 'Display name' }).fill(fullName)
+  await displayName.fill(fullName)
   await inspector(page).getByRole('button', { name: 'Add language' }).click()
   await expect(inspector(page).getByRole('alert')).toHaveText(refusal)
-  await expect(form.getByRole('textbox', { name: 'Code (ISO 639-3)' })).toHaveValue(code)
-  await expect(form.getByRole('textbox', { name: 'Display name' })).toHaveValue(fullName)
+  await expect(input).toHaveValue(code)
+  await expect(displayName).toHaveValue(fullName)
 
   await page.getByRole('searchbox', { name: 'Name or code' }).fill(code)
   await expect(page.getByText('No languages match this search.')).toBeVisible()

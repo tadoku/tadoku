@@ -81,6 +81,9 @@ administrators get neither of those two.
   refuses every language change inline, keeping what was typed; only
   production accepts one, so the spec's successful rename with Undo and add run
   against stand-in API answers. Existing language codes aren't editable.
+  In New language, submit a name with code `日本語語` (12 UTF-8 bytes).
+  Check the 10-byte limit appears beside Code. Change it to `日本語x`
+  (10 bytes) and check the branch refusal appears.
   In both forms, paste 99 copies of `𠮷` followed by `語`. The branch refusal
   should keep all 100 characters, including the final `語`.
   For a stale tab, replace the rename refusal reason with an unknown one.

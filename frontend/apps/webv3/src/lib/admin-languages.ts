@@ -14,8 +14,6 @@ export type LanguageSave =
 
 export type LanguageSaveResult = { ok: true } | { ok: false; reason: 'exists' | 'rejected' | 'forbidden' | 'unavailable' }
 
-export const languageCodeLimit = 10
-
 /** Why a language change failed, as the page shows it beside what was entered. */
 export const languageFailures: Record<Extract<LanguageSaveResult, { ok: false }>['reason'], string> = {
   exists: 'A language with this code already exists.',
@@ -27,15 +25,10 @@ export const languageFailures: Record<Extract<LanguageSaveResult, { ok: false }>
 /** Keep the entire name for the API. An input's maxLength would count UTF-16 units and truncate valid names. */
 export const languageName = z.string().trim().min(1, 'Enter a name.')
 
-const isDotSegment = (code: string) => code === '.' || code === '..'
-
-/** A form validator for a language code, which becomes a path segment of the language's address. */
-export const languageCode = ({ value }: { value: string }) => {
-  const code = value.trim()
-  if (!code) return 'Enter a code.'
-  if (isDotSegment(code)) return 'A code can’t be “.” or “..”.'
-  return code.length > languageCodeLimit ? `The code can be at most ${languageCodeLimit} characters.` : undefined
-}
+/** The API counts UTF-8 bytes for codes, which also form a single path segment. */
+export const languageCode = z.string().trim().min(1, 'Enter a code.')
+  .refine(code => code !== '.' && code !== '..', 'A code can’t be “.” or “..”.')
+  .refine(code => new TextEncoder().encode(code).length <= 10, 'The code can be at most 10 bytes.')
 
 /** A language's address in the admin, keeping the list's search. */
 export const languageHref = (code: string, q?: string) =>
@@ -55,7 +48,7 @@ const saveLanguage = createServerFn({ method: 'POST' })
   .middleware([adminOnly])
   .inputValidator(z.object({
     kind: z.enum(['add', 'rename']),
-    code: z.string().trim().min(1).max(languageCodeLimit).refine(code => !isDotSegment(code)),
+    code: languageCode,
     name: languageName,
   }))
   .handler(async ({ data }) => {

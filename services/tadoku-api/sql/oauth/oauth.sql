@@ -103,7 +103,7 @@ where expired.tenant = current_setting('tadoku.tenant')
       and old.expires_at < @cutoff
       and old.token_hash not in (select token_hash from newest_refresh)
     order by old.expires_at
-    limit @batch_size::integer
+    limit 100
     for update skip locked
   );
 
@@ -116,7 +116,7 @@ where expired.tenant = current_setting('tadoku.tenant')
     where old.tenant = current_setting('tadoku.tenant')
       and old.expires_at < @cutoff
     order by old.expires_at
-    limit @batch_size::integer
+    limit 100
     for update skip locked
   );
 
@@ -129,6 +129,6 @@ where expired.tenant = current_setting('tadoku.tenant')
     where old.tenant = current_setting('tadoku.tenant')
       and old.expires_at < @cutoff
     order by old.expires_at
-    limit @batch_size::integer
+    limit 100
     for update skip locked
   );

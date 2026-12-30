@@ -238,6 +238,9 @@ the connection's last-used time alone.
 
 Polling with an expired, unredeemed device code returns `expired_token`
 until cleanup removes it. After that, the same poll returns `invalid_grant`.
+When a user looks up or answers a device sign-in request, an expired pending
+code returns 400 `device_code_expired` and an answered code returns 409
+`device_code_used`. Once removed, either code returns 400 `device_code_invalid`.
 
 The refresh endpoint rejects expired tokens before checking for reuse.
 Cleanup leaves reuse detection in place for the token's full lifetime.

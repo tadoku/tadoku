@@ -221,14 +221,13 @@ func tokenHash(raw string) string {
 // rows and any backlog. Keep each lineage's newest refresh token so it can still revoke the grant.
 func (s *Service) PurgeExpiredCredentials(ctx context.Context) error {
 	const retention = 28 * 24 * time.Hour
-	const batchSize = 100
 
 	cutoff := timex.Now(ctx).Add(-retention)
-	if err := s.repository.purgeExpiredTokens(ctx, cutoff, batchSize); err != nil {
+	if err := s.repository.purgeExpiredTokens(ctx, cutoff); err != nil {
 		return err
 	}
-	if err := s.repository.purgeExpiredAuthorizationCodes(ctx, cutoff, batchSize); err != nil {
+	if err := s.repository.purgeExpiredAuthorizationCodes(ctx, cutoff); err != nil {
 		return err
 	}
-	return s.repository.purgeExpiredDeviceCodes(ctx, cutoff, batchSize)
+	return s.repository.purgeExpiredDeviceCodes(ctx, cutoff)
 }

@@ -238,18 +238,13 @@ where expired.tenant = current_setting('tadoku.tenant')
     where old.tenant = current_setting('tadoku.tenant')
       and old.expires_at < $1
     order by old.expires_at
-    limit $2::integer
+    limit 100
     for update skip locked
   )
 `
 
-type PurgeExpiredAuthorizationCodesParams struct {
-	Cutoff    pgtype.Timestamptz
-	BatchSize int32
-}
-
-func (q *Queries) PurgeExpiredAuthorizationCodes(ctx context.Context, arg PurgeExpiredAuthorizationCodesParams) error {
-	_, err := q.db.Exec(ctx, purgeExpiredAuthorizationCodes, arg.Cutoff, arg.BatchSize)
+func (q *Queries) PurgeExpiredAuthorizationCodes(ctx context.Context, cutoff pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, purgeExpiredAuthorizationCodes, cutoff)
 	return err
 }
 
@@ -262,18 +257,13 @@ where expired.tenant = current_setting('tadoku.tenant')
     where old.tenant = current_setting('tadoku.tenant')
       and old.expires_at < $1
     order by old.expires_at
-    limit $2::integer
+    limit 100
     for update skip locked
   )
 `
 
-type PurgeExpiredDeviceCodesParams struct {
-	Cutoff    pgtype.Timestamptz
-	BatchSize int32
-}
-
-func (q *Queries) PurgeExpiredDeviceCodes(ctx context.Context, arg PurgeExpiredDeviceCodesParams) error {
-	_, err := q.db.Exec(ctx, purgeExpiredDeviceCodes, arg.Cutoff, arg.BatchSize)
+func (q *Queries) PurgeExpiredDeviceCodes(ctx context.Context, cutoff pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, purgeExpiredDeviceCodes, cutoff)
 	return err
 }
 
@@ -294,18 +284,13 @@ where expired.tenant = current_setting('tadoku.tenant')
       and old.expires_at < $1
       and old.token_hash not in (select token_hash from newest_refresh)
     order by old.expires_at
-    limit $2::integer
+    limit 100
     for update skip locked
   )
 `
 
-type PurgeExpiredTokensParams struct {
-	Cutoff    pgtype.Timestamptz
-	BatchSize int32
-}
-
-func (q *Queries) PurgeExpiredTokens(ctx context.Context, arg PurgeExpiredTokensParams) error {
-	_, err := q.db.Exec(ctx, purgeExpiredTokens, arg.Cutoff, arg.BatchSize)
+func (q *Queries) PurgeExpiredTokens(ctx context.Context, cutoff pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, purgeExpiredTokens, cutoff)
 	return err
 }
 

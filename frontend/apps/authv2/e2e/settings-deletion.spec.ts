@@ -85,7 +85,16 @@ test('only a return to the account deletion page warns about deletion', async ({
 
   await confirm(`/delete-account?return_to=${encodeURIComponent(authv2 + '/settings')}`)
   await expectFreshLoginBanner(page, account.email)
+  await expect(page.getByRole('status').filter({ hasText: 'Deleting your account can’t be undone.' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continue to deletion' })).toBeVisible()
+
+  const submissions: string[] = []
+  page.on('request', request => {
+    if (request.method() === 'POST') submissions.push(new URL(request.url()).pathname)
+  })
+  await page.getByRole('link', { name: 'Keep my account', exact: true }).click()
+  await expectSettings(page)
+  expect(submissions).toEqual([])
   await page.context().close()
 })
 

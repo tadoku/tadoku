@@ -29,8 +29,20 @@ const rejectUndecodablePath: Plugin = {
 const nitroEnvs = (globalThis as { __nitro_vite_envs__?: Record<string, unknown> }).__nitro_vite_envs__
 for (const name in nitroEnvs) nitroEnvs[name] = undefined
 
+// Nitro listeners and Vite's native resolver retain the old module graphs across restarts.
+// Once the new config loads, replace the CLI process. Never replace a program embedding Vite.
+const restartVite: Plugin = {
+  name: 'webv3:restart-vite',
+  configureServer() {
+    if (nitroEnvs && process.argv[1]?.endsWith('/vite/bin/vite.js')) {
+      process.execve?.(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)])
+    }
+  },
+}
+
 export default defineConfig({
   plugins: [
+    restartVite,
     rejectUndecodablePath,
     tanstackStart({
       serverFns: {

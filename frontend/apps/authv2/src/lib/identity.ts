@@ -7,6 +7,7 @@ import {
   identityOAuthAppSecretRegenerate,
   identityOAuthAppUpdate,
   identityOAuthAuthorizationDecide,
+  identityOAuthConnectionAllowLogAttribution,
   identityOAuthConnectionDelete,
   identityOAuthDeviceDecide,
   identityPasswordUpdate,
@@ -123,19 +124,28 @@ export const operations = {
     page: v => appPage(v, 'delete'),
     send: (request, v) => identityOAuthAppDelete({ ...request, path: { id: v.id ?? '' } }),
   },
+  'connection-credit': {
+    page: v => `/settings?tab=apps&credit=${encodeURIComponent(v.app_id ?? '')}`,
+    send: (request, v) => identityOAuthConnectionAllowLogAttribution({ ...request, path: { app_id: v.app_id ?? '' } }),
+  },
   'connection-delete': {
     page: v => `/settings?tab=apps&remove=${encodeURIComponent(v.app_id ?? '')}`,
     send: (request, v) => identityOAuthConnectionDelete({ ...request, path: { app_id: v.app_id ?? '' } }),
   },
   'oauth-decide': {
     page: '/oauth/error',
-    send: (request, v) => identityOAuthAuthorizationDecide({ ...request, body: { query: v.query ?? '', allow: v.allow === 'true' } }),
+    send: (request, v) => identityOAuthAuthorizationDecide({ ...request, body: { query: v.query ?? '', ...consentAnswer(v) } }),
   },
   'device-decide': {
     page: v => `/device?${new URLSearchParams({ user_code: v.user_code ?? '' })}`,
-    send: (request, v) => identityOAuthDeviceDecide({ ...request, body: { user_code: v.user_code ?? '', allow: v.allow === 'true' } }),
+    send: (request, v) => identityOAuthDeviceDecide({ ...request, body: { user_code: v.user_code ?? '', ...consentAnswer(v) } }),
   },
 } satisfies Record<string, { page: string | ((values: Values) => string); send: Send }>
+
+function consentAnswer(values: Values) {
+  const allow = values.allow === 'true'
+  return { allow, ...(allow && values.disclosed === '1' && { allow_log_attribution: true }) }
+}
 
 export type Operation = keyof typeof operations
 
@@ -221,6 +231,10 @@ const appMessages: Partial<Record<Operation, (app: string) => { refused: string;
   'app-delete': app => ({
     refused: `We couldn’t delete ${app}. Nothing changed.`,
     unconfirmed: 'We couldn’t confirm the deletion. Check your apps before trying again.',
+  }),
+  'connection-credit': app => ({
+    refused: `We couldn’t show ${app} on new logs. Nothing changed.`,
+    unconfirmed: `We couldn’t confirm whether ${app} will appear on new logs. Reload to check.`,
   }),
   'connection-delete': app => ({
     refused: `We couldn’t disconnect ${app}. Nothing changed.`,

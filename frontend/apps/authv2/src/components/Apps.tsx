@@ -3,9 +3,9 @@ import type { IdentityOAuthApp, IdentityOAuthAppList, IdentityOAuthConnection, I
 import { Button, EmptyState, Flash, PageHeader, SectionHeading, Surface, Table, buttonClassName, useToast, type NavigationLinkProps, type TableColumn } from 'paper-ui'
 import { ExclamationCircleIcon, PlusIcon, iconClassName } from 'paper-ui/icons'
 import type { MouseEvent, ReactNode } from 'react'
-import { allScopes, appsHref, clientType, connectedUsers, isActive, lastUsed, standing, type Read } from '../lib/oauth'
+import { allScopes, appsHref, clientType, connectedUsers, isActive, lastUsed, logCreditDisclosure, standing, type Read } from '../lib/oauth'
 import type { AccountSearch } from '../lib/search'
-import { AppList, ConnectionList, ConnectionPage, ConnectionSheet } from './AppsList'
+import { AppList, ConnectionList, ConnectionPage, ConnectionSheet, LogCredit } from './AppsList'
 import { ConfirmWrite, useConfirmWrite, useConfirmation, type ConfirmedWrite } from './Confirm'
 
 export type Connections = IdentityOAuthConnectionList
@@ -83,7 +83,9 @@ const actionsColumn = <Row,>(cell: TableColumn<Row>['cell']): TableColumn<Row> =
   cell,
 })
 
-function connectionColumns(readAt: number, remove: (id: string) => (event: MouseEvent<HTMLAnchorElement>) => void): readonly TableColumn<IdentityOAuthConnection>[] {
+type OpenConnection = (id: string) => (event: MouseEvent<HTMLAnchorElement>) => void
+
+function connectionColumns(readAt: number, remove: OpenConnection, credit: OpenConnection): readonly TableColumn<IdentityOAuthConnection>[] {
   return [
     {
       id: 'app',
@@ -94,6 +96,7 @@ function connectionColumns(readAt: number, remove: (id: string) => (event: Mouse
         <>
           <span className="block wrap-anywhere">{connection.app_name}</span>
           <span className="block text-metadata font-regular text-muted">by {connection.owner_display_name}<Standing status={connection.status} /></span>
+          <LogCredit connection={connection} onCredit={credit(connection.app_id)} />
         </>
       ),
     },
@@ -151,13 +154,39 @@ type ConfirmationProps = {
   readonly onDone: (message: string, heading: string) => Promise<void>
 }
 
-/** The confirmation Settings → Apps opens: removing a connection's access, or deleting one of the account's apps. */
-function AppsConfirmation({ connection, app, ...props }: ConfirmationProps & {
+/** The open confirmation for a connected or owned app. */
+function AppsConfirmation({ connection, app, credit, ...props }: ConfirmationProps & {
+  readonly credit?: IdentityOAuthConnection
   readonly connection?: IdentityOAuthConnection
   readonly app?: IdentityOAuthApp
 }) {
+  if (credit?.log_attribution === false) return <AllowCredit key={credit.app_id} connection={credit} {...props} />
   if (connection) return <RemoveAccess key={connection.app_id} connection={connection} {...props} />
   return app ? <DeleteAppFromList key={app.id} app={app} {...props} /> : null
+}
+
+function AllowCredit({ connection, search, onCancel, onDone }: ConfirmationProps & { readonly connection: IdentityOAuthConnection }) {
+  const { app_name: name } = connection
+  const write = useConfirmWrite({
+    operation: 'connection-credit',
+    values: { app_id: connection.app_id },
+    messageValues: { app_name: name },
+    nativeError: search.form === 'connection-credit' ? search.error : undefined,
+    onSuccess: () => onDone(`${name} will appear on new logs.`, 'connected-apps-heading'),
+  })
+  return (
+    <ConfirmWrite
+      write={write}
+      title={`Show ${name} on new logs?`}
+      confirm="Show app on logs"
+      pendingLabel="Saving…"
+      cancelHref={appsHref}
+      onCancel={onCancel}
+    >
+      <p>{logCreditDisclosure(name)}</p>
+      <p>Existing logs won’t change.</p>
+    </ConfirmWrite>
+  )
 }
 
 function RemoveAccess({ connection, search, onCancel, onDone }: ConfirmationProps & { readonly connection: IdentityOAuthConnection }) {
@@ -239,8 +268,9 @@ export function AppsConfirmationPage({ connections, apps, search, readAt }: {
   const connection = connections.find(each => each.app_id === search.remove)
   const app = apps.status === 'ready' ? apps.data.apps.find(each => each.id === search.delete) : undefined
   const viewing = connections.find(each => each.app_id === search.app)
-  if (!connection && !app) return viewing ? <ConnectionPage connection={viewing} readAt={readAt} /> : null
-  return <AppsConfirmation connection={connection} app={app} search={search} onCancel={() => {}} onDone={async () => {}} />
+  const credit = connections.find(each => each.app_id === search.credit && each.log_attribution === false)
+  if (!connection && !app && !credit) return viewing ? <ConnectionPage connection={viewing} readAt={readAt} /> : null
+  return <AppsConfirmation credit={credit} connection={connection} app={app} search={search} onCancel={() => {}} onDone={async () => {}} />
 }
 
 /** Settings → Apps: the apps the account connected, and the apps it built, each in its own table. */
@@ -254,12 +284,14 @@ export function AppsTab({ connections, apps, search, readAt }: {
   const navigate = useNavigate()
   const toast = useToast()
   const closeUrl = () => navigate({ to: '.', search: { tab: 'apps', return_to: search.return_to }, replace: true })
+  const crediting = useConfirmation(search.credit, closeUrl)
   const removing = useConfirmation(search.remove, closeUrl)
   const deleting = useConfirmation(search.delete, closeUrl)
   const viewing = useConfirmation(search.app, closeUrl)
   const own = apps.status === 'ready' ? apps.data.apps : []
   const full = own.length >= appLimit
   const done = async (message: string, heading: string) => {
+    crediting.dismiss()
     removing.dismiss()
     deleting.dismiss()
     // The list reloads first, so it never shows the removed app again.
@@ -274,7 +306,11 @@ export function AppsTab({ connections, apps, search, readAt }: {
       target.focus()
     })
   }
-  const close = () => { removing.close(); deleting.close() }
+  const close = () => { crediting.close(); removing.close(); deleting.close() }
+  const fromSheet = (open: OpenConnection) => (event: MouseEvent<HTMLAnchorElement>) => {
+    if (viewing.target) open(viewing.target)(event)
+    if (event.defaultPrevented) viewing.close()
+  }
 
   return (
     <div className="grid gap-10">
@@ -285,7 +321,7 @@ export function AppsTab({ connections, apps, search, readAt }: {
       ) : null}
       <section aria-labelledby="connected-apps-heading" className="grid gap-3">
         <SectionHeading level={2} id="connected-apps-heading" title="Connected apps" className="mb-0" />
-        <AppsTable caption="Connected apps" columns={connectionColumns(readAt, removing.opener)} rows={connections} getRowKey={connection => connection.app_id} empty="No connected apps" />
+        <AppsTable caption="Connected apps" columns={connectionColumns(readAt, removing.opener, crediting.opener)} rows={connections} getRowKey={connection => connection.app_id} empty="No connected apps" />
         <ConnectionList connections={connections} readAt={readAt} open={viewing.opener} />
       </section>
       <section aria-labelledby="your-apps-heading" className="grid gap-3">
@@ -311,13 +347,11 @@ export function AppsTab({ connections, apps, search, readAt }: {
         connection={connections.find(each => each.app_id === viewing.target)}
         readAt={readAt}
         onClose={viewing.close}
-        onRemove={event => {
-          // The sheet gives way to Remove access's confirmation, so only one dialog is ever open.
-          if (viewing.target) removing.opener(viewing.target)(event)
-          if (event.defaultPrevented) viewing.close()
-        }}
+        onRemove={fromSheet(removing.opener)}
+        onCredit={fromSheet(crediting.opener)}
       />
       <AppsConfirmation
+        credit={connections.find(each => each.app_id === crediting.target)}
         connection={connections.find(each => each.app_id === removing.target)}
         app={own.find(each => each.id === deleting.target)}
         search={search}

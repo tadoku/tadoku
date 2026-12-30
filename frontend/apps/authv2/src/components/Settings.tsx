@@ -370,7 +370,8 @@ export function Settings({ search, connections, apps, readAt }: {
   }
   const row = { view, next }
   const confirming = view.tab === 'apps' && connections.status === 'ready' && !hydrated && (
-    connections.data.connections.some(each => each.app_id === search.remove || each.app_id === search.app)
+    connections.data.connections.some(each =>
+      each.app_id === search.remove || each.app_id === search.app || (each.app_id === search.credit && each.log_attribution === false))
     || (apps.status === 'ready' && apps.data.apps.some(each => each.id === search.delete)))
   if (confirming) return <AppsConfirmationPage connections={connections.data.connections} apps={apps} search={search} readAt={readAt} />
   return (

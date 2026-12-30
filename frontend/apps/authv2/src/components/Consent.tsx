@@ -3,7 +3,7 @@ import { Button, buttonClassName, StatusTag, usePaperForm } from 'paper-ui'
 import { ArrowRightIcon, CheckIcon, ExclamationTriangleIcon, iconClassName, XMarkIcon } from 'paper-ui/icons'
 import { useSyncExternalStore } from 'react'
 import { continuation, type Code } from '../lib/identity'
-import { appsHref, consentLimits, consentScopes, oauthProblem, type CodeHandOff } from '../lib/oauth'
+import { appsHref, consentLimits, consentScopes, logCreditDisclosure, oauthProblem, type CodeHandOff } from '../lib/oauth'
 import { useIdentity } from '../lib/session'
 import { CardPage } from '../patterns/CardPage'
 import { FormProblem, ReturnTo } from './AccountForm'
@@ -95,6 +95,12 @@ export function Consent({ consent, query, userCode }: {
         <input type="hidden" name="app_name" value={app} />
         {more ? <input type="hidden" name="more" value="1" /> : null}
         <ReturnTo value={here} />
+        {consent.disclose_log_attribution ? (
+          <p className="m-0 wrap-anywhere">
+            <input type="hidden" name="disclosed" value="1" />
+            {logCreditDisclosure(app)}
+          </p>
+        ) : null}
         {consent.code_page || userCode ? (
           <p className="m-0 flex gap-3 leading-150 font-semibold">
             <ExclamationTriangleIcon aria-hidden className={iconClassName('default', 'mt-0.5 text-warning')} />

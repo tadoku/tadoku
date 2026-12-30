@@ -88,13 +88,24 @@ export function AppList({ apps }: { readonly apps: readonly IdentityOAuthApp[] }
   )
 }
 
+export function LogCredit({ connection, onCredit }: { readonly connection: IdentityOAuthConnection; readonly onCredit?: Opener }) {
+  if (connection.log_attribution === undefined) return null
+  if (connection.log_attribution) return <span className="block text-metadata text-muted">Shown on new logs</span>
+  return (
+    <a href={`${appsHref}&credit=${connection.app_id}`} onClick={onCredit} className="block text-ui">
+      Show app on logs<span className="sr-only"> for {connection.app_name}</span>
+    </a>
+  )
+}
+
 const removeHref = (connection: IdentityOAuthConnection) => `${appsHref}&remove=${connection.app_id}`
 
 /** A connected app's details and Remove access, in a sheet from the foot of a phone's screen. */
-export function ConnectionSheet({ connection, readAt, onClose, onRemove }: {
+export function ConnectionSheet({ connection, readAt, onClose, onCredit, onRemove }: {
   readonly connection?: IdentityOAuthConnection
   readonly readAt: number
   readonly onClose: () => void
+  readonly onCredit: Opener
   readonly onRemove: Opener
 }) {
   // The last app shown stays in the sheet while it slides away.
@@ -113,6 +124,7 @@ export function ConnectionSheet({ connection, readAt, onClose, onRemove }: {
       ) : null}
     >
       {sheet ? <DescriptionList layout="inline" items={access(sheet, readAt)} className="[&>div]:grid-cols-mark-label [&>div]:gap-x-3 [&>div]:border-b-0 [&>div]:py-0.5 [&_dt]:min-w-22 [&_dd]:text-body [&_dd]:leading-body" /> : null}
+      {sheet ? <LogCredit connection={sheet} onCredit={onCredit} /> : null}
     </Drawer>
   )
 }
@@ -122,6 +134,7 @@ export function ConnectionPage({ connection, readAt }: { readonly connection: Id
   return (
     <CardPage title={connection.app_name} lead={byOwner(connection)}>
       <DescriptionList layout="inline" items={access(connection, readAt)} className="[&>div]:grid-cols-mark-label [&>div]:gap-x-3 [&>div]:border-b-0 [&>div]:py-0.5 [&_dt]:min-w-22 [&_dd]:text-body [&_dd]:leading-body" />
+      <LogCredit connection={connection} />
       <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 *:shrink-0">
         <a href={appsHref} className={buttonClassName({ variant: 'ghost' })}>Close</a>
         <a href={removeHref(connection)} className={buttonClassName({ variant: 'destructive' })}>Remove access</a>

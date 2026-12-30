@@ -66,6 +66,7 @@ export async function readPosts(page: number): Promise<Read<BlogPage>> {
 function blogExcerpt(markdown: string) {
   const body = JSDOM.fragment(renderToStaticMarkup(createElement(Markdown, { children: markdown })))
   for (const element of body.querySelectorAll('img, pre')) element.replaceWith(' ')
+  for (const cell of body.querySelectorAll('th, td')) cell.append(' ')
   const text = body.textContent.replace(/\s+/g, ' ').trim()
   const maxLength = 500
   if (text.length <= maxLength) return text

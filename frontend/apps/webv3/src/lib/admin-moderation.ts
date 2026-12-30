@@ -32,6 +32,14 @@ const getLogs = createServerFn({ method: 'GET' })
     return readLogs(data)
   })
 
+const getAudit = createServerFn({ method: 'GET' })
+  .middleware([adminOnly])
+  .inputValidator(z.object({ contestId: z.guid(), userId: z.guid().optional(), page }))
+  .handler(async ({ data }) => {
+    const { readAudit } = await import('./admin-moderation.server')
+    return readAudit(data)
+  })
+
 // Each tenant has its own origin and QueryClient. Drop private pages as soon as their view closes.
 const moderation = { ...perViewer, retry: false, gcTime: 0 }
 const key = [...adminKeys.all, 'moderation']
@@ -66,4 +74,10 @@ export const moderationLogs = (contestId: string, userId: string, page: number) 
   ...moderation,
   queryKey: [...key, 'logs', contestId, userId, page],
   queryFn: ({ client }) => checked(client, getLogs({ data: { contestId, userId, page } })),
+})
+
+export const moderationAudit = (contestId: string, page: number, userId?: string) => queryOptions({
+  ...moderation,
+  queryKey: [...key, 'audit', contestId, userId, page],
+  queryFn: ({ client }) => checked(client, getAudit({ data: { contestId, userId, page } })),
 })

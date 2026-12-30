@@ -19,6 +19,9 @@ export const Route = createFileRoute('/admin/contests')({
     participant: id,
     logs: page,
     log: id,
+    audit: page,
+    event: id,
+    history: page,
   }),
   loader: async ({ context: { queryClient }, cause }) => {
     const access = await queryClient.fetchQuery({ ...moderationContests(), staleTime: cause === 'enter' ? 0 : Infinity })

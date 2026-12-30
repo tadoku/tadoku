@@ -37,9 +37,9 @@ message ID.
 const deletionsUsage = `usage: tadoku-worker deletions --tenant <tenant> [--account <user-id>]
 
 Lists filed account deletions that have not completed, as the runtime role in a read-only transaction, with
-each account.delete.v1 job's state, attempts, last_error and replay_of_id. A pending deletion has
-deletion_locked_at set and deleted_at empty. --tenant is the tenant the deletion was filed in; production is
-tadoku/prod.
+the state, attempts, last_error and replay_of_id of each account.delete.v1 or account.delete.v2 job.
+A pending deletion has deletion_locked_at set and deleted_at empty. --tenant is the tenant the deletion was
+filed in; production is tadoku/prod.
 
 With --account it shows that account's deletion even after it completed, and the deletion's request and
 completion audit events.

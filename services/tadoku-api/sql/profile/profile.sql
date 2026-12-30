@@ -52,7 +52,7 @@ select users.id, users.deletion_locked_at, users.deleted_at,
 from users
 left join jobs
   on jobs.tenant = users.tenant
-  and jobs.task_type = sqlc.arg('task_type')::text
+  and jobs.task_type = any(sqlc.arg('task_types')::text[])
   and jobs.payload->>'user_id' = users.id::text
 where users.deletion_locked_at is not null
   and (sqlc.narg('account_id')::uuid is null

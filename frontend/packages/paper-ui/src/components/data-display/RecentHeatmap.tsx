@@ -51,7 +51,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, renderLink, classNa
     const first = column.find((date) => date.endsWith("-01"));
     if (first) return DateTime.fromISO(first).toFormat("LLL", { locale: "en-US" });
     if (index === 0 && !columns.slice(1, 3).flat().some((date) => date.endsWith("-01"))) {
-      return DateTime.fromISO(column[0]).toFormat("LLL", { locale: "en-US" });
+      return start.toFormat("LLL", { locale: "en-US" });
     }
     return undefined;
   });
@@ -74,7 +74,7 @@ export function RecentHeatmap({ data, today, weeks, getHref, renderLink, classNa
           ...columns.map((column) => {
             const date = column[row];
             // Days after today keep their place in the week but draw nothing, so the map ends on today.
-            if (date > today) return <span key={date} aria-hidden="true" />;
+            if (date === undefined || date > today) return <span key={date} aria-hidden="true" />;
             const datum = values.get(date);
             const level = getCellDepth(datum?.value ?? 0);
             const className = slots.cell({ className: levelBackgrounds[level as keyof typeof levelBackgrounds] });

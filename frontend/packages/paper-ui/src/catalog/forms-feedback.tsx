@@ -67,19 +67,19 @@ const details: ComponentDetails = {
   ...feedbackDetails,
 };
 
-function sections(spec: DocSpec): ComponentDocumentationSections {
+function sections(spec: DocSpec, detail: ComponentDetails[string]): ComponentDocumentationSections {
   const required: RequiredComponentSections = {
     whenToUse: { heading: "When to use", content: [spec.when] },
     whenNotToUse: { heading: "When not to use", content: [spec.avoid] },
     choosingBetween: { heading: "Choose between", content: [spec.choose] },
-    anatomy: { heading: "Anatomy", content: [details[spec.id].anatomy] },
-    recommendedExample: { heading: "Recommended example", content: [details[spec.id].example] },
-    variants: { heading: "Variants", content: [spec.variants ?? details[spec.id].variants] },
-    statesAndAdaptation: { heading: "States and adaptation", content: [spec.states ?? details[spec.id].states] },
+    anatomy: { heading: "Anatomy", content: [detail.anatomy] },
+    recommendedExample: { heading: "Recommended example", content: [detail.example] },
+    variants: { heading: "Variants", content: [spec.variants ?? detail.variants] },
+    statesAndAdaptation: { heading: "States and adaptation", content: [spec.states ?? detail.states] },
     behavior: { heading: "Behavior", content: [spec.behavior] },
-    contentGuidance: { heading: "Content guidance", content: [spec.content ?? details[spec.id].content] },
+    contentGuidance: { heading: "Content guidance", content: [spec.content ?? detail.content] },
     accessibility: { heading: "Accessibility", content: [spec.accessibility] },
-    implementation: { heading: "Implementation", content: [details[spec.id].implementation] },
+    implementation: { heading: "Implementation", content: [detail.implementation] },
   };
   return {
     required,
@@ -96,6 +96,9 @@ const commonMistakes: Record<string, string> = {
 };
 
 function document(spec: DocSpec): CatalogDocument {
+  const detail = details[spec.id];
+  const mistake = commonMistakes[spec.id];
+  if (!detail || mistake === undefined) throw new Error(`Missing catalogue guidance for ${spec.id}`);
   return defineCatalogDocument({
     id: spec.id,
     route: spec.route,
@@ -112,8 +115,8 @@ function document(spec: DocSpec): CatalogDocument {
     guidance: {
       whenToUse: [spec.when],
       whenNotToUse: [spec.avoid],
-      content: [spec.content ?? details[spec.id].content],
-      commonMistakes: [commonMistakes[spec.id]],
+      content: [spec.content ?? detail.content],
+      commonMistakes: [mistake],
     },
     accessibility: {
       requirements: [spec.accessibility],
@@ -122,7 +125,7 @@ function document(spec: DocSpec): CatalogDocument {
     },
     api: {
       react: spec.react,
-      props: details[spec.id].props,
+      props: detail.props,
       cssClasses: spec.css ?? [],
       publicTypes: spec.types,
       defaults: ["Theme and density inherit from the nearest Paper root."],
@@ -130,7 +133,7 @@ function document(spec: DocSpec): CatalogDocument {
     },
     fixtureIds: [spec.fixtureId, ...(spec.id === "component.toggle-select" ? ["toggle-select.modifiers.empty"] : []), ...(spec.id === "component.radio-select" ? ["radio-select.native"] : [])],
     dependencies: { documents: ["component.button"], packages: spec.category === "forms" ? ["paper-ui", "@tanstack/react-form"] : ["paper-ui"] },
-    sections: sections(spec),
+    sections: sections(spec, detail),
   });
 }
 

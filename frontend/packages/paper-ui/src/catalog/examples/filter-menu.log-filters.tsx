@@ -18,7 +18,7 @@ type Selection = Record<Dimension, readonly string[]>
 
 const allows = (selection: Selection, log: (typeof logs)[number], except?: Dimension) =>
   (['activity', 'tag'] as const).every(
-    id => id === except || selection[id].length === 0 || selection[id].includes(log[id]),
+    id => id === except || selection[id].length === 0 || selection[id].some(value => value === log[id]),
   )
 
 function section(id: Dimension, label: string, values: readonly string[], selection: Selection): FilterMenuSection {

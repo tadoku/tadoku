@@ -17,6 +17,7 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "ignoreDeprecations": "6.0",
     "noEmit": true,
     "types": [
@@ -34,10 +35,10 @@
   },
   "include": [
     "src",
-    "tests",
     "*.ts"
   ],
   "exclude": [
-    "tests/consumer"
+    "src/**/*.test.*",
+    "src/**/*.fixtures.*"
   ]
 }

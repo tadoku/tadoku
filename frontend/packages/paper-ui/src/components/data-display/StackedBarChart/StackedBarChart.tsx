@@ -100,11 +100,16 @@ function roundMaximum(value: number) {
   return STEPS.map((step) => step * magnitude).find((candidate) => candidate >= value) ?? 10 * magnitude;
 }
 
+function positiveSeries(slot: Slot, series: readonly StackedBarChartSeries[]) {
+  return series.flatMap((item) => {
+    const value = slot.values[item.id];
+    return value !== undefined && value > 0 ? [{ item, value }] : [];
+  });
+}
+
 /** The day's accessible name, which its tooltip shows laid out. */
 function dayLabel(slot: Slot, series: readonly StackedBarChartSeries[], runningTotal: boolean) {
-  const parts = series
-    .filter((item) => (slot.values[item.id] ?? 0) > 0)
-    .map((item) => `${item.label} ${number.format(slot.values[item.id])}`);
+  const parts = positiveSeries(slot, series).map(({ item, value }) => `${item.label} ${number.format(value)}`);
   return [
     `${slot.label}: ${number.format(slot.total)} points`,
     runningTotal ? `, ${number.format(slot.running)} in total` : "",
@@ -117,7 +122,7 @@ function DayTooltip({ slot, series, runningTotal }: {
   readonly series: readonly StackedBarChartSeries[];
   readonly runningTotal: boolean;
 }) {
-  const parts = series.filter((item) => (slot.values[item.id] ?? 0) > 0);
+  const parts = positiveSeries(slot, series);
   return (
     <>
       <p className={slots.tipDate()}>{slot.label}</p>
@@ -126,11 +131,11 @@ function DayTooltip({ slot, series, runningTotal }: {
       </p>
       {parts.length ? (
         <ul className={slots.tipList()}>
-          {parts.map((item) => (
+          {parts.map(({ item, value }) => (
             <li key={item.id} className={slots.tipItem()}>
               <span className={slots.swatch({ className: "border border-paper" })} style={{ background: item.color }} />
               {item.label}
-              <span className={slots.tipValue()}>{number.format(slot.values[item.id])}</span>
+              <span className={slots.tipValue()}>{number.format(value)}</span>
             </li>
           ))}
         </ul>

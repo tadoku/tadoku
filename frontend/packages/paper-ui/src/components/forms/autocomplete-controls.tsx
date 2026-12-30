@@ -310,7 +310,10 @@ export function TagsInput({
       else incoming.push(tag);
     }
     let next = 0;
-    for (const index of items.keys()) items[index] = pinned.get(index) ?? incoming[next++];
+    for (const index of items.keys()) {
+      const tag = pinned.get(index) ?? incoming[next++];
+      if (tag !== undefined) items[index] = tag;
+    }
   }
 
   return (

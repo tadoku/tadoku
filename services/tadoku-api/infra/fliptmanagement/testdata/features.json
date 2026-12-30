@@ -19,6 +19,25 @@
     }
   },
   {
+    "key": "contest-moderation-access",
+    "payload": {
+      "@type": "flipt.core.Segment",
+      "key": "contest-moderation-access",
+      "name": "Contest moderation access",
+      "description": "Administrator account IDs granted contest moderation access.",
+      "matchType": "ALL_MATCH_TYPE",
+      "constraints": [
+        {
+          "type": "ENTITY_ID_COMPARISON_TYPE",
+          "property": "entityId",
+          "operator": "isoneof",
+          "value": "[]",
+          "description": ""
+        }
+      ]
+    }
+  },
+  {
     "key": "oauth-apps",
     "payload": {
       "@type": "flipt.core.Flag",
@@ -33,6 +52,28 @@
           "description": "Enabled for explicitly granted users.",
           "segment": {
             "segments": ["oauth-apps-access"],
+            "segmentOperator": "OR_SEGMENT_OPERATOR",
+            "value": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "key": "contest-moderation",
+    "payload": {
+      "@type": "flipt.core.Flag",
+      "key": "contest-moderation",
+      "name": "Contest moderation",
+      "type": "BOOLEAN_FLAG_TYPE",
+      "description": "Enable the contest workspace for selected administrators.",
+      "enabled": false,
+      "rollouts": [
+        {
+          "type": "SEGMENT_ROLLOUT_TYPE",
+          "description": "Enabled for explicitly granted administrators.",
+          "segment": {
+            "segments": ["contest-moderation-access"],
             "segmentOperator": "OR_SEGMENT_OPERATOR",
             "value": true
           }

@@ -1378,6 +1378,17 @@ export const zImmersionContestFindOngoingRegistrationsResponse = zImmersionConte
  */
 export const zImmersionContestGetConfigurationsResponse = zImmersionContestConfigurationOptions;
 
+export const zModerationContestListQuery = z.object({
+    official: z.boolean().optional().default(true),
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * Contests including private and finished contests, excluding deleted contests.
+ */
+export const zModerationContestListResponse = zImmersionContests;
+
 export const zImmersionContestProfileFetchScoresPath = z.object({
     id: z.string().guid(),
     user_id: z.string().guid()

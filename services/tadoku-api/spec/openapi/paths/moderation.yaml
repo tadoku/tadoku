@@ -1,0 +1,49 @@
+paths:
+  /immersion/admin/contests:
+    get:
+      summary: Lists contests for administrators with contest moderation enabled
+      operationId: ModerationContestList
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: official
+          in: query
+          description: Select official contests (default) or community contests.
+          schema:
+            type: boolean
+            default: true
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contests including private and finished contests, excluding deleted contests.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionContests"
+        "400":
+          description: Invalid query
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator role required
+        "404":
+          description: Contest moderation is disabled for the caller
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests
+      x-legacy-operation-id: ModerationContestList

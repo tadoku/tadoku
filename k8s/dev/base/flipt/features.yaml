@@ -15,10 +15,31 @@ flags:
             - oauth-apps-access
           operator: OR_SEGMENT_OPERATOR
           value: true
+  - key: contest-moderation
+    name: Contest moderation
+    type: BOOLEAN_FLAG_TYPE
+    description: Enable the contest workspace for selected administrators.
+    enabled: false
+    rollouts:
+      - description: Enabled for explicitly granted administrators.
+        segment:
+          keys:
+            - contest-moderation-access
+          operator: OR_SEGMENT_OPERATOR
+          value: true
 segments:
   - key: oauth-apps-access
     name: OAuth apps access
     description: Account IDs explicitly granted OAuth apps access.
+    match_type: ALL_MATCH_TYPE
+    constraints:
+      - type: ENTITY_ID_COMPARISON_TYPE
+        property: entityId
+        operator: isoneof
+        value: []
+  - key: contest-moderation-access
+    name: Contest moderation access
+    description: Administrator account IDs granted contest moderation access.
     match_type: ALL_MATCH_TYPE
     constraints:
       - type: ENTITY_ID_COMPARISON_TYPE

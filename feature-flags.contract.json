@@ -1,5 +1,9 @@
 {
   "booleanFlags": {
+    "contest-moderation": {
+      "safeDefault": false,
+      "serverOnly": true
+    },
     "oauth-apps": {
       "safeDefault": false
     }

@@ -29,6 +29,7 @@ PATH_FRAGMENTS=(
   content-posts
   content-announcements
   immersion-contests
+  moderation
   immersion-contest-profiles
   immersion-contest-registrations
   immersion-contest-events

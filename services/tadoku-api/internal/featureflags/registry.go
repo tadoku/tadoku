@@ -16,7 +16,8 @@ type BooleanFlag struct {
 }
 
 var (
-	OauthApps = BooleanFlag{key: "oauth-apps", safeDefault: false}
+	ContestModeration = BooleanFlag{key: "contest-moderation", safeDefault: false}
+	OauthApps         = BooleanFlag{key: "oauth-apps", safeDefault: false}
 )
 
 func (f BooleanFlag) Key() string {
@@ -27,7 +28,7 @@ func (f BooleanFlag) SafeDefault() bool {
 	return f.safeDefault
 }
 
-// PublicDecisions holds every flag's decision for clients; transport converts it to the OpenAPI schema's type.
+// PublicDecisions holds decisions for client-visible flags; transport converts it to the OpenAPI schema's type.
 type PublicDecisions struct {
 	OauthApps bool
 }

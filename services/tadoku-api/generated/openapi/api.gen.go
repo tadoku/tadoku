@@ -2586,6 +2586,14 @@ type IdentityRecoveryConsumeParams struct {
 	ReturnTo *string `form:"return_to,omitempty" json:"return_to,omitempty"`
 }
 
+// ModerationContestListParams defines parameters for ModerationContestList.
+type ModerationContestListParams struct {
+	// Official Select official contests (default) or community contests.
+	Official *bool `form:"official,omitempty" json:"official,omitempty"`
+	Page     *int  `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int  `form:"page_size,omitempty" json:"page_size,omitempty"`
+}
+
 // ImmersionContestListParams defines parameters for ImmersionContestList.
 type ImmersionContestListParams struct {
 	PageSize       *int                `form:"page_size,omitempty" json:"page_size,omitempty"`
@@ -3314,6 +3322,9 @@ type ServerInterface interface {
 	// IdentityProfileUpdate Update profile; email changes require a recent login
 	// (PATCH /identity/settings/profile)
 	IdentityProfileUpdate(w http.ResponseWriter, r *http.Request)
+	// ModerationContestList Lists contests for administrators with contest moderation enabled
+	// (GET /immersion/admin/contests)
+	ModerationContestList(w http.ResponseWriter, r *http.Request, params ModerationContestListParams)
 	// ImmersionContestList Lists all the contests, paginated
 	// (GET /immersion/contests)
 	ImmersionContestList(w http.ResponseWriter, r *http.Request, params ImmersionContestListParams)
@@ -4958,6 +4969,65 @@ func (siw *ServerInterfaceWrapper) IdentityProfileUpdate(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.IdentityProfileUpdate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ModerationContestList operation middleware
+func (siw *ServerInterfaceWrapper) ModerationContestList(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ModerationContestListParams
+
+	// ------------- Optional query parameter "official" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "official", r.URL.Query(), &params.Official, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "official"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "official", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page_size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page_size", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ModerationContestList(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7661,6 +7731,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/immersion/contests/{id}/moderation/detach/{log_id}", wrapper.ImmersionContestModerationDetachLog)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/ongoing-registrations", wrapper.ImmersionContestFindOngoingRegistrations)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/configuration-options", wrapper.ImmersionContestGetConfigurations)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests", wrapper.ModerationContestList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/{id}/profile/{user_id}/scores", wrapper.ImmersionContestProfileFetchScores)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/{id}/profile/{user_id}/activity", wrapper.ImmersionContestProfileFetchActivity)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/{id}/profile/{user_id}/summary", wrapper.ImmersionContestProfileFetchSummary)
@@ -11062,6 +11133,78 @@ func (response IdentityProfileUpdate503JSONResponse) VisitIdentityProfileUpdateR
 	return err
 }
 
+type ModerationContestListRequestObject struct {
+	Params ModerationContestListParams
+}
+
+type ModerationContestListResponseObject interface {
+	VisitModerationContestListResponse(w http.ResponseWriter) error
+}
+
+type ModerationContestList200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type ModerationContestList200JSONResponse struct {
+	Body    ImmersionContests
+	Headers ModerationContestList200ResponseHeaders
+}
+
+func (response ModerationContestList200JSONResponse) VisitModerationContestListResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerationContestList400Response struct {
+}
+
+func (response ModerationContestList400Response) VisitModerationContestListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ModerationContestList401Response struct {
+}
+
+func (response ModerationContestList401Response) VisitModerationContestListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationContestList403Response struct {
+}
+
+func (response ModerationContestList403Response) VisitModerationContestListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ModerationContestList404Response struct {
+}
+
+func (response ModerationContestList404Response) VisitModerationContestListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ModerationContestList503Response struct {
+}
+
+func (response ModerationContestList503Response) VisitModerationContestListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 type ImmersionContestListRequestObject struct {
 	Params ImmersionContestListParams
 }
@@ -14205,6 +14348,9 @@ type StrictServerInterface interface {
 	// IdentityProfileUpdate Update profile; email changes require a recent login
 	// (PATCH /identity/settings/profile)
 	IdentityProfileUpdate(ctx context.Context, request IdentityProfileUpdateRequestObject) (IdentityProfileUpdateResponseObject, error)
+	// ModerationContestList Lists contests for administrators with contest moderation enabled
+	// (GET /immersion/admin/contests)
+	ModerationContestList(ctx context.Context, request ModerationContestListRequestObject) (ModerationContestListResponseObject, error)
 	// ImmersionContestList Lists all the contests, paginated
 	// (GET /immersion/contests)
 	ImmersionContestList(ctx context.Context, request ImmersionContestListRequestObject) (ImmersionContestListResponseObject, error)
@@ -15831,6 +15977,32 @@ func (sh *strictHandler) IdentityProfileUpdate(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IdentityProfileUpdateResponseObject); ok {
 		if err := validResponse.VisitIdentityProfileUpdateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ModerationContestList operation middleware
+func (sh *strictHandler) ModerationContestList(w http.ResponseWriter, r *http.Request, params ModerationContestListParams) {
+	var request ModerationContestListRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ModerationContestList(ctx, request.(ModerationContestListRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ModerationContestList")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ModerationContestListResponseObject); ok {
+		if err := validResponse.VisitModerationContestListResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

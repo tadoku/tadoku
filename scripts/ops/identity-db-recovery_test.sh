@@ -81,5 +81,55 @@ check "integrity selects no email, hash or token column" no_sensitive
 check "integrity runs read-only" grep -q 'read only' "$STUB/incident/integrity.sql"
 only_aggregates() { ! grep -iE '^\s*select' "$STUB/incident/integrity.sql" | grep -viE "^\s*select '[^']*', '[a-z_]+', count\(\*\), (max\([a-z_]+\)|null), (max\([a-z_]+\)|null) from [a-z_]+ where [a-z_]+ = '[^']*';$|select set_config\('tadoku.tenant'"; }
 check "integrity runs only fixed aggregate queries" only_aggregates
+
+# Rerun the approved command after a failure, with no real waiting or provider access.
+printf '#!/bin/sh\nexit 0\n' >"$STUB/sleep"
+chmod +x "$STUB/sleep"
+retry() {
+  local target=$1
+  shift
+  PATH="$STUB:$PATH" "$tool" restore --incident "$STUB/$target" "${db[@]}" --backup b1 \
+    --to-branch "$target" --approved-by maintainer "$@" >>"$STUB/output" 2>&1
+}
+refused() { ! retry "$@"; }
+: >"$STUB/calls"
+touch "$STUB/wait"
+check "restore times out before role creation" refused slow --execute
+check "the timeout left one billed branch" test "$(creates)" = 1
+rm "$STUB/wait"
+BRANCH_ID=replaced check "reject a replacement under the same name" refused slow --execute
+check "reject a different backup" refused slow --backup b0 --execute
+check "reject a different approver" refused slow --approved-by someone --execute
+check "reject a different destination" refused slow --to-branch another --execute
+check "dry run can preview a retry" retry slow
+check "none created a branch or role" test "$(creates)" = 1
+check "resume once the original branch is ready" retry slow --execute
+check "only one role and one branch" test "$(creates)" = 2
+check "resumed credential works" "$tool" integrity --incident "$STUB/slow"
+cp "$STUB/slow/role.json" "$STUB/original"
+check "refuse to overwrite a credential" refused slow --execute
+check "credential unchanged" cmp "$STUB/original" "$STUB/slow/role.json"
+
+touch "$STUB/fail-role"
+check "role creation fails" refused retry --execute
+check "no empty credential left behind" test ! -e "$STUB/retry/role.json"
+rm "$STUB/fail-role"
+touch "$STUB/list-failure"
+check "a failed role lookup cannot authorize creation" refused retry --execute
+rm "$STUB/list-failure"
+check "retry the failed role creation" retry retry --execute
+check "only one restore on role failure" test "$(grep -c 'branch create tadoku retry ' "$STUB/calls")" = 1
+check "only two role attempts" test "$(grep -c 'role create tadoku retry ' "$STUB/calls")" = 2
+check "the retry saved a private credential" test "$(stat -c %a "$STUB/retry/role.json")" = 600
+check "retry credential works" "$tool" integrity --incident "$STUB/retry"
+
+touch "$STUB/lost-role"
+check "incomplete credentials are rejected" refused lost --execute
+rm "$STUB/lost-role"
+check "an existing role needs manual recovery" refused lost --execute
+check "operator sees the manual recovery instruction" grep -qi 'manual recovery' "$STUB/output"
+check "no second role was created" test "$(grep -c 'role create tadoku lost ' "$STUB/calls")" = 1
+check "no partial credential" test ! -e "$STUB/lost/role.json"
+check "provider credentials never appear in output or logs" bash -c '! grep -q stub-role-password "$@"' _ "$STUB/output" "$STUB"/*/commands.log
 [[ $failures -eq 0 ]] && echo "identity-db-recovery: all cases pass"
 exit "$failures"

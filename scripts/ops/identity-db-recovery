@@ -23,7 +23,10 @@
 #                explicit approval for that cost and pass their name. It restores only to a new branch, never
 #                over production, and creates a new read-only role there; it never reuses the production runtime
 #                credential. The approval goes to <dir>/approval, the role credential to <dir>/role.json (mode
-#                600, never printed).
+#                600, never printed). After a readiness timeout or role failure, repeat the same command with
+#                the same approval and incident directory. The recorded branch ID in <dir>/restore.json
+#                must still match. If the role exists but the credentials are missing, stop and contact
+#                the incident owner for manual recovery. Never create another branch to retry.
 #   integrity --incident <dir>
 #                With the restore's role, runs fixed aggregate queries in a read-only transaction: rows per tenant
 #                and the latest created_at and updated_at per table. It never selects email addresses, hashes or
@@ -75,6 +78,7 @@ pscale_backups() { pscale backup list "$database" "$1" --org "$org" --format jso
 pscale_policies() { pscale backup policy list "$database" --org "$org" --format json; }
 pscale_backup() { pscale backup show "$database" "$1" "$2" --org "$org" --format json; }
 pscale_restore() { change pscale branch create "$database" "$1" --restore "$2" --org "$org" --format json; }
+pscale_roles() { pscale role list "$database" "$1" --name "$2" --org "$org" --format json; }
 pscale_role() { change pscale role create "$database" "$1" "$2" --inherited-roles pg_read_all_data --org "$org" --format json; }
 
 scope() {
@@ -107,35 +111,78 @@ coverage() {
   jq -e 'any(.[]; .state == "success")' <<<"$backups" >/dev/null || die "no successful backup of $database/$branch"
 }
 
+wait_for_restore() {
+  local id=$1 state
+  for _ in $(seq 180); do
+    if state=$(pscale_branch "$to_branch" 2>/dev/null); then
+      jq -se --arg id "$id" --arg name "$to_branch" 'length == 1 and (.[0] | .id == $id and .name == $name and .production == false)' \
+        <<<"$state" >/dev/null || die "branch no longer matches the approved restore"
+      if jq -e '.ready == true' <<<"$state" >/dev/null; then return; fi
+    fi
+    $execute || break
+    sleep 10
+  done
+  die "$to_branch is not ready yet; repeat the approved restore command"
+}
+
+save_role() (
+  local role=$1 file
+  file=$(mktemp "$incident/role.XXXXXXXX")
+  trap 'rm -f "$file"' EXIT
+  pscale_role "$to_branch" "$role" >"$file" 2>/dev/null ||
+    die "pscale could not create role $role on $to_branch; repeat the approved restore command to check its status"
+  jq -se --arg role "$role" 'length == 1 and (.[0] | .name == $role and
+    ([.username, .password, (.access_host_url // .host)] | all(type == "string" and length > 0)))' "$file" >/dev/null 2>&1 ||
+    die "incomplete credentials for $role; manual recovery required"
+  ln "$file" "$incident/role.json"
+)
+
 restore() {
   echo "Cost: a restore creates a new, separately billed PlanetScale branch with its own cluster and resets role passwords."
   echo "The incident owner must approve this cost and this restore's scope by name (--approved-by)."
   need approved_by incident org database backup to_branch
   [[ $to_branch =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "invalid branch name $to_branch"
-  local branch role
+  local branch role request id record=$incident/restore.json
   branch=$(production_branch)
   [[ $to_branch != "$branch" ]] || die "$to_branch is the production branch; restore only to a new branch"
-  ! pscale_branch "$to_branch" >/dev/null 2>&1 || die "branch $to_branch exists; restore only to a new branch"
-  pscale_backup "$branch" "$backup" | jq -e '.state == "success"' >/dev/null ||
-    die "$backup is not a successful backup of $database/$branch"
   mkdir -p "$incident"
-  [[ ! -e $incident/role.json ]] || die "$incident already holds a restore; use a new --incident directory"
-  role=identity-recovery-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
-  if ! $execute; then
-    pscale_restore "$to_branch" "$backup"
-    pscale_role "$to_branch" "$role"
-    echo "dry run: nothing changed; rerun with --execute" >&2
-    return 0
+  exec 8>>"$incident/restore.lock"
+  flock -n 8 || die "another restore is using $incident"
+  [[ ! -e $incident/role.json ]] || die "$incident already holds a restore credential"
+  request=$(jq -n --arg org "$org" --arg database "$database" --arg source "$branch" --arg backup "$backup" \
+    --arg destination "$to_branch" --arg approver "$approved_by" '$ARGS.named')
+  if [[ -e $record ]]; then
+    id=$(jq -ser --argjson request "$request" 'select(length == 1) | .[0] | select(.request == $request)
+      | .id | select(type == "string" and length > 0)' "$record") || die "restore record does not match the approved request"
+    role=$(jq -er '.role | select(test("^identity-recovery-[a-f0-9]{6}$"))' "$record") || die "invalid recorded role"
+    pscale_roles "$to_branch" "$role" |
+      jq -se 'length == 1 and .[0] == []' >/dev/null ||
+      die "cannot confirm role $role is absent on $to_branch; manual recovery required"
+  else
+    [[ ! -e $incident/approval ]] || die "no branch ID recorded for the previous approval; manual recovery required"
+    ! pscale_branch "$to_branch" >/dev/null 2>&1 || die "branch $to_branch exists; restore only to a new branch"
+    pscale_backup "$branch" "$backup" | jq -e '.state == "success"' >/dev/null ||
+      die "$backup is not a successful backup of $database/$branch"
+    role=identity-recovery-$(od -An -N3 -tx1 /dev/urandom | tr -d ' \n')
+    if ! $execute; then
+      pscale_restore "$to_branch" "$backup"
+      pscale_role "$to_branch" "$role"
+      echo "dry run: nothing changed; rerun with --execute" >&2
+      return 0
+    fi
+    printf 'approved-by=%s backup=%s source=%s/%s to-branch=%s org=%s at=%s\n' "$approved_by" "$backup" "$database" "$branch" \
+      "$to_branch" "$org" "$(date -u +%FT%TZ)" >>"$incident/approval"
+    id=$(pscale_restore "$to_branch" "$backup" | jq -ser --arg name "$to_branch" 'select(length == 1) | .[0]
+      | select(.name == $name) | .id | select(type == "string" and length > 0)') ||
+      die "could not confirm the new branch ID; manual recovery required"
+    jq -n --argjson request "$request" --arg id "$id" --arg role "$role" '{$request, $id, $role}' >"$record"
   fi
-  printf 'approved-by=%s backup=%s source=%s/%s to-branch=%s org=%s at=%s\n' "$approved_by" "$backup" "$database" "$branch" \
-    "$to_branch" "$org" "$(date -u +%FT%TZ)" >>"$incident/approval"
-  pscale_restore "$to_branch" "$backup" >/dev/null || die "pscale could not restore $backup to $to_branch"
-  for _ in $(seq 180); do
-    ! pscale_branch "$to_branch" 2>/dev/null | jq -e '.ready == true' >/dev/null || break
-    sleep 10
-  done
-  pscale_branch "$to_branch" | jq -e '.ready == true' >/dev/null || die "$to_branch is not ready yet; create its role once it is"
-  (umask 077 && pscale_role "$to_branch" "$role" >"$incident/role.json") || die "pscale could not create role $role on $to_branch"
+  wait_for_restore "$id"
+  if ! $execute; then
+    pscale_role "$to_branch" "$role"
+    return
+  fi
+  save_role "$role"
   echo "restored $backup to new branch $to_branch with role $role; its credential is in $incident/role.json"
   echo "The branch is evidence. Pointing production at it, keeping it or removing it are the incident owner's decisions."
 }

@@ -199,6 +199,7 @@ func TestOAuthExpiryRevocationAndReplay(t *testing.T) {
 	me("retained rotated refresh ends the grant", sibling, 401)
 }
 
+// TestOAuthExpiryDuringRefresh holds the active refresh at first use and locks one old access row in its lineage.
 func TestOAuthExpiryDuringRefresh(t *testing.T) {
 	g := startOAuthGateway(t)
 	_, created := g.account("server app", "POST", "/api/internal/identity/oauth/apps", g.signIn(g.user(true)),
@@ -228,7 +229,6 @@ func TestOAuthExpiryDuringRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Hold the active refresh at its first use, and one old access row in the same lineage.
 	tx, err := api.db.Pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)

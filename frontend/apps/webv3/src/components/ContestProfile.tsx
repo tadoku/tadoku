@@ -112,7 +112,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
             </summary>
             <ScoreLists summary={summary.data ?? failed} languages={languages.length > 1} idPrefix="phone" />
           </details>
-          <section className="tablet:col-start-1 tablet:row-start-1" aria-labelledby="contest-profile-logs">
+          <section ref={restoreActivityFocus} className="tablet:col-start-1 tablet:row-start-1" aria-labelledby="contest-profile-logs">
             <SectionHeading level={2} id="contest-profile-logs" title="Logs" />
             <ContestLogs
               contest={contest}
@@ -129,6 +129,15 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
       )}
     </div>
   )
+}
+
+// The refreshed summary can hide Logs after the removal dialog has already returned focus there.
+function restoreActivityFocus(section: HTMLElement | null) {
+  if (section || document.activeElement?.id !== 'contest-profile-logs') return
+  const activity = document.getElementById('contest-profile-activity')
+  if (!activity) return
+  activity.tabIndex = -1
+  activity.focus()
 }
 
 /** Score, active days, logs and the best day. Filtered, the score reads as a share of the whole contest score. */

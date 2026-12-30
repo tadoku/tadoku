@@ -133,6 +133,11 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const [defaultValues] = useState(() => contentFields(item))
   const form = usePaperForm({
     defaultValues,
+    listeners: {
+      onChange: ({ fieldApi }) => {
+        if (fieldApi.name === 'slug' && failure === saveFailure('conflict', label)) setFailure(null)
+      },
+    },
     // Set by each submit button before it submits, so Enter in a field saves without publishing.
     onSubmitMeta: { intent },
     onSubmit: ({ value, meta }) => exclusive(async () => {
@@ -160,15 +165,12 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
       notify(published ? 'Published.' : 'Saved.', published ? saved.publishedAt : undefined)
       if (published) movedPublication(result.data)
     }),
-    // Title and body errors show only with the editing tab, which saving may not be on, and the slug only as an input.
+    // Show the fields with errors even when saving from Preview.
     onSubmitInvalid: ({ formApi }) => {
       const title = formApi.getFieldMeta('title')?.errors.length
       const body = formApi.getFieldMeta('body')?.errors.length
       flushSync(() => {
-        if (formApi.getFieldMeta('slug')?.errors.length) {
-          if (failure === saveFailure('conflict', label)) setFailure(null)
-          setEditingSlug(true)
-        }
+        if (formApi.getFieldMeta('slug')?.errors.length) setEditingSlug(true)
         if (title || body) setTab('write')
       })
       // Paper's form focuses an invalid input after this; CodeMirror's content isn't one.

@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import type { ImmersionLog, ModerationAuditEvent, ModerationParticipant } from 'api-client'
+import type { ModerationAuditEvent, ModerationParticipant } from 'api-client'
 import { Button, EmptyState, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { languagesQuery } from '../lib/admin-languages'
 import { moderationAudit, moderationContests, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/admin-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
-import { AdminDetail, AdminListDetail, InspectorRow } from './AdminListDetail'
+import { AdminContestLog } from './AdminContestLog'
+import { AdminDetail, AdminListDetail } from './AdminListDetail'
 import { Avatar } from './Avatar'
-import { LogDescription } from './LogDescription'
 import { NotFoundView, PendingView } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
@@ -205,7 +205,10 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
   const selected = data?.logs.find(item => item.id === log)
   const close = href({ ...selection, logs })
   return (
-    <AdminDetail label="Participant" header={header} tabs={tabs} inspector={selected ? { label: 'Log details', rows: <LogDetails key={selected.id} log={selected} close={close} /> } : undefined}>
+    <AdminDetail label="Participant" header={header} tabs={tabs} inspector={selected ? {
+      label: 'Log details',
+      rows: <AdminContestLog key={contestId + selected.id} contestId={contestId} log={selected} close={close} />,
+    } : undefined}>
       {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           {data.total_size === 0 ? <EmptyState headingLevel={3} variant="plain" title="No logs in this contest." /> : null}
@@ -229,36 +232,6 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
         </>
       )}
     </AdminDetail>
-  )
-}
-
-function focusDetails(node: HTMLDivElement | null) {
-  node?.focus({ preventScroll: true })
-  node?.scrollIntoView({ block: 'nearest' })
-}
-
-function LogDetails({ log, close }: { log: ImmersionLog; close: string }) {
-  const navigate = route.useNavigate()
-  const restoreFocus = () => document.getElementById(log.id)?.focus()
-  return (
-    <div ref={focusDetails} tabIndex={-1} className="min-w-0 break-words" onKeyDown={event => {
-      if (event.key === 'Escape') {
-        restoreFocus()
-        void navigate({ search: previous => ({ ...previous, log: undefined }), resetScroll: false })
-      }
-    }}>
-      <InspectorRow label="Selected log" actions={<AppLink href={close} resetScroll={false} onClick={restoreFocus} aria-label="Close details" className="text-link">
-        <XMarkIcon className={iconClassName()} />
-      </AppLink>}>
-        <p className="m-0 font-semibold">{log.description ? <LogDescription log={{ ...log, description: log.description }} /> : logName(log)}</p>
-        <time dateTime={log.created_at} className="text-sm text-muted">{utcMinute(log.created_at)}</time>
-      </InspectorRow>
-      <InspectorRow label="Language">{log.language.name}</InspectorRow>
-      <InspectorRow label="Activity">{log.activity.name}</InspectorRow>
-      <InspectorRow label="Amount">{formatTracking(log)}</InspectorRow>
-      <InspectorRow label="Score">{scoreFormat.format(log.score)} {pointsUnit(log.score)}</InspectorRow>
-      {log.tags.length ? <InspectorRow label="Tags">{log.tags.join(', ')}</InspectorRow> : null}
-    </div>
   )
 }
 

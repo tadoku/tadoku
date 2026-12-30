@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext, Page, Route } from '@playwright/test'
 import { createContest, register, submitLog } from './contest-profile'
 import { admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson } from './standings'
@@ -57,9 +57,25 @@ test('contest moderation follows the selected reader and closes on loss of admin
   await expect(details).toBeVisible()
   await page.reload()
   await expect(details).toContainText(log.activity.name)
+  const original = details.getByRole('button', { name: 'View original' })
+  await expect(original).toBeVisible()
+  const update = await readerContext.request.put(`${api}/immersion/logs/${log.id}`, {
+    data: { description: 'The next chapter', duration_seconds: 720, tags: ['listening'] },
+  })
+  expect(update.status()).toBe(200)
+  await original.press('Enter')
+  const profile = page.getByRole('dialog', { name: 'Original profile log' })
+  await expect(profile).toContainText('The next chapter')
+  await expect(profile).toContainText('12 min')
+  await expect(profile).toContainText('listening')
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(details).toBeVisible()
+  await expect(profile).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(profile).toHaveCount(0)
+  await expect(original).toBeFocused()
+  await expect(details).toContainText('A chapter at the lake')
+  await expect(details).not.toContainText('The next chapter')
   await page.getByRole('link', { name: 'Leaderboard', exact: true }).click()
   await search.fill('Nobody in this contest')
   await search.press('Enter')
@@ -89,6 +105,38 @@ test('contest moderation follows the selected reader and closes on loss of admin
   await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
   const response = await page.goto('/admin/contests')
   expect(response?.status()).toBe(404)
+})
+
+test('reopening an original log after changing sessions discards the pending admin response', async ({ adminContext, readerCookies }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  await submitLog(adminContext, contest.id, 'Morning radio')
+  const page = await adminContext.newPage()
+  const picker = await openContests(page, adminContext, contest.id)
+  await picker.selectOption(contest.id)
+  await page.getByRole('link', { name: /Morning radio/ }).click()
+  const original = page.getByRole('button', { name: 'View original' })
+  const ids = serverFunctionIds('src/lib/admin-moderation.ts', 'getOriginalLog')
+  const isOriginal = (url: string) => ids.some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
+  let hold: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => isOriginal(url.href), route => hold(route), { times: 1 })
+  await original.click()
+  const request = await pending
+  const response = await request.fetch()
+  expect(response.status()).toBe(200)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0)
+
+  const change = sessionChange(page)
+  await change.switchTo(readerCookies)
+  await original.click()
+  await request.fulfill({ response })
+  const stale = page.getByRole('dialog').getByText('Morning radio')
+  const denied = page.getByRole('heading', { name: 'Page not found' })
+  await expect(denied.or(stale)).toHaveText('Page not found')
+  expect(change.checksBefore(isOriginal)).toEqual([])
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('contest audit keeps the selected removal and separates each participant’s history', async ({ adminContext, readerContext }) => {

@@ -18,19 +18,24 @@ for (const { filename, labels, code, message } of diagnostics) {
   const file = readFileSync(filename)
   const expression = file.subarray(offset, offset + length).toString().replace(/\s+/g, ' ')
   // TanStack Form infers the field types from this placeholder when defining a field group.
-  if (/^\{\} as \w+$/.test(expression) && /\bdefaultValues:\s*$/.test(file.subarray(0, offset).toString())) continue
+  if (/^\{\} as \w+$/.test(expression) && /\bwithPaperForm\(\s*\{\s*defaultValues:\s*$/.test(file.subarray(0, offset).toString())) continue
 
-  // Moving a line is fine. A second copy of the same assertion or another missing union case is new.
+  // Count each missing case separately so fixing one only removes an entry.
   const rule = code.slice('typescript('.length, -1)
-  const missing = rule === 'switch-exhaustiveness-check' ? ' ' + message : ''
-  const entry = [filename, rule, expression].join(' ') + missing
-  const index = remaining.indexOf(entry)
-  if (index !== -1) {
-    remaining.splice(index, 1)
-    continue
+  const entries = rule === 'switch-exhaustiveness-check'
+    ? message.replace(/^Switch is not exhaustive\. Cases not matched: /, '').split(' | ')
+        .map(member => `${filename} case ${expression} ${member}`)
+    : [`${filename} ${rule} ${expression}`]
+  let added = false
+  for (const entry of entries) {
+    const index = remaining.indexOf(entry)
+    if (index === -1) added = true
+    else remaining.splice(index, 1)
   }
-  console.error(`${filename}:${line}:${column}: ${code}: ${message}`)
-  process.exitCode = 1
+  if (added) {
+    console.error(`${filename}:${line}:${column}: ${code}: ${message}`)
+    process.exitCode = 1
+  }
 }
 
 for (const entry of remaining) {

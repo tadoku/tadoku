@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": false },
+  "include": ["tests", "*.ts", "src/**/*.test.*", "src/**/*.fixtures.*", "src/**/*.d.ts"],
+  "exclude": ["tests/consumer"]
+}

@@ -36,8 +36,11 @@ export function useSections(visibleCount: number, onChange: FilterMenuProps["onC
   function showAll(action: HTMLElement, section: FilterMenuSection) {
     const values = valuesFor(section);
     // The last of the first values, so the next key reaches the revealed ones. Chosen values follow those.
-    let last = Math.min(values.length, visibleCount) - 1;
-    while (last >= 0 && inapplicable(section, values[last])) last--;
+    let last = -1;
+    for (const [index, value] of values.entries()) {
+      if (index >= visibleCount) break;
+      if (!inapplicable(section, value)) last = index;
+    }
     if (last < 0) {
       const first = section.values.findIndex((value) => !inapplicable(section, value));
       const group = action.closest('[role="group"]');

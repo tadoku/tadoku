@@ -143,7 +143,7 @@ export function useHeatmapFocus(dates: readonly string[]) {
 
   function moveFocus(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const index = dates.indexOf(active);
+    const index = active === undefined ? -1 : dates.indexOf(active);
     const target = {
       ArrowLeft: index - 1, ArrowUp: index - 1,
       ArrowRight: index + 1, ArrowDown: index + 1,

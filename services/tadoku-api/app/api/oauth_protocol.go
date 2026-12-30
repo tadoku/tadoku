@@ -33,7 +33,7 @@ func (a *Application) OAuthToken(
 	request OAuthTokenRequest,
 	address string,
 ) (OAuthTokens, error) {
-	client, err := a.oauthClient(ctx, credentials, address)
+	client, err := a.oauthClient(ctx, credentials, address, request.GrantType)
 	if err != nil {
 		return OAuthTokens{}, err
 	}
@@ -60,7 +60,7 @@ func (a *Application) OAuthDeviceAuthorization(
 	request OAuthDeviceRequest,
 	address string,
 ) (OAuthDevice, error) {
-	client, err := a.oauthClient(ctx, credentials, address)
+	client, err := a.oauthClient(ctx, credentials, address, "")
 	if err != nil {
 		return OAuthDevice{}, err
 	}
@@ -78,7 +78,7 @@ func (a *Application) OAuthRevoke(
 	request OAuthRevokeRequest,
 	address string,
 ) error {
-	client, err := a.oauthClient(ctx, credentials, address)
+	client, err := a.oauthClient(ctx, credentials, address, "")
 	if err != nil {
 		return err
 	}
@@ -91,12 +91,12 @@ func (a *Application) OAuthRevoke(
 	})
 }
 
-// oauthClient authenticates the client of a token or revocation request and charges its rate limit, after hiding
-// the endpoint from an owner or guest without oauth-apps.
+// oauthClient authenticates the client and charges its rate limit after the oauth-apps check.
+// Device authorization and revocation have no grant type.
 func (a *Application) oauthClient(
 	ctx context.Context,
 	credentials OAuthClientCredentials,
-	address string,
+	address, grantType string,
 ) (oauth.Client, error) {
 	client, err := a.oauth.AuthenticateClient(ctx, credentials)
 	if _, _, protocol := errx.Code(err); err != nil && !protocol {
@@ -108,7 +108,7 @@ func (a *Application) oauthClient(
 	if err != nil {
 		return oauth.Client{}, err
 	}
-	return client, a.oauth.ChargeTokenRequest(ctx, client, address)
+	return client, a.oauth.ChargeTokenRequest(ctx, client, address, grantType)
 }
 
 func (a *Application) recordEndedGrant(ctx postgres.TxContext, ended oauth.EndedGrant, source string) error {

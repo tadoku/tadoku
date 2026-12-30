@@ -101,10 +101,15 @@ func (s *Service) Revoke(ctx postgres.TxContext, client Client, request RevokeRe
 	return ended, true, s.repository.revokeGrant(ctx, token.grantID, timex.Now(ctx))
 }
 
-// ChargeTokenRequest counts one token or revocation request against the client's 30 a minute from address.
-func (s *Service) ChargeTokenRequest(ctx context.Context, client Client, address string) error {
+// ChargeTokenRequest gives device polls their own 30 requests a minute per app and address.
+// All other token requests, device authorization and revocation share the original limit.
+func (s *Service) ChargeTokenRequest(ctx context.Context, client Client, address, grantType string) error {
+	prefix := "token-endpoint:"
+	if grantType == DeviceGrantType {
+		prefix = "device-poll:"
+	}
 	throttled, wait, err := s.throttle.charge(ctx,
-		budget{name: "token-endpoint:" + client.appID.String() + ":" + address, limit: 30, window: time.Minute},
+		budget{name: prefix + client.appID.String() + ":" + address, limit: 30, window: time.Minute},
 	)
 	if err != nil {
 		return err

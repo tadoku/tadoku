@@ -96,7 +96,8 @@ The API answers with an HTTP status:
 | 60 requests a minute | Each access token |
 | 600 requests a minute | Each app, all its users together |
 | 60 log writes an hour | Each user, all apps together |
-| 30 requests a minute | The token, device authorization and revoke endpoints together, per app and client address |
+| 30 polls a minute | [Device sign-in](./device.md) polls at `/oauth/token`, per app and client address |
+| 30 requests a minute | All other token requests, device authorization and revocation together, per app and client address |
 
 Over a limit, Tadoku answers `429` with `Retry-After`. The numbers may change;
 always follow `Retry-After` rather than counting yourself.

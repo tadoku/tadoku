@@ -33,10 +33,7 @@
       ]
     }
   },
-  "include": [
-    "src",
-    "*.ts"
-  ],
+  "include": ["src"],
   "exclude": [
     "src/**/*.test.*",
     "src/**/*.fixtures.*"

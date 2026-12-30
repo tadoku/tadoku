@@ -444,6 +444,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: include_registration_updates
+          in: query
+          description: Include registration changes alongside log removals.
+          schema:
+            type: boolean
+            default: false
         - name: page
           in: query
           schema:

@@ -16,11 +16,15 @@ func (s *server) ModerationContestAudit(
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.application.ModerationContestAudit(ctx, api.ContestAuditParameters{
+	params := api.ContestAuditParameters{
 		ContestID: request.ContestId,
 		SubjectID: request.Params.UserId,
 		Page:      page,
-	})
+	}
+	if request.Params.IncludeRegistrationUpdates != nil {
+		params.IncludeRegistrationUpdates = *request.Params.IncludeRegistrationUpdates
+	}
+	result, err := s.application.ModerationContestAudit(ctx, params)
 	if err != nil {
 		s.logOperationError(ctx, "list contest audit events", err)
 		return nil, err
@@ -38,6 +42,14 @@ func (s *server) ModerationContestAudit(
 		}
 		if event.Subject != nil {
 			entry.Subject = pointer(auditEventUser(*event.Subject))
+		}
+		if change := event.Registration; change != nil {
+			entry.Registration = &openapi.ModerationRegistrationChange{
+				PreviousLanguages: change.PreviousLanguages,
+				LanguageCodes:     change.LanguageCodes,
+				RemovedLogCount:   change.RemovedLogCount,
+				RemovedScore:      change.RemovedScore,
+			}
 		}
 		events = append(events, entry)
 	}

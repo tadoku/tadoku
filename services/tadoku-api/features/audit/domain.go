@@ -108,9 +108,10 @@ type AppEvent struct {
 }
 
 type ContestEventsParameters struct {
-	ContestID uuid.UUID
-	SubjectID *uuid.UUID
-	Page      paging.Page
+	ContestID                  uuid.UUID
+	SubjectID                  *uuid.UUID
+	IncludeRegistrationUpdates bool
+	Page                       paging.Page
 }
 
 type ContestEventList struct {
@@ -120,11 +121,19 @@ type ContestEventList struct {
 }
 
 type ContestEvent struct {
-	ID         uuid.UUID
-	OccurredAt time.Time
-	Action     string
-	Actor      User
-	Subject    *User
-	LogID      *uuid.UUID
-	Reason     *string
+	ID           uuid.UUID
+	OccurredAt   time.Time
+	Action       string
+	Actor        User
+	Subject      *User
+	LogID        *uuid.UUID
+	Reason       *string
+	Registration *RegistrationChange
+}
+
+type RegistrationChange struct {
+	PreviousLanguages []string `json:"previous_languages"`
+	LanguageCodes     []string `json:"language_codes"`
+	RemovedLogCount   int      `json:"removed_log_count"`
+	RemovedScore      float64  `json:"removed_score"`
 }

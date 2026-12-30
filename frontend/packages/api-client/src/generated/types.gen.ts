@@ -413,11 +413,19 @@ export type ModerationAuditEvents = ImmersionPaginatedList & {
 export type ModerationAuditEvent = {
     id: string;
     occurred_at: string;
-    action: 'detach_log';
+    action: 'detach_log' | 'update_registration';
     actor: ProfileAuditEventUser;
     subject?: ProfileAuditEventUser;
     log_id?: string;
     reason?: string;
+    registration?: ModerationRegistrationChange;
+};
+
+export type ModerationRegistrationChange = {
+    previous_languages: Array<string>;
+    language_codes: Array<string>;
+    removed_log_count: number;
+    removed_score: number;
 };
 
 /**
@@ -2864,6 +2872,10 @@ export type ModerationContestAuditData = {
          * Filter by the affected user, including former participants.
          */
         user_id?: string;
+        /**
+         * Include registration changes alongside log removals.
+         */
+        include_registration_updates?: boolean;
         page?: number;
         page_size?: number;
     };

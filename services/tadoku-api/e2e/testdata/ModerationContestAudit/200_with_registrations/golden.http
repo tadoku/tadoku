@@ -1,0 +1,7 @@
+>>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/audit?page_size=3&include_registration_updates=true
+HTTP/1.1 200 OK
+Content-Length: 1179
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"events":[{"action":"update_registration","actor":{"display_name":"Admin One","id":"22222222-2222-4222-8222-222222222222"},"id":"a0000000-0000-4000-8000-000000000007","occurred_at":"2026-09-04T00:00:00Z","registration":{"language_codes":["jpn"],"previous_languages":["jpn","eng"],"removed_log_count":2,"removed_score":15.5},"subject":{"display_name":"User Two","id":"44444444-4444-4444-8444-444444444444"}},{"action":"update_registration","actor":{"display_name":"Admin One","id":"22222222-2222-4222-8222-222222222222"},"id":"a0000000-0000-4000-8000-000000000006","occurred_at":"2026-09-03T00:00:00Z","registration":{"language_codes":["jpn","eng"],"previous_languages":["jpn"],"removed_log_count":0,"removed_score":0},"subject":{"display_name":null,"id":"55555555-5555-4555-8555-555555555555"}},{"action":"detach_log","actor":{"display_name":"Reader One","id":"11111111-1111-4111-8111-111111111111"},"id":"a0000000-0000-4000-8000-000000000003","log_id":"d1000000-0000-4000-8000-000000000003","occurred_at":"2026-09-02T00:00:00Z","reason":"Duplicate entry","subject":{"display_name":"User Two","id":"44444444-4444-4444-8444-444444444444"}}],"next_page_token":"1","total_size":5}

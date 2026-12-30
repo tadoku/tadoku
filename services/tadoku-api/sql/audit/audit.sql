@@ -163,9 +163,16 @@ order by moderation_audit_log.created_at desc, moderation_audit_log.id desc;
 
 -- name: ListContestAuditEvents :many
 with selected as (
-  select id, user_id, target_user_id, action, created_at, description, metadata ->> 'log_id' as log_id
+  select
+    id, user_id, target_user_id, action, created_at, description,
+    metadata ->> 'log_id' as log_id,
+    (
+      case
+        when action = 'update_registration' then metadata
+      end
+    )::jsonb as registration
   from moderation_audit_log
-  where action = 'detach_log'
+  where (action = 'detach_log' or (sqlc.arg(include_registration_updates)::boolean and action = 'update_registration'))
     and metadata ->> 'contest_id' = sqlc.arg(contest_id)::uuid::text
     and (sqlc.narg(subject_id)::uuid is null or target_user_id = sqlc.narg(subject_id))
 ), page as (
@@ -177,6 +184,7 @@ with selected as (
     subjects.display_name as subject_display_name,
     selected.action,
     selected.created_at,
+    selected.registration,
     nullif(selected.description, '')::text as reason,
     (
       case

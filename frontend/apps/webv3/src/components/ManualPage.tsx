@@ -8,6 +8,7 @@ export function ManualTable({ id, headers, rows, onPaper = false }: { id: string
     else groups.push([...row])
     return groups
   }, [])
+  const [first] = merged
   return (
     <>
       <div className={cn('mb-4 mt-0 max-w-content-table overflow-x-auto [background:var(--effect-canvas-table-scroll)] focus-visible:outline-ring focus-visible:outline-link focus-visible:outline-offset-ring [&_table:has(th:nth-child(4))]:min-w-wide-table [&_:is(th,td):not(:first-child)]:text-end [&_:is(th,td):last-child]:pe-0 max-sm:[&_:is(th,td)]:pe-3 max-sm:hidden', onPaper ? 'max-w-full [background:var(--effect-table-scroll)]' : '')} role="region" tabIndex={0} aria-labelledby={id}>
@@ -24,9 +25,9 @@ export function ManualTable({ id, headers, rows, onPaper = false }: { id: string
         {merged.map(row => (
           <section key={row[0]} aria-label={`${row[0]} units`}>
             <h5 className="m-0 mb-1 text-ui font-semibold">{row[0]}</h5>
-            {row === merged[0] ? null : <p className="mb-1 mt-0 text-metadata text-muted">Same as {merged[0][0]}, except:</p>}
+            {row === first ? null : <p className="mb-1 mt-0 text-metadata text-muted">Same as {first?.[0]}, except:</p>}
             <dl className="m-0">
-              {headers.slice(1).map((header, index) => row === merged[0] || row[index + 1] !== merged[0][index + 1] ? (
+              {headers.slice(1).map((header, index) => row === first || row[index + 1] !== first?.[index + 1] ? (
                 <div key={header} className="flex justify-between gap-4 border-b border-rule py-1.5 text-metadata tabular-nums">
                   <dt>{header}</dt>
                   <dd className="m-0">{row[index + 1]}</dd>

@@ -10,6 +10,21 @@ Read this before you change code in `frontend/`.
 Apply [Module design](../architecture/module-design.md) to components and hooks.
 Hide interaction mechanics in controls; screens own product state and effects.
 
+## Type safety
+
+Run `pnpm lint:types` in `frontend/`. In Webv3, Authv2 and Paper UI source,
+Oxlint rejects new casts (`consistent-type-assertions`), non-null assertions
+(`no-non-null-assertion`) and incomplete union switches
+(`switch-exhaustiveness-check`). A default branch does not cover a missing
+union member. Use a type annotation, narrow the value or handle the missing
+case. Const assertions are allowed. In a `withPaperForm` field group,
+`defaultValues: {} as Draft` can be the first property for type inference.
+
+When you fix an existing finding, remove its matching line from
+`frontend/packages/lint/type-escapes.txt`. Each cast, non-null assertion and
+missing switch case has its own line. Handling one case removes just that
+line. CI rejects additions.
+
 ## Forms
 
 Paper forms are described in [Paper composition](paper-composition.md#form-composition).

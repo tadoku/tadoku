@@ -18,6 +18,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 )
@@ -146,6 +147,7 @@ var allDependencies = Dependencies{
 	JobQueue:         new(jobqueue.Service),
 	Email:            new(email.Service),
 	IdentityExpiry:   new(identity.Expiry),
+	OAuth:            new(oauth.Service),
 	IdentityDeletion: new(identity.Deletion),
 	Profile:          new(profile.Service),
 	Logs:             new(logs.Service),

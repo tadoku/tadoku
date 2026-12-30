@@ -19,6 +19,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/permissions"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/serialtest"
@@ -151,6 +152,7 @@ func workerDependencies(t testing.TB, pool *pgxpool.Pool) worker.Dependencies {
 		JobQueue:         jobqueue.NewService(jobqueue.NewRepository(pool)),
 		Email:            email.NewService(email.NewRepository(pool), nil, emailRendering),
 		IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
+		OAuth:            oauth.NewService(oauth.NewRepository(pool), nil),
 		IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
 		Profile:          featureprofile.NewService(featureprofile.NewRepository(pool), identity.NewReader(pool)),
 		Logs:             logs.NewService(logs.NewLogsRepository(pool)),

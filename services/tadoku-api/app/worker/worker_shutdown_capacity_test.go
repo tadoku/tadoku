@@ -399,6 +399,7 @@ func TestWorkerRetainsSlotUntilCanceledHandlerReturns(t *testing.T) {
 		queue:           deps.JobQueue,
 		email:           deps.Email,
 		identity:        deps.IdentityExpiry,
+		oauth:           deps.OAuth,
 		handlers:        handlers,
 		concurrency:     1,
 		shutdownTimeout: time.Second,

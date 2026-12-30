@@ -16,6 +16,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/discord"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
@@ -27,6 +28,7 @@ type Dependencies struct {
 	JobQueue         *jobqueue.Service
 	Email            *email.Service
 	IdentityExpiry   *identity.Expiry
+	OAuth            *oauth.Service
 	IdentityDeletion *identity.Deletion
 	Profile          *profile.Service
 	Logs             *logs.Service
@@ -108,6 +110,7 @@ func NewApplication(deps Dependencies, config Config) (*Application, error) {
 		scope:           config.Scope,
 		email:           deps.Email,
 		identity:        deps.IdentityExpiry,
+		oauth:           deps.OAuth,
 		queue:           deps.JobQueue,
 		handlers:        handlers,
 		logger:          config.Logger,
@@ -129,6 +132,8 @@ func requireAll(deps Dependencies) error {
 		return errors.New("worker requires Email")
 	case deps.IdentityExpiry == nil:
 		return errors.New("worker requires IdentityExpiry")
+	case deps.OAuth == nil:
+		return errors.New("worker requires OAuth")
 	case deps.IdentityDeletion == nil:
 		return errors.New("worker requires IdentityDeletion")
 	case deps.Profile == nil:

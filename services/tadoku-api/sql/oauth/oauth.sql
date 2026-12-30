@@ -85,3 +85,50 @@ where oauth_tokens.tenant = current_setting('tadoku.tenant')
   and oauth_tokens.expires_at > @now
   and oauth_grants.state = 'active'
   and oauth_apps.status in ('needs_review', 'approved', 'suspended');
+
+-- name: PurgeExpiredTokens :exec
+with newest_refresh as (
+  select distinct on (grant_id, lineage_id) token_hash
+  from oauth_tokens
+  where tenant = current_setting('tadoku.tenant')
+    and kind = 'refresh'
+  order by grant_id, lineage_id, created_at desc, id desc
+)
+delete from oauth_tokens as expired
+where expired.tenant = current_setting('tadoku.tenant')
+  and expired.token_hash in (
+    select old.token_hash
+    from oauth_tokens as old
+    where old.tenant = current_setting('tadoku.tenant')
+      and old.expires_at < @cutoff
+      and old.token_hash not in (select token_hash from newest_refresh)
+    order by old.expires_at
+    limit @batch_size::integer
+    for update skip locked
+  );
+
+-- name: PurgeExpiredAuthorizationCodes :exec
+delete from oauth_authorization_codes as expired
+where expired.tenant = current_setting('tadoku.tenant')
+  and expired.code_hash in (
+    select old.code_hash
+    from oauth_authorization_codes as old
+    where old.tenant = current_setting('tadoku.tenant')
+      and old.expires_at < @cutoff
+    order by old.expires_at
+    limit @batch_size::integer
+    for update skip locked
+  );
+
+-- name: PurgeExpiredDeviceCodes :exec
+delete from oauth_device_codes as expired
+where expired.tenant = current_setting('tadoku.tenant')
+  and expired.device_code_hash in (
+    select old.device_code_hash
+    from oauth_device_codes as old
+    where old.tenant = current_setting('tadoku.tenant')
+      and old.expires_at < @cutoff
+    order by old.expires_at
+    limit @batch_size::integer
+    for update skip locked
+  );

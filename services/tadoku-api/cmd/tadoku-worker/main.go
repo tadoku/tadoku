@@ -27,6 +27,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/discord"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/observability"
@@ -164,6 +165,7 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		JobQueue:         jobqueue.NewService(jobqueue.NewRepository(pool)),
 		Email:            email.NewService(email.NewRepository(pool), sender, renderer),
 		IdentityExpiry:   identity.NewExpiry(identity.NewRepository(pool)),
+		OAuth:            oauth.NewService(oauth.NewRepository(pool), nil),
 		IdentityDeletion: identity.NewDeletion(identity.NewRepository(pool)),
 		Profile:          profile.NewService(profile.NewRepository(pool), identity.NewReader(pool)),
 		Logs:             logs.NewService(logs.NewLogsRepository(pool)),

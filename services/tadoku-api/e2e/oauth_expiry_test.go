@@ -71,10 +71,12 @@ func TestOAuthExpiryBatches(t *testing.T) {
 			from grants cross join deadlines
 		), devices as (
 			insert into oauth_device_codes (tenant, device_code_hash, user_code, app_id, scopes, expires_at)
-			select tenant, repeat(lower(suffix), 64), repeat(suffix, 8), app_id, '{}', expiry from grants cross join deadlines
+			select tenant, repeat(lower(suffix), 64), repeat(suffix, 8), app_id, '{}', expiry
+			from grants cross join deadlines
 		)
 		insert into oauth_tokens (tenant, grant_id, lineage_id, kind, token_hash, scopes, expires_at)
-		select tenant, id, id, 'access', repeat(lower(suffix), 64), '{}'::text[], expiry from grants cross join deadlines
+		select tenant, id, id, 'access', repeat(lower(suffix), 64), '{}'::text[], expiry
+		from grants cross join deadlines
 		union all
 		select tenant, id, id, 'access', lpad(n::text, 64, '0'), '{}', $3 - interval '1 day'
 		from grants cross join generate_series(1, 100) as n`, identityBranchA, identityBranchB, cutoff)
@@ -218,7 +220,8 @@ func TestOAuthExpiryDuringRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := tx.Exec(ctx, `select 1 from oauth_tokens
-		where tenant = $1 and (kind = 'refresh' or token_hash = repeat('a', 64)) for update`, g.key.String()); err != nil {
+		where tenant = $1 and (kind = 'refresh' or token_hash = repeat('a', 64))
+		for update`, g.key.String()); err != nil {
 		_ = tx.Rollback(context.Background())
 		t.Fatal(err)
 	}

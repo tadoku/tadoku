@@ -12,7 +12,7 @@
 \*   services/tadoku-api/features/oauth/refresh_service.go (refresh, Revoke)
 \*   services/tadoku-api/sql/oauth/token.sql (FindAuthorizationCode, UseAuthorizationCode, RevokeLineage)
 \*   services/tadoku-api/sql/oauth/token.sql (FindToken, LockGrantByID, UseRefreshToken)
-\*   services/tadoku-api/sql/oauth/oauth.sql (RevokeGrant)
+\*   services/tadoku-api/sql/oauth/oauth.sql (RevokeGrant, PurgeExpiredAuthorizationCodes)
 \*   services/tadoku-api/features/oauth/oauth_service.go (RevokeDevelopmentToken)
 \*   services/tadoku-api/features/oauth/oauth_apps_service.go (RemoveConnection, EndUserGrants, DeleteApp)
 \*   services/tadoku-api/features/oauth/moderation_service.go (Moderate)
@@ -35,20 +35,21 @@
 \* Lifetimes are deadlines that lapse through their own actions, so TLC tries
 \* every point: a code's 60 s (5 minutes on the code page) and a rotated
 \* refresh token's 30 s grace window. Access token expiry (1 hour) and refresh
-\* token expiry (90 days unused) only end tokens and are not modelled.
+\* token expiry (90 days unused) and deletion of expired tokens are outside
+\* the model. Revocation with an unknown token has no effect (a stuttering step).
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS Requests, Codes, MaxTokens
 
 VARIABLES
     revoked,        \* the grant is revoked: by its user, or by reuse detection
-    code,           \* each code: "none" before consent, "issued", or "used"
+    code,           \* each code: "none" before consent, "issued", "used" or "purged"
     expired,        \* each code's lifetime has lapsed
     tokens,         \* each token pair issued, in order: its lineage and state
     req,            \* each request: what it presents, and the code state its unlocked lookup saw
     redeemed,       \* ghost: successful redemptions of each code
     lateRedeem,     \* ghost: a code was redeemed after it expired
-    replayed,       \* ghost: each code was presented again after its use
+    replayed,       \* ghost: a replay found the used code on the second read
     reuse           \* ghost: a revoked refresh token, or one past its window, was presented
 
 vars == <<revoked, code, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
@@ -61,7 +62,7 @@ Accepts(t) == ~tokens[t].revoked /\ (~tokens[t].rotated \/ tokens[t].grace)
 
 TypeOK ==
     /\ revoked \in BOOLEAN
-    /\ code \in [Codes -> {"none", "issued", "used"}]
+    /\ code \in [Codes -> {"none", "issued", "used", "purged"}]
     /\ expired \in [Codes -> BOOLEAN]
     /\ \A t \in TokenIds : tokens[t] \in
            [lineage : Codes, rotated : BOOLEAN, grace : BOOLEAN, revoked : BOOLEAN]
@@ -98,13 +99,20 @@ InsertAuthorizationCode(c) ==
     /\ code' = [code EXCEPT ![c] = "issued"]
     /\ UNCHANGED <<revoked, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
 
-\* A code's lifetime lapses. A used code keeps its row, so a replay is still
-\* recognised after it expires.
+\* Expiry stops redemption. Replay detection lasts until the worker removes the row.
 CodeExpires(c) ==
     /\ code[c] # "none"
     /\ ~expired[c]
     /\ expired' = [expired EXCEPT ![c] = TRUE]
     /\ UNCHANGED <<revoked, code, tokens, req, redeemed, lateRedeem, replayed, reuse>>
+
+\* The worker can remove an expired code after 28 days, even between a
+\* request's two reads. The untimed model permits that at any point after expiry.
+PurgeExpiredAuthorizationCodes(c) ==
+    /\ expired[c]
+    /\ code[c] # "purged"
+    /\ code' = [code EXCEPT ![c] = "purged"]
+    /\ UNCHANGED <<revoked, expired, tokens, req, redeemed, lateRedeem, replayed, reuse>>
 
 \* A rotated refresh token's grace window closes.
 GraceEnds(t) ==
@@ -119,7 +127,7 @@ GraceEnds(t) ==
 \* concurrent request may use the code before this one takes the lock.
 FindAuthorizationCode(r, c) ==
     /\ req[r].pc = "idle"
-    /\ code[c] # "none"
+    /\ code[c] \in {"issued", "used"}
     /\ req' = [req EXCEPT ![r] = [pc |-> "code", target |-> c, seen |-> code[c]]]
     /\ UNCHANGED <<revoked, code, expired, tokens, redeemed, lateRedeem, replayed, reuse>>
 
@@ -195,7 +203,7 @@ RevokeGrant ==
 Rest == revoked /\ UNCHANGED vars
 
 Next ==
-    \/ \E c \in Codes : InsertAuthorizationCode(c) \/ CodeExpires(c)
+    \/ \E c \in Codes : InsertAuthorizationCode(c) \/ CodeExpires(c) \/ PurgeExpiredAuthorizationCodes(c)
     \/ \E t \in TokenIds : GraceEnds(t)
     \/ \E r \in Requests :
            \/ \E c \in Codes : FindAuthorizationCode(r, c)
@@ -219,7 +227,7 @@ CodeSingleUse == \A c \in Codes : redeemed[c] <= 1
 \* Rule 3: an expired code yields no tokens.
 CodeUnexpired == ~lateRedeem
 
-\* Rule 3: once a used code is presented again, no token issued from it, or
+\* Rule 3: once a replay finds a retained used code, no token issued from it, or
 \* rotated from one, stays live.
 ReplayRevokesIssued ==
     \A c \in Codes : replayed[c] => \A t \in TokenIds : tokens[t].lineage = c => tokens[t].revoked

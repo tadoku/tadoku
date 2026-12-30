@@ -202,7 +202,7 @@ with filters as not materialized (
     logs.language_code,
     logs.log_activity_id,
     logs.tags,
-    coalesce(logs.computed_score, logs.score) as score,
+    sum(coalesce(logs.computed_score, logs.score)::float8) as score,
     filters.language_codes is null or logs.language_code = any(filters.language_codes) as language_matches,
     filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids) as activity_matches,
     filters.tags is null or logs.tags && filters.tags as tag_matches
@@ -218,6 +218,8 @@ with filters as not materialized (
       or logs.language_code = any(filters.language_codes)
       or logs.log_activity_id = any(filters.activity_ids)
     )
+  group by logs.user_id, logs.language_code, logs.log_activity_id, logs.tags,
+    filters.language_codes, filters.activity_ids, filters.tags
 ), people as (
   select
     grouping(board.language_code) as by_activity,

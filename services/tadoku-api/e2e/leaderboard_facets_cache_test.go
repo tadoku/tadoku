@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestLeaderboardFacetsAreCachedUntilTheBoardChanges reads the filter counts of the running contest, the year and all
@@ -80,12 +81,22 @@ func TestLeaderboardFacetsAreCachedUntilTheBoardChanges(t *testing.T) {
 	}
 
 	send(user, http.MethodPost, "/immersion/logs", `{"registration_ids":["e0000000-0000-4000-8000-0000000000d1"],`+
-		`"language_code":"eng","activity_id":2,"duration_seconds":300,"tags":["zine"]}`)
+		`"language_code":"eng","activity_id":2,"duration_seconds":300,"tags":["novel"]}`)
 
 	for _, board := range boards {
 		got := send(guest, http.MethodGet, board.facets, "")
-		if !strings.Contains(got, `"zine"`) || got == before[board.name] {
-			t.Errorf("%s after a new log still serves the counts from before: %s", board.name, got)
+		if !strings.Contains(got, `"zine"`) || !strings.Contains(got, `"novel"`) {
+			t.Errorf("%s after a new log should count both the edit and the log: %s", board.name, got)
+		}
+	}
+
+	send(user, http.MethodPut, "/immersion/logs/d0000000-0000-4000-8000-0000000000d1",
+		`{"duration_seconds":600,"tags":["manga","weekly"]}`)
+	s.clock.Advance(time.Minute)
+	for _, board := range boards {
+		got := send(guest, http.MethodGet, board.facets, "")
+		if !strings.Contains(got, `"weekly"`) || strings.Contains(got, `"zine"`) {
+			t.Errorf("%s still serves stale tags after one minute: %s", board.name, got)
 		}
 	}
 }

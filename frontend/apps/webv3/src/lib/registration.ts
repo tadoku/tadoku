@@ -97,7 +97,7 @@ export function useSaveRegistration() {
 export function registrationChanges(contestId: string, userId: string) {
   return {
     // The contest page and the log submission form both need the saved languages on their first render.
-    refetchNow: [contestRegistrations(contestId), logKeys.ownerRegistrations(userId, userId)],
+    refetchNow: [contestRegistrations(contestId), logKeys.ownerRegistrations(userId)],
     // Dropping a language detaches its logs, which can move points on any board and change other participants' ranks.
     refetch: [
       leaderboardKeys.standings,

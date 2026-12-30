@@ -8,6 +8,10 @@ import { sessionChange } from './session-change'
 async function openContests(page: Page, context: BrowserContext, contestId: string) {
   await page.goto('/admin')
   await hydrated(page)
+  return openModeration(page, context, contestId)
+}
+
+async function openModeration(page: Page, context: BrowserContext, contestId: string) {
   await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Moderation' }).click()
   await page.getByRole('combobox', { name: 'Contest type' }).selectOption('community')
   await expect(page).toHaveURL(url => url.searchParams.get('type') === 'community')
@@ -105,6 +109,55 @@ test('contest moderation follows the selected reader and closes on loss of admin
   await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
   const response = await page.goto('/admin/contests')
   expect(response?.status()).toBe(404)
+})
+
+test('an admin sees changed languages on the user and log forms without a reload', async ({ adminContext, readerContext }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  const log = await submitLog(readerContext, contest.id, 'A listening break')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1920, height: 1000 })
+  await page.goto(`/logs/${log.id}/contests`)
+  await hydrated(page)
+  const choice = page.getByRole('checkbox', { name: new RegExp(contest.title) })
+  await expect(choice).toBeEnabled()
+  const logStep = await page.evaluate(() => history.length)
+  const start = await page.evaluate(() => performance.timeOrigin)
+
+  await page.getByRole('button', { name: admin.name, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Users' }).click()
+  const search = page.getByRole('searchbox', { name: 'Name or email' })
+  await search.fill(reader.name)
+  await search.press('Enter')
+  await page.getByRole('list', { name: /Users matching/ }).getByRole('link', { name: new RegExp(reader.name) }).click()
+  const contests = page.getByRole('region', { name: 'Contests' })
+  const row = contests.getByRole('row').filter({ hasText: contest.title })
+  const first = contests.getByRole('table').getByRole('link').first()
+  await expect(first).toBeVisible()
+  while (!await row.count()) {
+    const href = await first.getAttribute('href')
+    await contests.getByRole('link', { name: 'Next page' }).click()
+    await expect.poll(() => first.getAttribute('href')).not.toBe(href)
+  }
+  await expect(row).toContainText('Japanese')
+  const userStep = await page.evaluate(() => history.length)
+
+  const picker = await openModeration(page, adminContext, contest.id)
+  await picker.selectOption(contest.id)
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Update registration' }).click()
+  await page.getByRole('combobox', { name: 'Languages' }).fill('Spanish')
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove Japanese' }).click()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText(/0 logs · Spanish/)).toBeVisible()
+
+  await page.evaluate(step => history.go(step - history.length), userStep)
+  await expect.soft(row).toContainText('Spanish')
+  await page.evaluate(steps => history.go(steps), logStep - userStep)
+  await expect(choice).toBeDisabled()
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(start)
 })
 
 test('reopening an original log after changing sessions discards the pending admin response', async ({ adminContext, readerCookies }) => {

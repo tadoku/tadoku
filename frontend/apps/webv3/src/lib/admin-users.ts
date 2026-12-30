@@ -316,6 +316,7 @@ const usersKey = [...adminKeys.all, 'users']
 const userKey = [...adminKeys.all, 'user']
 const userCountKey = [...adminKeys.all, 'user-count']
 const userAuditKey = [...adminKeys.all, 'user-audit-events']
+export const userContestsKey = [...adminKeys.all, 'user-contests']
 
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({
@@ -367,7 +368,7 @@ export const userSignInsQuery = (id: string, page: number) => queryOptions({
  * loads. A refusal reads the viewer again, which closes the admin pages once the session isn't an administrator's.
  */
 export const userContestsQuery = (id: string, filter: UserContestFilter, page: number) => queryOptions({
-  queryKey: [...adminKeys.all, 'user-contests', id, filter, page],
+  queryKey: [...userContestsKey, id, filter, page],
   queryFn: async ({ client }): Promise<Read<UserContestPage>> => {
     const answer: Read<UserContestPage> | Response = await getUserContests({ data: { id, filter, page } })
     if (!(answer instanceof Response)) return answer

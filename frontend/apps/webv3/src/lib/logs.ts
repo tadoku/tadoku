@@ -136,7 +136,7 @@ export const logKeys = {
   log: (id: string) => [...logKeys.logs, id],
   tagSuggestions: (accountId: string) => ['tag-suggestions', accountId],
   options: (accountId: string) => ['log-options', accountId],
-  ownerRegistrations: (accountId: string, ownerId: string) => ['owner-registrations', accountId, ownerId],
+  ownerRegistrations: (ownerId: string) => ['owner-registrations', ownerId],
 }
 
 /**
@@ -164,7 +164,7 @@ export const logOptionsQuery = (accountId: string) => queryOptions({
 
 /** The registrations the draft's account can submit a log of `ownerId` to: the owner's ongoing ones, whoever is viewing. */
 export const ownerRegistrationsQuery = (accountId: string, ownerId: string) => queryOptions({
-  queryKey: logKeys.ownerRegistrations(accountId, ownerId),
+  queryKey: [...logKeys.ownerRegistrations(ownerId), accountId],
   queryFn: () => getOwnerRegistrations({ data: { viewerId: accountId, ownerId } }),
   retry: false,
   staleTime: Infinity,

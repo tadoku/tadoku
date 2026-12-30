@@ -131,7 +131,7 @@ export function ContestProfile({ profile, page, filters }: { profile: Found; pag
   )
 }
 
-// After the dialog closes, the contest success handler schedules focus on Logs.
+// As the dialog closes, the contest success handler schedules focus on Logs.
 // A later summary refresh can remove that heading while it still has focus.
 function restoreActivityFocus(section: HTMLElement | null) {
   if (section || document.activeElement?.id !== 'contest-profile-logs') return

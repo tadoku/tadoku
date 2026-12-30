@@ -202,6 +202,9 @@ export const AdminContentPublishing = withPaperForm({
                 if (length > 200) return 'Use at most 200 characters for the slug.'
                 if (slug.includes('/') || slug.includes('\\')) return 'Remove slashes and backslashes from the slug.'
                 if (slug === '..') return 'The slug “..” is reserved.'
+                if (!saved && kind === 'pages' && namespace === defaultNamespace && slug === 'manual') {
+                  return 'The Guide already uses this address.'
+                }
                 return undefined
               },
             }}

@@ -30,3 +30,23 @@ test('a one-character slug opens for correction without losing the draft', async
   await expect(page.getByRole('textbox', { name: /^Content/ })).toContainText('Weekend reading')
   await expect(publishing(page).getByText('/blog/posts/📖本', { exact: true })).toBeVisible()
 })
+
+test('a new Tadoku page must use an address other than the Guide’s', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  await proveBranch(adminContext)
+  const page = await adminContext.newPage()
+  await page.goto('/admin/pages/tadoku/new')
+  await adminHydrated(page)
+  await titleBox(page).fill('Manual')
+  await typeContent(page, /^Content/, '<p>Reading notes</p>')
+  const publish = publishing(page).getByRole('button', { name: 'Publish', exact: true })
+  await publish.click()
+  await expect(publishing(page).getByText('The Guide already uses this address.')).toBeVisible()
+  await expect(slugBox(page)).toBeFocused()
+
+  const slug = `manual-${unique()}`
+  await slugBox(page).fill(slug)
+  await publish.click()
+  await expect(publishing(page).getByRole('link', { name: `/pages/${slug}` })).toBeVisible()
+  await expect(titleBox(page)).toHaveValue('Manual')
+})

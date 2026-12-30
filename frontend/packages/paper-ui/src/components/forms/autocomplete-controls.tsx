@@ -257,6 +257,19 @@ export interface TagsInputProps extends Omit<AutocompleteMultiInputProps<string>
   readonly formatOption?: (tag: string) => string;
 }
 
+function tagKey(value: string) {
+  // Scan in from each end so a run of spaces inside a tag is never retried as a suffix.
+  const space = /\p{White_Space}/u;
+  let start = 0;
+  let end = value.length;
+  while (start < end && space.test(value.charAt(start))) start++;
+  while (end > start && space.test(value.charAt(end - 1))) end--;
+  // Unicode simple lowercase keeps comparison independent of the locale and surrounding letters.
+  return [...value.slice(start, end)]
+    .map(character => String.fromCodePoint(character.toLowerCase().codePointAt(0)!))
+    .join("");
+}
+
 export function TagsInput({
   label,
   hint,
@@ -284,19 +297,16 @@ export function TagsInput({
   const chipsRef = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   const atLimit = maxSelections !== undefined && values.length >= maxSelections;
-  // Unicode simple lowercase keeps comparison independent of the locale and surrounding letters.
-  const tagKey = (value: string) => [...value.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, "")]
-    .map(character => String.fromCodePoint(character.toLowerCase().codePointAt(0)!))
-    .join("");
   const candidate = query.trim();
+  const candidateKey = tagKey(candidate);
   const knownTags = [...new Map(options.filter(value => value.trim()).map(value => [tagKey(value), value.trim()])).values()];
-  const alreadySelected = values.some(value => tagKey(value) === tagKey(candidate));
-  const existingTag = knownTags.find(value => tagKey(value) === tagKey(candidate));
+  const alreadySelected = values.some(value => tagKey(value) === candidateKey);
+  const existingTag = knownTags.find(value => tagKey(value) === candidateKey);
   const typedTag = atLimit || alreadySelected ? "" : existingTag ?? candidate;
   const canCreate = Boolean(typedTag) && !existingTag;
   const suggestions = knownTags.filter(value =>
     !values.some(selected => tagKey(selected) === tagKey(value)) &&
-    (!candidate || (match ? match(value, query) : tagKey(value).includes(tagKey(candidate))))
+    (!candidate || (match ? match(value, query) : tagKey(value).includes(candidateKey)))
   ).slice(0, maxResults);
   const items = canCreate ? [...suggestions, candidate] : suggestions;
   // Base UI tracks the highlight by index. Keep each surviving row in its slot

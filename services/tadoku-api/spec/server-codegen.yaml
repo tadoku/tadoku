@@ -119,6 +119,7 @@ output-options:
     - IdentityOAuthAppSecretRegenerate
     - IdentityOAuthConnectionList
     - IdentityOAuthConnectionDelete
+    - IdentityOAuthConnectionAllowLogAttribution
     - IdentityOAuthAuthorizationFind
     - IdentityOAuthAuthorizationDecide
     - IdentityOAuthDeviceFind

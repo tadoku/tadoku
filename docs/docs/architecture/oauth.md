@@ -117,6 +117,11 @@ them.
 - A connection is an active grant. Connected apps hides rejected apps and
   shows each connection's scopes narrowed to what the app still allows.
   Removing one revokes the grant and its tokens.
+- A learner can agree to public log credit when granting a published app
+  `logs:write` through either sign-in flow. Only a decision that follows the
+  disclosure sends `allow_log_attribution`. Existing connections can opt in
+  from Connected apps. Publication and automatic approvals leave the learner’s
+  choice unchanged. A new grant never inherits a revoked grant’s choice.
 - Completing a password recovery ends every grant of the account and its
   tokens in the recovery's transaction, with `oauth-apps` on or off, and
   audits each with source `password_recovery`.

@@ -4780,6 +4780,43 @@ paths:
           $ref: '#/components/responses/IdentityOAuthRejected'
         '503':
           $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/connections/{app_id}/log-attribution:
+    put:
+      operationId: IdentityOAuthConnectionAllowLogAttribution
+      summary: Allow the app’s name to appear on future logs added through this connection
+      description: >-
+        Requires an active grant and a published, active app that can still write logs. Does not change past logs.
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/connections/{app_id}/log-attribution
+      x-legacy-operation-id: IdentityOAuthConnectionAllowLogAttribution
+      parameters:
+      - name: app_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'
   /identity/oauth/authorization:
     get:
       operationId: IdentityOAuthAuthorizationFind
@@ -7765,6 +7802,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/IdentityOAuthScope'
+        log_attribution:
+          description: Present for active published apps with log write access. True after the learner agrees to public credit.
+          type: boolean
         connected_at:
           type: string
           format: date-time
@@ -7821,6 +7861,9 @@ components:
         granted:
           description: The user already allowed every requested scope; approve without asking.
           type: boolean
+        disclose_log_attribution:
+          description: Show the public credit disclosure when asking for new write access to a published app.
+          type: boolean
         granted_scopes:
           description: The scopes the user already allowed this app, empty on a first visit.
           type: array
@@ -7856,6 +7899,9 @@ components:
           maxLength: 8192
         allow:
           type: boolean
+        allow_log_attribution:
+          description: Set only when the learner allowed write access after seeing the public credit disclosure.
+          type: boolean
       required:
       - query
       - allow
@@ -7867,6 +7913,9 @@ components:
           type: string
           maxLength: 32
         allow:
+          type: boolean
+        allow_log_attribution:
+          description: Set only when the learner allowed write access after seeing the public credit disclosure.
           type: boolean
       required:
       - user_code

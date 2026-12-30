@@ -27,7 +27,7 @@ func (s *server) IdentityOAuthAuthorizationFind(
 
 func wireConsent(authorization api.OAuthAuthorization) openapi.IdentityOAuthConsent {
 	consent := authorization.Consent
-	return openapi.IdentityOAuthConsent{
+	response := openapi.IdentityOAuthConsent{
 		AppId:            consent.AppID,
 		AppName:          consent.AppName,
 		OwnerDisplayName: authorization.OwnerDisplayName,
@@ -38,6 +38,10 @@ func wireConsent(authorization api.OAuthAuthorization) openapi.IdentityOAuthCons
 		GrantedScopes:    wireScopes(consent.GrantedScopes),
 		Full:             consent.Full,
 	}
+	if consent.DiscloseLogAttribution {
+		response.DiscloseLogAttribution = &consent.DiscloseLogAttribution
+	}
+	return response
 }
 
 func (s *server) IdentityOAuthAuthorizationDecide(
@@ -45,12 +49,13 @@ func (s *server) IdentityOAuthAuthorizationDecide(
 	request openapi.IdentityOAuthAuthorizationDecideRequestObject,
 ) (openapi.IdentityOAuthAuthorizationDecideResponseObject, error) {
 	var query string
-	var allow bool
+	var answer api.OAuthAnswer
 	if request.Body != nil {
-		query, allow = request.Body.Query, request.Body.Allow
+		query, answer.Allow = request.Body.Query, request.Body.Allow
+		answer.AllowLogAttribution = request.Body.AllowLogAttribution != nil && *request.Body.AllowLogAttribution
 	}
 
-	location, err := s.application.DecideOAuthAuthorization(ctx, identityCookies(ctx), query, allow)
+	location, err := s.application.DecideOAuthAuthorization(ctx, identityCookies(ctx), query, answer)
 	if err != nil {
 		s.logOperationError(ctx, "decide OAuth authorize request", err)
 		return nil, err
@@ -75,11 +80,12 @@ func (s *server) IdentityOAuthDeviceDecide(
 	request openapi.IdentityOAuthDeviceDecideRequestObject,
 ) (openapi.IdentityOAuthDeviceDecideResponseObject, error) {
 	var userCode string
-	var allow bool
+	var answer api.OAuthAnswer
 	if request.Body != nil {
-		userCode, allow = request.Body.UserCode, request.Body.Allow
+		userCode, answer.Allow = request.Body.UserCode, request.Body.Allow
+		answer.AllowLogAttribution = request.Body.AllowLogAttribution != nil && *request.Body.AllowLogAttribution
 	}
-	if err := s.application.DecideOAuthDevice(ctx, identityCookies(ctx), userCode, allow); err != nil {
+	if err := s.application.DecideOAuthDevice(ctx, identityCookies(ctx), userCode, answer); err != nil {
 		s.logOperationError(ctx, "decide OAuth device sign-in", err)
 		return nil, err
 	}

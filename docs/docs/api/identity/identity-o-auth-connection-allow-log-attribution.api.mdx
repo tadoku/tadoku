@@ -1,0 +1,70 @@
+---
+id: identity-o-auth-connection-allow-log-attribution
+title: "Allow the app’s name to appear on future logs added through this connection"
+description: "Requires an active grant and a published, active app that can still write logs. Does not change past logs. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401."
+sidebar_label: "Allow the app’s name to appear on future logs added through this connection"
+hide_title: true
+hide_table_of_contents: true
+api: eJztWs1uGzcQfpUBTwnASHLi9LA+uX9A0AAtnAQ9GIIw5o52Ga9IhpyV4goL9DX6en2SYri7suSfAr01wF5smZwZDr+Z71vBs3vlA0Vk6927UhXqXUmOLd/9etly/YN3jozsXTaN37331SVztDetLCmtSkom2pD/KtQVfWltpAToAA3bLUEV0TGgKwEhtDeNTTWVetzFEIBrZDDoILFtGthFywSNr9IMfvSUwHkGU6OrCAImHra+p9q6Ergm8Nhy/QpDSLBusJrB77VtCCyDTeDXa1j7mA0NNg1FDT7mJYSqpcS6DzJiAOjSjmKC88X5BXiuKe5sIkCI9EXsYWe59i0DQqKUxKUiFvuzmdKKsUqquFZ2gFEttUpk2iifi+u9Mt7fWhJwVXG97JZaBYy4IaaYsoHDDalCYQgrWyqtrEAbkGulVewRLlXBsSWtkqlpg6rYK74L4pU4WlcprdY+bpBVodo2R9ng1/fkKjn1zXedHBspBe8SJXF/vTiXX6f1/NAaQympTqvzxeLx/tWASKTPZJjkGOMdk2OxxRAaazKo889JHPaP8/U34qq0ClFKwLZPx/iSHp8nkAg6qxEGDdZtsbHlatyCF9Ivb4A9nC+kbyIaQfZl34NjgB4deCHpRt+cGBrvDEUHYngByfhA6XDiuJuGjYtDBpFKG8nwqo02H7azTWkwPtgZo0vTjRvw6eo9IENjHWkwvnVMJayj38DZLCfd2I3lVSQ0NZVFdkaTDQGbSFjegd+5BG/FOvU+zvOq59ngEIIwIrUpkCupFB6MlcukqFHYBqax5BgSmUgsQEYKDRqawQ06R+VqOLkAHFYOuRh0ma6RkElCDsTtkxqR8tFW1ol7T3Yjdcu3RZcJB8kyzeBnIakDobeP9g8aGaihdbfO79yqT7UYUl7ZUi64sSlZV2nJW/LIFx08ni5XASclei6GXM07OoC5wTtoE138Z7QvIDE2tBr0oxBNA+sAK7ROEEcR26x0RYaoP2LdNs19cKnW67fSTy4HlVRiyp33EUt/2w71ZLGOfkslWM4K9UApjpThu3OtyLUbEbBHZMtSdMo2pdUDSinRpBPGHLkdo6y0epIgQ8iThh+POUCstDrtxaND+u5SWp02iSR2DPoQUzDNz7GtNbQS2VkNgR6s0tcw3OZ4tU15ievomRsq1bLTSmh8JHHWMVUUBWnr7EbQPeu02lBKWNFT2n1UkbPFYtF1x8J/ffBcasWWG3HND+ufYvTxalB11XVd1u2zSbcn3Z50e9LtSbe/Kd1+M+n2pNuTbk+6Pen2N6XbT/wfZdLtSbcn3Z50e9Lt/61uv52+b0+6Pen2pNuTbn9Dup2P4drL3Dq0WWZlTlqo+Th+nefp8Nwc5thpvu8nq9288dUrPBlnJ4rbcQzbxkYVqmYOqZjPObfcDEOYY7BzuXN02KjuaLz7QcR/1Pf7Ie/h/hjsL3Q3TnR7E6XHeW9/wqF8cjfr1j77DyiMl3qFwT4xfK9s4n6IrcfRdBKGG7+leJeZk4jZuipBfjCg4SSMkTv3Qc5mi9lC5r3BJ95gfqYN+eUXAEZ2/v3nXyk/QDKbQyCM4B2sW25jP70HLEUVpHPaqgaubYL7KjzMfn//YJ3eIrjXMKavPA8NWic1yR25H1r86A0DrXLy/beTsc2VVsXhFYKHnb7UqvaJJcp+f4OJPsWm62T5S0tR3lNYarXFaPFGGu96r0qb5HOpijU2if6lfC+G+pUv4bmLjHxwkvsWm1b+Ulrd0t39iw+dSE1NWFLMGfSbl8ZQ4CO3R9/ChJEHUfjt00cRwkc8vM08HD5I9CdTekDJMUH52elnfPb7nuZdd7Dvt571GO44WgtEy67r/gFSEcbS
+sidebar_class_name: "put api-method"
+info_path: api/identity/identity-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Allow the app’s name to appear on future logs added through this connection"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/identity/oauth/connections/{app_id}/log-attribution"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Requires an active grant and a published, active app that can still write logs. Does not change past logs. Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation answers 404; otherwise a request without a session gets 401.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./identity-o-auth-connection-allow-log-attribution.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./identity-o-auth-connection-allow-log-attribution.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./identity-o-auth-connection-allow-log-attribution.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

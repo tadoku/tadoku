@@ -93,6 +93,8 @@ select
   oauth_apps.status,
   oauth_apps.status_reason,
   oauth_apps.status_changed_at,
+  oauth_apps.published,
+  oauth_grants.allow_log_attribution,
   oauth_grants.scopes as grant_scopes,
   oauth_apps.scopes as app_scopes,
   oauth_grants.created_at,
@@ -106,6 +108,22 @@ where oauth_grants.tenant = current_setting('tadoku.tenant')
   and oauth_grants.state = 'active'
   and oauth_apps.status <> 'rejected'
 order by oauth_grants.created_at desc, oauth_apps.id;
+
+-- name: AllowLogAttribution :one
+update oauth_grants
+set allow_log_attribution = true
+from oauth_apps
+where oauth_grants.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.user_id = @user_id
+  and oauth_grants.app_id = @app_id
+  and oauth_grants.state = 'active'
+  and 'logs:write' = any(oauth_grants.scopes)
+  and oauth_apps.tenant = oauth_grants.tenant
+  and oauth_apps.id = oauth_grants.app_id
+  and oauth_apps.published
+  and oauth_apps.status in ('needs_review', 'approved')
+  and 'logs:write' = any(oauth_apps.scopes)
+returning oauth_grants.id;
 
 -- name: TouchGrant :exec
 update oauth_grants

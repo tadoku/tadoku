@@ -16,6 +16,7 @@ select
   oauth_apps.id,
   oauth_apps.owner_user_id,
   oauth_apps.name,
+  oauth_apps.published,
   oauth_apps.status,
   oauth_apps.scopes,
   oauth_apps.redirect_uris,
@@ -29,6 +30,7 @@ type FindAuthorizeAppRow struct {
 	ID           pgtype.UUID
 	OwnerUserID  pgtype.UUID
 	Name         string
+	Published    bool
 	Status       string
 	Scopes       []string
 	RedirectUris []string
@@ -42,6 +44,7 @@ func (q *Queries) FindAuthorizeApp(ctx context.Context, clientID string) (FindAu
 		&i.ID,
 		&i.OwnerUserID,
 		&i.Name,
+		&i.Published,
 		&i.Status,
 		&i.Scopes,
 		&i.RedirectUris,
@@ -118,6 +121,7 @@ select
   oauth_apps.id,
   oauth_apps.owner_user_id,
   oauth_apps.name,
+  oauth_apps.published,
   oauth_apps.status,
   oauth_apps.scopes,
   oauth_apps.redirect_uris,
@@ -132,6 +136,7 @@ type LockAuthorizeAppRow struct {
 	ID           pgtype.UUID
 	OwnerUserID  pgtype.UUID
 	Name         string
+	Published    bool
 	Status       string
 	Scopes       []string
 	RedirectUris []string
@@ -145,6 +150,7 @@ func (q *Queries) LockAuthorizeApp(ctx context.Context, clientID string) (LockAu
 		&i.ID,
 		&i.OwnerUserID,
 		&i.Name,
+		&i.Published,
 		&i.Status,
 		&i.Scopes,
 		&i.RedirectUris,

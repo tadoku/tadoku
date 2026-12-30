@@ -1308,6 +1308,9 @@ type IdentityOAuthAuthorization struct {
 type IdentityOAuthAuthorizationDecision struct {
 	Allow bool `json:"allow"`
 
+	// AllowLogAttribution Set only when the learner allowed write access after seeing the public credit disclosure.
+	AllowLogAttribution *bool `json:"allow_log_attribution,omitempty"`
+
 	// Query The authorize request's query string, as the find operation received it.
 	Query string `json:"query"`
 }
@@ -1319,8 +1322,11 @@ type IdentityOAuthConnection struct {
 	ConnectedAt time.Time          `json:"connected_at"`
 
 	// LastUsedAt Absent until the app first uses the connection.
-	LastUsedAt       *time.Time `json:"last_used_at,omitempty"`
-	OwnerDisplayName string     `json:"owner_display_name"`
+	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
+
+	// LogAttribution Present for active published apps with log write access. True after the learner agrees to public credit.
+	LogAttribution   *bool  `json:"log_attribution,omitempty"`
+	OwnerDisplayName string `json:"owner_display_name"`
 
 	// Scopes The permissions the user allowed that the app may still use.
 	Scopes []IdentityOAuthScope `json:"scopes"`
@@ -1346,6 +1352,9 @@ type IdentityOAuthConsent struct {
 	// CodePage The code goes to Tadoku's code page for the user to paste into the app.
 	CodePage bool `json:"code_page"`
 
+	// DiscloseLogAttribution Show the public credit disclosure when asking for new write access to a published app.
+	DiscloseLogAttribution *bool `json:"disclose_log_attribution,omitempty"`
+
 	// Full The app already has 25 connected users and Tadoku has not approved it.
 	Full bool `json:"full"`
 
@@ -1366,6 +1375,9 @@ type IdentityOAuthConsent struct {
 // IdentityOAuthDeviceDecision defines model for IdentityOAuthDeviceDecision.
 type IdentityOAuthDeviceDecision struct {
 	Allow bool `json:"allow"`
+
+	// AllowLogAttribution Set only when the learner allowed write access after seeing the public credit disclosure.
+	AllowLogAttribution *bool `json:"allow_log_attribution,omitempty"`
 
 	// UserCode The code as the user entered it.
 	UserCode string `json:"user_code"`
@@ -3373,6 +3385,9 @@ type ServerInterface interface {
 	// IdentityOAuthConnectionDelete Remove an app's access to the signed-in account, ending all its tokens
 	// (DELETE /identity/oauth/connections/{app_id})
 	IdentityOAuthConnectionDelete(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
+	// IdentityOAuthConnectionAllowLogAttribution Allow the app’s name to appear on future logs added through this connection
+	// (PUT /identity/oauth/connections/{app_id}/log-attribution)
+	IdentityOAuthConnectionAllowLogAttribution(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID)
 	// IdentityOAuthDeviceFind Check the code of a device sign-in and describe the consent it needs
 	// (GET /identity/oauth/device)
 	IdentityOAuthDeviceFind(w http.ResponseWriter, r *http.Request, params IdentityOAuthDeviceFindParams)
@@ -4883,6 +4898,32 @@ func (siw *ServerInterfaceWrapper) IdentityOAuthConnectionDelete(w http.Response
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.IdentityOAuthConnectionDelete(w, r, appId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IdentityOAuthConnectionAllowLogAttribution operation middleware
+func (siw *ServerInterfaceWrapper) IdentityOAuthConnectionAllowLogAttribution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "app_id" -------------
+	var appId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "app_id", r.PathValue("app_id"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "app_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IdentityOAuthConnectionAllowLogAttribution(w, r, appId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8049,6 +8090,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/apps/{id}/secret", wrapper.IdentityOAuthAppSecretRegenerate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/connections", wrapper.IdentityOAuthConnectionList)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/identity/oauth/connections/{app_id}", wrapper.IdentityOAuthConnectionDelete)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/identity/oauth/connections/{app_id}/log-attribution", wrapper.IdentityOAuthConnectionAllowLogAttribution)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/authorization", wrapper.IdentityOAuthAuthorizationFind)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/identity/oauth/authorization", wrapper.IdentityOAuthAuthorizationDecide)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/identity/oauth/device", wrapper.IdentityOAuthDeviceFind)
@@ -10384,6 +10426,94 @@ func (response IdentityOAuthConnectionDelete404JSONResponse) VisitIdentityOAuthC
 type IdentityOAuthConnectionDelete503JSONResponse IdentityOAuthErrorResponse
 
 func (response IdentityOAuthConnectionDelete503JSONResponse) VisitIdentityOAuthConnectionDeleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionAllowLogAttributionRequestObject struct {
+	AppId openapi_types.UUID `json:"app_id"`
+}
+
+type IdentityOAuthConnectionAllowLogAttributionResponseObject interface {
+	VisitIdentityOAuthConnectionAllowLogAttributionResponse(w http.ResponseWriter) error
+}
+
+type IdentityOAuthConnectionAllowLogAttribution204Response struct {
+}
+
+func (response IdentityOAuthConnectionAllowLogAttribution204Response) VisitIdentityOAuthConnectionAllowLogAttributionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type IdentityOAuthConnectionAllowLogAttribution400JSONResponse struct {
+	IdentityOAuthRejectedJSONResponse
+}
+
+func (response IdentityOAuthConnectionAllowLogAttribution400JSONResponse) VisitIdentityOAuthConnectionAllowLogAttributionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionAllowLogAttribution401JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionAllowLogAttribution401JSONResponse) VisitIdentityOAuthConnectionAllowLogAttributionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionAllowLogAttribution403JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionAllowLogAttribution403JSONResponse) VisitIdentityOAuthConnectionAllowLogAttributionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionAllowLogAttribution404JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionAllowLogAttribution404JSONResponse) VisitIdentityOAuthConnectionAllowLogAttributionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IdentityOAuthConnectionAllowLogAttribution503JSONResponse IdentityOAuthErrorResponse
+
+func (response IdentityOAuthConnectionAllowLogAttribution503JSONResponse) VisitIdentityOAuthConnectionAllowLogAttributionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response); err != nil {
@@ -14746,6 +14876,9 @@ type StrictServerInterface interface {
 	// IdentityOAuthConnectionDelete Remove an app's access to the signed-in account, ending all its tokens
 	// (DELETE /identity/oauth/connections/{app_id})
 	IdentityOAuthConnectionDelete(ctx context.Context, request IdentityOAuthConnectionDeleteRequestObject) (IdentityOAuthConnectionDeleteResponseObject, error)
+	// IdentityOAuthConnectionAllowLogAttribution Allow the app’s name to appear on future logs added through this connection
+	// (PUT /identity/oauth/connections/{app_id}/log-attribution)
+	IdentityOAuthConnectionAllowLogAttribution(ctx context.Context, request IdentityOAuthConnectionAllowLogAttributionRequestObject) (IdentityOAuthConnectionAllowLogAttributionResponseObject, error)
 	// IdentityOAuthDeviceFind Check the code of a device sign-in and describe the consent it needs
 	// (GET /identity/oauth/device)
 	IdentityOAuthDeviceFind(ctx context.Context, request IdentityOAuthDeviceFindRequestObject) (IdentityOAuthDeviceFindResponseObject, error)
@@ -16148,6 +16281,32 @@ func (sh *strictHandler) IdentityOAuthConnectionDelete(w http.ResponseWriter, r 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IdentityOAuthConnectionDeleteResponseObject); ok {
 		if err := validResponse.VisitIdentityOAuthConnectionDeleteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IdentityOAuthConnectionAllowLogAttribution operation middleware
+func (sh *strictHandler) IdentityOAuthConnectionAllowLogAttribution(w http.ResponseWriter, r *http.Request, appId openapi_types.UUID) {
+	var request IdentityOAuthConnectionAllowLogAttributionRequestObject
+
+	request.AppId = appId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.IdentityOAuthConnectionAllowLogAttribution(ctx, request.(IdentityOAuthConnectionAllowLogAttributionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IdentityOAuthConnectionAllowLogAttribution")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IdentityOAuthConnectionAllowLogAttributionResponseObject); ok {
+		if err := validResponse.VisitIdentityOAuthConnectionAllowLogAttributionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

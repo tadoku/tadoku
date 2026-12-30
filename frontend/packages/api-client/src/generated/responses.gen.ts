@@ -114,6 +114,7 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'POST /identity/oauth/apps/{id}/secret': { 200: true },
   'GET /identity/oauth/connections': { 200: true },
   'DELETE /identity/oauth/connections/{app_id}': { 204: false },
+  'PUT /identity/oauth/connections/{app_id}/log-attribution': { 204: false },
   'GET /identity/oauth/authorization': { 200: true },
   'POST /identity/oauth/authorization': { 200: true },
   'GET /identity/oauth/device': { 200: true },

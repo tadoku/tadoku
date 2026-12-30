@@ -171,14 +171,16 @@ type CreatedApp struct {
 // Connection is an active grant as its user sees it. Status is never AppRejected, and Scopes are those the app may
 // still use.
 type Connection struct {
-	AppID       uuid.UUID
-	AppName     string
-	OwnerID     uuid.UUID
-	Status      AppStatus
-	Scopes      []Scope
-	ConnectedAt time.Time
-	LastUsedAt  *time.Time
-	appScopes   []Scope
+	published      bool
+	LogAttribution *bool
+	AppID          uuid.UUID
+	AppName        string
+	OwnerID        uuid.UUID
+	Status         AppStatus
+	Scopes         []Scope
+	ConnectedAt    time.Time
+	LastUsedAt     *time.Time
+	appScopes      []Scope
 }
 
 func parseAppName(raw string) (string, error) {

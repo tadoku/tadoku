@@ -953,6 +953,7 @@ export const zIdentityOAuthConnection = z.object({
         'suspended'
     ]),
     scopes: z.array(zIdentityOAuthScope),
+    log_attribution: z.boolean().optional(),
     connected_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
     last_used_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/).optional()
 });
@@ -973,6 +974,7 @@ export const zIdentityOAuthConsent = z.object({
     scopes: z.array(zIdentityOAuthScope),
     code_page: z.boolean(),
     granted: z.boolean(),
+    disclose_log_attribution: z.boolean().optional(),
     granted_scopes: z.array(zIdentityOAuthScope),
     full: z.boolean()
 });
@@ -987,12 +989,14 @@ export const zIdentityOAuthAuthorization = z.object({
 
 export const zIdentityOAuthAuthorizationDecision = z.object({
     query: z.string().regex(/^[\s\S]{0,8192}$/u),
-    allow: z.boolean()
+    allow: z.boolean(),
+    allow_log_attribution: z.boolean().optional()
 });
 
 export const zIdentityOAuthDeviceDecision = z.object({
     user_code: z.string().regex(/^[\s\S]{0,32}$/u),
-    allow: z.boolean()
+    allow: z.boolean(),
+    allow_log_attribution: z.boolean().optional()
 });
 
 export const zEmailErrorResponse = z.object({
@@ -2139,6 +2143,15 @@ export const zIdentityOAuthConnectionDeletePath = z.object({
  * Success
  */
 export const zIdentityOAuthConnectionDeleteResponse = z.void();
+
+export const zIdentityOAuthConnectionAllowLogAttributionPath = z.object({
+    app_id: z.string().guid().regex(/^[\s\S]{0,36}$/u)
+});
+
+/**
+ * Success
+ */
+export const zIdentityOAuthConnectionAllowLogAttributionResponse = z.void();
 
 export const zIdentityOAuthAuthorizationFindQuery = z.object({
     query: z.string().regex(/^[\s\S]{0,8192}$/u)

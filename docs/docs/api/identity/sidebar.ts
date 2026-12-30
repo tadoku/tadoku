@@ -114,6 +114,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api/identity/identity-o-auth-connection-allow-log-attribution",
+          label: "Allow the app’s name to appear on future logs added through this connection",
+          className: "api-method put",
+        },
+        {
+          type: "doc",
           id: "api/identity/identity-o-auth-authorization-find",
           label: "Check an authorize request and describe the consent it needs",
           className: "api-method get",

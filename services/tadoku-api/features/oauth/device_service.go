@@ -144,7 +144,8 @@ func (s *Service) DecideDevice(
 	ctx postgres.TxContext,
 	userID uuid.UUID,
 	code UserCode,
-	allow, recentLogin bool,
+	answer Answer,
+	recentLogin bool,
 	at time.Time,
 ) (Decision, error) {
 	device, found, err := s.repository.findDeviceCode(ctx, code.value)
@@ -165,11 +166,11 @@ func (s *Service) DecideDevice(
 	}
 
 	decision := Decision{AppID: app.id, Scopes: scopes}
-	if !allow {
+	if !answer.Allow {
 		decision.Denied = true
 		return decision, s.repository.decideDeviceCode(ctx, device.hash, "denied", nil)
 	}
-	grantID, err := s.allow(ctx, userID, app, scopes, recentLogin, at)
+	grantID, err := s.allow(ctx, userID, app, scopes, answer, recentLogin, at)
 	if err != nil {
 		return Decision{}, err
 	}

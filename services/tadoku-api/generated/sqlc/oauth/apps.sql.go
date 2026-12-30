@@ -11,6 +11,35 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const allowLogAttribution = `-- name: AllowLogAttribution :one
+update oauth_grants
+set allow_log_attribution = true
+from oauth_apps
+where oauth_grants.tenant = current_setting('tadoku.tenant')
+  and oauth_grants.user_id = $1
+  and oauth_grants.app_id = $2
+  and oauth_grants.state = 'active'
+  and 'logs:write' = any(oauth_grants.scopes)
+  and oauth_apps.tenant = oauth_grants.tenant
+  and oauth_apps.id = oauth_grants.app_id
+  and oauth_apps.published
+  and oauth_apps.status in ('needs_review', 'approved')
+  and 'logs:write' = any(oauth_apps.scopes)
+returning oauth_grants.id
+`
+
+type AllowLogAttributionParams struct {
+	UserID pgtype.UUID
+	AppID  pgtype.UUID
+}
+
+func (q *Queries) AllowLogAttribution(ctx context.Context, arg AllowLogAttributionParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, allowLogAttribution, arg.UserID, arg.AppID)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const appSuspended = `-- name: AppSuspended :one
 select exists (
   select 1
@@ -210,6 +239,8 @@ select
   oauth_apps.status,
   oauth_apps.status_reason,
   oauth_apps.status_changed_at,
+  oauth_apps.published,
+  oauth_grants.allow_log_attribution,
   oauth_grants.scopes as grant_scopes,
   oauth_apps.scopes as app_scopes,
   oauth_grants.created_at,
@@ -226,16 +257,18 @@ order by oauth_grants.created_at desc, oauth_apps.id
 `
 
 type ListConnectionsRow struct {
-	AppID           pgtype.UUID
-	AppName         string
-	OwnerUserID     pgtype.UUID
-	Status          string
-	StatusReason    pgtype.Text
-	StatusChangedAt pgtype.Timestamptz
-	GrantScopes     []string
-	AppScopes       []string
-	CreatedAt       pgtype.Timestamptz
-	LastUsedAt      pgtype.Timestamptz
+	AppID               pgtype.UUID
+	AppName             string
+	OwnerUserID         pgtype.UUID
+	Status              string
+	StatusReason        pgtype.Text
+	StatusChangedAt     pgtype.Timestamptz
+	Published           bool
+	AllowLogAttribution bool
+	GrantScopes         []string
+	AppScopes           []string
+	CreatedAt           pgtype.Timestamptz
+	LastUsedAt          pgtype.Timestamptz
 }
 
 func (q *Queries) ListConnections(ctx context.Context, userID pgtype.UUID) ([]ListConnectionsRow, error) {
@@ -254,6 +287,8 @@ func (q *Queries) ListConnections(ctx context.Context, userID pgtype.UUID) ([]Li
 			&i.Status,
 			&i.StatusReason,
 			&i.StatusChangedAt,
+			&i.Published,
+			&i.AllowLogAttribution,
 			&i.GrantScopes,
 			&i.AppScopes,
 			&i.CreatedAt,

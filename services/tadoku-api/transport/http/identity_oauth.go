@@ -129,10 +129,22 @@ func (s *server) IdentityOAuthConnectionList(
 			Status:           openapi.IdentityOAuthConnectionStatus(oauthAppStatus(connection.Status)),
 			Scopes:           wireScopes(connection.Scopes),
 			ConnectedAt:      connection.ConnectedAt,
+			LogAttribution:   connection.LogAttribution,
 			LastUsedAt:       connection.LastUsedAt,
 		})
 	}
 	return response, nil
+}
+
+func (s *server) IdentityOAuthConnectionAllowLogAttribution(
+	ctx context.Context,
+	request openapi.IdentityOAuthConnectionAllowLogAttributionRequestObject,
+) (openapi.IdentityOAuthConnectionAllowLogAttributionResponseObject, error) {
+	if err := s.application.AllowOAuthLogAttribution(ctx, identityCookies(ctx), request.AppId); err != nil {
+		s.logOperationError(ctx, "allow OAuth log attribution", err)
+		return nil, err
+	}
+	return openapi.IdentityOAuthConnectionAllowLogAttribution204Response{}, nil
 }
 
 func (s *server) IdentityOAuthConnectionDelete(

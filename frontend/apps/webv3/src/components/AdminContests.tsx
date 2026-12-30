@@ -287,7 +287,10 @@ function ContestAudit({ contestId, page, picker }: { contestId: string; page: nu
                 <AppLink href={href({ ...base, audit: page, event: item.id })} aria-current={item === selected ? 'page' : undefined}
                   className="grid gap-1 px-2 py-3 text-sm text-ink no-underline hover:bg-raised aria-[current=page]:bg-action-soft">
                   <span className="truncate font-semibold">{subjectName(item)} · Log removed</span>
-                  <time className="text-metadata text-muted" dateTime={item.occurred_at}>{utcMinute(item.occurred_at)}</time>
+                  <span className="text-metadata text-muted">
+                    <time dateTime={item.occurred_at}>{utcMinute(item.occurred_at)}</time>
+                    {item.log_id ? ` · ${item.log_id.slice(0, 8)}` : null}
+                  </span>
                 </AppLink>
               </li>
             ))}

@@ -1,0 +1,126 @@
+apps/authv2/server/plugins/keep-alive.ts consistent-type-assertions (request as ServerRequest).runtime?.node?.req.socket as { server?: Server } | undefined
+apps/authv2/server/plugins/keep-alive.ts consistent-type-assertions request as ServerRequest
+apps/authv2/src/components/AppForm.tsx consistent-type-assertions Object.entries(scopeFields) as [keyof typeof scopeFields, IdentityOAuthScope][]
+apps/authv2/src/components/AppForm.tsx consistent-type-assertions data as IdentityOAuthAppCreated
+apps/authv2/src/components/AppForm.tsx consistent-type-assertions { name: '', scope_profile: Boolean(app?.scopes.includes('profile:read')), scope_read: Boolean(app?.scopes.includes('logs:read')), scope_write: Boolean(app?.scopes.includes('logs:write')), server: '', redirect_uris: app?.redirect_uris.join('\n') ?? '', redirect_rows: [], } satisfies FormValues as FormValues
+apps/authv2/src/components/YourApps.tsx consistent-type-assertions data as IdentityOAuthAppSecret
+apps/authv2/src/lib/account-form.ts consistent-type-assertions 'password' as never
+apps/authv2/src/lib/account-form.ts consistent-type-assertions Object.fromEntries(Object.entries(defaults).map(([name, fallback]) => [name, valueIn(data, name, fallback)])) as V
+apps/authv2/src/lib/account-form.ts consistent-type-assertions field as never
+apps/authv2/src/lib/account-form.ts consistent-type-assertions form.getFieldValue(name as never) as unknown
+apps/authv2/src/lib/account-form.ts consistent-type-assertions form.getFieldValue(name as never) as unknown as FormValues[string]
+apps/authv2/src/lib/account-form.ts consistent-type-assertions formApi.state.errorMap.onSubmit as Problem | undefined
+apps/authv2/src/lib/account-form.ts consistent-type-assertions name as never
+apps/authv2/src/lib/account-form.ts consistent-type-assertions name as never
+apps/authv2/src/lib/account-form.ts consistent-type-assertions useStore(form.store, state => state.errorMap.onSubmit) as Problem | undefined
+apps/authv2/src/lib/account-form.ts consistent-type-assertions value as Values
+apps/authv2/src/lib/account-form.ts consistent-type-assertions value as never
+apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { app: { id: string } }
+apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { app: { id: string }; client_secret?: string }
+apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { client_secret: string }
+apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { location: string }
+apps/authv2/src/lib/identity.ts switch-exhaustiveness-check code Switch is not exhaustive. Cases not matched: "admin_account" | "app_full" | "app_not_active" | "confirmation_mismatch" | "device_code_expired" | "device_code_invalid" | "device_code_used" | "email_taken" | "invalid_display_name" | "invalid_email" | "invalid_password" | "invalid_recovery_token" | "invalid_return_to" | "not_implemented" | "stale_session" | "throttled" | "unchanged_email" | "unknown_client" | "wrong_password"
+apps/authv2/src/lib/identity.ts switch-exhaustiveness-check code Switch is not exhaustive. Cases not matched: "app_full" | "app_limit_reached" | "app_name_format" | "app_name_required" | "app_not_active" | "device_code_expired" | "device_code_invalid" | "device_code_used" | "invalid_app_name" | "invalid_redirect_uri" | "scopes_required" | "unknown_client" | "wildcard_redirect_uri"
+apps/authv2/src/lib/oauth.server.ts consistent-type-assertions error as { code?: unknown } | undefined
+apps/authv2/src/lib/oauth.server.ts consistent-type-assertions error as { code?: unknown } | undefined
+apps/authv2/src/lib/oauth.server.ts consistent-type-assertions result.data as { location: string }
+apps/authv2/src/lib/oauth.ts consistent-type-assertions Object.keys(scopeAccess) as IdentityOAuthScope[]
+apps/authv2/src/lib/oauth.ts consistent-type-assertions code as keyof typeof requestCodes
+apps/authv2/src/lib/oauth.ts consistent-type-assertions value as never
+apps/authv2/src/lib/oauth.ts switch-exhaustiveness-check code Switch is not exhaustive. Cases not matched: undefined | "admin_account" | "app_limit_reached" | "app_name_format" | "app_name_required" | "app_not_active" | "confirmation_mismatch" | "device_code_expired" | "device_code_invalid" | "device_code_used" | "email_taken" | "invalid_app_name" | "invalid_display_name" | "invalid_email" | "invalid_origin" | "invalid_password" | "invalid_recovery_token" | "invalid_redirect_uri" | "invalid_return_to" | "not_implemented" | "scopes_required" | "stale_session" | "throttled" | "unauthorized" | "unavailable" | "unchanged_email" | "unconfirmed" | "unknown_client" | "wildcard_redirect_uri" | "wrong_password"
+apps/authv2/src/lib/oauth.ts switch-exhaustiveness-check problem Switch is not exhaustive. Cases not matched: "admin_account" | "app_full" | "app_limit_reached" | "app_name_format" | "app_name_required" | "app_not_active" | "banned_account" | "confirmation_mismatch" | "email_taken" | "invalid_app_name" | "invalid_display_name" | "invalid_email" | "invalid_origin" | "invalid_password" | "invalid_recovery_token" | "invalid_redirect_uri" | "invalid_return_to" | "not_implemented" | "scopes_required" | "stale_session" | "unauthorized" | "unavailable" | "unchanged_email" | "unconfirmed" | "unknown_client" | "wildcard_redirect_uri" | "wrong_password"
+apps/authv2/src/lib/search.ts consistent-type-assertions search.app_form_too_large as never
+apps/authv2/src/lib/search.ts consistent-type-assertions search.reauth as never
+apps/authv2/src/lib/search.ts consistent-type-assertions search.sent as never
+apps/webv3/server/plugins/keep-alive.ts consistent-type-assertions (request as ServerRequest).runtime?.node?.req.socket as { server?: Server } | undefined
+apps/webv3/server/plugins/keep-alive.ts consistent-type-assertions request as ServerRequest
+apps/webv3/server/plugins/runtime-env.ts consistent-type-assertions error as Error
+apps/webv3/src/components/AccountMenu.tsx consistent-type-assertions document.getElementById(logoutFormId) as HTMLFormElement
+apps/webv3/src/components/AdminContentDraft.tsx consistent-type-assertions Object.keys(contentFields()) as (keyof ContentFields)[]
+apps/webv3/src/components/AdminContentEditor.tsx consistent-type-assertions value as typeof tab
+apps/webv3/src/components/AdminContentEditor.tsx no-non-null-assertion element.current!
+apps/webv3/src/components/AdminContentPublishing.tsx consistent-type-assertions 'save' as SaveIntent
+apps/webv3/src/components/AdminContentPublishing.tsx consistent-type-assertions {} as PublishingProps
+apps/webv3/src/components/AdminContentPublishing.tsx no-non-null-assertion fromFieldTime(form.getFieldValue('publishedAt'))!
+apps/webv3/src/components/AdminContentPublishing.tsx no-non-null-assertion saved!
+apps/webv3/src/components/AdminLanguageNew.tsx consistent-type-assertions null as IsoLanguage | null
+apps/webv3/src/components/AdminUserAudit.tsx no-non-null-assertion categories.find(item => item.id === category)!
+apps/webv3/src/components/AnnouncementEditor.tsx consistent-type-assertions 'info' as AnnouncementStyle
+apps/webv3/src/components/AnnouncementEditor.tsx consistent-type-assertions Object.keys(baseline) as (keyof typeof baseline)[]
+apps/webv3/src/components/AnnouncementEditor.tsx consistent-type-assertions Object.keys(next) as (keyof typeof next)[]
+apps/webv3/src/components/AnnouncementEditor.tsx no-non-null-assertion fromFieldTime(value.endsAt)!
+apps/webv3/src/components/AnnouncementEditor.tsx no-non-null-assertion fromFieldTime(value.startsAt)!
+apps/webv3/src/components/CodeEditor.tsx no-non-null-assertion container.current!
+apps/webv3/src/components/CodeEditor.tsx no-non-null-assertion current!
+apps/webv3/src/components/ContestProfileFilters.tsx consistent-type-assertions value as ActivitySlug
+apps/webv3/src/components/ContestRegistration.tsx no-non-null-assertion contest.allowed_languages!
+apps/webv3/src/components/ContestRegistration.tsx switch-exhaustiveness-check failure Switch is not exhaustive. Cases not matched: "unavailable"
+apps/webv3/src/components/ContestRegistration.tsx switch-exhaustiveness-check viewer?.status Switch is not exhaustive. Cases not matched: undefined | "unavailable"
+apps/webv3/src/components/ContestScoring.tsx switch-exhaustiveness-check result?.reason Switch is not exhaustive. Cases not matched: undefined | "account-unavailable" | "deleting" | "forbidden" | "invalid" | "switched" | "unavailable"
+apps/webv3/src/components/DraftOwnerGate.tsx switch-exhaustiveness-check viewerQuery.data?.status Switch is not exhaustive. Cases not matched: undefined | "signed-in" | "unavailable"
+apps/webv3/src/components/LogForm.tsx consistent-type-assertions (() => {}) as (timeCleared: boolean) => void
+apps/webv3/src/components/LogForm.tsx consistent-type-assertions [] as Option[]
+apps/webv3/src/components/LogForm.tsx consistent-type-assertions {} as LogOptions
+apps/webv3/src/components/LogForm.tsx consistent-type-assertions {} as LogOptions
+apps/webv3/src/components/LogForm.tsx switch-exhaustiveness-check failure Switch is not exhaustive. Cases not matched: "account-unavailable" | "deleting" | "forbidden" | "invalid" | "not-found"
+apps/webv3/src/components/RuleSetForm.tsx consistent-type-assertions (() => {}) as (to: number) => void
+apps/webv3/src/components/RuleSetForm.tsx consistent-type-assertions {} as ImmersionLogConfigurationOptions
+apps/webv3/src/components/scoring-failures.ts no-non-null-assertion messages.unavailable!
+apps/webv3/src/lib/admin-users.server.ts consistent-type-assertions user.role as AdminUser['role']
+apps/webv3/src/lib/client-errors.ts consistent-type-assertions event as Event & { payload: unknown }
+apps/webv3/src/lib/content.server.ts consistent-type-assertions purify.sanitize(page.html) as SanitizedHtml
+apps/webv3/src/lib/content.server.ts consistent-type-assertions purify.sanitize(renderToStaticMarkup(createElement(Markdown, { children: content }))) as SanitizedHtml
+apps/webv3/src/lib/contest-filters.ts consistent-type-assertions Object.fromEntries(Object.entries(filters ?? {}).filter(([, values]) => values.length)) as Partial<LogFilters>
+apps/webv3/src/lib/contest-filters.ts consistent-type-assertions Object.keys(filterLimits) as (keyof ProfileFilters)[]
+apps/webv3/src/lib/contest-filters.ts consistent-type-assertions distinct(values(search.activity).filter(name => activityId(name) !== undefined)) as ActivitySlug[]
+apps/webv3/src/lib/contest-filters.ts no-non-null-assertion activityId(name)!
+apps/webv3/src/lib/contests.server.ts switch-exhaustiveness-check permission.response?.status Switch is not exhaustive. Cases not matched: undefined
+apps/webv3/src/lib/log-draft.ts no-non-null-assertion character.toLowerCase().codePointAt(0)!
+apps/webv3/src/lib/log.server.ts consistent-type-assertions globalThis as { webv3RequestLog?: AsyncLocalStorage<RequestLog> webv3UpstreamTimeoutScope?: AsyncResource }
+apps/webv3/src/lib/log.server.ts consistent-type-assertions globalThis as { webv3SlowUpstream?: typeof recordSlowUpstream }
+apps/webv3/src/lib/log.server.ts consistent-type-assertions options as { meta?: UpstreamCall }
+apps/webv3/src/lib/log.server.ts consistent-type-assertions options as { meta?: UpstreamCall }
+apps/webv3/src/lib/logs.server.ts switch-exhaustiveness-check viewer.status Switch is not exhaustive. Cases not matched: "account" | "signed-in"
+apps/webv3/src/lib/mutation.ts consistent-type-assertions result as Extract<T, { ok: true }>
+apps/webv3/src/lib/recent-activity.ts no-non-null-assertion scores.get(date)!
+apps/webv3/src/lib/registration.server.ts switch-exhaustiveness-check account.status Switch is not exhaustive. Cases not matched: "account"
+apps/webv3/src/lib/session.server.ts no-non-null-assertion publicReads.keys().next().value!
+apps/webv3/src/patterns/StandingsParts.tsx consistent-type-assertions rank as 1 | 2 | 3
+apps/webv3/src/routes/_site/contests/$id/scoring.tsx switch-exhaustiveness-check viewer?.status Switch is not exhaustive. Cases not matched: undefined | "unavailable"
+apps/webv3/src/routes/_site/contests/new.tsx switch-exhaustiveness-check editor?.kind Switch is not exhaustive. Cases not matched: undefined | "unavailable"
+packages/paper-ui/src/catalog/document-validation.ts consistent-type-assertions COMPONENT_CATEGORIES as readonly string[]
+packages/paper-ui/src/catalog/document-validation.ts consistent-type-assertions COMPONENT_PAGE_SECTION_KEYS as readonly string[]
+packages/paper-ui/src/catalog/document-validation.ts consistent-type-assertions REQUIRED_COMPONENT_SECTION_KEYS as readonly string[]
+packages/paper-ui/src/catalog/document-validation.ts consistent-type-assertions field as Record<string, unknown> | undefined
+packages/paper-ui/src/catalog/examples/pattern.filter-bar.tsx no-non-null-assertion whole.get(left)!
+packages/paper-ui/src/catalog/examples/pattern.filter-bar.tsx no-non-null-assertion whole.get(right)!
+packages/paper-ui/src/catalog/examples/toggle-select.modifiers.empty.tsx consistent-type-assertions [] as string[]
+packages/paper-ui/src/catalog/fixture-validation.ts consistent-type-assertions FIXTURE_DENSITIES as readonly unknown[]
+packages/paper-ui/src/catalog/fixture-validation.ts consistent-type-assertions FIXTURE_THEMES as readonly unknown[]
+packages/paper-ui/src/catalog/link-validation.ts no-non-null-assertion sections.get(section)!
+packages/paper-ui/src/catalog/link-validation.ts switch-exhaustiveness-check block.kind Switch is not exhaustive. Cases not matched: "code"
+packages/paper-ui/src/catalog/validation.ts consistent-type-assertions CATALOG_CATEGORIES as readonly unknown[]
+packages/paper-ui/src/catalog/validation.ts consistent-type-assertions CATALOG_DOCUMENT_KINDS as readonly unknown[]
+packages/paper-ui/src/catalog/validation.ts consistent-type-assertions CATALOG_DOCUMENT_KINDS as readonly unknown[]
+packages/paper-ui/src/catalog/validation.ts consistent-type-assertions CATALOG_DOCUMENT_KINDS as readonly unknown[]
+packages/paper-ui/src/catalog/validation.ts consistent-type-assertions CATALOG_LIFECYCLES as readonly unknown[]
+packages/paper-ui/src/components/data-display/HeatmapChart.tsx consistent-type-assertions level as keyof typeof levelFills
+packages/paper-ui/src/components/data-display/RecentHeatmap.tsx consistent-type-assertions level as keyof typeof levelBackgrounds
+packages/paper-ui/src/components/data-display/RecentHeatmap.tsx no-non-null-assertion start.plus({ weeks: week, days: day }).toISODate()!
+packages/paper-ui/src/components/forms/FilterMenu/FilterMenu.fixtures.tsx no-non-null-assertion document.querySelector<HTMLElement>(".paper-filter-menu__trigger--menu")!
+packages/paper-ui/src/components/forms/FilterMenu/FilterMenu.fixtures.tsx no-non-null-assertion document.querySelector<HTMLElement>(".paper-filter-menu__trigger--sheet")!
+packages/paper-ui/src/components/forms/autocomplete-controls.tsx consistent-type-assertions (field.state.value ?? []) as Value[]
+packages/paper-ui/src/components/forms/autocomplete-controls.tsx consistent-type-assertions (field.state.value ?? []) as string[]
+packages/paper-ui/src/components/forms/autocomplete-controls.tsx consistent-type-assertions field.state.value as Value | null | undefined
+packages/paper-ui/src/components/forms/autocomplete-controls.tsx no-non-null-assertion character.toLowerCase().codePointAt(0)!
+packages/paper-ui/src/components/forms/field.tsx consistent-type-assertions input.cloneNode() as HTMLInputElement
+packages/paper-ui/src/components/navigation/Navbar.tsx consistent-type-assertions event.target as Element
+packages/paper-ui/src/components/navigation/Tabs/Tabs.tsx consistent-type-assertions event.target as HTMLElement
+packages/paper-ui/src/components/navigation/Tabs/Tabs.tsx consistent-type-assertions ref as ForwardedRef<HTMLElement>
+packages/paper-ui/src/components/overlays/Drawer/Drawer.tsx consistent-type-assertions event.target as Element
+packages/paper-ui/src/foundations/chart-palette.ts consistent-type-assertions ["circle", "rect", "triangle", "rectRot"][index % 4] as | "circle" | "rect" | "triangle" | "rectRot"
+packages/paper-ui/src/foundations/chart-palette.ts consistent-type-assertions ["solid", "diagonal", "dots", "crosshatch"][index % 4] as | "solid" | "diagonal" | "dots" | "crosshatch"
+packages/paper-ui/src/foundations/chart-palette.ts consistent-type-assertions [[], [6, 3], [2, 2], [8, 3, 2, 3]][index % 4] as readonly number[]
+packages/paper-ui/src/foundations/focus.ts consistent-type-assertions document.activeElement as HTMLElement | null
+packages/paper-ui/src/tokens/css.ts consistent-type-assertions narrowing[step] as keyof Responsive
+packages/paper-ui/src/tokens/css.ts consistent-type-assertions tokens as Record<string, TokenValue>

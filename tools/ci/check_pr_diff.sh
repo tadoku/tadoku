@@ -11,8 +11,9 @@
 # - a change to authentication or shared ban enforcement (internal/permissions) bundled with anything but its tests, test data and docs;
 #   the auth-bundled label (AUTH_BUNDLED=true) allows it;
 # - removing a key from the fixture JWKS, which signed tokens in the e2e test data still name;
-# - a path added to tools/ci/gopolicy/test-layout-allowlist.txt, or a field added to
-#   services/tadoku-api/spec/unbounded-request-fields.txt: both only shrink;
+# - a path added to tools/ci/gopolicy/test-layout-allowlist.txt, a type escape added to
+#   frontend/packages/lint/type-escapes.txt, or a field added to
+#   services/tadoku-api/spec/unbounded-request-fields.txt: these lists only shrink;
 # - new Kratos references in services/ or k8s/: Kratos is offline, and nothing may start it or call its APIs;
 # - fixture credentials (TADOKU_DEV_{ADMIN,READER}_{EMAIL,PASSWORD}) set to a literal: override them outside Git;
 # - a file under .dev/ that is not a task or workload .dev/config.yaml or .dev/BUILD.bazel names, or a dev-cli file:
@@ -166,6 +167,14 @@ if [[ -f $layout ]] && git cat-file -e "$base:$layout" 2>/dev/null; then
     [[ -n $entry ]] && fail "$layout" "adds $entry; the allowlist only shrinks. Write the test as package <name>_test \
 through the exported API, or in the service's e2e/."
   done < <(comm -13 <(git show "$base:$layout" | entries) <(entries <"$layout"))
+fi
+
+# Repeated assertions have one entry per occurrence, so keep duplicates on both sides.
+escapes=frontend/packages/lint/type-escapes.txt
+if [[ -f $escapes ]] && git cat-file -e "$base:$escapes" 2>/dev/null; then
+  while IFS= read -r entry; do
+    fail "$escapes" "adds $entry; the allowlist only shrinks. Fix the type error instead."
+  done < <(comm -13 <(git show "$base:$escapes" | sort) <(sort "$escapes"))
 fi
 
 sizes=services/tadoku-api/spec/unbounded-request-fields.txt

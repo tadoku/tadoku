@@ -152,6 +152,10 @@ edit fail "test-layout allowlist entry renamed" - "$layout=a_test.go\n" -- "$lay
 edit pass "test-layout allowlist entry removed" - "$layout=a_test.go\nb_test.go\n" -- "$layout=b_test.go\n"
 edit pass "test-layout allowlist sorted and commented" - "$layout=b_test.go\na_test.go\n" -- "$layout=# Sorted.\na_test.go\nb_test.go\n"
 edit pass "test-layout allowlist created" - README.md='x\n' -- "$layout=a_test.go\n"
+escapes=frontend/packages/lint/type-escapes.txt
+edit fail "frontend assertion allowlisted twice" - "$escapes=a.ts cast x\n" -- "$escapes=a.ts cast x\na.ts cast x\n"
+edit fail "frontend assertion replaced" - "$escapes=a.ts cast x\n" -- "$escapes=b.ts cast y\n"
+edit pass "frontend assertion removed" - "$escapes=a.ts cast x\n" -- "$escapes="
 sizes=services/tadoku-api/spec/unbounded-request-fields.txt
 edit fail "unbounded request field allowlisted" - "$sizes=# Fields.\nA.b\n" -- "$sizes=# Fields.\nA.b\nX body.c\n"
 edit pass "unbounded request field bounded" - "$sizes=A.b\nX body.c\n" -- "$sizes=A.b\n"

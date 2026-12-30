@@ -224,3 +224,58 @@ describe("Modal confirm footer", () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe("Modal initial focus", () => {
+  it("focuses the first field a keyboard user can type in", async () => {
+    const user = userEvent.setup();
+    render(
+      <Modal trigger={<button type="button">Rename</button>} title="Rename" footer={{ kind: "none" }}>
+        <input aria-label="Previous name" disabled />
+        <input aria-label="Form state" type="hidden" />
+        <input aria-label="Mirror" tabIndex={-1} />
+        <textarea aria-label="New name" />
+        <input aria-label="Reason" />
+      </Modal>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "New name" })).toHaveFocus());
+  });
+
+  it("focuses a field before a confirm footer's Cancel", async () => {
+    const user = userEvent.setup();
+    render(
+      <Modal
+        trigger={<button type="button">Ban</button>}
+        title="Ban"
+        footer={{ kind: "confirm", label: "Ban user", pendingLabel: "Banning…", onConfirm: async () => null }}
+      >
+        <select aria-label="Duration"><option>A day</option></select>
+      </Modal>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Ban" }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Duration" })).toHaveFocus());
+  });
+
+  it("keeps the element initialFocus names", async () => {
+    const user = userEvent.setup();
+    function Explicit() {
+      const cancel = useRef<HTMLButtonElement>(null);
+      return (
+        <Modal
+          trigger={<button type="button">Delete account</button>}
+          title="Delete account"
+          initialFocus={cancel}
+          footer={{ kind: "custom", content: <button ref={cancel} type="button">Keep account</button> }}
+        >
+          <input aria-label="Email" />
+        </Modal>
+      );
+    }
+    render(<Explicit />);
+
+    await user.click(screen.getByRole("button", { name: "Delete account" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Keep account" })).toHaveFocus());
+  });
+});

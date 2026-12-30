@@ -245,6 +245,7 @@ test('an administrator removes a log from a contest with a reason; a participant
   await expect(dialog).toHaveAccessibleDescription(`${log.description} by ${reader.name}`)
   // As in Paper's other dialogs, Cancel leads and the confirmation ends the actions row at the dialog's far edge.
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('textbox', { name: 'Reason' })).toBeFocused()
   await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'))
   const cancel = await dialog.getByRole('button', { name: 'Cancel' }).boundingBox()
   const confirm = await dialog.getByRole('button', { name: 'Yes, remove it' }).boundingBox()

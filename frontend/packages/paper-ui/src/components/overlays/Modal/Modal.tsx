@@ -46,6 +46,7 @@ const slots = modal();
 const popupClassName = cn(surface({ tone: "overlay", elevation: "showcase" }), slots.popup());
 
 type ModalInteractionType = "mouse" | "touch" | "pen" | "keyboard" | "";
+const firstField = ':is(input:not([type="hidden"]), select, textarea):not(:disabled, [tabindex^="-"])';
 type ModalInitialFocus =
   | boolean
   | RefObject<HTMLElement | null>
@@ -78,7 +79,10 @@ interface ModalContentProps {
   readonly defaultOpen?: boolean;
   readonly open?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
-  /** Determines which application-owned element receives focus when opened. A confirm footer defaults to Cancel. */
+  /**
+   * Determines which application-owned element receives focus when opened. Defaults to the first field, then a
+   * confirm footer's Cancel. A touch open focuses no field, so the on-screen keyboard stays closed.
+   */
   readonly initialFocus?: ModalInitialFocus;
 }
 
@@ -120,6 +124,7 @@ export function Modal({
   const [failure, setFailure] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const captureTrigger = (node: HTMLElement | null) => {
     if (node && node.ownerDocument.body !== portalContainer) {
@@ -177,8 +182,13 @@ export function Modal({
         <Dialog.Backdrop className={slots.backdrop()} />
         <Dialog.Viewport className={slots.viewport()}>
           <Dialog.Popup
+            ref={popupRef}
             className={popupClassName}
-            initialFocus={initialFocus ?? (footer.kind === "confirm" ? cancelRef : undefined)}
+            initialFocus={initialFocus ?? ((openType) => {
+              if (openType === "touch") return footer.kind === "confirm" ? cancelRef.current : popupRef.current;
+              return popupRef.current?.querySelector<HTMLElement>(firstField)
+                ?? (footer.kind === "confirm" ? cancelRef.current : true);
+            })}
           >
             <header className={slots.header()}>
               <div>

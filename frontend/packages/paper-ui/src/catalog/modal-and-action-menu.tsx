@@ -247,7 +247,7 @@ export const modalAndActionMenuDocuments = [
   {
     "name": "initialFocus",
     "type": "boolean | RefObject<HTMLElement> | callback",
-    "description": "Choose the initial focus target; use a field ref for editing tasks. A confirm footer focuses its Cancel button by default."
+    "description": "Choose the initial focus target. By default the first field takes focus, then a confirm footer's Cancel button; a touch open focuses no field."
   },
   {
     "name": "closeLabel",
@@ -275,7 +275,7 @@ export const modalAndActionMenuDocuments = [
       recommendedExample: section("Recommended example", "Review deletion and choose Delete log to see a confirm footer. Keep log, Escape, and the header close leave the value unchanged. Search examples demonstrates controlled state, initial focus, and a footerless search field."),
       variants: section("Variants", "Use `footer.kind` `confirm` for a confirmation whose action runs asynchronously, `custom` when the actions belong to the screen, such as a form's submit button, and `none` to omit the footer."),
       statesAndAdaptation: section("States and adaptation", "Use open with `onOpenChange` when application state or another control owns visibility. The viewport scrolls long content and remains bounded at phone, tablet, and desktop widths."),
-      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. `initialFocus` targets an application-owned field. A confirm footer runs `onConfirm` once: while it is pending both buttons and the header close are disabled and Escape and outside presses are ignored. It closes when `onConfirm` resolves to null and otherwise shows the returned message as an alert in the dialog; a rejection is reported with `reportError` and unlocks the dialog."),
+      behavior: section("Behavior", "Base UI manages opening, focus containment, Escape/outside dismissal, and focus return. Opening focuses the first field, or `initialFocus` names another application-owned element. A confirm footer runs `onConfirm` once: while it is pending both buttons and the header close are disabled and Escape and outside presses are ignored. It closes when `onConfirm` resolves to null and otherwise shows the returned message as an alert in the dialog; a rejection is reported with `reportError` and unlocks the dialog."),
       contentGuidance: section("Content guidance", "Use a question for confirmation titles and put consequences in the description."),
       accessibility: section("Accessibility", "The title names the dialog. A confirmation without an explicit description uses the dialog content as its description. Two close paths let touch screen reader users dismiss the dialog."),
       implementation: section("Implementation", "Import Modal from `paper-ui`; Base UI remains a private interaction dependency."),

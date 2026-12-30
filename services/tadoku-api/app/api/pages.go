@@ -10,6 +10,8 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
+type Page = pages.Page
+
 func (a *Application) FindPageBySlug(ctx context.Context, namespace, slug string) (*pages.Page, error) {
 	page, err := a.pages.FindPageBySlug(ctx, namespace, slug)
 	if err == nil {
@@ -26,6 +28,10 @@ func (a *Application) FindPageBySlug(ctx context.Context, namespace, slug string
 	if err != nil {
 		return nil, pages.ErrPageNotFound
 	}
+	return a.FindPageByID(ctx, namespace, id)
+}
+
+func (a *Application) FindPageByID(ctx context.Context, namespace string, id uuid.UUID) (*pages.Page, error) {
 	if err := a.roles.RequireAdmin(ctx); err != nil {
 		return nil, err
 	}

@@ -204,6 +204,47 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /posts/{namespace}
       x-legacy-operation-id: postList
+  "/content/posts/{namespace}/{id}/edit":
+    get:
+      summary: Gets a post by ID for editing
+      description: >-
+        Requires a tenant administrator. Looks up the ID in the given namespace,
+        including drafts and scheduled posts, even if another post uses that ID as its slug.
+      operationId: ContentPostFindByID
+      tags:
+        - posts
+      security:
+        - ContentcookieAuth: []
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 50
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The requested post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPost"
+        "400":
+          description: Invalid post ID
+        "403":
+          description: Not allowed
+        "404":
+          description: No live post with this ID in the namespace
+      x-tadoku-source: Content
+      x-tadoku-exposure: public
+      x-legacy-path: /posts/{namespace}/{id}/edit
+      x-legacy-operation-id: postFindByID
   "/content/posts/{namespace}/{id}/versions":
     get:
       summary: Lists all versions of a post

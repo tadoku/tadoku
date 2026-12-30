@@ -3194,6 +3194,9 @@ type ServerInterface interface {
 	// ContentPageCreate Creates a new page
 	// (POST /content/pages/{namespace})
 	ContentPageCreate(w http.ResponseWriter, r *http.Request, namespace string)
+	// ContentPageFindByID Gets a page by ID for editing
+	// (GET /content/pages/{namespace}/{id}/edit)
+	ContentPageFindByID(w http.ResponseWriter, r *http.Request, namespace string, id openapi_types.UUID)
 	// ContentPageVersionList Lists all versions of a page
 	// (GET /content/pages/{namespace}/{id}/versions)
 	ContentPageVersionList(w http.ResponseWriter, r *http.Request, namespace string, id string)
@@ -3218,6 +3221,9 @@ type ServerInterface interface {
 	// ContentPostCreate Creates a new post
 	// (POST /content/posts/{namespace})
 	ContentPostCreate(w http.ResponseWriter, r *http.Request, namespace string)
+	// ContentPostFindByID Gets a post by ID for editing
+	// (GET /content/posts/{namespace}/{id}/edit)
+	ContentPostFindByID(w http.ResponseWriter, r *http.Request, namespace string, id openapi_types.UUID)
 	// ContentPostVersionList Lists all versions of a post
 	// (GET /content/posts/{namespace}/{id}/versions)
 	ContentPostVersionList(w http.ResponseWriter, r *http.Request, namespace string, id string)
@@ -3865,6 +3871,41 @@ func (siw *ServerInterfaceWrapper) ContentPageCreate(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ContentPageFindByID operation middleware
+func (siw *ServerInterfaceWrapper) ContentPageFindByID(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "namespace" -------------
+	var namespace string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "namespace", r.PathValue("namespace"), &namespace, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ContentPageFindByID(w, r, namespace, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ContentPageVersionList operation middleware
 func (siw *ServerInterfaceWrapper) ContentPageVersionList(w http.ResponseWriter, r *http.Request) {
 
@@ -4148,6 +4189,41 @@ func (siw *ServerInterfaceWrapper) ContentPostCreate(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ContentPostCreate(w, r, namespace)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ContentPostFindByID operation middleware
+func (siw *ServerInterfaceWrapper) ContentPostFindByID(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "namespace" -------------
+	var namespace string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "namespace", r.PathValue("namespace"), &namespace, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "namespace", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ContentPostFindByID(w, r, namespace, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7549,6 +7625,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/content/pages/{namespace}/{slug}", wrapper.ContentPageUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages/{namespace}", wrapper.ContentPageList)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/content/pages/{namespace}", wrapper.ContentPageCreate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages/{namespace}/{id}/edit", wrapper.ContentPageFindByID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages/{namespace}/{id}/versions", wrapper.ContentPageVersionList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/pages/{namespace}/{id}/versions/{contentId}", wrapper.ContentPageVersionGet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/posts", wrapper.ContentPostNamespaceList)
@@ -7557,6 +7634,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/content/posts/{namespace}/{slug}", wrapper.ContentPostUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/posts/{namespace}", wrapper.ContentPostList)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/content/posts/{namespace}", wrapper.ContentPostCreate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/posts/{namespace}/{id}/edit", wrapper.ContentPostFindByID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/posts/{namespace}/{id}/versions", wrapper.ContentPostVersionList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/posts/{namespace}/{id}/versions/{contentId}", wrapper.ContentPostVersionGet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/content/announcements/{namespace}/active", wrapper.ContentAnnouncementListActive)
@@ -8081,6 +8159,53 @@ func (response ContentPageCreate409Response) VisitContentPageCreateResponse(w ht
 	return nil
 }
 
+type ContentPageFindByIDRequestObject struct {
+	Namespace string             `json:"namespace"`
+	Id        openapi_types.UUID `json:"id"`
+}
+
+type ContentPageFindByIDResponseObject interface {
+	VisitContentPageFindByIDResponse(w http.ResponseWriter) error
+}
+
+type ContentPageFindByID200JSONResponse ContentPage
+
+func (response ContentPageFindByID200JSONResponse) VisitContentPageFindByIDResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContentPageFindByID400Response struct {
+}
+
+func (response ContentPageFindByID400Response) VisitContentPageFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ContentPageFindByID403Response struct {
+}
+
+func (response ContentPageFindByID403Response) VisitContentPageFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ContentPageFindByID404Response struct {
+}
+
+func (response ContentPageFindByID404Response) VisitContentPageFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type ContentPageVersionListRequestObject struct {
 	Namespace string `json:"namespace"`
 	Id        string `json:"id"`
@@ -8376,6 +8501,53 @@ type ContentPostCreate409Response struct {
 
 func (response ContentPostCreate409Response) VisitContentPostCreateResponse(w http.ResponseWriter) error {
 	w.WriteHeader(409)
+	return nil
+}
+
+type ContentPostFindByIDRequestObject struct {
+	Namespace string             `json:"namespace"`
+	Id        openapi_types.UUID `json:"id"`
+}
+
+type ContentPostFindByIDResponseObject interface {
+	VisitContentPostFindByIDResponse(w http.ResponseWriter) error
+}
+
+type ContentPostFindByID200JSONResponse ContentPost
+
+func (response ContentPostFindByID200JSONResponse) VisitContentPostFindByIDResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ContentPostFindByID400Response struct {
+}
+
+func (response ContentPostFindByID400Response) VisitContentPostFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ContentPostFindByID403Response struct {
+}
+
+func (response ContentPostFindByID403Response) VisitContentPostFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ContentPostFindByID404Response struct {
+}
+
+func (response ContentPostFindByID404Response) VisitContentPostFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
 	return nil
 }
 
@@ -13913,6 +14085,9 @@ type StrictServerInterface interface {
 	// ContentPageCreate Creates a new page
 	// (POST /content/pages/{namespace})
 	ContentPageCreate(ctx context.Context, request ContentPageCreateRequestObject) (ContentPageCreateResponseObject, error)
+	// ContentPageFindByID Gets a page by ID for editing
+	// (GET /content/pages/{namespace}/{id}/edit)
+	ContentPageFindByID(ctx context.Context, request ContentPageFindByIDRequestObject) (ContentPageFindByIDResponseObject, error)
 	// ContentPageVersionList Lists all versions of a page
 	// (GET /content/pages/{namespace}/{id}/versions)
 	ContentPageVersionList(ctx context.Context, request ContentPageVersionListRequestObject) (ContentPageVersionListResponseObject, error)
@@ -13937,6 +14112,9 @@ type StrictServerInterface interface {
 	// ContentPostCreate Creates a new post
 	// (POST /content/posts/{namespace})
 	ContentPostCreate(ctx context.Context, request ContentPostCreateRequestObject) (ContentPostCreateResponseObject, error)
+	// ContentPostFindByID Gets a post by ID for editing
+	// (GET /content/posts/{namespace}/{id}/edit)
+	ContentPostFindByID(ctx context.Context, request ContentPostFindByIDRequestObject) (ContentPostFindByIDResponseObject, error)
 	// ContentPostVersionList Lists all versions of a post
 	// (GET /content/posts/{namespace}/{id}/versions)
 	ContentPostVersionList(ctx context.Context, request ContentPostVersionListRequestObject) (ContentPostVersionListResponseObject, error)
@@ -14578,6 +14756,33 @@ func (sh *strictHandler) ContentPageCreate(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// ContentPageFindByID operation middleware
+func (sh *strictHandler) ContentPageFindByID(w http.ResponseWriter, r *http.Request, namespace string, id openapi_types.UUID) {
+	var request ContentPageFindByIDRequestObject
+
+	request.Namespace = namespace
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ContentPageFindByID(ctx, request.(ContentPageFindByIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ContentPageFindByID")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ContentPageFindByIDResponseObject); ok {
+		if err := validResponse.VisitContentPageFindByIDResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ContentPageVersionList operation middleware
 func (sh *strictHandler) ContentPageVersionList(w http.ResponseWriter, r *http.Request, namespace string, id string) {
 	var request ContentPageVersionListRequestObject
@@ -14804,6 +15009,33 @@ func (sh *strictHandler) ContentPostCreate(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ContentPostCreateResponseObject); ok {
 		if err := validResponse.VisitContentPostCreateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ContentPostFindByID operation middleware
+func (sh *strictHandler) ContentPostFindByID(w http.ResponseWriter, r *http.Request, namespace string, id openapi_types.UUID) {
+	var request ContentPostFindByIDRequestObject
+
+	request.Namespace = namespace
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ContentPostFindByID(ctx, request.(ContentPostFindByIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ContentPostFindByID")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ContentPostFindByIDResponseObject); ok {
+		if err := validResponse.VisitContentPostFindByIDResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

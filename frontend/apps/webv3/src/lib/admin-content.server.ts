@@ -1,7 +1,7 @@
 import {
   contentPageCreate,
   contentPageDelete,
-  contentPageFindBySlug,
+  contentPageFindById,
   contentPageList,
   contentPageNamespaceList,
   contentPageUpdate,
@@ -9,7 +9,7 @@ import {
   contentPageVersionList,
   contentPostCreate,
   contentPostDelete,
-  contentPostFindBySlug,
+  contentPostFindById,
   contentPostList,
   contentPostNamespaceList,
   contentPostUpdate,
@@ -62,7 +62,7 @@ const writtenFields = (save: ContentSave) => ({
   ...(save.publishedAt ? { published_at: save.publishedAt === 'now' ? new Date().toISOString() : save.publishedAt } : {}),
 })
 
-/** The generated operations behind each kind, mapped onto content items. Lookups by ID go through the slug route. */
+/** The generated operations behind each kind, mapped onto content items. */
 const api = {
   pages: {
     namespaces: () => contentPageNamespaceList(session('contentPageNamespaceList')).then(({ data }) => data?.namespaces),
@@ -71,7 +71,7 @@ const api = {
       path: { namespace },
       query: { page_size: contentPageSize, page: page - 1, include_drafts: true },
     }).then(({ data }) => data && { items: data.pages.map(summary), total: data.total_size }),
-    find: (namespace: string, id: string) => contentPageFindBySlug({ ...session('contentPageFindBySlug'), path: { namespace, slug: id } })
+    find: (namespace: string, id: string) => contentPageFindById({ ...session('contentPageFindById'), path: { namespace, id } })
       .then(({ data, response }) => ({ item: data && item(data, data.html), status: response?.status })),
     create: (save: ContentSave) => contentPageCreate({
       ...session('contentPageCreate'),
@@ -99,7 +99,7 @@ const api = {
       path: { namespace },
       query: { page_size: contentPageSize, page: page - 1, include_drafts: true },
     }).then(({ data }) => data && { items: data.posts.map(summary), total: data.total_size }),
-    find: (namespace: string, id: string) => contentPostFindBySlug({ ...session('contentPostFindBySlug'), path: { namespace, slug: id } })
+    find: (namespace: string, id: string) => contentPostFindById({ ...session('contentPostFindById'), path: { namespace, id } })
       .then(({ data, response }) => ({ item: data && item(data, data.content), status: response?.status })),
     create: (save: ContentSave) => contentPostCreate({
       ...session('contentPostCreate'),

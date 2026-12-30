@@ -1088,6 +1088,16 @@ export const zContentPageCreatePath = z.object({
  */
 export const zContentPageCreateResponse = zContentPage;
 
+export const zContentPageFindByIdPath = z.object({
+    namespace: z.string().regex(/^[\s\S]{0,50}$/u),
+    id: z.string().guid()
+});
+
+/**
+ * The requested page
+ */
+export const zContentPageFindByIdResponse = zContentPage;
+
 export const zContentPageVersionListPath = z.object({
     namespace: z.string(),
     id: z.string()
@@ -1171,6 +1181,16 @@ export const zContentPostCreatePath = z.object({
  * successful operation
  */
 export const zContentPostCreateResponse = zContentPost;
+
+export const zContentPostFindByIdPath = z.object({
+    namespace: z.string().regex(/^[\s\S]{0,50}$/u),
+    id: z.string().guid()
+});
+
+/**
+ * The requested post
+ */
+export const zContentPostFindByIdResponse = zContentPost;
 
 export const zContentPostVersionListPath = z.object({
     namespace: z.string(),

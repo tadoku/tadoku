@@ -45,3 +45,24 @@ func TestFindPostBySlug(t *testing.T) {
 		})
 	}
 }
+
+func TestFindContentByID(t *testing.T) {
+	t.Parallel()
+
+	for _, operation := range []string{"FindPostByID", "FindPageByID"} {
+		for _, test := range []struct {
+			description string
+			want        int
+		}{
+			{"id_before_slug", http.StatusOK},
+			{"guest", http.StatusUnauthorized},
+			{"non_admin", http.StatusForbidden},
+			{"wrong_namespace", http.StatusNotFound},
+		} {
+			name := APITestName(operation, test.want, test.description)
+			t.Run(name, func(t *testing.T) {
+				runScenarioCase(t, name, test.want, implementation{name: "tadoku-api", handler: api.handler})
+			})
+		}
+	}
+}

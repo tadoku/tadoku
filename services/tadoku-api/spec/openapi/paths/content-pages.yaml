@@ -206,6 +206,47 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /pages/{namespace}
       x-legacy-operation-id: pageList
+  "/content/pages/{namespace}/{id}/edit":
+    get:
+      summary: Gets a page by ID for editing
+      description: >-
+        Requires a tenant administrator. Looks up the ID in the given namespace,
+        including drafts and scheduled pages, even if another page uses that ID as its slug.
+      operationId: ContentPageFindByID
+      tags:
+        - pages
+      security:
+        - ContentcookieAuth: []
+      parameters:
+        - name: namespace
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 50
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The requested page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentPage"
+        "400":
+          description: Invalid page ID
+        "403":
+          description: Not allowed
+        "404":
+          description: No live page with this ID in the namespace
+      x-tadoku-source: Content
+      x-tadoku-exposure: public
+      x-legacy-path: /pages/{namespace}/{id}/edit
+      x-legacy-operation-id: pageFindByID
   "/content/pages/{namespace}/{id}/versions":
     get:
       summary: Lists all versions of a page

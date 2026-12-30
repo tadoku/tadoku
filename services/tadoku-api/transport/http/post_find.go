@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 
+	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 )
 
@@ -16,7 +17,24 @@ func (s *server) ContentPostFindBySlug(
 		return nil, err
 	}
 
-	return openapi.ContentPostFindBySlug200JSONResponse{
+	return openapi.ContentPostFindBySlug200JSONResponse(postResponse(item)), nil
+}
+
+func (s *server) ContentPostFindByID(
+	ctx context.Context,
+	request openapi.ContentPostFindByIDRequestObject,
+) (openapi.ContentPostFindByIDResponseObject, error) {
+	item, err := s.application.FindPostByID(ctx, request.Namespace, request.Id)
+	if err != nil {
+		s.logOperationError(ctx, "find post by ID", err)
+		return nil, err
+	}
+
+	return openapi.ContentPostFindByID200JSONResponse(postResponse(item)), nil
+}
+
+func postResponse(item *api.Post) openapi.ContentPost {
+	return openapi.ContentPost{
 		Id:          &item.ID,
 		Slug:        item.Slug,
 		Title:       item.Title,
@@ -24,5 +42,5 @@ func (s *server) ContentPostFindBySlug(
 		PublishedAt: item.PublishedAt,
 		CreatedAt:   item.CreatedAt,
 		UpdatedAt:   item.UpdatedAt,
-	}, nil
+	}
 }

@@ -535,13 +535,14 @@ func (s *Service) ListModerationParticipants(
 		return nil, errx.NewInvalidInputError("query must be at most 255 characters")
 	}
 	params.Query = strings.TrimSpace(params.Query)
-	participants, total, err := s.contests.ListModerationParticipants(ctx, params)
+	participants, total, end, err := s.contests.ListModerationParticipants(ctx, params)
 	if err != nil {
 		return nil, err
 	}
 	return &ParticipantList{
-		Participants:  participants,
-		TotalSize:     total,
-		NextPageToken: params.Page.NextToken(total),
+		RegistrationChangesOpen: contestwindow.Unfinished(end, timex.Now(ctx)),
+		Participants:            participants,
+		TotalSize:               total,
+		NextPageToken:           params.Page.NextToken(total),
 	}, nil
 }

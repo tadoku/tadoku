@@ -544,6 +544,7 @@ export const zImmersionLeaderboard = zImmersionPaginatedList.and(z.object({
 }));
 
 export const zModerationParticipants = zImmersionPaginatedList.and(z.object({
+    registration_changes_open: z.boolean().optional(),
     participants: z.array(zModerationParticipant).max(100)
 }));
 

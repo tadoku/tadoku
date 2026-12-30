@@ -1,7 +1,7 @@
 >>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/participants?page_size=2&page=1
 HTTP/1.1 200 OK
-Content-Length: 191
+Content-Length: 224
 Cache-Control: private, no-store
 Content-Type: application/json; charset=UTF-8
 
-{"next_page_token":"","participants":[{"display_name":"Admin One","language_codes":["eng"],"log_count":0,"rank":3,"score":0,"user_id":"22222222-2222-4222-8222-222222222222"}],"total_size":3}
+{"next_page_token":"","participants":[{"display_name":"Admin One","language_codes":["eng"],"log_count":0,"rank":3,"score":0,"user_id":"22222222-2222-4222-8222-222222222222"}],"registration_changes_open":true,"total_size":3}

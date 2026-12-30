@@ -6,6 +6,9 @@ components:
         - type: object
           required: [participants]
           properties:
+            registration_changes_open:
+              type: boolean
+              description: Whether the contest still accepts changes to existing registrations. The save rechecks this window. Older servers omit the field.
             participants:
               type: array
               maxItems: 100

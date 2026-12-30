@@ -657,6 +657,7 @@ with scores as (
   offset $3
 )
 select
+  contests.contest_end,
   page.user_id,
   page.display_name,
   page.language_codes,
@@ -680,6 +681,7 @@ type ListModerationParticipantsParams struct {
 }
 
 type ListModerationParticipantsRow struct {
+	ContestEnd    pgtype.Date
 	UserID        pgtype.UUID
 	DisplayName   pgtype.Text
 	LanguageCodes []string
@@ -704,6 +706,7 @@ func (q *Queries) ListModerationParticipants(ctx context.Context, arg ListModera
 	for rows.Next() {
 		var i ListModerationParticipantsRow
 		if err := rows.Scan(
+			&i.ContestEnd,
 			&i.UserID,
 			&i.DisplayName,
 			&i.LanguageCodes,

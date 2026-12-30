@@ -42,9 +42,10 @@ func (s *server) ModerationParticipantList(
 	}
 	return openapi.ModerationParticipantList200JSONResponse{
 		Body: openapi.ModerationParticipants{
-			Participants:  participants,
-			TotalSize:     result.TotalSize,
-			NextPageToken: result.NextPageToken,
+			RegistrationChangesOpen: &result.RegistrationChangesOpen,
+			Participants:            participants,
+			TotalSize:               result.TotalSize,
+			NextPageToken:           result.NextPageToken,
 		},
 		Headers: openapi.ModerationParticipantList200ResponseHeaders{CacheControl: pointer(privateNoStore)},
 	}, nil

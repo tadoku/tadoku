@@ -658,6 +658,7 @@ with scores as (
   offset sqlc.arg(start_from)
 )
 select
+  contests.contest_end,
   page.user_id,
   page.display_name,
   page.language_codes,

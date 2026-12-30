@@ -489,7 +489,8 @@ type Participant struct {
 }
 
 type ParticipantList struct {
-	Participants  []Participant
-	TotalSize     int
-	NextPageToken string
+	RegistrationChangesOpen bool
+	Participants            []Participant
+	TotalSize               int
+	NextPageToken           string
 }

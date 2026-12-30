@@ -146,11 +146,17 @@ function Periods({ statistics, year, filters }: { statistics: Found; year: Perio
   )
 }
 
+function firstMonth(data: Summary) {
+  const [month] = data.months
+  if (!month) throw new Error('An activity summary with logs must include a month')
+  return month.date
+}
+
 function Figures({ data, whole, year }: { data: Summary; whole?: Summary; year: Period }) {
   const { score, active_days: days, best_day: best } = data
   const share = whole?.score ? score / whole.score * 100 : 0
   const detail = whole ? `${share > 0 && share < 1 ? 'under 1' : Math.round(share)}% of ${scoreFormat.format(whole.score)}`
-    : year === 'all' ? `since ${data.months[0].date.slice(0, 4)}` : undefined
+    : year === 'all' ? `since ${firstMonth(data).slice(0, 4)}` : undefined
   return (
     <StatGrid
       className="mb-8 max-tablet:grid-cols-thirds max-tablet:gap-3 max-tablet:[&>:first-child]:col-span-full max-tablet:[&_dd]:text-lg max-tablet:[&>:first-child_dd]:text-hero"
@@ -179,7 +185,7 @@ function HistoryChart({ data, start, today }: { data: Summary; start?: string; t
         <StackedBarChart
           interval={interval}
           layout={monthly ? 'desktop' : 'phone'}
-          start={`${(start ?? data.months[0].date).slice(0, 4)}-01-01`}
+          start={`${(start ?? firstMonth(data)).slice(0, 4)}-01-01`}
           end={today}
           days={[...buckets].map(([date, values]) => ({ date, values }))}
           series={series}

@@ -11,6 +11,11 @@ import { LogDescription } from './LogDescription'
 import { logText } from './log-text'
 import { PageNumbers } from './PageTabs'
 import { AppLink, renderLink } from './router-link'
+
+function startsDay(log: ImmersionLog, previous: ImmersionLog | undefined) {
+  return !previous || logDay(previous.created_at) !== logDay(log.created_at)
+}
+
 /** A page of logs, newest first, each opening its detail page, with its count, pagination and empty states. */
 export function LogEntries({ logs, total, page, pageHref, localPaging, empty, showParticipant = false, actions }: {
   logs: ImmersionLog[]
@@ -59,7 +64,7 @@ export function LogEntries({ logs, total, page, pageHref, localPaging, empty, sh
             log={log}
             showParticipant={showParticipant}
             actions={actions?.(log)}
-            firstOfDay={index === 0 || logDay(logs[index - 1].created_at) !== logDay(log.created_at)}
+            firstOfDay={startsDay(log, logs[index - 1])}
           />
         ))}
       </ol>

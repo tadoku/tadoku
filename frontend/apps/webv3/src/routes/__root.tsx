@@ -6,12 +6,16 @@ import { ErrorView, NotFoundView, PendingView } from '../components/StatusViews'
 import { getPageUrls } from '../lib/links'
 import { announcementsQuery } from '../lib/content'
 import { viewerQueryOptions } from '../lib/session'
-import { bodyClassName, cn, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
+import { assetRecoveryScript, bodyClassName, cn, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
 import merriweather700 from 'paper-ui/assets/fonts/merriweather-700-latin.woff2?url'
 import openSans400 from 'paper-ui/assets/fonts/open-sans-400-latin.woff2?url'
 import openSans600 from 'paper-ui/assets/fonts/open-sans-600-latin.woff2?url'
 import openSans700 from 'paper-ui/assets/fonts/open-sans-700-latin.woff2?url'
+
+const recoverPage = assetRecoveryScript(() => {
+  return ![...new URLSearchParams(location.search).keys()].some(name => /token|code|ticket/i.test(name))
+})
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: async ({ context, location }) => {
@@ -61,6 +65,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <ScriptOnce>{recoverPage}</ScriptOnce>
         <ScriptOnce>{themeBootScript}</ScriptOnce>
         <HeadContent />
       </head>

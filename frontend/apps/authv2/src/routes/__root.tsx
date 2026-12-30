@@ -4,8 +4,13 @@ import type { ReactNode } from 'react'
 import { Shell } from '../components/Shell'
 import { NotFound, Unavailable } from '../components/StatusViews'
 import { getSession } from '../lib/session'
-import { cn, bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
+import { assetRecoveryScript, cn, bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
+
+const recoverPage = assetRecoveryScript(() => {
+  if (/^\/(oauth\/|device$|actions\/)/.test(location.pathname)) return false
+  return ![...new URLSearchParams(location.search).keys()].some(name => /token|code|ticket/i.test(name))
+})
 
 export const Route = createRootRoute({
   // /deleted confirms a deletion the API has already accepted, so it neither reads nor waits for the session.
@@ -31,6 +36,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <ScriptOnce>{recoverPage}</ScriptOnce>
         <ScriptOnce>{themeBootScript}</ScriptOnce>
         <HeadContent />
       </head>

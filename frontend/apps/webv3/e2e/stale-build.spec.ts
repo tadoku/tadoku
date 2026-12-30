@@ -57,3 +57,51 @@ test('a tab from an earlier build reloads once when a server function is unknown
   await page.waitForTimeout(1_000)
   expect(documents).toHaveLength(1)
 })
+
+test('missing page files get one automatic retry across different files, then a manual retry', async ({ page, request }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  const html = await (await request.get('/pages/manual')).text()
+  test.skip(html.includes('tanstack-start-dev-client-entry'), 'The Vite server serves source modules instead of built page files')
+  const documents = documentLoads(page)
+  await page.route('**/assets/**', route => {
+    const type = route.request().resourceType()
+    if ((documents.length === 1 && type === 'script') || (documents.length === 2 && type === 'stylesheet')) {
+      return route.fulfill({ status: 404 })
+    }
+    return route.continue()
+  })
+  await page.goto('/pages/manual', { waitUntil: 'commit' })
+  await page.getByRole('button', { name: 'Try again' }).click({ timeout: 10_000 })
+  await expect.poll(() => documents.length).toBe(3)
+  await hydrated(page)
+  await expect(page.getByRole('heading', { name: 'Guide', exact: true })).toBeVisible()
+  expect(new Set(documents).size).toBe(1)
+})
+
+test('a missing dynamic import reloads a running page once', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.goto('/pages/manual')
+  await hydrated(page)
+  const documents = documentLoads(page)
+  await page.route('**/assets/gone.js', route => route.fulfill({ status: 404 }))
+  await page.evaluate(url => { void import(url) }, '/assets/gone.js')
+  await expect.poll(() => documents.length).toBe(1)
+  await hydrated(page)
+})
+
+test('blocked storage leaves the page open with a manual retry', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.goto('/pages/manual')
+  await hydrated(page)
+  const documents = documentLoads(page)
+  await page.route('**/assets/gone.css', route => route.fulfill({ status: 404 }))
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('Blocked') } })
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = '/assets/gone.css'
+    document.head.append(link)
+  })
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  expect(documents).toHaveLength(0)
+})

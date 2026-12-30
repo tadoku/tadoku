@@ -236,3 +236,25 @@ test('native Settings forms send only what the visitor changed', async ({ browse
   }
   await context.close()
 })
+
+test('a missing startup script keeps edits made before hydration until the visitor agrees to reload', async ({ page }) => {
+  session = accounts[0].body
+  writes.length = 0
+  let documents = 0
+  page.on('request', request => { if (request.resourceType() === 'document') documents++ })
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/assets/*.js', async route => {
+    await gate
+    await route.fulfill({ status: 404 })
+  })
+  await page.goto('/settings?edit=email', { waitUntil: 'commit' })
+  const email = page.getByRole('textbox', { name: 'New email', exact: true })
+  await email.fill('changed@example.test')
+  release()
+  await expect(page.getByRole('button', { name: 'Reload anyway' })).toBeVisible()
+  await page.getByRole('button', { name: 'Stay on page' }).click()
+  await expect(email).toHaveValue('changed@example.test')
+  expect(documents).toBe(1)
+  expect(writes).toHaveLength(0)
+})

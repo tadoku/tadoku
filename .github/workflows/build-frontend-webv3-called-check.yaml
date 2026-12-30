@@ -71,6 +71,12 @@ jobs:
             echo "Webv3 checks took ${SECONDS}s."
           ) > "$RUNNER_TEMP/checks.log" 2>&1 &
           types=$!
+          # Playwright starts sudo apt-get. Stop the entire service, including privileged children.
+          bounded() {
+            local seconds=$1
+            shift
+            sudo systemd-run --wait --pipe --collect --property=RuntimeMaxSec="$seconds" --property=TimeoutStopSec=10 "$@"
+          }
           install() {
             [[ $DRAFT == true ]] && return 0
             if [[ $WEBV3_IMAGE_CHECK == runtime || $WEBV3_IMAGE_CHECK == array ]]; then
@@ -80,16 +86,15 @@ jobs:
             fi
             local command=(install --with-deps)
             [[ $CACHE_HIT == true ]] && command=(install-deps)
-            timeout --kill-after=10 "$1" pnpm --filter webv3 exec playwright "${command[@]}" chromium webkit
+            bounded "$1" --uid="$(id -u)" --same-dir --setenv=PATH="$PATH" --setenv=HOME="$HOME" --setenv=CI=true \
+              "$(command -v pnpm)" --filter webv3 exec playwright "${command[@]}" chromium webkit
           }
 
           # Overlap the first attempt with the checks. Only recover the mirror if the checks passed.
           status=0
           install 120 || status=$?
-          retry=false
-          if [[ $status != 0 && $WEBV3_IMAGE_CHECK != runtime && $WEBV3_IMAGE_CHECK != array ]]; then
-            sudo pkill -x apt-get || true
-            retry=true
+          if [[ $status != 0 ]]; then
+            echo "::warning::Playwright installation failed ($status)"
           fi
           checks=0
           wait "$types" || checks=$?
@@ -98,14 +103,16 @@ jobs:
             echo "::error::Webv3 checks failed ($checks)"
             exit "$checks"
           fi
-          [[ $retry == true ]] || exit "$status"
+          if [[ $status == 0 || $WEBV3_IMAGE_CHECK == runtime || $WEBV3_IMAGE_CHECK == array ]]; then
+            exit "$status"
+          fi
 
           # The runner's first package mirror sometimes serves the 140 MB at under 250 kB/s. apt keeps what it has.
-          echo "::warning::The browser install failed or took over 2 minutes; trying again without the Azure mirror."
+          echo "::warning::Retrying the browser install without the Azure mirror."
           timeout 60 bash -c 'while sudo fuser -s /var/lib/dpkg/lock{,-frontend} /var/lib/apt/lists/lock; do sleep 1; done'
-          sudo timeout --kill-after=10 120 dpkg --configure -a
+          bounded 120 dpkg --configure -a
           sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-          sudo timeout --kill-after=10 120 apt-get --fix-broken install -y
+          bounded 120 apt-get --fix-broken install -y
           install 600
       - name: Load the PR image from the heap job
         id: shared

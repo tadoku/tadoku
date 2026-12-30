@@ -267,11 +267,11 @@ test('an Undo closes as soon as the next status change starts, and works only on
   await adminHydrated(page)
   await expect(statusRow(page).getByText('Draft', { exact: true })).toBeVisible()
 
-  // Keep Undo from expiring while Pages loads. Only leaving the editor should close the toast.
-  await page.clock.pauseAt(Date.now() + 1_000)
   const post = page.url()
   await publish()
-  await expect(undo).toBeVisible()
+  await expect(undo).toBeVisible({ timeout: 15_000 })
+  // Let Publish finish with the clock running, then keep Undo from expiring while Pages loads.
+  await page.clock.pauseAt(Date.now() + 1_000)
   writes = 0
   await pressWhileClosing(undo, async () => {
     await adminSections(page).getByRole('link', { name: 'Pages' }).click()

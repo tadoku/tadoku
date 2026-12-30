@@ -68,6 +68,7 @@ func TestModerationContestList(t *testing.T) {
 	const dir = "testdata/ModerationContestList"
 	const participants = "testdata/ModerationParticipantList"
 	const logs = "testdata/ModerationParticipantLogs"
+	const registration = "testdata/ModerationRegistrationPreview"
 	const preview = "testdata/ModerationScorePreview"
 	const original = "testdata/ModerationOriginalLog"
 	const audit = "testdata/ModerationContestAudit"
@@ -107,6 +108,7 @@ func TestModerationContestList(t *testing.T) {
 			"/immersion/admin/contests/invalid/moderation/participants",
 			"/immersion/admin/contests/invalid/moderation/audit",
 			"/immersion/admin/contests/invalid/moderation/participants/invalid/logs",
+			"/immersion/admin/contests/invalid/moderation/participants/invalid/registration-preview",
 			"/immersion/admin/contests/invalid/moderation/participants/invalid/logs/invalid/original",
 		} {
 			req := httptest.NewRequest(http.MethodGet, path, nil)
@@ -140,6 +142,11 @@ func TestModerationContestList(t *testing.T) {
 		{participants, "200_empty", http.StatusOK},
 		{participants, "404_deleted", http.StatusNotFound},
 		{participants, "404_missing_owner", http.StatusNotFound},
+		{registration, "401_guest", http.StatusUnauthorized},
+		{registration, "403_non_admin", http.StatusForbidden},
+		{registration, "200_drop_english", http.StatusOK},
+		{registration, "200_add_japanese", http.StatusOK},
+		{registration, "404_removed", http.StatusNotFound},
 		{preview, "401_guest", http.StatusUnauthorized},
 		{preview, "403_non_admin", http.StatusForbidden},
 		{preview, "200_contest", http.StatusOK},
@@ -181,6 +188,18 @@ func TestModerationContestList(t *testing.T) {
 	other.checkCase(t, filepath.Join(logs, "404_other_tenant"), http.StatusNotFound, impl)
 	other.checkCase(t, filepath.Join(original, "404_other_tenant"), http.StatusNotFound, impl)
 	other.checkCase(t, filepath.Join(audit, "404_other_tenant"), http.StatusNotFound, impl)
+
+	impact := readHTTPRequest(t, filepath.Join(registration, "200_drop_english"))
+	defer impact.Body.Close()
+	if got := other.serveFixture(t, impl.handler, impact, ""); got.Code != http.StatusNotFound {
+		t.Fatalf("cross-tenant registration preview got %d, want 404", got.Code)
+	}
+	for _, query := range []string{"", "language=fra", "language=eng&language=eng"} {
+		invalid := httptest.NewRequest(http.MethodGet, impact.URL.Path+"?"+query, nil)
+		if got := primary.serve(t, primaryRole, admin, invalid); got.Code != http.StatusBadRequest {
+			t.Errorf("registration preview with %q got %d, want 400", query, got.Code)
+		}
+	}
 
 	req := readHTTPRequest(t, filepath.Join(preview, "200_contest"))
 	defer req.Body.Close()

@@ -102,6 +102,74 @@ paths:
       x-tadoku-exposure: internal
       x-legacy-path: /contests/{contestId}/moderation/participants
       x-legacy-operation-id: ModerationParticipantList
+  "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration-preview":
+    get:
+      summary: Preview entries and points lost by changing a participant's registered languages
+      operationId: ModerationRegistrationPreview
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: contestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: language
+          in: query
+          required: true
+          description: Proposed registration languages. Repeat for each language to keep or add.
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 3
+            uniqueItems: true
+            items:
+              type: string
+              minLength: 1
+              maxLength: 10
+      responses:
+        "200":
+          description: Entries and points that would leave this contest.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed_log_count, removed_score]
+                properties:
+                  removed_log_count:
+                    type: integer
+                  removed_score:
+                    type: number
+                    format: double
+        "400":
+          description: Invalid ID or proposed languages
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator role required
+        "404":
+          description: Contest or registration not found, or contest moderation is disabled for the caller
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/registration-preview
+      x-legacy-operation-id: ModerationRegistrationPreview
   "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs":
     get:
       summary: List a registered participant's logs in this contest

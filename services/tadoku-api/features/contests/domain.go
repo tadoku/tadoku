@@ -2,6 +2,7 @@ package contests
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -176,6 +177,21 @@ type RegistrationChange struct {
 	contest       Contest
 	userID        uuid.UUID
 	languageCodes []string
+}
+
+func (change RegistrationChange) removedLanguages(existing *Registration) []string {
+	var removed []string
+	for _, code := range existing.LanguageCodes {
+		if !slices.Contains(change.languageCodes, code) {
+			removed = append(removed, code)
+		}
+	}
+	return removed
+}
+
+type RegistrationImpact struct {
+	RemovedLogCount int
+	RemovedScore    float64
 }
 
 type RegistrationUpsertParameters struct {

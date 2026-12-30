@@ -209,6 +209,18 @@ func (s *Service) PrepareRegistration(
 	return RegistrationChange{contest: *contest, userID: userID, languageCodes: parameters.LanguageCodes}, nil
 }
 
+func (s *Service) PreviewRegistration(ctx context.Context, change RegistrationChange) (RegistrationImpact, error) {
+	existing, err := s.FindRegistration(ctx, change.userID, change.contest.ID)
+	if err != nil {
+		return RegistrationImpact{}, err
+	}
+	removed := change.removedLanguages(existing)
+	if len(removed) == 0 {
+		return RegistrationImpact{}, nil
+	}
+	return s.contests.PreviewRegistrationWithdrawals(ctx, change.userID, change.contest.ID, removed)
+}
+
 // UpsertRegistration requires the user's lock in the caller's transaction. It judges the contest windows at at.
 func (s *Service) UpsertRegistration(ctx context.Context, change RegistrationChange, at time.Time) (RegistrationResult, error) {
 	contest := change.contest
@@ -227,20 +239,11 @@ func (s *Service) UpsertRegistration(ctx context.Context, change RegistrationCha
 	}
 
 	result := RegistrationResult{}
-	removedLanguages := []string{}
+	var removedLanguages []string
 	var registrationID uuid.UUID
 	if existing != nil {
 		registrationID = existing.ID
-		selectedLanguages := make(map[string]struct{}, len(change.languageCodes))
-		for _, code := range change.languageCodes {
-			selectedLanguages[code] = struct{}{}
-		}
-
-		for _, code := range existing.LanguageCodes {
-			if _, selected := selectedLanguages[code]; !selected {
-				removedLanguages = append(removedLanguages, code)
-			}
-		}
+		removedLanguages = change.removedLanguages(existing)
 	} else {
 		registrationID = uuidx.New(ctx)
 	}

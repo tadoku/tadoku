@@ -1450,6 +1450,23 @@ export const zModerationParticipantListQuery = z.object({
  */
 export const zModerationParticipantListResponse = zModerationParticipants;
 
+export const zModerationRegistrationPreviewPath = z.object({
+    contestId: z.string().guid(),
+    userId: z.string().guid()
+});
+
+export const zModerationRegistrationPreviewQuery = z.object({
+    language: z.array(z.string().regex(/^[\s\S]{1,10}$/u)).min(1).max(3)
+});
+
+/**
+ * Entries and points that would leave this contest.
+ */
+export const zModerationRegistrationPreviewResponse = z.object({
+    removed_log_count: z.int(),
+    removed_score: z.number()
+});
+
 export const zModerationParticipantLogsPath = z.object({
     contestId: z.string().guid(),
     userId: z.string().guid()

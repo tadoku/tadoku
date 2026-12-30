@@ -297,6 +297,17 @@ insert into contest_registrations (
   language_codes = sqlc.arg(language_codes),
   updated_at = sqlc.arg(updated_at);
 
+-- name: PreviewRegistrationWithdrawals :one
+select
+  count(*) as log_count,
+  coalesce(round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000, 0)::float8 as score
+from contest_logs
+inner join logs on logs.id = contest_logs.log_id
+where contest_logs.contest_id = sqlc.arg(contest_id)
+  and logs.user_id = sqlc.arg(user_id)
+  and logs.language_code = any(sqlc.arg(language_codes)::varchar[])
+  and logs.deleted_at is null;
+
 -- name: DetachContestLogsForLanguages :many
 with detached as (
   delete from contest_logs

@@ -50,6 +50,26 @@ func (s *server) ModerationParticipantList(
 	}, nil
 }
 
+func (s *server) ModerationRegistrationPreview(
+	ctx context.Context,
+	request openapi.ModerationRegistrationPreviewRequestObject,
+) (openapi.ModerationRegistrationPreviewResponseObject, error) {
+	params := api.ContestRegistrationUpsertParameters{
+		ContestID:     request.ContestId,
+		LanguageCodes: request.Params.Language,
+	}
+	impact, err := s.application.ModerationRegistrationPreview(ctx, request.UserId, params)
+	if err != nil {
+		s.logOperationError(ctx, "preview contest registration change", err)
+		return nil, err
+	}
+	var response openapi.ModerationRegistrationPreview200JSONResponse
+	response.Body.RemovedLogCount = impact.RemovedLogCount
+	response.Body.RemovedScore = impact.RemovedScore
+	response.Headers.CacheControl = pointer(privateNoStore)
+	return response, nil
+}
+
 func (s *server) ModerationParticipantLogs(
 	ctx context.Context,
 	request openapi.ModerationParticipantLogsRequestObject,

@@ -138,7 +138,8 @@ function restoreActivityFocus(section: HTMLElement | null) {
   const activity = document.getElementById('contest-profile-activity')
   if (!activity) return
   activity.tabIndex = -1
-  activity.focus()
+  // After React removes the old page, focusing its detached heading is a no-op.
+  queueMicrotask(() => activity.focus())
 }
 
 /** Score, active days, logs and the best day. Filtered, the score reads as a share of the whole contest score. */

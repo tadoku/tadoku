@@ -70,7 +70,7 @@ export async function draftPost(page: Page, namespace: string, title: string, bo
   await titleBox(page).fill(title)
   await typeContent(page, /^Content/, body)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
-  await expect(page).toHaveURL(new RegExp(`/admin/posts/${namespace}/[0-9a-f-]{36}$`))
+  await expect(page).toHaveURL(new RegExp(`/admin/posts/${encodeURIComponent(namespace)}/[0-9a-f-]{36}$`))
   return new URL(page.url()).pathname
 }
 

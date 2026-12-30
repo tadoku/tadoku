@@ -23,6 +23,9 @@ export interface TabbarProps {
   readonly classNames?: Partial<Record<TabbarSlot, string>>;
 }
 
+// Always-visible focus indicators can also match a pointer press. Keep its target under the pointer.
+const keyboardFocus = ":focus-visible:not(:active)";
+
 function TabbarList({
   links,
   currentPath,
@@ -38,11 +41,11 @@ function TabbarList({
   useEffect(() => {
     const list = listRef.current;
     if (!list || orientation !== "horizontal" || !currentId) return;
-    const revealCurrent = () => {
-      const current = list.querySelector('[aria-current="page"]');
-      if (!current) return;
+    const revealTab = () => {
+      const tab = list.querySelector(keyboardFocus) ?? list.querySelector('[aria-current="page"]');
+      if (!tab) return;
       const viewport = list.getBoundingClientRect();
-      const destination = current.getBoundingClientRect();
+      const destination = tab.getBoundingClientRect();
       // Clear of the fade over an edge that hides more tabs; the list's own end stops the scroll where there are none.
       const style = getComputedStyle(list);
       const inset = parseFloat(style.scrollPaddingLeft) || 0;
@@ -54,9 +57,9 @@ function TabbarList({
       if (destination.left < viewport.left + inset) list.scrollLeft += destination.left - viewport.left - inset;
       else if (destination.right > viewport.right - inset) list.scrollLeft += destination.right - viewport.right + inset;
     };
-    revealCurrent();
+    revealTab();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(revealCurrent);
+    const observer = new ResizeObserver(revealTab);
     observer.observe(list);
     return () => observer.disconnect();
   }, [currentId, orientation]);
@@ -67,8 +70,7 @@ function TabbarList({
       className={slots.list({ className: [orientation === "horizontal" && fade.className, classNames?.list] })}
       // A browser may leave a tab that is partly scrolled out where it is when Tab reaches it; bring it clear of the fade.
       onFocus={(event) => {
-        // Always-visible focus indicators can also match a pointer press. Keep its target under the pointer.
-        if (orientation === "horizontal" && event.target.matches(":focus-visible:not(:active)")) {
+        if (orientation === "horizontal" && event.target.matches(keyboardFocus)) {
           event.target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
         }
       }}

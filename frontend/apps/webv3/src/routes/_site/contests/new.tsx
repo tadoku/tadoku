@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Button, EmptyState, buttonClassName } from 'paper-ui'
 import { ContestForm } from '../../../components/ContestForm'
 import { DraftOwnerGate } from '../../../components/DraftOwnerGate'
-import { contestEditorQuery, contestsHref } from '../../../lib/contests'
+import { contestCreationLimits, contestEditorQuery, contestsHref } from '../../../lib/contests'
 import { useLoginUrl, viewerQueryOptions } from '../../../lib/session'
 import { utcToday } from '../../../lib/format'
 import { noindex } from '../../../lib/page-meta'
@@ -54,7 +54,7 @@ function Editor({ viewerId }: { viewerId: string }) {
         <EmptyState
           headingLevel={1}
           title="You can’t create a contest yet"
-          description="You can create a contest once your account is a month old, and up to 12 a year."
+          description={contestCreationLimits}
           actions={<a className={buttonClassName({ variant: 'outline' })} href={contestsHref.official()}>Browse contests</a>}
         />
       )

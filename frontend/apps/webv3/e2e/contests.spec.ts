@@ -306,10 +306,9 @@ test('a new account’s empty Joined and Organizing tabs each offer one way forw
   await expect(main.getByRole('link', { name: 'Browse official contests' })).toHaveAttribute('href', '/contests/official/1')
   await captureFullPage(page, testInfo.outputPath('joined-empty.png'))
 
-  // A month-old account may create contests; this one is new, so it gets the reason and no create action.
   await page.goto('/contests/my-contests/1')
   await expect(main.getByRole('heading', { level: 2 })).toHaveText(['You haven’t organized a contest yet'])
-  await expect(main.getByText('You can create contests once your account is a month old.')).toBeVisible()
+  await expect(main.getByText('You can create contests once your account is 28 days old.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Create contest' })).toHaveCount(0)
   await expect(main.getByRole('link', { name: 'Browse community contests' })).toHaveAttribute('href', '/contests/user-contests/1')
   await captureFullPage(page, testInfo.outputPath('organizing-empty.png'))

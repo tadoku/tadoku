@@ -28,7 +28,7 @@ Specs that write create their own
 data in the selected tenant, never assume it is empty and never depend on an
 earlier run, another spec's data or a seeded round's dates. Specs select elements
 by role, label or text; a CSS class is styling, not a contract.
-Members must have an account at least a month old to create contests, so a
+Members must have an account at least 28 days old to create contests, so a
 branch tenant's Dev Reader is at least two months old, even after a base reseed.
 Seeding keeps an existing Dev Reader, so a tenant created before this rule can
 still have a younger one. Then, or if Dev Reader reaches the limit of 12
@@ -84,7 +84,7 @@ registering themselves:
 - `learner` is a newly registered, signed-in account for one test, with its ID
   and credentials. Use it only when the test writes as an untouched account,
   such as one with no logs or no registrations.
-  The API refuses contest creation to accounts younger than a month, so a
+  The API refuses contest creation to accounts younger than 28 days, so a
   learner cannot create contests.
 - `newcomer` has the same shape but is one untouched account shared by every
   test in a worker. Use it when the test only reads a new account's pages, and

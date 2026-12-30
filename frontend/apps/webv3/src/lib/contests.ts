@@ -20,6 +20,7 @@ export type ContestListScope =
   | { kind: 'joined' }
 
 export const contestsPageSize = 25
+export const contestCreationLimits = 'Once your account is 28 days old, you can create up to 12 contests a year.'
 
 /** The collection tabs. Organizing keeps the legacy My contests address. */
 export type ContestCollection = 'official' | 'community' | 'joined' | 'organizing'
@@ -124,7 +125,7 @@ export async function loadContests(queryClient: QueryClient, view: ContestView, 
 
 /**
  * Whether the signed-in viewer may create a contest, and the languages and activities to offer when they may. The API
- * refuses accounts younger than a month and accounts that reached their yearly limit.
+ * checks account age and the yearly limit for members.
  */
 export type ContestEditor =
   | { kind: 'allowed'; options: ImmersionContestConfigurationOptions }

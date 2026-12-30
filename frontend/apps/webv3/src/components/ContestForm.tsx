@@ -3,7 +3,7 @@ import type { ImmersionContestConfigurationOptions } from 'api-client'
 import { Button, buttonClassName, formFooter, PageHeader, Surface, usePaperForm, useStore } from 'paper-ui'
 import { useMemo, useState } from 'react'
 import { contestDraftSchema, firstContestDraft, isOfficial, matchesLanguage, toNewContest } from '../lib/contest-form'
-import { contestsHref, useCreateContest } from '../lib/contests'
+import { contestCreationLimits, contestsHref, useCreateContest } from '../lib/contests'
 import { useLinks } from '../lib/links'
 import type { LogFailure } from '../lib/logs'
 import { useLoginUrl } from '../lib/session'
@@ -144,7 +144,7 @@ const failureMessages: Partial<Record<LogFailure, string>> = {
   switched: 'You are now signed in as a different account. The contest was not created for either account.',
   invalid: 'The contest was not created. Check the dates, languages and activities, then try again.',
   'signed-out': 'Your session ended. Log in in a new tab, return here and create the contest again.',
-  forbidden: 'Your account cannot create a contest now. Accounts can create contests from one month after joining, up to 12 a year.',
+  forbidden: `The contest was not created. ${contestCreationLimits}`,
   deleting: 'Your account is being deleted. Contests cannot be created.',
 }
 

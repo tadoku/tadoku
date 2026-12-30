@@ -14,7 +14,7 @@ test('a member creates a community contest that starts today', async ({ readerCo
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
   test.skip(!reader.email || !reader.password, 'Set E2E_READER_EMAIL and E2E_READER_PASSWORD')
   const permission = await readerContext.request.get(`${api}/immersion/contests/create-permissions`)
-  expect(permission.status(), 'Dev Reader must be a month old with fewer than 12 contests this year; use a fresh tenant').toBe(200)
+  expect(permission.status(), 'Dev Reader must be at least 28 days old with fewer than 12 contests this year; use a fresh tenant').toBe(200)
   const page = await readerContext.newPage()
   await page.goto('/contests/new')
   await hydrated(page)

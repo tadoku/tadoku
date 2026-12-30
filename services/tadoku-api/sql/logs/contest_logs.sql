@@ -8,7 +8,12 @@ select
   languages.name as language_name,
   logs.log_activity_id as activity_id,
   coalesce(contest_logs.unit_key, '')::text as unit_key,
-  logs.description,
+  coalesce(
+    contest_logs.corrected_description,
+    case
+      when contest_logs.corrected_at is null then logs.description
+    end
+  ) as description,
   contest_logs.corrected_at,
   contest_logs.corrected_description,
   contest_logs.amount,

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
@@ -255,6 +256,12 @@ func TestModerationContestList(t *testing.T) {
 			t.Errorf("preview with %s got %d, want 400", body, got.Code)
 		}
 	}
+
+	end := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	primary.clock.Set(end.Add(-time.Second))
+	primary.checkCase(t, filepath.Join(participants, "200_tied"), http.StatusOK, impl)
+	primary.clock.Set(end)
+	primary.checkCase(t, filepath.Join(participants, "200_finished"), http.StatusOK, impl)
 
 	primary.clock.Set(fixtureInstant.AddDate(0, 1, 0))
 	primary.checkCase(t, filepath.Join(preview, "200_contest"), http.StatusOK, impl)

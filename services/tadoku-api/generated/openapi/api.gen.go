@@ -2283,6 +2283,9 @@ type ModerationParticipants struct {
 	NextPageToken string                  `json:"next_page_token"`
 	Participants  []ModerationParticipant `json:"participants"`
 
+	// RegistrationChangesOpen Whether the contest still accepts changes to existing registrations. The save rechecks this window. Older servers omit the field.
+	RegistrationChangesOpen *bool `json:"registration_changes_open,omitempty"`
+
 	// TotalSize Example: 100
 	TotalSize int `json:"total_size"`
 }

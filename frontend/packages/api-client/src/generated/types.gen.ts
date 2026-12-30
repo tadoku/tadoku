@@ -394,6 +394,10 @@ export type ImmersionLeaderboard = ImmersionPaginatedList & {
 };
 
 export type ModerationParticipants = ImmersionPaginatedList & {
+    /**
+     * Whether the contest still accepts changes to existing registrations. The save rechecks this window. Older servers omit the field.
+     */
+    registration_changes_open?: boolean;
     participants: Array<ModerationParticipant>;
 };
 

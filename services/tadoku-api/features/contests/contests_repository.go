@@ -503,10 +503,10 @@ func contestFromRow(row queries.FindContestByIDRow) Contest {
 func (r *ContestsRepository) ListModerationParticipants(
 	ctx context.Context,
 	params ParticipantListParameters,
-) ([]Participant, int, error) {
+) ([]Participant, int, time.Time, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, time.Time{}, err
 	}
 
 	rows, err := queries.New(executor).ListModerationParticipants(ctx, queries.ListModerationParticipantsParams{
@@ -516,10 +516,10 @@ func (r *ContestsRepository) ListModerationParticipants(
 		StartFrom: params.Page.Offset32(),
 	})
 	if err != nil {
-		return nil, 0, fmt.Errorf("list contest participants: %w", err)
+		return nil, 0, time.Time{}, fmt.Errorf("list contest participants: %w", err)
 	}
 	if len(rows) == 0 {
-		return nil, 0, ErrContestNotFound
+		return nil, 0, time.Time{}, ErrContestNotFound
 	}
 
 	participants := make([]Participant, 0, len(rows))
@@ -536,5 +536,5 @@ func (r *ContestsRepository) ListModerationParticipants(
 			LogCount:      int(row.LogCount),
 		})
 	}
-	return participants, int(rows[0].TotalSize), nil
+	return participants, int(rows[0].TotalSize), rows[0].ContestEnd.Time, nil
 }

@@ -5,7 +5,7 @@ test('a stale content list link leads back to the first page of its namespace', 
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   await proveBranch(adminContext)
   const page = await adminContext.newPage()
-  const namespace = `lists-${unique()}`
+  const namespace = `Lists-${unique()}`
   await page.goto(`/admin/posts/${namespace}`)
   await expect(page.getByText('No posts in this namespace yet.')).toBeVisible()
 

@@ -13,11 +13,9 @@ import { renderLink } from './router-link'
  * The contest form for the account that started the draft, which the server refuses to create for any other account.
  * A created contest replaces this page with its contest page.
  */
-export function ContestForm({ options, viewerId, today, admin }: {
+export function ContestForm({ options, viewerId, admin }: {
   options: ImmersionContestConfigurationOptions
   viewerId: string
-  /** The route loader's UTC date, which the earliest start date counts from. */
-  today: string
   admin: boolean
 }) {
   const hydrated = useHydrated()
@@ -25,10 +23,7 @@ export function ContestForm({ options, viewerId, today, admin }: {
   const navigate = useNavigate()
   const createContest = useCreateContest()
   const [failure, setFailure] = useState<LogFailure | null>(null)
-  const schema = useMemo(
-    () => contestDraftSchema(options, admin, today),
-    [options, admin, today],
-  )
+  const schema = useMemo(() => contestDraftSchema(options, admin), [options, admin])
   const [defaultValues] = useState(() => firstContestDraft(options))
   const form = usePaperForm({
     defaultValues,

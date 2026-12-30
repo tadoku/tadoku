@@ -1,4 +1,5 @@
 import type { ImmersionActivity, ImmersionContestConfigurationOptions, ImmersionLanguage } from 'api-client'
+import { utcToday } from './format'
 import { z } from './zod'
 import { trimSpace } from './trim-space'
 
@@ -73,7 +74,7 @@ export const isOfficial = (draft: ContestDraft, options: ImmersionContestConfigu
  * Validates the form's values with the API's rules, reporting each problem on the field that holds it. Contests by
  * non-administrators must not start or end before the current UTC day.
  */
-export function contestDraftSchema(options: ImmersionContestConfigurationOptions, admin: boolean, today: string) {
+export function contestDraftSchema(options: ImmersionContestConfigurationOptions, admin: boolean) {
   const shape = newContestSchema.shape
   return z.custom<ContestDraft>().superRefine((draft, context) => {
     const check = (field: keyof ContestDraft, rule: z.ZodType, value: unknown) => {
@@ -88,6 +89,8 @@ export function contestDraftSchema(options: ImmersionContestConfigurationOptions
     const start = check('contestStart', date, draft.contestStart)
     const end = check('contestEnd', date, draft.contestEnd)
     check('registrationEnd', date, draft.registrationEnd)
+    // oxlint-disable-next-line tadoku/no-clock-in-render -- This refinement runs on change and submit, after hydration.
+    const today = utcToday()
     if (start && !admin && draft.contestStart < today) issue('contestStart', 'Choose today or a later date.')
     if (end && !admin && draft.contestEnd < today) issue('contestEnd', 'Choose today or a later date.')
     if (start && end && draft.contestEnd < draft.contestStart) {

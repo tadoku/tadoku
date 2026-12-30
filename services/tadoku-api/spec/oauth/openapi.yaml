@@ -180,6 +180,8 @@ paths:
             and the flag is off for guests.
         "429":
           $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /oauth/device_authorization:
     post:
       operationId: OAuthDeviceAuthorization
@@ -229,6 +231,8 @@ paths:
             and the flag is off for guests.
         "429":
           $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /oauth/revoke:
     post:
       operationId: OAuthRevoke
@@ -273,6 +277,8 @@ paths:
           $ref: "#/components/responses/InvalidClient"
         "429":
           $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /.well-known/oauth-authorization-server:
     get:
       operationId: OAuthMetadata
@@ -333,6 +339,17 @@ components:
           description: Seconds to wait before retrying.
           schema:
             type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ServiceUnavailable:
+      description: >-
+        Tadoku cannot answer the request right now. The error is temporarily_unavailable.
+        The response may omit Retry-After. Do not automatically repeat the request.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
       content:
         application/json:
           schema:

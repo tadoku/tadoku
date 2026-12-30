@@ -126,6 +126,9 @@ type InvalidClient = ErrorResponse
 // ProtocolError defines model for ProtocolError.
 type ProtocolError = ErrorResponse
 
+// ServiceUnavailable defines model for ServiceUnavailable.
+type ServiceUnavailable = ErrorResponse
+
 // TooManyRequests defines model for TooManyRequests.
 type TooManyRequests = ErrorResponse
 
@@ -402,6 +405,15 @@ type ProtocolErrorJSONResponse struct {
 	Headers ProtocolErrorResponseHeaders
 }
 
+type ServiceUnavailableResponseHeaders struct {
+	CacheControl *string
+}
+type ServiceUnavailableJSONResponse struct {
+	Body ErrorResponse
+
+	Headers ServiceUnavailableResponseHeaders
+}
+
 type TooManyRequestsResponseHeaders struct {
 	CacheControl *string
 	RetryAfter   *int
@@ -530,6 +542,23 @@ func (response OAuthDeviceAuthorization429JSONResponse) VisitOAuthDeviceAuthoriz
 	return err
 }
 
+type OAuthDeviceAuthorization503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response OAuthDeviceAuthorization503JSONResponse) VisitOAuthDeviceAuthorizationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type OAuthRevokeRequestObject struct {
 	Body *OAuthRevokeFormdataRequestBody
 }
@@ -607,6 +636,23 @@ func (response OAuthRevoke429JSONResponse) VisitOAuthRevokeResponse(w http.Respo
 		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
 	}
 	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthRevoke503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response OAuthRevoke503JSONResponse) VisitOAuthRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -704,6 +750,23 @@ func (response OAuthToken429JSONResponse) VisitOAuthTokenResponse(w http.Respons
 		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
 	}
 	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OAuthToken503JSONResponse struct{ ServiceUnavailableJSONResponse }
+
+func (response OAuthToken503JSONResponse) VisitOAuthTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }

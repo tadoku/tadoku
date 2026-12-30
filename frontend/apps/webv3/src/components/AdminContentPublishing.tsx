@@ -197,7 +197,12 @@ export const AdminContentPublishing = withPaperForm({
               onSubmit: ({ value }) => {
                 const slug = value.trim().toLowerCase()
                 if (!slug) return 'Enter a slug.'
-                return [...slug].length < 2 ? 'Use at least 2 characters for the slug.' : undefined
+                const length = [...slug].length
+                if (length < 2) return 'Use at least 2 characters for the slug.'
+                if (length > 200) return 'Use at most 200 characters for the slug.'
+                if (slug.includes('/') || slug.includes('\\')) return 'Remove slashes and backslashes from the slug.'
+                if (slug === '..') return 'The slug “..” is reserved.'
+                return undefined
               },
             }}
           >

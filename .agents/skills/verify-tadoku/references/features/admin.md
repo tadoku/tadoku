@@ -51,8 +51,12 @@ administrators get neither of those two.
   fields, cancel and publication state rather than only a success toast.
   Save a post or page titled `A!` with a body. Check that the generated slug
   `a` opens for editing with the two-character minimum. Correct it and save.
+  Try 201 characters, `chapter/one`, `chapter\one` and `..`. Each save should
+  focus the slug and explain the error. Save with 199 letters and an emoji,
+  then reload and check the address, title and body.
   Submit a new post with a duplicate slug using Enter on Save draft. Check
-  that the slug error appears and Save draft has focus. On a saved draft,
+  that the slug error appears and Save draft has focus. Change the slug to
+  `chapter/one` and save again. Only the slash error should remain. On a saved draft,
   Cancel or Escape returns focus to the Schedule… button. Press Enter in the time field
   or on Schedule. Focus moves to Publish now on success and stays on the
   original control on failure. Publish moves focus to Save changes.

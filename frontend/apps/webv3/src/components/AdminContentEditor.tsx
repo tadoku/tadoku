@@ -165,7 +165,10 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
       const title = formApi.getFieldMeta('title')?.errors.length
       const body = formApi.getFieldMeta('body')?.errors.length
       flushSync(() => {
-        if (formApi.getFieldMeta('slug')?.errors.length) setEditingSlug(true)
+        if (formApi.getFieldMeta('slug')?.errors.length) {
+          if (failure === saveFailure('conflict', label)) setFailure(null)
+          setEditingSlug(true)
+        }
         if (title || body) setTab('write')
       })
       // Paper's form focuses an invalid input after this; CodeMirror's content isn't one.

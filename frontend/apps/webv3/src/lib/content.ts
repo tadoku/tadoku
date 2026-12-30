@@ -12,7 +12,7 @@ export interface CmsPage { title: string; html: SanitizedHtml }
 
 export interface BlogPost { slug: string; title: string; content: string; publishedAt: string }
 
-export interface BlogPage { posts: BlogPost[]; total: number }
+export interface BlogPage { posts: BlogPost[]; total: number; excerpt: string }
 
 /** A site-wide notice from the CMS. `html` is its rendered Markdown; `href` is where to learn more, if anywhere. */
 export interface Announcement { id: string; html: SanitizedHtml; tone: FlashVariant; href?: string }

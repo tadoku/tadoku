@@ -57,9 +57,19 @@ export async function readPosts(page: number): Promise<Read<BlogPage>> {
   if (!data) return { ok: false }
 
   const posts = data.posts.map(post)
-  return posts.every((item): item is BlogPost => item !== undefined)
-    ? { ok: true, data: { posts, total: data.total_size } }
-    : { ok: false }
+  if (!posts.every((item): item is BlogPost => item !== undefined)) return { ok: false }
+  const excerpt = page === 1 && posts[0] ? blogExcerpt(posts[0].content) : ''
+  return { ok: true, data: { posts, total: data.total_size, excerpt } }
+}
+
+/** Use the article's Markdown rules, leaving images and code blocks out of the lead. */
+function blogExcerpt(markdown: string) {
+  const body = JSDOM.fragment(renderToStaticMarkup(createElement(Markdown, { children: markdown })))
+  for (const element of body.querySelectorAll('img, pre')) element.replaceWith(' ')
+  const text = body.textContent.replace(/\s+/g, ' ').trim()
+  const maxLength = 500
+  if (text.length <= maxLength) return text
+  return text.slice(0, maxLength).replace(/ \S*$/, '') + '…'
 }
 
 /** Every page waits for the announcements, so a list slower than this counts as unavailable. */

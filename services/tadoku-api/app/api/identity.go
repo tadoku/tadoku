@@ -56,7 +56,10 @@ func (a *Application) IdentityRegister(
 			Description: reason,
 		})
 	})
-	return result, err
+	if err != nil {
+		return identity.LoginResult{}, err
+	}
+	return result, nil
 }
 
 func (a *Application) IdentityLogin(ctx context.Context, login identity.Login) (identity.LoginResult, error) {

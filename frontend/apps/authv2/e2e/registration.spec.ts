@@ -289,6 +289,15 @@ test('only a filled decoy field reaches the API, from either submission path', a
   expect.soft(response.status()).toBe(303)
   expect.soft(response.headers()['set-cookie']).toBe(cookie)
   expect.soft(sent[0]?.body, 'native').toEqual(filled)
+
+  // A browser without JavaScript posts the empty decoy too.
+  sent.length = 0
+  await request.post('/actions/register', {
+    form: { ...values, favorite_book: '' },
+    headers: { Host: host, Origin: `https://${host}` },
+    maxRedirects: 0,
+  })
+  expect.soft(sent[0]?.body, 'native, empty decoy').toEqual(values)
 })
 
 test('a session outage after sending a recovery link keeps the confirmation focused', async ({ page }) => {

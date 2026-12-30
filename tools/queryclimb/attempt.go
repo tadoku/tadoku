@@ -13,8 +13,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-
-	"github.com/jackc/pgx/v5"
 )
 
 func attempt(ctx context.Context, root string, args []string) error {
@@ -155,6 +153,11 @@ func attempt(ctx context.Context, root string, args []string) error {
 			return err
 		}
 	}
+	var clones measurementClones
+	if err := clones.start(ctx, templateNames...); err != nil {
+		return err
+	}
+	defer clones.close(ctx)
 	baselinePaths, candidatePaths, latencyPaths := []string{}, []string{}, []string{}
 	for scale, templateName := range templateNames {
 		baselineDB := "qc_attempt_" + digest(*dir)[:12] + "_a" + strconv.Itoa(scale)
@@ -165,20 +168,12 @@ func attempt(ctx context.Context, root string, args []string) error {
 		baselinePaths = append(baselinePaths, baselinePath)
 		candidatePaths = append(candidatePaths, candidatePath)
 		latencyPaths = append(latencyPaths, latencyPath)
-		if err := clone(ctx, templateName, baselineDB); err != nil {
+		if err := clones.create(ctx, templateName, baselineDB); err != nil {
 			return err
 		}
-		if err := clone(ctx, templateName, candidateDB); err != nil {
+		if err := clones.create(ctx, templateName, candidateDB); err != nil {
 			return err
 		}
-		defer func() {
-			if err := dropAttemptClone(context.WithoutCancel(ctx), baselineDB); err != nil {
-				fmt.Fprintln(os.Stderr, "retained baseline clone:", err)
-			}
-			if err := dropAttemptClone(context.WithoutCancel(ctx), candidateDB); err != nil {
-				fmt.Fprintln(os.Stderr, "retained candidate clone:", err)
-			}
-		}()
 		if err := plan.applyToCandidate(ctx, candidateDB); err != nil {
 			return err
 		}
@@ -233,7 +228,7 @@ func attempt(ctx context.Context, root string, args []string) error {
 		if err := writeJSON(targetPath, targets); err != nil {
 			return err
 		}
-		samples, err := collectBaseline(
+		samples, err := clones.collectBaseline(
 			ctx,
 			root,
 			*candidate,
@@ -347,17 +342,4 @@ func revision(root string) (string, error) {
 	command.Dir = root
 	b, err := command.Output()
 	return strings.TrimSpace(string(b)), err
-}
-
-func dropAttemptClone(ctx context.Context, name string) error {
-	if !strings.HasPrefix(name, "qc_attempt_") {
-		return errors.New("only disposable attempt clones may be removed")
-	}
-	admin, err := connect(ctx, localDSN, "postgres", "postgres")
-	if err != nil {
-		return err
-	}
-	defer admin.Close(ctx)
-	_, err = admin.Exec(ctx, "drop database "+pgx.Identifier{name}.Sanitize())
-	return err
 }

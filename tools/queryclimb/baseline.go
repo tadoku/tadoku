@@ -100,7 +100,9 @@ func baseline(ctx context.Context, root string, args []string) error {
 	if err := requireMainBaselineFor(ctx, root, *candidateRoot); err != nil {
 		return err
 	}
-	results, err := collectBaseline(
+	var clones measurementClones
+	defer clones.close(ctx)
+	results, err := clones.collectBaseline(
 		ctx,
 		root,
 		*candidateRoot,
@@ -123,7 +125,7 @@ func baseline(ctx context.Context, root string, args []string) error {
 // stops the run and keeps its raw samples. A read candidate gets its own execution count, because the baseline's
 // would leave a much faster one's batch too short to time. Writes share one, because each rolled-back execution
 // leaves dead rows behind.
-func collectBaseline(
+func (clones *measurementClones) collectBaseline(
 	ctx context.Context,
 	root, candidateRoot, database, candidateDB, casesPath string,
 	iterations int,
@@ -156,27 +158,17 @@ func collectBaseline(
 	if err := machineQuiet(); err != nil {
 		return nil, err
 	}
-	admin, err := connect(ctx, localDSN, "postgres", "postgres")
-	if err != nil {
+	if err := clones.start(ctx, database, candidateDB); err != nil {
 		return nil, err
 	}
-	defer admin.Close(ctx)
+	admin := clones.admin
 
 	sameInput := root == candidateRoot && database == candidateDB
 	suffix := digest(fmt.Sprintf("%s/%s/%d", database, casesPath, time.Now().UnixNano()))[:16]
 	probeDB := "qc_attempt_probe_" + suffix
-	cleanup := []string{}
-	defer func() {
-		for _, name := range cleanup {
-			if err := dropAttemptClone(context.WithoutCancel(ctx), name); err != nil {
-				fmt.Fprintln(os.Stderr, "retained measurement clone:", err)
-			}
-		}
-	}()
-	if err := clone(ctx, database, probeDB); err != nil {
+	if err := clones.create(ctx, database, probeDB); err != nil {
 		return nil, err
 	}
-	cleanup = append(cleanup, probeDB)
 	if database == candidateDB {
 		original := database
 		plan, err := planBranchMigrations(ctx, root, candidateRoot, original)
@@ -185,10 +177,9 @@ func collectBaseline(
 		}
 		database, candidateDB = "qc_attempt_aa_"+suffix, "qc_attempt_ab_"+suffix
 		for _, name := range []string{database, candidateDB} {
-			if err := clone(ctx, original, name); err != nil {
+			if err := clones.create(ctx, original, name); err != nil {
 				return nil, err
 			}
-			cleanup = append(cleanup, name)
 		}
 		if err := plan.applyToBranchClone(ctx, candidateDB); err != nil {
 			return nil, err

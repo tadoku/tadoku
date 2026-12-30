@@ -25,6 +25,29 @@ find the server by the container name `tadoku-query-climb`. A new server then
 needs `queryclimb init` and `queryclimb seed`, as
 [Performance](performance.md) describes.
 
+## Interrupted measurements
+
+Before making copies, `baseline` and `attempt` acquire the host lock and
+recover temporary copies from interrupted runs. Each copy goes into
+`public.queryclimb_clones` in the local `postgres` database after creation
+and before table setup. Cleanup checks the database name, PostgreSQL object
+ID and owner. It never disconnects clients. If a copy is busy, a later run
+can retry.
+
+Explicit `clone` commands, including those used by journeys, never register
+copies. Supplying a tracked copy as an input removes it from tracking. Older
+copies and copies left between creation and registration stay untouched.
+
+To test interruptions, use a frozen binary and a new evidence directory.
+The test starts its own disposable PostgreSQL container and needs port 55436
+free. Leave an existing server running and use a different host if necessary.
+
+```sh
+python3 tools/queryclimb/cleanup_journey.py "$binary" "$evidence"
+```
+
+## Running measurements
+
 - Run each checkout's own `tools/queryclimb/run.sh`. It works on the checkout it
   lives in, so another checkout's copy builds and regenerates files there.
 - Wrap external builds, tests and data loads in `tools/queryclimb/run.sh` so they

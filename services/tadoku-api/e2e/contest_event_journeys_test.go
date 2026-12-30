@@ -100,6 +100,12 @@ func TestContestEventFrozenScoresJourney(t *testing.T) {
 		{request: "cleared_description", as: guest, want: http.StatusOK},
 		{request: "other_contest_inherits_profile", as: guest, want: http.StatusOK},
 		{request: "replaced_description", as: guest, want: http.StatusOK},
+		{request: "registered_profile_edit", as: user, want: http.StatusOK},
+		{request: "unregistered_profile_edit", as: user2, want: http.StatusOK},
+		{request: "corrected_tracking_and_tags", as: guest, want: http.StatusOK},
+		{request: "unchanged_corrections_silent", as: guest, want: http.StatusOK},
+		{request: "attached_language_refused", as: user2, want: http.StatusBadRequest},
+		{request: "profile_language_unchanged", as: user2, want: http.StatusOK},
 	}
 	for index := range steps {
 		steps[index].at = fixtureInstant.Add(time.Duration(index) * time.Second)

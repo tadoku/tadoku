@@ -379,18 +379,6 @@ var contestLogCopyWrites = []struct {
 	},
 }
 
-func newCopyScenario(t *testing.T) *fixtureScenario {
-	t.Helper()
-	s := newFixtureScenario(t)
-	s.seedFixtures(t, map[string][]string{primaryRole: {"testdata/ContestLogCopies/setup.sql"}}, nil,
-		[]string{filepath.Join(journeysDir, "relationships.json")})
-	s.clock.Set(fixtureInstant)
-	if rows := contestLogDrift(t, s); rows != "[]" {
-		t.Fatalf("the fixture already drifts: %s", rows)
-	}
-	return s
-}
-
 // TestContestLogCopiesStayCurrent runs each write path against a running and an ended contest. Afterwards the drift
 // query finds nothing, and the ended contest's rows are unchanged but for the write's marked exception. Each case of
 // contestLogCopyWrites drives a manifest entry through the API on testdata/ContestLogCopies: Reader One's log in the
@@ -398,9 +386,25 @@ func newCopyScenario(t *testing.T) *fixtureScenario {
 // both. Its ended changes the ended contest's rows as the write may; nil means it must leave them byte for byte.
 func TestContestLogCopiesStayCurrent(t *testing.T) {
 	t.Parallel()
+	drift, err := os.ReadFile("../sql/leaderboard/contest_logs_drift.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
 	tokens, err := loadCast(nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	newCopyScenario := func(t *testing.T) *fixtureScenario {
+		t.Helper()
+		s := newFixtureScenario(t)
+		s.seedFixtures(t, map[string][]string{primaryRole: {"testdata/ContestLogCopies/setup.sql"}}, nil,
+			[]string{filepath.Join(journeysDir, "relationships.json")})
+		s.clock.Set(fixtureInstant)
+		if rows := contestLogDrift(t, s, string(drift)); rows != "[]" {
+			t.Fatalf("the fixture already drifts: %s", rows)
+		}
+		return s
 	}
 
 	t.Run("unattached_tag_drift", func(t *testing.T) {
@@ -419,8 +423,28 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 			tenant,
 			copiesUnattachedLog,
 		)
-		if got := contestLogDrift(t, s); got != want {
+		if got := contestLogDrift(t, s, string(drift)); got != want {
 			t.Errorf("drift outside contests: got %s, want %s", got, want)
+		}
+	})
+
+	t.Run("running_copy_drift", func(t *testing.T) {
+		t.Parallel()
+		s := newCopyScenario(t)
+		tenant := s.tenant(t, primaryRole).String()
+		tag, err := api.db.Pool.Exec(t.Context(), `update contest_logs
+			set tags = '{stale}',
+			  log_deleted_at = corrected_at
+			where tenant = $1
+			  and contest_id = $2
+			  and log_id <> $3`, tenant, copiesRunningContest, copiesUser2Log)
+		if err != nil || tag.RowsAffected() != 2 {
+			t.Fatalf("introduce stale tags and a false deletion: %v, %v", tag, err)
+		}
+		got := contestLogDrift(t, s, string(drift))
+		if !strings.Contains(got, `"drifted":["running contest tags"]`) ||
+			!strings.Contains(got, `"drifted":["owner, language, activity or deletion"]`) {
+			t.Errorf("want stale tags only on the uncorrected copy and a deletion mismatch on the correction: %s", got)
 		}
 	})
 
@@ -443,7 +467,7 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 				s.workerStep(t, "")
 			}
 
-			if rows := contestLogDrift(t, s); rows != "[]" {
+			if rows := contestLogDrift(t, s, string(drift)); rows != "[]" {
 				t.Errorf("drift after %s: %s", write.name, rows)
 			}
 			want := before
@@ -480,20 +504,16 @@ func endedContestLogs(t *testing.T, s *fixtureScenario) []map[string]any {
 }
 
 // contestLogDrift runs the drift query in the primary tenant on the scenario's business day, and returns its rows.
-func contestLogDrift(t *testing.T, s *fixtureScenario) string {
+func contestLogDrift(t *testing.T, s *fixtureScenario, drift string) string {
 	t.Helper()
-	drift, err := os.ReadFile("../sql/leaderboard/contest_logs_drift.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
 	var rows string
-	err = pgx.BeginTxFunc(t.Context(), api.db.AppPool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+	err := pgx.BeginTxFunc(t.Context(), api.db.AppPool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(t.Context(), `select set_config('tadoku.tenant', $1, true),
 			set_config('tadoku.drift_as_of', $2, true)`,
 			s.tenant(t, primaryRole).String(), s.clock.Now().UTC().Format("2006-01-02")); err != nil {
 			return err
 		}
-		return tx.QueryRow(t.Context(), wrapVerifyQuery(string(drift))).Scan(&rows)
+		return tx.QueryRow(t.Context(), wrapVerifyQuery(drift)).Scan(&rows)
 	})
 	if err != nil {
 		t.Fatalf("run the drift query: %v", err)

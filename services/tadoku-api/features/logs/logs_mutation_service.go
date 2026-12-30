@@ -293,10 +293,18 @@ func (s *Service) Update(
 	if err := validateDescription(description); err != nil {
 		return MutationResult{}, err
 	}
-	if scored.LanguageCode != current.LanguageCode && len(current.Registrations) > 0 {
+	beforeViews, err := s.logs.ContestLogViews(ctx, current.ID, nil)
+	if err != nil {
+		return MutationResult{}, err
+	}
+	if scored.LanguageCode != current.LanguageCode && len(beforeViews) > 0 {
 		return MutationResult{}, errx.NewInvalidInputError("a log submitted to a contest cannot change language")
 	}
 
+	userID, err := s.lockMutableLog(ctx, current.ID)
+	if err != nil {
+		return MutationResult{}, err
+	}
 	mutation := logMutation{
 		ID:               current.ID,
 		LanguageCode:     scored.LanguageCode,
@@ -306,19 +314,6 @@ func (s *Service) Update(
 		ContestTrackings: scored.ContestTrackings,
 		Now:              now,
 	}
-	return s.update(ctx, mutation)
-}
-
-func (s *Service) update(ctx context.Context, mutation logMutation) (MutationResult, error) {
-	userID, err := s.lockMutableLog(ctx, mutation.ID)
-	if err != nil {
-		return MutationResult{}, err
-	}
-	beforeViews, err := s.logs.ContestLogViews(ctx, mutation.ID, nil)
-	if err != nil {
-		return MutationResult{}, err
-	}
-
 	if err := s.logs.UpdateLog(ctx, mutation); err != nil {
 		return MutationResult{}, err
 	}

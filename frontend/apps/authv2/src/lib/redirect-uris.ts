@@ -29,7 +29,7 @@ function hostname(authority: string) {
 export function redirectUriProblem(value: string): string | undefined {
   if (value.includes('*')) return 'Wildcards aren’t allowed. Add each URL.'
   if (unprintable.test(value)) return 'Remove spaces'
-  if (new TextEncoder().encode(value).length > 2048) return 'Use 2,048 characters or fewer'
+  if (new TextEncoder().encode(value).length > 2048) return 'Use 2,048 bytes or fewer'
   if (value.includes('#')) return 'Remove the #fragment'
   // Go reads the scheme case-insensitively; anything after it that doesn't start with "/" is opaque, which it refuses.
   const parts = /^([a-z][a-z0-9+.-]*):(\/.*)?$/i.exec(value)

@@ -17,7 +17,7 @@ export const contentKinds = {
 } as const satisfies Record<ContentKind, { label: string; plural: string; body: 'html' | 'markdown'; publicPath: string }>
 
 export const defaultNamespace = 'tadoku'
-export const namespacePattern = /^[A-Za-z0-9-]{1,50}$/
+export const namespacePattern = /^[\p{L}\p{M}0-9_-]{1,50}$/u
 
 /** A document as its namespace's list shows it, without its body. */
 export interface ContentSummary {

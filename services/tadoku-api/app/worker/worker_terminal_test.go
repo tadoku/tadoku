@@ -51,6 +51,7 @@ func TestWorkerCountsOnlyTerminalFailures(t *testing.T) {
 		queue:           deps.JobQueue,
 		email:           deps.Email,
 		identity:        deps.IdentityExpiry,
+		oauth:           deps.OAuth,
 		handlers:        handlers,
 		logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
 		metrics:         NewMetrics(registry),

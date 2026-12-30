@@ -18,6 +18,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/email"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -73,6 +74,7 @@ func TestBaseWorkerHousekeepingUsesAllTenants(t *testing.T) {
 		queue:           deps.JobQueue,
 		email:           deps.Email,
 		identity:        deps.IdentityExpiry,
+		oauth:           deps.OAuth,
 		handlers:        handlers,
 		logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
 		metrics:         NewMetrics(registry),
@@ -486,6 +488,7 @@ func TestExpireCredentialsPurgesSignInsAfterTheCredentialPass(t *testing.T) {
 		scope:    baseWorkerScope(t),
 		queue:    jobqueue.NewService(jobqueue.NewRepository(f.database.AppPool)),
 		identity: identity.NewExpiry(identity.NewRepository(f.database.AppPool)),
+		oauth:    oauth.NewService(oauth.NewRepository(f.database.AppPool), nil),
 		logger:   slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 	done := make(chan struct{})

@@ -269,3 +269,27 @@ func scopesFromStrings(values []string) []Scope {
 	}
 	return result
 }
+
+func (r *Repository) purgeExpiredTokens(ctx context.Context, cutoff time.Time) error {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return err
+	}
+	return queries.New(db).PurgeExpiredTokens(ctx, postgres.Timestamptz(cutoff))
+}
+
+func (r *Repository) purgeExpiredAuthorizationCodes(ctx context.Context, cutoff time.Time) error {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return err
+	}
+	return queries.New(db).PurgeExpiredAuthorizationCodes(ctx, postgres.Timestamptz(cutoff))
+}
+
+func (r *Repository) purgeExpiredDeviceCodes(ctx context.Context, cutoff time.Time) error {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return err
+	}
+	return queries.New(db).PurgeExpiredDeviceCodes(ctx, postgres.Timestamptz(cutoff))
+}

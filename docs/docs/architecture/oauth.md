@@ -190,8 +190,9 @@ JWT is a client JWT, so no other route can deliver app credentials.
 - `exchangeCode` in `features/oauth/token_service.go` reads the code without a
   lock to find its grant, locks the grant and reads the code again before it
   decides, as `spec/tla/OAuthGrant.tla` checks. A request whose app, redirect
-  URI or verifier does not match fails before it uses the code. A used code
-  revokes the tokens it issued; the refusal is sent after that commits.
+  URI or verifier does not match fails before it uses the code. If the second
+  read finds a used code, the API revokes its lineage before returning
+  `invalid_grant`.
 - A code issues a one-hour `tdk_oat_` access token and a `tdk_ort_` refresh
   token, with the scopes the code, the grant and the app still share.
 - `refresh` in `features/oauth/refresh_service.go` follows the same lock
@@ -199,16 +200,16 @@ JWT is a client JWT, so no other route can deliver app credentials.
   was first used less than 30 seconds ago, so a retried request succeeds; a
   retry keeps the first use's time. Accepting revokes the rest of the token's
   lineage and issues the next pair, narrowed to `scope` when the request names
-  fewer scopes (more is `invalid_scope`). Any other token of the grant is a
-  reuse: the grant ends and a `revoke_oauth_grant` audit record with source
-  `refresh_token_reuse` is written (rule 5). A token unused for 90 days
-  expires.
+  fewer scopes (more is `invalid_scope`). Reusing an unexpired token after
+  the grace period or after revocation ends the grant. The API records
+  `revoke_oauth_grant` with source `refresh_token_reuse` (rule 5).
+  A refresh token expires after 90 days.
 - `Revoke` ends the grant of an access or refresh token the client holds and
   audits it with source `revocation_endpoint`. It decides on the grant's state
-  under its lock, so an expired or rotated token still ends a live grant. An
-  unknown token, an ended grant's, or another app's answers 200 and changes
-  nothing (rule 12). A grant deleted while a token request waits for its lock
-  is `invalid_grant`.
+  under its lock. An expired or rotated token still ends a live grant while
+  its row exists. The API returns 200 without changing anything for unknown
+  tokens, tokens of ended grants and other apps' tokens (rule 12). A grant
+  deleted while a token request waits for its lock is `invalid_grant`.
 - For each app and client address, Valkey counts device polls separately
   from all other token requests, device authorization and revocation. Each
   counter allows 30 requests a minute across the app's users. Counting starts
@@ -216,6 +217,36 @@ JWT is a client JWT, so no other route can deliver app credentials.
   get 429 `temporarily_unavailable` with `Retry-After`.
 - The metadata document answers everyone, with the issuer of the branch's
   account origin. It lists only the grants and endpoints that exist.
+
+## Expired credentials
+
+At startup and hourly, the worker removes OAuth credentials that expired
+more than 28 days ago. For each tenant it deletes up to 100 tokens, 100
+authorization codes and 100 device codes per pass. It skips locked rows.
+This work runs after session, recovery token and sign-in cleanup within the
+same five-second limit, so a backlog can extend retention.
+
+Each code that issues tokens starts a lineage. The worker keeps the newest
+refresh token in each lineage for as long as its grant exists. Apps can use
+that token to revoke the grant even after the token expires. Cleanup leaves
+the connection's last-used time alone.
+
+| Request | While the row exists | After cleanup removes the row |
+| --- | --- | --- |
+| Revoke with the app's expired access token or older refresh token | Returns 200 and ends the whole grant | Returns 200 and leaves the grant active |
+| Replay a used authorization code with matching client, redirect URI and verifier | Returns 400 `invalid_grant` and revokes the tokens issued or rotated from that code | Returns 400 `invalid_grant` and leaves those tokens alone |
+
+Polling with an expired, unredeemed device code returns `expired_token`
+until cleanup removes it. After that, the same poll returns `invalid_grant`.
+When a user looks up or answers a device sign-in request, an expired pending
+code returns 400 `device_code_expired` and an answered code returns 409
+`device_code_used`. Once removed, either code returns 400 `device_code_invalid`.
+
+The refresh endpoint rejects expired tokens before checking for reuse.
+Cleanup leaves reuse detection in place for the token's full lifetime.
+
+Rolling back the worker stops future purges. It cannot restore deleted
+rows or make those tokens and codes identify their former grants again.
 
 ## Threat model
 

@@ -36,4 +36,14 @@ func (r *runner) expireCredentials(ctx context.Context) {
 			r.logger.ErrorContext(tenantCtx, "purge old sign-ins", "error", err)
 		}
 	}
+
+	for _, key := range keys {
+		tenantCtx := tenant.WithKey(bounded, key)
+		if err := r.oauth.PurgeExpiredCredentials(tenantCtx); err != nil {
+			if bounded.Err() != nil {
+				return
+			}
+			r.logger.ErrorContext(tenantCtx, "purge expired OAuth credentials", "error", err)
+		}
+	}
 }

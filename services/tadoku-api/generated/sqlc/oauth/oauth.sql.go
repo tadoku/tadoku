@@ -229,6 +229,71 @@ func (q *Queries) LockTokenGrant(ctx context.Context, tokenID pgtype.UUID) (Lock
 	return i, err
 }
 
+const purgeExpiredAuthorizationCodes = `-- name: PurgeExpiredAuthorizationCodes :exec
+delete from oauth_authorization_codes as expired
+where expired.tenant = current_setting('tadoku.tenant')
+  and expired.code_hash in (
+    select old.code_hash
+    from oauth_authorization_codes as old
+    where old.tenant = current_setting('tadoku.tenant')
+      and old.expires_at < $1
+    order by old.expires_at
+    limit 100
+    for update skip locked
+  )
+`
+
+func (q *Queries) PurgeExpiredAuthorizationCodes(ctx context.Context, cutoff pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, purgeExpiredAuthorizationCodes, cutoff)
+	return err
+}
+
+const purgeExpiredDeviceCodes = `-- name: PurgeExpiredDeviceCodes :exec
+delete from oauth_device_codes as expired
+where expired.tenant = current_setting('tadoku.tenant')
+  and expired.device_code_hash in (
+    select old.device_code_hash
+    from oauth_device_codes as old
+    where old.tenant = current_setting('tadoku.tenant')
+      and old.expires_at < $1
+    order by old.expires_at
+    limit 100
+    for update skip locked
+  )
+`
+
+func (q *Queries) PurgeExpiredDeviceCodes(ctx context.Context, cutoff pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, purgeExpiredDeviceCodes, cutoff)
+	return err
+}
+
+const purgeExpiredTokens = `-- name: PurgeExpiredTokens :exec
+with newest_refresh as (
+  select distinct on (grant_id, lineage_id) token_hash
+  from oauth_tokens
+  where tenant = current_setting('tadoku.tenant')
+    and kind = 'refresh'
+  order by grant_id, lineage_id, created_at desc, id desc
+)
+delete from oauth_tokens as expired
+where expired.tenant = current_setting('tadoku.tenant')
+  and expired.token_hash in (
+    select old.token_hash
+    from oauth_tokens as old
+    where old.tenant = current_setting('tadoku.tenant')
+      and old.expires_at < $1
+      and old.token_hash not in (select token_hash from newest_refresh)
+    order by old.expires_at
+    limit 100
+    for update skip locked
+  )
+`
+
+func (q *Queries) PurgeExpiredTokens(ctx context.Context, cutoff pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, purgeExpiredTokens, cutoff)
+	return err
+}
+
 const revokeGrant = `-- name: RevokeGrant :exec
 with revoked_tokens as (
   update oauth_tokens

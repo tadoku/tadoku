@@ -14,6 +14,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/email"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/jobqueue"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 )
@@ -31,6 +32,7 @@ type finalAttemptKey struct{}
 type runner struct {
 	email           *email.Service
 	identity        *identity.Expiry
+	oauth           *oauth.Service
 	scope           jobqueue.Scope
 	queue           *jobqueue.Service
 	handlers        *registry

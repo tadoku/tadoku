@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/uuidx"
 )
 
@@ -214,4 +215,19 @@ func randomText(bytes int) (string, error) {
 func tokenHash(raw string) string {
 	hash := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(hash[:])
+}
+
+// PurgeExpiredCredentials removes one batch per table for the current tenant. The next pass picks up locked
+// rows and any backlog. Keep each lineage's newest refresh token so it can still revoke the grant.
+func (s *Service) PurgeExpiredCredentials(ctx context.Context) error {
+	const retention = 28 * 24 * time.Hour
+
+	cutoff := timex.Now(ctx).Add(-retention)
+	if err := s.repository.purgeExpiredTokens(ctx, cutoff); err != nil {
+		return err
+	}
+	if err := s.repository.purgeExpiredAuthorizationCodes(ctx, cutoff); err != nil {
+		return err
+	}
+	return s.repository.purgeExpiredDeviceCodes(ctx, cutoff)
 }

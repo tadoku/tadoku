@@ -209,9 +209,11 @@ JWT is a client JWT, so no other route can deliver app credentials.
   unknown token, an ended grant's, or another app's answers 200 and changes
   nothing (rule 12). A grant deleted while a token request waits for its lock
   is `invalid_grant`.
-- Each app gets 30 token, device authorization and revocation requests a
-  minute from one client address, shared across its users, counted in Valkey after the client authenticates; more get 429
-  `temporarily_unavailable` with `Retry-After`.
+- For each app and client address, Valkey counts device polls separately
+  from all other token requests, device authorization and revocation. Each
+  counter allows 30 requests a minute across the app's users. Counting starts
+  after client authentication. Further requests against an exhausted counter
+  get 429 `temporarily_unavailable` with `Retry-After`.
 - The metadata document answers everyone, with the issuer of the branch's
   account origin. It lists only the grants and endpoints that exist.
 

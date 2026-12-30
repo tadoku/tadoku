@@ -107,6 +107,11 @@ run by hand. Disclose which upstreams used fixtures.
 - With `oauth-apps` enabled, open the same pending device code in two tabs
   at `/device`. Choose Allow in both. The first tab confirms the connection.
   The second says that trying again didn’t change the original decision.
+- For device polling limits, run `TestOAuthDevicePollRateLimit` and
+  `TestOAuthTokenRateLimit` through the HTTP E2E gateway. The 31st poll in a
+  minute from the same app and address gets 429 with `Retry-After`. Refresh
+  and revocation still work. When those requests reach their own limit,
+  polling a pending device code still returns `authorization_pending`.
 - Delete a disposable account through Settings, once with JavaScript and once
   without, never Dev Admin or a fixture. With a branch API and worker, check the
   data effects as [Account deletion](../../../../../docs/docs/tadoku-api/account-deletion.md)

@@ -32,24 +32,29 @@ const values = (raw: unknown, normalize = (value: string) => value.trim()) =>
 
 const distinct = (items: string[]) => [...new Set(items)]
 
+const limited = (filters: ProfileFilters, extra: 0 | 1): ProfileFilters => ({
+  language: filters.language.slice(0, filterLimits.language + extra),
+  activity: filters.activity.slice(0, filterLimits.activity + extra),
+  tag: filters.tag.slice(0, filterLimits.tag + extra),
+})
+
 /**
  * Reads the filters from an address's search, dropping what the API would refuse or can't match: malformed language
  * codes, unknown activities, empty or overlong tags and repeats. Tags are trimmed and lower-cased, as the API stores
- * them. Values past a filter's limit stay, so the page can say so; the API reads only the first ones.
+ * them. Keep one extra choice per filter so the page can show the overflow and let the user correct it.
  */
 export function parseFilters(search: Record<string, unknown>): ProfileFilters {
-  return {
+  return limited({
     language: distinct(values(search.language).filter(validLanguageFilter)),
     activity: distinct(values(search.activity).filter(name => activityId(name) !== undefined)) as ActivitySlug[],
     tag: distinct(values(search.tag, normalizeTag).filter(tag => tag.length > 0 && [...tag].length <= 50)),
-  }
+  }, 1)
 }
 
-export const toLogFilters = (filters: ProfileFilters): LogFilters => ({
-  language: filters.language.slice(0, filterLimits.language),
-  activity: filters.activity.slice(0, filterLimits.activity).map(name => activityId(name)!),
-  tag: filters.tag.slice(0, filterLimits.tag),
-})
+export function toLogFilters(filters: ProfileFilters): LogFilters {
+  const { language, activity, tag } = limited(filters, 0)
+  return { language, activity: activity.map(name => activityId(name)!), tag }
+}
 
 const plurals = { language: 'languages', activity: 'activities', tag: 'tags' }
 
@@ -80,14 +85,14 @@ export function filterSections(summary: Breakdown | undefined, filters: ProfileF
   const section = (id: keyof ProfileFilters, label: string, name = (value: string) => value): FilterMenuSection => {
     const points = new Map(current[id].map(item => [item.value, item.points]))
     const values = [...listing[id], ...current[id], ...filters[id].map(value => ({ value, label: name(value), points: 0 }))]
+    const labels = new Map<string, string>()
+    for (const item of values) if (!labels.has(item.value)) labels.set(item.value, item.label)
     return {
       id,
       label,
       max: filterLimits[id],
       selected: filters[id],
-      values: values
-        .filter((item, index) => values.findIndex(other => other.value === item.value) === index)
-        .map(item => ({ ...item, points: points.get(item.value) ?? 0 })),
+      values: Array.from(labels, ([value, label]) => ({ value, label, points: points.get(value) ?? 0 })),
     }
   }
 

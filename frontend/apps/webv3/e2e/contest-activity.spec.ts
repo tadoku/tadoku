@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { watchToast } from './contest-announcement'
-import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, register, submitLog, type Contest, type Logs, type NewLog, day } from './contest-profile'
+import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, readerOwnContest, register, submitLog, type Contest, type Logs, type NewLog } from './contest-profile'
 import { accountId, activityEntries, admin, api, expect, hydrated, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score, standingRows } from './standings'
 
@@ -146,21 +146,6 @@ test('the updates feed and a contest profile fit at 390px', async ({ page, reque
   }
 })
 
-/**
- * A contest Dev Reader owns that is open today. The yearly creation quota counts every contest an account has created,
- * so this reuses an open one, such as the seeded contest, and otherwise creates one that stays open for most of a year.
- */
-async function readerOwnContest(context: BrowserContext): Promise<Contest> {
-  const query = `page_size=25&page=0&official=false&include_deleted=false&user_id=${await accountId(context)}`
-  const { contests } = await apiJson<{ contests: (Contest & { contest_start: string; contest_end: string; registration_end: string })[] }>(
-    context.request,
-    `/immersion/contests?${query}`,
-  )
-  const today = day()
-  return contests.find(contest => contest.contest_start <= today && today < contest.contest_end && today < contest.registration_end)
-    ?? createContest(context, 360)
-}
-
 test('the removal dialog hides tagged descriptions and wraps long titles at 320px', async ({ readerContext, adminContext }, testInfo) => {
   test.skip(!reader.email || !admin.email, 'Set both development fixture identities')
   const contest = await createContest(adminContext)
@@ -299,8 +284,7 @@ test('a community contest\'s organizer removes logs from its Activity tab and a 
   const contest = await readerOwnContest(readerContext)
   const adminId = await accountId(adminContext)
 
-  const page = await readerContext.newPage()
-  const remove = async (path: string, logId: string) => {
+  const remove = async (page: Page, path: string, logId: string) => {
     await page.goto(path)
     const entry = activityEntries(page).filter({ has: linkTo(page, `/logs/${logId}`) })
     await expect(entry, path).toBeVisible()
@@ -321,23 +305,36 @@ test('a community contest\'s organizer removes logs from its Activity tab and a 
   const registration = await register(adminContext, contest.id)
   const listening: NewLog = { language: 'jpn', activity: 2, minutes: 10, tags: [tag] }
   const update = await createLog(adminContext, registration, listening, 'Remove from Activity')
-  await remove(updatesPath(contest.id), update.id)
+  const page = await readerContext.newPage()
+  await remove(page, updatesPath(contest.id), update.id)
 
   // The tag isolates these two logs in a reused contest.
   const first = await createLog(adminContext, registration, listening, 'First matching log')
   const last = await createLog(adminContext, registration, listening, 'Last matching log')
   const profile = `${profilePath(contest.id, adminId)}?tag=${tag}`
   const logs = page.getByRole('heading', { name: 'Logs', exact: true })
-  await remove(profile, first.id)
+  await remove(page, profile, first.id)
   await expect(linkTo(page, `/logs/${last.id}`)).toBeVisible()
   await expect(logs).toBeVisible()
   await expect(logs).toBeFocused()
 
-  await remove(profile, last.id)
-  await expect(page.getByRole('heading', { name: 'No logs match these filters' })).toBeVisible()
-  await expect(logs).toHaveCount(0)
-  const activity = page.getByRole('heading', { name: 'Activity', exact: true })
-  await expect(activity).toBeVisible()
-  await expect(activity).toBeFocused()
+  // Leave Logs focused in this tab while the organizer removes the last match in another.
+  const other = await readerContext.newPage()
+  await remove(other, profile, last.id)
+  const expectEmpty = async (tab: Page) => {
+    await expect(tab.getByRole('heading', { name: 'No logs match these filters' })).toBeVisible()
+    await expect(tab.getByRole('heading', { name: 'Logs', exact: true })).toHaveCount(0)
+    const activity = tab.getByRole('heading', { name: 'Activity', exact: true })
+    await expect(activity).toBeVisible()
+    await expect(activity).toBeFocused()
+  }
+  await expectEmpty(other)
+  await other.close()
+
+  // Returning after the summary expires removes the focused heading without a second dialog in this tab.
+  await expect(logs).toBeFocused()
+  await page.clock.setSystemTime(Date.now() + 31_000)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expectEmpty(page)
   await page.close()
 })

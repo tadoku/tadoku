@@ -104,6 +104,12 @@ run by hand. Disclose which upstreams used fixtures.
   access in each tab. Expect success in the first and a 404 in the second.
   The second tab should ask you to reload to check, as should a 503 in the
   Settings fixture. Reload and confirm the connection is gone.
+- With `oauth-apps` enabled, run `e2e/oauth-publication.spec.ts` on the branch
+  with an eligible account in `AUTHV2_READER_EMAIL` and `AUTHV2_READER_PASSWORD`.
+  In Create app and Edit, verify publication starts unchecked. Choose
+  `logs:write` and publish. Check the byline preview and save. In a signed-out
+  context, follow Public profile and the developer’s name. Confirm the page
+  lists only the requested permissions and becomes unavailable after deletion.
 - With `oauth-apps` enabled, open the same pending device code in two tabs
   at `/device`. Choose Allow in both. The first tab confirms the connection.
   The second says that trying again didn’t change the original decision.

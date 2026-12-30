@@ -2,7 +2,6 @@ apps/authv2/server/plugins/keep-alive.ts consistent-type-assertions (request as 
 apps/authv2/server/plugins/keep-alive.ts consistent-type-assertions request as ServerRequest
 apps/authv2/src/components/AppForm.tsx consistent-type-assertions Object.entries(scopeFields) as [keyof typeof scopeFields, IdentityOAuthScope][]
 apps/authv2/src/components/AppForm.tsx consistent-type-assertions data as IdentityOAuthAppCreated
-apps/authv2/src/components/AppForm.tsx consistent-type-assertions { name: '', scope_profile: Boolean(app?.scopes.includes('profile:read')), scope_read: Boolean(app?.scopes.includes('logs:read')), scope_write: Boolean(app?.scopes.includes('logs:write')), server: '', redirect_uris: app?.redirect_uris.join('\n') ?? '', redirect_rows: [], } satisfies FormValues as FormValues
 apps/authv2/src/components/YourApps.tsx consistent-type-assertions data as IdentityOAuthAppSecret
 apps/authv2/src/lib/account-form.ts consistent-type-assertions 'password' as never
 apps/authv2/src/lib/account-form.ts consistent-type-assertions Object.fromEntries(Object.entries(defaults).map(([name, fallback]) => [name, valueIn(data, name, fallback)])) as V

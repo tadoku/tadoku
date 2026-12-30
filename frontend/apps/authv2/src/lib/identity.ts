@@ -104,7 +104,7 @@ export const operations = {
     page: '/apps/new',
     send: (request, v) => identityOAuthAppCreate({
       ...request,
-      body: { name: v.name ?? '', scopes: scopes(v), server: v.server === 'on', redirect_uris: redirectUris(v) },
+      body: { ...(v.publish === 'on' && { publish: true }), name: v.name ?? '', scopes: scopes(v), server: v.server === 'on', redirect_uris: redirectUris(v) },
     }),
   },
   'app-update': {
@@ -112,7 +112,7 @@ export const operations = {
     send: (request, v) => identityOAuthAppUpdate({
       ...request,
       path: { id: v.id ?? '' },
-      body: { scopes: scopes(v), redirect_uris: redirectUris(v) },
+      body: { ...(v.publish === 'on' && { publish: true }), scopes: scopes(v), redirect_uris: redirectUris(v) },
     }),
   },
   'app-secret': {

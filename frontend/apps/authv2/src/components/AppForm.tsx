@@ -3,6 +3,7 @@ import type { IdentityOAuthApp, IdentityOAuthAppCreated, IdentityOAuthScope } fr
 import { Button, Surface, buttonClassName, useStore } from 'paper-ui'
 import { CheckIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useState } from 'react'
+import { useIdentity } from '../lib/session'
 import { useAccountForm } from '../lib/account-form'
 import { focusPageHeading } from '../lib/focus'
 import { appNameProblem, scopeFields } from '../lib/identity'
@@ -13,7 +14,7 @@ import { AppDetails } from './YourApps'
 import { useHydrated } from './Confirm'
 import { RedirectUris, redirectRows, redirectUriList } from './RedirectUris'
 
-type FormValues = { name: string; scope_profile: boolean; scope_read: boolean; scope_write: boolean; server: '' | 'on'; redirect_uris: string; redirect_rows: string[] }
+type FormValues = { publish: boolean; name: string; scope_profile: boolean; scope_read: boolean; scope_write: boolean; server: '' | 'on'; redirect_uris: string; redirect_rows: string[] }
 
 export type AppFormApi = ReturnType<typeof useAccountForm<FormValues>>['form']
 
@@ -69,6 +70,7 @@ function changesOf(app: IdentityOAuthApp, chosen: readonly IdentityOAuthScope[],
 /** Create app, or with `app` its Edit: the permissions it may request and its redirect URLs. The name is fixed. */
 export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; readonly search: AppSearch }) {
   const router = useRouter()
+  const { session } = useIdentity()
   const hydrated = useHydrated()
   const [created, setCreated] = useState<IdentityOAuthAppCreated>()
   // oxlint-disable-next-line paper/no-effect -- App details replace the form without a router navigation.
@@ -76,10 +78,11 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
     if (created) focusPageHeading()
   }, [created])
   const operation = app ? 'app-update' : 'app-create'
-  const { form, formProps, fieldId, pending, problem } = useAccountForm({
+  const { form, formProps, fieldId, pending, problem } = useAccountForm<FormValues>({
     operation,
     id: operation,
     defaultValues: {
+      publish: false,
       name: '',
       scope_profile: Boolean(app?.scopes.includes('profile:read')),
       scope_read: Boolean(app?.scopes.includes('logs:read')),
@@ -87,7 +90,7 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
       server: '',
       redirect_uris: app?.redirect_uris.join('\n') ?? '',
       redirect_rows: [],
-    } satisfies FormValues as FormValues,
+    },
     // Without JavaScript the URLs are a field's lines; once hydrated, each is a row.
     adopt: values => ({ ...values, redirect_rows: redirectRows(values.redirect_uris) }),
     nativeError: nativeError(search, operation),
@@ -96,6 +99,7 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
     body: values => ({
       id: app?.id ?? '',
       name: values.name,
+      publish: values.publish ? 'on' : '',
       ...Object.fromEntries(permissions.map(([field]) => [field, values[field] ? 'on' : ''])),
       server: values.server,
       // Every row, blank ones too, so a refusal's line number is its row.
@@ -126,6 +130,8 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
   const chosen = permissions.filter(([field]) => values[field]).map(([, scope]) => scope)
   const server = app ? app.has_secret : values.server === 'on'
   const changes = app ? changesOf(app, chosen, redirectUriList(values.redirect_rows)) : []
+  if (values.publish) changes.push(['+', 'Publish app profile'])
+  const name = app?.name ?? values.name.trim()
   return (
     <AppsPage title={app ? `Edit ${app.name}` : 'Create app'} back={app ? { href: `/apps/${app.id}`, label: app.name } : { href: appsHref, label: 'Apps' }}>
       <form.AppForm>
@@ -172,6 +178,20 @@ export function AppForm({ app, search }: { readonly app?: IdentityOAuthApp; read
                 </form.AppField>
               )}
             </div>
+            {app?.published ? null : (
+              <div className="grid gap-3">
+                <form.AppField name="publish">
+                  {field => <field.Checkbox
+                    id={fieldId('publish')}
+                    label="Publish app profile"
+                    hint={`The app’s name, review status, permissions and a link to your profile (${session.account?.display_name}) will be public until you delete the app.`}
+                  />}
+                </form.AppField>
+                {values.publish && values.scope_write && name ? (
+                  <p className="m-0 wrap-anywhere text-metadata text-muted">Submitted by <strong className="text-ink">{name}</strong></p>
+                ) : null}
+              </div>
+            )}
           </Surface>
           <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
             {app && hydrated ? (

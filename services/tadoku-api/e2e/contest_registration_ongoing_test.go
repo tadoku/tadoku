@@ -16,7 +16,7 @@ func TestFindOngoingContestRegistrations(t *testing.T) {
 		{description: []string{"end", "day", "included", "with", "stored", "ordering"}, want: http.StatusOK},
 		{description: []string{"start", "day", "included"}, want: http.StatusOK},
 		{description: []string{"ended", "and", "future", "excluded"}, want: http.StatusOK},
-		{description: []string{"deleted", "private", "contest", "remains", "visible"}, want: http.StatusOK},
+		{description: []string{"deleted", "private", "contest", "excluded"}, want: http.StatusOK},
 		{description: []string{"hard", "deleted", "organizer"}, want: http.StatusOK},
 		{description: []string{"invalid", "stored", "activity"}, want: http.StatusInternalServerError},
 		{description: []string{"guest"}, want: http.StatusUnauthorized},

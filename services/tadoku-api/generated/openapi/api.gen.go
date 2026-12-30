@@ -344,6 +344,21 @@ func (e ImmersionActivityInputType) Valid() bool {
 	}
 }
 
+// Defines values for ImmersionContestCreateErrorResponseCode.
+const (
+	InvalidRegistrationEnd ImmersionContestCreateErrorResponseCode = "invalid_registration_end"
+)
+
+// Valid indicates whether the value is a known member of the ImmersionContestCreateErrorResponseCode enum.
+func (e ImmersionContestCreateErrorResponseCode) Valid() bool {
+	switch e {
+	case InvalidRegistrationEnd:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImmersionContestEventEvent.
 const (
 	LogSubmitted ImmersionContestEventEvent = "log.submitted"
@@ -1538,6 +1553,15 @@ type ImmersionContestConfigurationOptions struct {
 	CanCreateOfficialRound bool                `json:"can_create_official_round"`
 	Languages              []ImmersionLanguage `json:"languages"`
 }
+
+// ImmersionContestCreateErrorResponse defines model for ImmersionContestCreateErrorResponse.
+type ImmersionContestCreateErrorResponse struct {
+	Code    ImmersionContestCreateErrorResponseCode `json:"code"`
+	Message string                                  `json:"message"`
+}
+
+// ImmersionContestCreateErrorResponseCode defines model for ImmersionContestCreateErrorResponse.Code.
+type ImmersionContestCreateErrorResponseCode string
 
 // ImmersionContestEvent defines model for ImmersionContestEvent.
 type ImmersionContestEvent struct {
@@ -10904,12 +10928,18 @@ func (response ImmersionContestCreate200JSONResponse) VisitImmersionContestCreat
 	return err
 }
 
-type ImmersionContestCreate400Response struct {
-}
+type ImmersionContestCreate400JSONResponse ImmersionContestCreateErrorResponse
 
-func (response ImmersionContestCreate400Response) VisitImmersionContestCreateResponse(w http.ResponseWriter) error {
+func (response ImmersionContestCreate400JSONResponse) VisitImmersionContestCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(400)
-	return nil
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ImmersionContestCreate403Response struct {

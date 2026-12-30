@@ -19,6 +19,16 @@ components:
           enum:
             - account_deletion_in_progress
             - idempotency_key_reused
+    ImmersionContestCreateErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid_registration_end]
+        message:
+          type: string
+          minLength: 1
     ImmersionFeatureFlagDecisions:
       type: object
       additionalProperties: false

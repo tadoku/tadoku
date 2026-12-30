@@ -47,7 +47,8 @@ func writeResponseError(w stdhttp.ResponseWriter, request *stdhttp.Request, err 
 		}
 		writeJSON(w, errorStatus(request.Context(), err), response)
 	case coded && (strings.HasPrefix(request.URL.Path, "/identity/") ||
-		strings.HasPrefix(request.URL.Path, "/immersion/languages")):
+		strings.HasPrefix(request.URL.Path, "/immersion/languages") ||
+		request.URL.Path == "/immersion/contests"):
 		writeJSON(w, errorStatus(request.Context(), err), map[string]string{
 			"code":    code,
 			"message": err.Error(),

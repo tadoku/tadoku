@@ -67,7 +67,8 @@ and an unbreakable name don't break the layout.
   exercise invalid input, save, reload and visibility from another identity.
   Enter a three-character title with spaces around it and submit. Check that
   Title receives focus. A 255-character title with surrounding spaces should
-  save without the spaces.
+  save without the spaces. As a member, submit yesterday as the sign-up
+  deadline. Check the API's message beside the deadline, correct it and save.
   Check that both language lists reach Vietnamese without a search. Find
   Chinese (Mandarin) with `Chinese Mandarin` and `ChineseMandarin`. On the
   creation form, find `Chinese (Mandarin)` and `Japanese ` with a trailing space.

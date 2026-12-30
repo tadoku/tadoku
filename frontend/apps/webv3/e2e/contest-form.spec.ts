@@ -25,7 +25,8 @@ test('a member creates a community contest that starts today', async ({ readerCo
   await titleField.fill(' abc ')
   await page.getByLabel('Start date').fill(start)
   await page.getByLabel('End date').fill(end)
-  await page.getByLabel('Sign-up deadline').fill(deadline)
+  const signUp = page.getByLabel('Sign-up deadline')
+  await signUp.fill(utcDay(-1))
   await expect(page.getByLabel('Official round')).toHaveCount(0)
   const create = page.getByRole('button', { name: 'Create contest', exact: true })
   await create.click()
@@ -33,6 +34,10 @@ test('a member creates a community contest that starts today', async ({ readerCo
   await expect(titleField).toBeFocused()
 
   await titleField.fill(` \u0085${title}\u3000 `)
+  await create.click()
+  await expect(signUp).toHaveAccessibleDescription(/Choose today or a later date for the sign-up deadline\. The contest was not created\./)
+  await page.screenshot({ path: testInfo.outputPath('deadline-refused.png'), fullPage: true })
+  await signUp.fill(deadline)
   await create.click()
 
   await expect(page).toHaveURL(/\/contests\/[0-9a-f-]{36}\/leaderboard\/1$/)

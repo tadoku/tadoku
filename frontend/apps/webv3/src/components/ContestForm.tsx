@@ -33,11 +33,13 @@ export function ContestForm({ options, viewerId, today, admin }: {
   const form = usePaperForm({
     defaultValues,
     validators: { onChange: schema, onSubmit: schema },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
       setFailure(null)
       const result = await createContest(toNewContest(value, options, viewerId))
       if (result.ok) await navigate({ to: links.contest(result.data), replace: true })
-      else setFailure(result.reason)
+      else if (result.reason === 'invalid-deadline') {
+        formApi.setFieldMeta('registrationEnd', meta => ({ ...meta, errorMap: { onSubmit: `${result.message} The contest was not created.` } }))
+      } else setFailure(result.reason)
     },
   })
   const pending = useStore(form.store, state => state.isSubmitting)

@@ -55,7 +55,8 @@ administrators get neither of those two.
   focus the slug and explain the error. Save with 199 letters and an emoji,
   then reload and check the address, title and body.
   Submit a new post with a duplicate slug using Enter on Save draft. Check
-  that the slug error appears and Save draft has focus. On a saved draft,
+  that the slug error appears and Save draft has focus. Change the slug to
+  `chapter/one` and save again. Only the slash error should remain. On a saved draft,
   Cancel or Escape returns focus to the Schedule… button. Press Enter in the time field
   or on Schedule. Focus moves to Publish now on success and stays on the
   original control on failure. Publish moves focus to Save changes.

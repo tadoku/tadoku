@@ -179,7 +179,7 @@ func (r *Repository) ListContestEvents(ctx context.Context, params ContestEvents
 		PageSize:  int32(params.Page.Size()),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("list contest audit events: %w", err)
+		return nil, fmt.Errorf("read audit history for contest %s: %w", params.ContestID, err)
 	}
 
 	result := &ContestEventList{Events: make([]ContestEvent, 0, len(rows))}
@@ -201,6 +201,5 @@ func (r *Repository) ListContestEvents(ctx context.Context, params ContestEvents
 		}
 		result.Events = append(result.Events, event)
 	}
-	result.NextPageToken = params.Page.NextToken(result.TotalSize)
 	return result, nil
 }

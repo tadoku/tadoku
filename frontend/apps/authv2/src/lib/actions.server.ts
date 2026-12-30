@@ -114,7 +114,7 @@ export async function handleNativeAction(request: Request, name: string) {
     Origin: urls.origin,
     'user-agent': getRequestHeader('user-agent') ?? '',
   }
-  for (const header of ['cookie', 'x-dev-branch']) {
+  for (const header of ['cookie', 'x-dev-branch', 'x-real-ip']) {
     const value = getRequestHeader(header)
     if (value) forwarded[header] = value
   }

@@ -48,10 +48,11 @@ that classifies and caps them:
   unmapped. A peer address that does not parse, such as a Unix socket, stores
   null.
 
-authv2's no-JavaScript form forwards the browser's User-Agent to the API, so
-those sign-ins record the browser's families. They record authv2's node IP,
-because that form calls the API through the public edge, which sets `X-Real-IP`
-to the node's address.
+authv2's no-JavaScript form forwards the browser's User-Agent and the
+`X-Real-IP` the edge set on its own request to the API, so those sign-ins record
+the browser's families and address. That needs authv2's `TADOKU_API_URL` to
+reach the API without passing the edge again (in production, in-cluster
+Oathkeeper): the edge overwrites `X-Real-IP` with authv2's pod address.
 
 ## Privacy and retention
 

@@ -66,7 +66,7 @@ const guest = json({ account: null, recent_login: false })
 let session: string | undefined = guest
 const sessionReads: number[] = []
 let answer: Answer | 'reset' = { status: 201, body: created, cookie }
-const sent: { method?: string; origin?: string; cookie?: string; branch?: string; type?: string; body: unknown }[] = []
+const sent: { method?: string; origin?: string; cookie?: string; branch?: string; realIp?: string; type?: string; body: unknown }[] = []
 
 function reply(response: ServerResponse) {
   if (answer === 'reset') return response.socket?.destroy()
@@ -89,8 +89,8 @@ const fixture = createServer((request, response) => {
   const chunks: Buffer[] = []
   request.on('data', chunk => chunks.push(chunk))
   request.on('end', () => {
-    const { origin, cookie, 'x-dev-branch': branch, 'content-type': type } = request.headers
-    sent.push({ origin, cookie, branch: branch?.toString(), type, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) })
+    const { origin, cookie, 'x-dev-branch': branch, 'x-real-ip': realIp, 'content-type': type } = request.headers
+    sent.push({ origin, cookie, branch: branch?.toString(), realIp: realIp?.toString(), type, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) })
     reply(response)
   })
 })
@@ -213,13 +213,14 @@ test('hydrated registration shows each answer and only leaves the form on succes
   })
 })
 
+// The edge sets X-Real-IP to the browser's address; without it the API records authv2's pod as the client.
 test('native registration forwards the request and only passes on a successful session cookie', async ({ page, request }, testInfo) => {
   const post = () => request.post('/actions/register', {
     form: values,
-    headers: { Host: host, Origin: `https://${host}`, Cookie: 'tadoku_session_fixture=visitor', 'X-Dev-Branch': 'w2-register' },
+    headers: { Host: host, Origin: `https://${host}`, Cookie: 'tadoku_session_fixture=visitor', 'X-Dev-Branch': 'w2-register', 'X-Real-IP': '203.0.113.7' },
     maxRedirects: 0,
   })
-  const forwarded = { origin: `https://${host}`, cookie: 'tadoku_session_fixture=visitor', branch: 'w2-register', type: 'application/json', body: values }
+  const forwarded = { origin: `https://${host}`, cookie: 'tadoku_session_fixture=visitor', branch: 'w2-register', realIp: '203.0.113.7', type: 'application/json', body: values }
 
   for (const failure of failures) {
     await test.step(failure.name, async () => {

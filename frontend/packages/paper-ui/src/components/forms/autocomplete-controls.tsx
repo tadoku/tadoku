@@ -234,7 +234,7 @@ export function AutocompleteMultiInput<Value>({
             disabled={disabled}
             readOnly={atLimit}
             aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy(id, hint, error, `${id}-chosen`)}
+            aria-describedby={describedBy(id, hint, error, undefined, `${id}-chosen`)}
             ref={(node) => {
               if (node && node.ownerDocument.body !== portalContainer) setPortalContainer(node.ownerDocument.body);
             }}
@@ -389,7 +389,7 @@ export function TagsInput({
             disabled={disabled}
             readOnly={atLimit}
             aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy(id, hint, error, `${id}-chosen`)}
+            aria-describedby={describedBy(id, hint, error, undefined, `${id}-chosen`)}
             ref={node => {
               if (node && node.ownerDocument.body !== portalContainer) setPortalContainer(node.ownerDocument.body);
             }}

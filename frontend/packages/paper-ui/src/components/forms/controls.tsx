@@ -138,7 +138,6 @@ export function Checkbox({
   const details = card
     ? [description ? `${id}-description` : undefined, aside ? `${id}-aside` : undefined].filter(Boolean).join(" ")
     : "";
-  const external = [details, props["aria-describedby"]].filter(Boolean).join(" ") || undefined;
   const slots = choice({ card, invalid: Boolean(error) });
   const fieldSlots = fieldStyles({ afterChoice: true });
   return (
@@ -164,7 +163,7 @@ export function Checkbox({
           required={required}
           aria-invalid={error ? true : undefined}
           aria-labelledby={card ? `${id}-label` : undefined}
-          aria-describedby={describedBy(id, hint, error, external)}
+          aria-describedby={describedBy(id, hint, error, props["aria-describedby"], details)}
           className={slots.input()}
         />
         {card ? (

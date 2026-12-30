@@ -255,12 +255,12 @@ test('the editor sets edit and preview side by side when it is wide, and as tabs
   await expect(page).toHaveURL(`${webv3}/admin/posts/tadoku`)
 })
 
-test('the namespace picker lists namespaces with their counts, opens one that isn’t listed, and edits persist', async ({ adminContext }) => {
+test('the namespace picker shows counts and opens a new dotted namespace for editing', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(90_000)
   await proveBranch(adminContext)
   const run = unique()
-  const namespace = `Study_学習-${run}`.padEnd(50, 'a')
+  const namespace = `Study.notes_学習-${run}`.padEnd(50, 'a')
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/admin/posts/tadoku')
@@ -272,10 +272,10 @@ test('the namespace picker lists namespaces with their counts, opens one that is
 
   const another = page.getByRole('textbox', { name: 'Open another namespace' })
   const open = page.getByRole('button', { name: 'Open', exact: true })
-  for (const invalid of [`${namespace}a`, 'Not Valid']) {
+  for (const invalid of [`${namespace}a`, 'Not Valid', '.', '..']) {
     await another.fill(invalid)
     await open.click()
-    await expect(page.getByText('Use 1 to 50 letters, digits, underscores or hyphens.')).toBeVisible()
+    await expect(page.getByText(invalid.startsWith('.') ? /are reserved/ : /Use 1 to 50 letters, digits, periods/)).toBeVisible()
   }
   await another.fill(` ${namespace} `)
   await open.click()

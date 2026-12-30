@@ -130,15 +130,22 @@ func clone(ctx context.Context, template, name string) error {
 		return err
 	}
 	defer admin.Close(ctx)
+	if err := copyDatabase(ctx, admin, template, name, "tadoku_owner"); err != nil {
+		return err
+	}
+	return prepareClone(ctx, name)
+}
+
+func copyDatabase(ctx context.Context, admin *pgx.Conn, template, name, owner string) error {
 	if !ownedDatabase(template) || !ownedDatabase(name) {
 		return errors.New("unowned database")
 	}
+	_, err := admin.Exec(ctx, "create database "+pgx.Identifier{name}.Sanitize()+
+		" template "+pgx.Identifier{template}.Sanitize()+" owner "+pgx.Identifier{owner}.Sanitize())
+	return err
+}
 
-	_, err = admin.Exec(ctx, "create database "+pgx.Identifier{name}.Sanitize()+
-		" template "+pgx.Identifier{template}.Sanitize()+" owner tadoku_owner")
-	if err != nil {
-		return err
-	}
+func prepareClone(ctx context.Context, name string) error {
 	owner, err := connect(ctx, localDSN, name, "tadoku_owner")
 	if err != nil {
 		return err

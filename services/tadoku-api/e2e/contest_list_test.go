@@ -69,6 +69,7 @@ func TestModerationContestList(t *testing.T) {
 	const participants = "testdata/ModerationParticipantList"
 	const logs = "testdata/ModerationParticipantLogs"
 	const registration = "testdata/ModerationRegistrationPreview"
+	const update = "testdata/ModerationRegistrationUpdate"
 	const preview = "testdata/ModerationScorePreview"
 	const original = "testdata/ModerationOriginalLog"
 	const audit = "testdata/ModerationContestAudit"
@@ -147,6 +148,8 @@ func TestModerationContestList(t *testing.T) {
 		{registration, "200_drop_english", http.StatusOK},
 		{registration, "200_add_japanese", http.StatusOK},
 		{registration, "404_removed", http.StatusNotFound},
+		{update, "401_guest", http.StatusUnauthorized},
+		{update, "403_non_admin", http.StatusForbidden},
 		{preview, "401_guest", http.StatusUnauthorized},
 		{preview, "403_non_admin", http.StatusForbidden},
 		{preview, "200_contest", http.StatusOK},

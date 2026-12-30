@@ -188,25 +188,32 @@ func (s *Service) PrepareRegistration(
 	ctx context.Context,
 	userID uuid.UUID,
 	parameters RegistrationUpsertParameters,
-) (RegistrationChange, error) {
+) (RegistrationProposal, error) {
 	contest, err := s.contests.FindContestByID(ctx, findParameters{ID: parameters.ContestID})
 	if err != nil {
-		return RegistrationChange{}, err
+		return RegistrationProposal{}, err
 	}
 
 	if err := parameters.Validate(); err != nil {
-		return RegistrationChange{}, err
+		return RegistrationProposal{}, err
 	}
 
 	if len(contest.LanguageCodeAllowList) > 0 {
 		for _, code := range parameters.LanguageCodes {
 			if !slices.Contains(contest.LanguageCodeAllowList, code) {
-				return RegistrationChange{}, errx.NewInvalidInputError("invalid contest registration LanguageCodes: contains a language not allowed by the contest")
+				return RegistrationProposal{}, errx.NewInvalidInputError(
+					"invalid contest registration LanguageCodes: contains a language not allowed by the contest",
+				)
 			}
 		}
 	}
 
-	return RegistrationChange{contest: *contest, userID: userID, languageCodes: parameters.LanguageCodes}, nil
+	change := RegistrationChange{
+		contest:       *contest,
+		userID:        userID,
+		languageCodes: slices.Clone(parameters.LanguageCodes),
+	}
+	return RegistrationProposal{change: change}, nil
 }
 
 func (s *Service) PreviewRegistration(ctx context.Context, change RegistrationChange) (RegistrationImpact, error) {

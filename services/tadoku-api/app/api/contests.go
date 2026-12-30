@@ -295,11 +295,15 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 func (a *Application) prepareContestRegistration(
 	ctx context.Context, userID uuid.UUID, params ContestRegistrationUpsertParameters,
 ) (contests.RegistrationChange, error) {
-	change, err := a.contests.PrepareRegistration(ctx, userID, params)
+	proposal, err := a.contests.PrepareRegistration(ctx, userID, params)
 	if err != nil {
 		return contests.RegistrationChange{}, err
 	}
-	return change, a.languages.RequireExistingLanguages(ctx, params.LanguageCodes)
+	names, err := a.languages.LanguageNames(ctx, params.LanguageCodes)
+	if err != nil {
+		return contests.RegistrationChange{}, err
+	}
+	return proposal.CheckLanguages(names)
 }
 
 func (a *Application) applyRegistrationWithdrawals(

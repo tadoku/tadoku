@@ -987,7 +987,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImmersionContest"
         "400":
-          description: Invalid contest
+          description: Invalid contest. A rejected sign-up deadline includes its reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionContestCreateErrorResponse"
         "403":
           description: Not allowed to create this contest
         "409":
@@ -5266,6 +5270,16 @@ components:
           enum:
             - account_deletion_in_progress
             - idempotency_key_reused
+    ImmersionContestCreateErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [invalid_registration_end]
+        message:
+          type: string
+          minLength: 1
     ImmersionFeatureFlagDecisions:
       type: object
       additionalProperties: false

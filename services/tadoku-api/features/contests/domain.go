@@ -293,7 +293,8 @@ func (p CreateContestParameters) validate(ownerUserID uuid.UUID, ownerUserDispla
 			return errx.NewInvalidInputError("invalid contest ContestEnd: non-admin contests must not end in the past")
 		}
 		if !contestwindow.RegistrationOpen(p.RegistrationEnd, now) {
-			return errx.NewInvalidInputError("invalid contest RegistrationEnd: members must choose today or later")
+			return errx.NewInvalidInputError("Choose today or a later date for the sign-up deadline.").
+				WithCode("invalid_registration_end", 0)
 		}
 	}
 	return nil

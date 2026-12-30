@@ -131,6 +131,11 @@ export type ImmersionLogCreateConflictResponse = {
     error: 'account_deletion_in_progress' | 'idempotency_key_reused';
 };
 
+export type ImmersionContestCreateErrorResponse = {
+    code: 'invalid_registration_end';
+    message: string;
+};
+
 export type ImmersionFeatureFlagDecisions = {
     'oauth-apps': boolean;
 };
@@ -2020,9 +2025,9 @@ export type ImmersionContestCreateData = {
 
 export type ImmersionContestCreateErrors = {
     /**
-     * Invalid contest
+     * Invalid contest. A rejected sign-up deadline includes its reason.
      */
-    400: unknown;
+    400: ImmersionContestCreateErrorResponse;
     /**
      * Not allowed to create this contest
      */

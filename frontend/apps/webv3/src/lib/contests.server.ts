@@ -4,15 +4,15 @@ import {
   immersionContestGetConfigurations,
   immersionContestList,
   immersionContestListRegistrations,
+  zImmersionContestCreateErrorResponse,
   type ImmersionContest,
   type ImmersionContestView,
 } from 'api-client'
 import type { NewContest } from './contest-form'
-import type { ContestEditor, ContestList, ContestListScope } from './contests'
+import type { ContestEditor, ContestList, ContestListScope, CreateContestResult } from './contests'
 import { contestsPageSize } from './contests'
 import type { Identified } from './home'
-import type { LogFailure } from './logs'
-import type { Read, Result } from './result'
+import type { Read } from './result'
 import { answer, draftOwnerCookie } from './logs.server'
 import { readAsVisitor, sessionCookie, sessionRequest } from './session.server'
 
@@ -105,12 +105,12 @@ export async function readContestEditor(accountId: string): Promise<ContestEdito
 }
 
 /** Creates a contest for the account that started the draft, and answers the new contest's ID. */
-export async function saveContest(contest: NewContest): Promise<Result<string, LogFailure>> {
+export async function saveContest(contest: NewContest): Promise<CreateContestResult> {
   const session = await draftOwnerCookie(contest.viewerId)
   if (!session.ok) return session
 
   const { kind } = contest
-  const result = await answer(immersionContestCreate({
+  const request = immersionContestCreate({
     ...sessionRequest('immersionContestCreate', session.data),
     body: {
       title: contest.title,
@@ -123,8 +123,13 @@ export async function saveContest(contest: NewContest): Promise<Result<string, L
       language_code_allow_list: kind.kind === 'community' ? kind.languageCodes : [],
       activity_type_id_allow_list: contest.activityIds,
     },
-  }))
-  if (!result.ok) return result
+  })
+  const result = await answer(request)
+  if (!result.ok) {
+    if (result.reason !== 'invalid') return result
+    const refusal = zImmersionContestCreateErrorResponse.safeParse((await request).error)
+    return refusal.success ? { ok: false, reason: 'invalid-deadline', message: refusal.data.message } : result
+  }
   // The contest page needs the new contest's ID, so an answer without one is malformed.
   return result.data.id ? { ok: true, data: result.data.id } : { ok: false, reason: 'unavailable' }
 }

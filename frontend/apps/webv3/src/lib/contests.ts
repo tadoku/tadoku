@@ -140,6 +140,8 @@ const getAccountContestEditor = createServerFn({ method: 'GET' })
     return readContestEditor(data)
   })
 
+export type CreateContestResult = Result<string, LogFailure> | { ok: false; reason: 'invalid-deadline'; message: string }
+
 const createContest = createServerFn({ method: 'POST' })
   .inputValidator(newContestSchema)
   .handler(async ({ data }) => {
@@ -164,7 +166,7 @@ export function useCreateContest() {
   const queryClient = useQueryClient()
 
   // Lists gain the contest and the allowance shrinks; refetch them when next shown, not under the open form.
-  return async (contest: NewContest): Promise<Result<string, LogFailure>> =>
+  return async (contest: NewContest): Promise<CreateContestResult> =>
     settleMutation(queryClient, createContest({ data: contest }), {
       stale: [contestKeys.lists, contestKeys.canCreate, contestKeys.editor],
     })

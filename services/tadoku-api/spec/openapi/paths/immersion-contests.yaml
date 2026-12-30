@@ -20,7 +20,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ImmersionContest"
         "400":
-          description: Invalid contest
+          description: Invalid contest. A rejected sign-up deadline includes its reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionContestCreateErrorResponse"
         "403":
           description: Not allowed to create this contest
         "409":

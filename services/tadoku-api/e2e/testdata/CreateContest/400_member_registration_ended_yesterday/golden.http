@@ -1,4 +1,6 @@
 >>> POST /immersion/contests
 HTTP/1.1 400 Bad Request
-Content-Length: 0
+Content-Length: 103
+Content-Type: application/json; charset=UTF-8
 
+{"code":"invalid_registration_end","message":"Choose today or a later date for the sign-up deadline."}

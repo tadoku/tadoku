@@ -121,6 +121,11 @@ export const zImmersionLogCreateConflictResponse = z.object({
     error: z.enum(['account_deletion_in_progress', 'idempotency_key_reused'])
 });
 
+export const zImmersionContestCreateErrorResponse = z.object({
+    code: z.enum(['invalid_registration_end']),
+    message: z.string().regex(/^[\s\S]{1,}$/u)
+});
+
 export const zImmersionFeatureFlagDecisions = z.object({
     'oauth-apps': z.boolean()
 }).strict();

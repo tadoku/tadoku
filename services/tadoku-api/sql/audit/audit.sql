@@ -178,10 +178,18 @@ with selected as (
     selected.action,
     selected.created_at,
     nullif(selected.description, '')::text as reason,
-    (case when pg_input_is_valid(selected.log_id, 'uuid') then selected.log_id::uuid end)::uuid as log_id
+    (
+      case
+        when pg_input_is_valid(selected.log_id, 'uuid') then selected.log_id::uuid
+      end
+    )::uuid as log_id
   from selected
-  left join users as actors on actors.id = selected.user_id and actors.deleted_at is null
-  left join users as subjects on subjects.id = selected.target_user_id and subjects.deleted_at is null
+  left join users as actors
+    on actors.id = selected.user_id
+    and actors.deleted_at is null
+  left join users as subjects
+    on subjects.id = selected.target_user_id
+    and subjects.deleted_at is null
   order by selected.created_at desc, selected.id desc
   limit sqlc.arg(page_size)
   offset sqlc.arg(start_from)

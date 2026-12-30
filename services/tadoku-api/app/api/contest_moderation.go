@@ -57,7 +57,10 @@ func (a *Application) ModerationParticipantLogs(
 
 type ContestAuditParameters = audit.ContestEventsParameters
 
-func (a *Application) ModerationContestAudit(ctx context.Context, params ContestAuditParameters) (*audit.ContestEventList, error) {
+func (a *Application) ModerationContestAudit(
+	ctx context.Context,
+	params ContestAuditParameters,
+) (*audit.ContestEventList, error) {
 	if err := a.AdmitContestModeration(ctx); err != nil {
 		return nil, err
 	}

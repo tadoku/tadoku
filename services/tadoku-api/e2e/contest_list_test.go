@@ -80,7 +80,11 @@ func TestModerationContestList(t *testing.T) {
 	primary, other := newFixtureScenario(t), newFixtureScenario(t)
 	seed := tenantSeed{relationships: []string{filepath.Join(dir, "relationships.json")}}
 	other.seed(t, primaryRole, seed)
-	seed.finalize = []string{filepath.Join(dir, "finalize.sql"), filepath.Join(participants, "finalize.sql"), filepath.Join(audit, "finalize.sql")}
+	seed.finalize = []string{
+		filepath.Join(dir, "finalize.sql"),
+		filepath.Join(participants, "finalize.sql"),
+		filepath.Join(audit, "finalize.sql"),
+	}
 	primary.seed(t, primaryRole, seed)
 	key := primary.tenant(t, primaryRole)
 	impl := implementation{name: "tadoku-api", handler: api.handler}

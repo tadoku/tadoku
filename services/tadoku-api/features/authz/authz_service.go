@@ -47,7 +47,8 @@ func (s *Service) CurrentUserRole(ctx context.Context) (Role, error) {
 	return RoleUser, nil
 }
 
-// PrepareRoleUpdate reads the identity provider, so call it before opening the transaction that runs UpdateRole.
+// PrepareRoleUpdate checks that the target user exists, inside ctx's transaction when it has one, so it sees a
+// user that transaction created.
 func (s *Service) PrepareRoleUpdate(ctx context.Context, parameters RoleUpdateParameters) (RoleUpdate, error) {
 	if err := parameters.Validate(); err != nil {
 		return RoleUpdate{}, err

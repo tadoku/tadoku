@@ -1400,6 +1400,9 @@ type IdentityRegistration struct {
 	DisplayName string              `json:"display_name"`
 	Email       openapi_types.Email `json:"email"`
 
+	// FavoriteBook A decoy the sign-up form hides from people. When it is filled, the account is created and banned at once, and the answer is the same as for any other registration.
+	FavoriteBook *string `json:"favorite_book,omitempty"`
+
 	// Password At least 8 characters, at most 72 UTF-8 bytes; rejects a password whose lowercase form is within Levenshtein distance 4 of the lowercase email or shares with it a common substring longer than half the password.
 	Password string `json:"password"`
 }

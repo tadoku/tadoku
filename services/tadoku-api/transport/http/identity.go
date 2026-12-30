@@ -57,6 +57,9 @@ func (s *server) IdentityRegistrationCreate(
 	if request.Body != nil {
 		command.Email = string(request.Body.Email)
 		command.DisplayName, command.Password = request.Body.DisplayName, request.Body.Password
+		if request.Body.FavoriteBook != nil {
+			command.Decoy = *request.Body.FavoriteBook
+		}
 	}
 	result, err := s.application.IdentityRegister(ctx, command)
 	if err != nil {

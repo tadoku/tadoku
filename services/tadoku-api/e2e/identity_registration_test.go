@@ -105,3 +105,56 @@ func TestIdentityRegistrationPreservesUTCInNonUTCSession(t *testing.T) {
 		t.Errorf("login account=%+v, want created_at=%s", view.Account, instant)
 	}
 }
+
+func TestIdentityRegistrationDecoyBansTheAccount(t *testing.T) {
+	t.Parallel()
+	s := newIdentityScenario(t)
+	key := s.tenant(t, "identity-a").String()
+	for _, test := range []struct {
+		name, email, decoy string
+		banned             int
+	}{
+		{"empty decoy", "kept@example.test", `,"favorite_book":""`, 0},
+		{"no decoy", "plain@example.test", "", 0},
+		{"filled decoy", "bot@example.test", `,"favorite_book":"Buy cheap pills"`, 1},
+	} {
+		body := `{"email":"` + test.email + `","display_name":"Decoy Reader",` +
+			`"password":"Independent-653!"` + test.decoy + `}`
+		response := s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/registration", body, "", nil)
+		requireIdentityStatus(t, response, http.StatusCreated)
+		var bans, audits int
+		err := api.db.Pool.QueryRow(t.Context(), `
+			select
+				(
+					select count(*)
+					from permission_relationships as p
+					join accounts as a
+						on a.user_id::text = p.subject_id
+					where p.tenant = $1
+						and a.tenant = $1
+						and a.email = $2
+						and p.object_type = 'app'
+						and p.relation = 'banned'
+						and p.subject_type = 'user'
+				),
+				(
+					select count(*)
+					from moderation_audit_log as m
+					join accounts as a
+						on a.user_id = m.target_user_id
+					where m.tenant = $1
+						and a.tenant = $1
+						and a.email = $2
+						and m.user_id = m.target_user_id
+						and m.action = 'ban_user'
+						and m.description = 'decoy field filled'
+				)`,
+			key, test.email).Scan(&bans, &audits)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if bans != test.banned || audits != test.banned {
+			t.Errorf("%s: bans=%d audit entries=%d, want %d of each", test.name, bans, audits, test.banned)
+		}
+	}
+}

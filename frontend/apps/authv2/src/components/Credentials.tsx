@@ -66,7 +66,7 @@ export function Register({ search }: { readonly search: AccountSearch }) {
   const { form, formProps, fieldId, pending, problem } = useAccountForm({
     operation: 'register',
     id: 'register',
-    defaultValues: { display_name: '', email: '', password: '' },
+    defaultValues: { display_name: '', email: '', password: '', favorite_book: '' },
     nativeError: search.error,
     onSuccess: () => navigate(next ?? '/'),
   })
@@ -89,6 +89,11 @@ export function Register({ search }: { readonly search: AccountSearch }) {
           <form.AppField name="password" validators={{ onChange: ({ value }) => passwordProblem(value) }}>
             {field => <field.Input id={fieldId('password')} label="Password" type="password" autoComplete="new-password" required hint={passwordHint} />}
           </form.AppField>
+          {/* A decoy only bots fill: the API bans an account whose sign-up filled it. Password managers skip it by their ignore attributes. */}
+          <div aria-hidden="true" className="fixed -left-full size-px overflow-hidden">
+            <label htmlFor={fieldId('favorite_book')}>Favorite book</label>
+            <input id={fieldId('favorite_book')} name="favorite_book" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
+          </div>
           <Button type="submit" fullWidth loading={pending} loadingLabel="Creating your account">Create account</Button>
           <FormProblem problem={problem} />
         </form.Form>

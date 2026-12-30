@@ -305,7 +305,7 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
       open={open}
       onOpenChange={changeOpen}
       title={copy.title(app.name)}
-      initialFocus={cancel}
+      initialFocus={copy.hint ? undefined : cancel}
       footer={{
         kind: 'custom',
         content: <>

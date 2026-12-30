@@ -1,6 +1,6 @@
 import { Button, Flash, Modal, usePaperForm, useStore } from 'paper-ui'
 import { TrashIcon, iconClassName } from 'paper-ui/icons'
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import {
   displayNameProblem,
   reasonLimit,
@@ -160,7 +160,6 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
   const changeRole = useChangeRole()
   const formId = useId()
   const consequence = useId()
-  const cancel = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const banning = user.role !== 'banned'
@@ -190,11 +189,10 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
       open={open}
       onOpenChange={changeOpen}
       title={banning ? `Ban ${name}?` : `Unban ${name}?`}
-      initialFocus={cancel}
       footer={{
         kind: 'custom',
         content: <>
-          <Button ref={cancel} variant="outline" aria-describedby={consequence} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button variant="outline" aria-describedby={consequence} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
           <Button type="submit" form={formId} variant={banning ? 'destructive' : 'default'} disabled={pending}>
             {pending ? (banning ? 'Banning…' : 'Unbanning…') : banning ? 'Ban user' : 'Unban user'}
           </Button>
@@ -238,7 +236,6 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
   const fileDeletion = useFileDeletion()
   const formId = useId()
   const consequence = useId()
-  const cancel = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [outcome, setOutcome] = useState<DeletionOutcome | null>(null)
   const form = usePaperForm({
@@ -277,11 +274,10 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
       open={open}
       onOpenChange={changeOpen}
       title={`Delete ${user.displayName || 'this user'}’s account?`}
-      initialFocus={cancel}
       footer={{
         kind: 'custom',
         content: <>
-          <Button ref={cancel} variant="outline" aria-describedby={`${consequence} ${consequence}-data`} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button variant="outline" aria-describedby={`${consequence} ${consequence}-data`} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
           <Button type="submit" form={formId} variant="destructive" disabled={!ready || pending}>
             {pending ? 'Filing deletion…' : 'Delete account'}
           </Button>

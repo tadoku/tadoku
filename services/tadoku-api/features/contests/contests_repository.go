@@ -475,3 +475,42 @@ func contestFromRow(row queries.FindContestByIDRow) Contest {
 		Deleted:                 row.DeletedAt.Valid,
 	}
 }
+
+func (r *ContestsRepository) ListModerationParticipants(
+	ctx context.Context,
+	params ParticipantListParameters,
+) ([]Participant, int, error) {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	rows, err := queries.New(executor).ListModerationParticipants(ctx, queries.ListModerationParticipantsParams{
+		ContestID: postgres.UUID(params.ContestID),
+		Query:     params.Query,
+		PageSize:  int32(params.Page.Size()),
+		StartFrom: params.Page.Offset32(),
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("list contest participants: %w", err)
+	}
+	if len(rows) == 0 {
+		return nil, 0, ErrContestNotFound
+	}
+
+	participants := make([]Participant, 0, len(rows))
+	for _, row := range rows {
+		if !row.UserID.Valid {
+			continue
+		}
+		participants = append(participants, Participant{
+			UserID:        uuid.UUID(row.UserID.Bytes),
+			DisplayName:   row.DisplayName.String,
+			LanguageCodes: row.LanguageCodes,
+			Rank:          int(row.ContestRank),
+			Score:         row.Score,
+			LogCount:      int(row.LogCount),
+		})
+	}
+	return participants, int(rows[0].TotalSize), nil
+}

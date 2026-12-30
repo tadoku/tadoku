@@ -65,6 +65,7 @@ func TestListContests(t *testing.T) {
 func TestModerationContestList(t *testing.T) {
 	t.Parallel()
 	const dir = "testdata/ModerationContestList"
+	const participants = "testdata/ModerationParticipantList"
 	access, err := os.ReadFile(filepath.Join(dir, "contest-moderation-access.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -77,16 +78,21 @@ func TestModerationContestList(t *testing.T) {
 	primary, other := newFixtureScenario(t), newFixtureScenario(t)
 	seed := tenantSeed{relationships: []string{filepath.Join(dir, "relationships.json")}}
 	other.seed(t, primaryRole, seed)
-	seed.finalize = []string{filepath.Join(dir, "finalize.sql")}
+	seed.finalize = []string{filepath.Join(dir, "finalize.sql"), filepath.Join(participants, "finalize.sql")}
 	primary.seed(t, primaryRole, seed)
 	key := primary.tenant(t, primaryRole)
 	impl := implementation{name: "tadoku-api", handler: api.handler}
 	denied := func(s *fixtureScenario, want int) {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, "/immersion/admin/contests?page=bad", nil)
-		got := s.serve(t, primaryRole, admin, req)
-		if got.Code != want || got.Body.Len() != 0 {
-			t.Fatalf("got %d %s, want %d before parsing the page", got.Code, got.Body, want)
+		for _, path := range []string{
+			"/immersion/admin/contests?page=bad",
+			"/immersion/admin/contests/invalid/moderation/participants",
+		} {
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			got := s.serve(t, primaryRole, admin, req)
+			if got.Code != want || got.Body.Len() != 0 {
+				t.Fatalf("%s got %d %s, want %d before parsing parameters", path, got.Code, got.Body, want)
+			}
 		}
 	}
 
@@ -95,17 +101,27 @@ func TestModerationContestList(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, test := range []struct {
-		name   string
-		status int
+		directory string
+		name      string
+		status    int
 	}{
-		{"401_guest", http.StatusUnauthorized},
-		{"403_non_admin", http.StatusForbidden},
-		{"400_negative_page", http.StatusBadRequest},
-		{"200_private", http.StatusOK},
-		{"200_next_page", http.StatusOK},
+		{dir, "401_guest", http.StatusUnauthorized},
+		{dir, "403_non_admin", http.StatusForbidden},
+		{dir, "400_negative_page", http.StatusBadRequest},
+		{dir, "200_private", http.StatusOK},
+		{dir, "200_next_page", http.StatusOK},
+		{participants, "401_guest", http.StatusUnauthorized},
+		{participants, "403_non_admin", http.StatusForbidden},
+		{participants, "400_query_too_long", http.StatusBadRequest},
+		{participants, "200_tied", http.StatusOK},
+		{participants, "200_zero_logs", http.StatusOK},
+		{participants, "200_search", http.StatusOK},
+		{participants, "200_empty", http.StatusOK},
+		{participants, "404_deleted", http.StatusNotFound},
+		{participants, "404_missing_owner", http.StatusNotFound},
 	} {
-		t.Run(test.name, func(t *testing.T) {
-			primary.checkCase(t, filepath.Join(dir, test.name), test.status, impl)
+		t.Run(filepath.Base(test.directory)+"/"+test.name, func(t *testing.T) {
+			primary.checkCase(t, filepath.Join(test.directory, test.name), test.status, impl)
 		})
 	}
 	primary.checkCase(t, "testdata/ImmersionFeatureFlagDecisions/200_user_safe_default", http.StatusOK, impl)
@@ -116,6 +132,7 @@ func TestModerationContestList(t *testing.T) {
 		t.Fatal(err)
 	}
 	other.checkCase(t, filepath.Join(dir, "200_empty_tenant"), http.StatusOK, impl)
+	other.checkCase(t, filepath.Join(participants, "404_other_tenant"), http.StatusNotFound, impl)
 
 	err = api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, "delete from permission_relationships where relation = 'admins'")

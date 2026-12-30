@@ -1,0 +1,7 @@
+>>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/participants?page_size=2
+HTTP/1.1 200 OK
+Content-Length: 338
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"next_page_token":"1","participants":[{"display_name":"User Two","language_codes":["jpn"],"log_count":1,"rank":1,"score":0.3,"user_id":"44444444-4444-4444-8444-444444444444"},{"display_name":"Reader One","language_codes":["jpn","eng"],"log_count":2,"rank":1,"score":0.3,"user_id":"11111111-1111-4111-8111-111111111111"}],"total_size":3}

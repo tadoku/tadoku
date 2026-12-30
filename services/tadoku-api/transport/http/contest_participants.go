@@ -1,0 +1,49 @@
+package http
+
+import (
+	"context"
+
+	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
+	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
+)
+
+func (s *server) ModerationParticipantList(
+	ctx context.Context,
+	request openapi.ModerationParticipantListRequestObject,
+) (openapi.ModerationParticipantListResponseObject, error) {
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 20, 100)
+	if err != nil {
+		return nil, err
+	}
+	params := api.ParticipantListParameters{ContestID: request.ContestId, Page: page}
+	if request.Params.Query != nil {
+		params.Query = *request.Params.Query
+	}
+
+	result, err := s.application.ModerationParticipantList(ctx, params)
+	if err != nil {
+		s.logOperationError(ctx, "list contest participants for moderation", err)
+		return nil, err
+	}
+
+	participants := make([]openapi.ModerationParticipant, 0, len(result.Participants))
+	for _, item := range result.Participants {
+		participants = append(participants, openapi.ModerationParticipant{
+			UserId:        item.UserID,
+			DisplayName:   item.DisplayName,
+			LanguageCodes: item.LanguageCodes,
+			Rank:          item.Rank,
+			Score:         item.Score,
+			LogCount:      item.LogCount,
+		})
+	}
+	return openapi.ModerationParticipantList200JSONResponse{
+		Body: openapi.ModerationParticipants{
+			Participants:  participants,
+			TotalSize:     result.TotalSize,
+			NextPageToken: result.NextPageToken,
+		},
+		Headers: openapi.ModerationParticipantList200ResponseHeaders{CacheControl: pointer(privateNoStore)},
+	}, nil
+}

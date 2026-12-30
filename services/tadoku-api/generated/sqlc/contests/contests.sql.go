@@ -622,6 +622,106 @@ func (q *Queries) ListContests(ctx context.Context, arg ListContestsParams) ([]L
 	return items, nil
 }
 
+const listModerationParticipants = `-- name: ListModerationParticipants :many
+with scores as (
+  select
+    contest_logs.user_id,
+    round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000 as score,
+    count(*) as log_count
+  from contest_logs
+  where contest_logs.contest_id = $1
+    and contest_logs.log_deleted_at is null
+  group by contest_logs.user_id
+), ranked as (
+  select
+    contest_registrations.user_id,
+    users.display_name,
+    contest_registrations.language_codes,
+    coalesce(scores.score, 0)::float8 as score,
+    coalesce(scores.log_count, 0)::bigint as log_count,
+    rank() over (order by coalesce(scores.score, 0) desc) as contest_rank
+  from contest_registrations
+  inner join users on users.id = contest_registrations.user_id
+  left join scores on scores.user_id = contest_registrations.user_id
+  where contest_registrations.contest_id = $1
+    and contest_registrations.deleted_at is null
+), matches as materialized (
+  select ranked.user_id, ranked.display_name, ranked.language_codes, ranked.score, ranked.log_count, ranked.contest_rank
+  from ranked
+  where strpos(lower(ranked.display_name), lower($2::text)) > 0
+), page as (
+  select matches.user_id, matches.display_name, matches.language_codes, matches.score, matches.log_count, matches.contest_rank
+  from matches
+  order by matches.score desc, matches.user_id desc
+  limit $4
+  offset $3
+)
+select
+  page.user_id,
+  page.display_name,
+  page.language_codes,
+  coalesce(page.score, 0)::float8 as score,
+  coalesce(page.log_count, 0)::bigint as log_count,
+  coalesce(page.contest_rank, 0)::bigint as contest_rank,
+  (select count(*) from matches)::bigint as total_size
+from contests
+inner join users as organizer on organizer.id = contests.owner_user_id
+left join page on true
+where contests.id = $1
+  and contests.deleted_at is null
+order by page.score desc, page.user_id desc
+`
+
+type ListModerationParticipantsParams struct {
+	ContestID pgtype.UUID
+	Query     string
+	StartFrom int32
+	PageSize  int32
+}
+
+type ListModerationParticipantsRow struct {
+	UserID        pgtype.UUID
+	DisplayName   pgtype.Text
+	LanguageCodes []string
+	Score         float64
+	LogCount      int64
+	ContestRank   int64
+	TotalSize     int64
+}
+
+func (q *Queries) ListModerationParticipants(ctx context.Context, arg ListModerationParticipantsParams) ([]ListModerationParticipantsRow, error) {
+	rows, err := q.db.Query(ctx, listModerationParticipants,
+		arg.ContestID,
+		arg.Query,
+		arg.StartFrom,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListModerationParticipantsRow{}
+	for rows.Next() {
+		var i ListModerationParticipantsRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.DisplayName,
+			&i.LanguageCodes,
+			&i.Score,
+			&i.LogCount,
+			&i.ContestRank,
+			&i.TotalSize,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMyContestRegistrations = `-- name: ListMyContestRegistrations :many
 with matches as materialized (
   select

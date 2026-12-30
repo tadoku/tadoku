@@ -438,3 +438,24 @@ type OrganizedContest struct {
 	ContestEnd      time.Time
 	RegisteredCount int
 }
+
+type ParticipantListParameters struct {
+	ContestID uuid.UUID
+	Query     string
+	Page      paging.Page
+}
+
+type Participant struct {
+	UserID        uuid.UUID
+	DisplayName   string
+	LanguageCodes []string
+	Rank          int
+	Score         float64
+	LogCount      int
+}
+
+type ParticipantList struct {
+	Participants  []Participant
+	TotalSize     int
+	NextPageToken string
+}

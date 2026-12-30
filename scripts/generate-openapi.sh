@@ -55,6 +55,7 @@ SCHEMA_FRAGMENTS=(
   content
   immersion
   immersion-contests
+  moderation
   immersion-contest-profiles
   immersion-contest-events
   immersion-scoring

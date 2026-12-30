@@ -1,0 +1,33 @@
+components:
+  schemas:
+    ModerationParticipants:
+      allOf:
+        - $ref: "#/components/schemas/ImmersionPaginatedList"
+        - type: object
+          required: [participants]
+          properties:
+            participants:
+              type: array
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/ModerationParticipant"
+    ModerationParticipant:
+      type: object
+      required: [user_id, display_name, language_codes, rank, score, log_count]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        language_codes:
+          type: array
+          items:
+            type: string
+        rank:
+          type: integer
+        score:
+          type: number
+          format: double
+        log_count:
+          type: integer

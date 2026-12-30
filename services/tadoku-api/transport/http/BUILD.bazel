@@ -21,6 +21,7 @@ go_library(
         "contest_events.go",
         "contest_find.go",
         "contest_list.go",
+        "contest_participants.go",
         "contest_profile.go",
         "contest_registration.go",
         "contest_summary.go",

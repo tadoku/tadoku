@@ -307,6 +307,15 @@ export const zImmersionLeaderboardFacets = z.object({
     tags: z.array(zImmersionLeaderboardTagFacet).max(20)
 });
 
+export const zModerationParticipant = z.object({
+    user_id: z.string().guid(),
+    display_name: z.string(),
+    language_codes: z.array(z.string()),
+    rank: z.int(),
+    score: z.number(),
+    log_count: z.int()
+});
+
 export const zImmersionContestProfileSummaryBestDay = z.object({
     date: z.iso.date(),
     score: z.number()
@@ -525,6 +534,10 @@ export const zImmersionContestRegistrations = zImmersionPaginatedList.and(z.obje
 
 export const zImmersionLeaderboard = zImmersionPaginatedList.and(z.object({
     entries: z.array(zImmersionLeaderboardEntry)
+}));
+
+export const zModerationParticipants = zImmersionPaginatedList.and(z.object({
+    participants: z.array(zModerationParticipant).max(100)
 }));
 
 export const zImmersionLogs = zImmersionPaginatedList.and(z.object({
@@ -1403,6 +1416,21 @@ export const zModerationContestListQuery = z.object({
  * Contests including private and finished contests, excluding deleted contests.
  */
 export const zModerationContestListResponse = zImmersionContests;
+
+export const zModerationParticipantListPath = z.object({
+    contestId: z.string().guid()
+});
+
+export const zModerationParticipantListQuery = z.object({
+    query: z.string().regex(/^[\s\S]{0,255}$/u).optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * Participants and their scores, log counts and registered languages.
+ */
+export const zModerationParticipantListResponse = zModerationParticipants;
 
 export const zImmersionContestProfileFetchScoresPath = z.object({
     id: z.string().guid(),

@@ -25,3 +25,16 @@ func (a *Application) ModerationContestList(
 
 	return a.contests.ListContests(ctx, contests.ListParameters{Official: official, Page: page}, nil, true)
 }
+
+type ParticipantListParameters = contests.ParticipantListParameters
+type ParticipantList = contests.ParticipantList
+
+func (a *Application) ModerationParticipantList(
+	ctx context.Context,
+	params ParticipantListParameters,
+) (*ParticipantList, error) {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return nil, err
+	}
+	return a.contests.ListModerationParticipants(ctx, params)
+}

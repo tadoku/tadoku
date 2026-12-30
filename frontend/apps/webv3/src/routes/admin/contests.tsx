@@ -20,8 +20,8 @@ export const Route = createFileRoute('/admin/contests')({
     logs: page,
     log: id,
   }),
-  loader: async ({ context: { queryClient } }) => {
-    const access = await queryClient.fetchQuery(moderationContests())
+  loader: async ({ context: { queryClient }, cause }) => {
+    const access = await queryClient.fetchQuery({ ...moderationContests(), staleTime: cause === 'enter' ? 0 : Infinity })
     if (access.kind === 'not-found') throw notFound()
     if (access.kind === 'unavailable') pageUnavailable(queryClient, moderationContests())
   },

@@ -39,6 +39,8 @@ const key = [...adminKeys.all, 'moderation']
 /** The sidebar and the workspace share the first official page as their access check. */
 export const moderationContests = (official = true, page = 1) => queryOptions({
   ...moderation,
+  // A background refresh could restore private titles after a newer denial. Refresh on entry only.
+  staleTime: Infinity,
   queryKey: [...key, 'contests', official, page],
   queryFn: ({ client }) => checked(client, getContests({ data: { official, page } })),
 })

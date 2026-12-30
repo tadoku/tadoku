@@ -252,7 +252,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 	)
 	featureFlagService := featureflags.NewEvaluator(fliptProvider, featureFlagMetrics)
 
-	scoringService := scoring.NewService(scoringRepository)
+	scoringService := scoring.NewService(scoringRepository, metrics)
 	identityRepository := identity.NewRepository(pool)
 	identityThrottle := identity.NewThrottle(valkeyClient, cfg.ValkeyTimeout)
 	if cfg.IdentityRegistrationLimitDisabled {

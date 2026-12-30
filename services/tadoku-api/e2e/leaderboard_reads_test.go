@@ -113,7 +113,8 @@ func TestLeaderboardReadsCountEachOutcomeOnce(t *testing.T) {
 			if test.counted != "" {
 				want[test.counted+"/test"] = 1
 			}
-			if got := leaderboardReads(t, registry); !maps.Equal(got, want) {
+			got := outcomeCounts(t, registry, "tadoku_api_leaderboard_reads_total")
+			if !maps.Equal(got, want) {
 				t.Errorf("leaderboard reads = %v, want %v", got, want)
 			}
 		})
@@ -218,16 +219,16 @@ func rebuildDeniedValkey(t *testing.T) valkeygo.Client {
 	return client
 }
 
-func leaderboardReads(t *testing.T, registry *prometheus.Registry) map[string]float64 {
+func outcomeCounts(t *testing.T, registry *prometheus.Registry, name string) map[string]float64 {
 	t.Helper()
 	families, err := registry.Gather()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	reads := map[string]float64{}
+	counts := map[string]float64{}
 	for _, family := range families {
-		if family.GetName() != "tadoku_api_leaderboard_reads_total" {
+		if family.GetName() != name {
 			continue
 		}
 		for _, metric := range family.GetMetric() {
@@ -235,8 +236,8 @@ func leaderboardReads(t *testing.T, registry *prometheus.Registry) map[string]fl
 			for _, pair := range metric.GetLabel() {
 				labels[pair.GetName()] = pair.GetValue()
 			}
-			reads[labels["outcome"]+"/"+labels["tenant_kind"]] = metric.GetCounter().GetValue()
+			counts[labels["outcome"]+"/"+labels["tenant_kind"]] = metric.GetCounter().GetValue()
 		}
 	}
-	return reads
+	return counts
 }

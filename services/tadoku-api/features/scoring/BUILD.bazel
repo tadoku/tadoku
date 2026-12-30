@@ -20,10 +20,12 @@ go_library(
         "//services/tadoku-api/generated/sqlc/scoring",
         "//services/tadoku-api/infra/postgres",
         "//services/tadoku-api/internal/errx",
+        "//services/tadoku-api/internal/tenant",
         "//services/tadoku-api/internal/uuidx",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_prometheus_client_golang//prometheus",
     ],
 )
 
@@ -49,5 +51,6 @@ go_test(
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgerrcode//:pgerrcode",
         "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_prometheus_client_golang//prometheus",
     ],
 )

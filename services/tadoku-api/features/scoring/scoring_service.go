@@ -3,17 +3,28 @@ package scoring
 import (
 	"context"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
 type Service struct {
 	repository *ScoringRepository
+	logInputs  *prometheus.CounterVec
 }
 
-func NewService(repository *ScoringRepository) *Service {
-	return &Service{repository: repository}
+// NewService registers tadoku_api_scoring_log_inputs_total and panics if it is already registered.
+func NewService(repository *ScoringRepository, registerer prometheus.Registerer) *Service {
+	logInputs := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "tadoku_api_scoring_log_inputs_total",
+		Help: "Log inputs scored on create or update by whether a platform rule matched.",
+	}, []string{"outcome", "tenant_kind"})
+	registerer.MustRegister(logInputs)
+	logInputs.WithLabelValues("matched", "production")
+	logInputs.WithLabelValues("unmatched", "production")
+	return &Service{repository: repository, logInputs: logInputs}
 }
 
 func (s *Service) ScoreLog(
@@ -39,7 +50,7 @@ func (s *Service) ScoreLog(
 	if err != nil {
 		return logscore.Result{}, err
 	}
-	platform, _, err := s.ScorePlatform(ctx, parameters)
+	platform, matched, err := s.ScorePlatform(ctx, parameters)
 	if err != nil {
 		return logscore.Result{}, err
 	}
@@ -66,6 +77,12 @@ func (s *Service) ScoreLog(
 			Tracking:       trackingFromEstimate(result.Tracking, estimate),
 		})
 	}
+
+	outcome := "unmatched"
+	if matched {
+		outcome = "matched"
+	}
+	s.logInputs.WithLabelValues(outcome, tenant.MetricKind(ctx)).Inc()
 	return result, nil
 }
 

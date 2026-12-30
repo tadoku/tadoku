@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus"
 	valkeygo "github.com/valkey-io/valkey-go"
 )
 
@@ -9,6 +10,7 @@ import (
 type routerOption func(*routerEndpoints)
 
 type routerEndpoints struct {
+	registry       *prometheus.Registry
 	jwks           string
 	production     *bool
 	permissions    *pgxpool.Pool

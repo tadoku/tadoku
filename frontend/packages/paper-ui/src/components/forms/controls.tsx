@@ -34,7 +34,7 @@ export function TextArea({
         id={id}
         required={required}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, hint, error, props["aria-describedby"])}
+        aria-describedby={[props["aria-describedby"], describedBy(id, hint, error)].filter(Boolean).join(" ") || undefined}
         className={control({ kind: "textarea", interactive: !props.readOnly && !error, readOnly: Boolean(props.readOnly), invalid: Boolean(error) })}
       />
     </FieldFrame>

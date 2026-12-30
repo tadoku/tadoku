@@ -114,7 +114,7 @@ describe("native TanStack Form controls", () => {
     for (const label of ["Title", "Notes", "Language", "Public entry"]) {
       expect(screen.getByLabelText(label)).toHaveAccessibleDescription(/Visible to contest moderators\./u);
     }
-    expect(screen.getByLabelText("Notes")).toHaveAccessibleDescription("No spoilers. Visible to contest moderators.");
+    expect(screen.getByLabelText("Notes")).toHaveAccessibleDescription("Visible to contest moderators. No spoilers.");
     expect(screen.getByRole("spinbutton", { name: "Progress" })).toHaveAccessibleDescription("Completed pages. Visible to contest moderators.");
   });
 

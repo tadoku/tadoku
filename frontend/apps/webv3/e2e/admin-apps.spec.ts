@@ -195,7 +195,7 @@ test('an administrator approves, suspends, unsuspends, rejects and deletes an ap
     await inspector(page).getByRole('button', { name: 'Suspend…' }).click()
     const suspend = page.getByRole('dialog', { name: `Suspend ${name}?` })
     await expect(suspend.getByRole('textbox', { name: 'Reason' })).toBeFocused()
-    await expect(suspend.getByRole('textbox', { name: 'Reason' })).toHaveAccessibleDescription(`Shown to the app owner and kept in the audit log. ${name} will lose access to all connected accounts right away. No one can connect while it’s suspended.`)
+    await expect(suspend.getByRole('textbox', { name: 'Reason' })).toHaveAccessibleDescription(`${name} will lose access to all connected accounts right away. No one can connect while it’s suspended. Shown to the app owner and kept in the audit log.`)
     await expect(suspend.getByRole('button', { name: 'Cancel' })).toHaveAccessibleDescription(`${name} will lose access to all connected accounts right away. No one can connect while it’s suspended.`)
     await expect(suspend).toContainText('Shown to the app owner and kept in the audit log.')
     await suspend.getByRole('button', { name: 'Suspend app' }).click()

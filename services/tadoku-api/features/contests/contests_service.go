@@ -215,10 +215,7 @@ func (s *Service) PreviewRegistration(ctx context.Context, change RegistrationCh
 		return RegistrationImpact{}, err
 	}
 	removed := change.removedLanguages(existing)
-	if len(removed) == 0 {
-		return RegistrationImpact{}, nil
-	}
-	return s.contests.PreviewRegistrationWithdrawals(ctx, change.userID, change.contest.ID, removed)
+	return s.contests.PreviewRegistrationWithdrawals(ctx, existing, change.languageCodes, removed)
 }
 
 // UpsertRegistration requires the user's lock in the caller's transaction. It judges the contest windows at at.

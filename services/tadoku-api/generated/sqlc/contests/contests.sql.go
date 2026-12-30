@@ -1348,32 +1348,63 @@ func (q *Queries) ListYearlyContestRegistrations(ctx context.Context, arg ListYe
 }
 
 const previewRegistrationWithdrawals = `-- name: PreviewRegistrationWithdrawals :one
+with withdrawals as (
+  select
+    contest_logs.log_id,
+    coalesce(contest_logs.computed_score, contest_logs.score)::float8 as points,
+    sha256(convert_to(jsonb_build_array(
+      contest_logs.log_id, logs.language_code, contest_logs.log_activity_id,
+      contest_logs.amount, contest_logs.unit_key, contest_logs.duration_seconds,
+      coalesce(contest_logs.computed_score, contest_logs.score), contest_logs.tags,
+      case
+        when contest_logs.corrected_at is null then logs.description
+        else contest_logs.corrected_description
+      end
+    )::text, 'UTF8')) as entry
+  from contest_logs
+  inner join logs on logs.id = contest_logs.log_id
+  where contest_logs.contest_id = $1
+    and logs.user_id = $2
+    and logs.language_code = any($6::varchar[])
+    and logs.deleted_at is null
+)
 select
   count(*) as log_count,
-  coalesce(round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000, 0)::float8 as score
-from contest_logs
-inner join logs on logs.id = contest_logs.log_id
-where contest_logs.contest_id = $1
-  and logs.user_id = $2
-  and logs.language_code = any($3::varchar[])
-  and logs.deleted_at is null
+  coalesce(round(sum(points) * 10000) / 10000, 0)::float8 as score,
+  encode(sha256(convert_to(jsonb_build_array(
+    $1::uuid, $2::uuid, $3::uuid,
+    $4::varchar[], $5::varchar[],
+    string_agg(entry, ''::bytea order by log_id)
+  )::text, 'UTF8')), 'hex')::text as revision
+from withdrawals
 `
 
 type PreviewRegistrationWithdrawalsParams struct {
-	ContestID     pgtype.UUID
-	UserID        pgtype.UUID
-	LanguageCodes []string
+	ContestID         pgtype.UUID
+	UserID            pgtype.UUID
+	RegistrationID    pgtype.UUID
+	CurrentLanguages  []string
+	ProposedLanguages []string
+	LanguageCodes     []string
 }
 
 type PreviewRegistrationWithdrawalsRow struct {
 	LogCount int64
 	Score    float64
+	Revision string
 }
 
 func (q *Queries) PreviewRegistrationWithdrawals(ctx context.Context, arg PreviewRegistrationWithdrawalsParams) (PreviewRegistrationWithdrawalsRow, error) {
-	row := q.db.QueryRow(ctx, previewRegistrationWithdrawals, arg.ContestID, arg.UserID, arg.LanguageCodes)
+	row := q.db.QueryRow(ctx, previewRegistrationWithdrawals,
+		arg.ContestID,
+		arg.UserID,
+		arg.RegistrationID,
+		arg.CurrentLanguages,
+		arg.ProposedLanguages,
+		arg.LanguageCodes,
+	)
 	var i PreviewRegistrationWithdrawalsRow
-	err := row.Scan(&i.LogCount, &i.Score)
+	err := row.Scan(&i.LogCount, &i.Score, &i.Revision)
 	return i, err
 }
 

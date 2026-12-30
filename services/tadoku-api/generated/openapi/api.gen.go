@@ -12262,6 +12262,9 @@ type ModerationRegistrationPreview200JSONResponse struct {
 	Body struct {
 		RemovedLogCount int     `json:"removed_log_count"`
 		RemovedScore    float64 `json:"removed_score"`
+
+		// Revision Opaque revision of the registration, proposed languages and entries that would leave the contest.
+		Revision string `json:"revision"`
 	}
 	Headers ModerationRegistrationPreview200ResponseHeaders
 }

@@ -1,7 +1,7 @@
 >>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/participants/11111111-1111-4111-8111-111111111111/registration-preview?language=jpn
 HTTP/1.1 200 OK
-Content-Length: 44
+Content-Length: 122
 Cache-Control: private, no-store
 Content-Type: application/json; charset=UTF-8
 
-{"removed_log_count":1,"removed_score":0.2}
+{"removed_log_count":1,"removed_score":0.2,"revision":"1867d3c5afdd8fe3bc121b892df540366ff4b1fb64d36d378dc248b4f3eb0ffa"}

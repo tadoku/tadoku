@@ -205,7 +205,7 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
             {banning ? 'They are signed out and can’t use Tadoku until the ban is lifted.' : 'They can sign in and use Tadoku again.'}
           </p>
           <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
-            {field => <field.TextArea label="Reason" hint="Kept in the audit log." required rows={4} disabled={pending} />}
+            {field => <field.TextArea label="Reason" hint="Kept in the audit log." aria-describedby={consequence} required rows={4} disabled={pending} />}
           </form.AppField>
           {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
         </form.Form>
@@ -298,13 +298,14 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
             name="email"
             listeners={{ onChange: edited }}
             validators={{
-              onBlur: ({ value }) => value.trim() === '' ? 'Enter the account’s email address.'
-                : sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
+              // The address has focus on open, so leaving it empty is no mistake yet; Delete account stays disabled.
+              onBlur: ({ value }) => value.trim() === '' || sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
             }}
           >
             {field => (
               <field.Input
                 label={`Type ${user.email} to confirm`}
+                aria-describedby={`${consequence} ${consequence}-data`}
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}

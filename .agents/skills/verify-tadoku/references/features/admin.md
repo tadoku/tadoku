@@ -100,8 +100,9 @@ administrators get neither of those two.
   reload, and verify the affected user's real journey in another context. Record
   both UI state and API result. Do not ban shared fixture users or alter their roles.
   Open Rename… and check that the dialog's accessible description says where the new name appears.
-  Open Ban…, Delete account… and an app's moderation dialogs. Cancel should have
-  focus and its accessible description should say what the action does.
+  Open Ban…, Delete account… and an app's moderation dialogs. The first field
+  should have focus and its accessible description should say what the action
+  does; Approve… has no field, so Cancel has focus and says it.
   Replace a failed suspension's reason with an unknown one. Check that the
   dialog advises reloading and keeps the typed reason.
 - Delete only accounts you registered in the branch tenant, never fixture

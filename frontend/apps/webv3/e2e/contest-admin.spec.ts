@@ -163,6 +163,7 @@ test('an account the API refuses to let create contests sees the refusal instead
 
   await page.goto('/contests/new')
   await expect(page.getByRole('heading', { level: 1, name: 'You can’t create a contest yet' })).toBeVisible()
+  await expect(page.getByText('Once your account is 28 days old, you can create up to 12 contests a year.')).toBeVisible()
   await expect(createButton(page)).toHaveCount(0)
   await page.goto('/contests/my-contests/1')
   await expect(page.getByRole('link', { name: 'Create contest', exact: true })).toHaveCount(0)

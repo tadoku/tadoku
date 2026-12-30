@@ -310,7 +310,7 @@ func checkContestCreationYearlyLimit(createdThisYear int64) error {
 }
 
 func checkContestCreatorAccountAge(accountCreatedAt, now time.Time) error {
-	if accountCreatedAt.After(now.AddDate(0, -1, 0)) {
+	if now.Before(accountCreatedAt.Add(28 * 24 * time.Hour)) {
 		return ErrContestCreatorTooYoung
 	}
 	return nil

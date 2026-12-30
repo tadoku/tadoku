@@ -122,7 +122,7 @@ function Contests({ scope, view, page, canCreate }: { scope: ContestListScope; v
       <ListState
         title="You haven’t organized a contest yet"
         // The page header already offers Create contest to accounts that may create one.
-        description={canCreate ? undefined : 'You can create contests once your account is a month old.'}
+        description={canCreate ? undefined : 'You can create contests once your account is 28 days old.'}
         actions={canCreate ? undefined : <Link className={buttonClassName({ variant: 'outline' })} to={contestsHref.community()}>Browse community contests</Link>}
       />
     ) : view.collection === 'joined' ? (

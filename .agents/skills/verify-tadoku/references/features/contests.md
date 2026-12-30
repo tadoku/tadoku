@@ -64,6 +64,10 @@ and an unbreakable name don't break the layout.
   return and Filters has focus. On a Japanese and Korean profile, open
   `?language=zh.cn`. Expect no matches. Add Korean and reload. Both filters
   should stay selected and only the Korean logs should appear.
+- A new member sees the 28-day wait on **Organizing** and at `/contests/new`,
+  with no create action. Check permission and submission just before and exactly
+  28 days after signup, then across month-end, with `TestContestCreationAfter28Days`.
+  Members can create up to 12 contests per year. Admins bypass both limits.
 - For creation and registration changes, use a uniquely named contest in your
   branch tenant. Verify allowed languages and activities, dates and privacy;
   exercise invalid input, save, reload and visibility from another identity.

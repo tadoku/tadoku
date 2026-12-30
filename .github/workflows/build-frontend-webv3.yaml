@@ -319,8 +319,7 @@ jobs:
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
         run: scripts/webv3-release-gate.sh verify "$CANDIDATE" "$EVIDENCE"
-      # Devboard supervises completed branches outside Actions. A partial
-      # deployment may lack the recorded hooks needed for headless teardown.
+      # Devboard handles completed branches. Partial deployments can lack teardown hooks.
       - name: Request cleanup of the gate's branch
         if: always() && steps.deploy.outcome != 'skipped'
         continue-on-error: true
@@ -330,7 +329,8 @@ jobs:
           DEPLOYED: ${{ steps.deploy.outcome == 'success' }}
         run: |
           if [[ $DEPLOYED == true ]]; then
-            timeout 30 scripts/webv3-release-gate.sh handoff "$EVIDENCE"
+            # Allow two 3s log reads per lane.
+            timeout "$((30 + 6 * GATE_LANES))" scripts/webv3-release-gate.sh handoff "$EVIDENCE"
           else
             scripts/webv3-release-gate.sh down "$EVIDENCE"
           fi

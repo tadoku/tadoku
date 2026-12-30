@@ -22,3 +22,14 @@ func (j DeleteAccountV1) Validate() error {
 	}
 	return nil
 }
+
+const AccountDeleteV2 Type = "account.delete.v2"
+
+// DeleteAccountV2 also erases corrected descriptions in retained contest entries.
+type DeleteAccountV2 DeleteAccountV1
+
+func (DeleteAccountV2) Type() Type { return AccountDeleteV2 }
+func (DeleteAccountV2) job()       {}
+func (j DeleteAccountV2) Validate() error {
+	return DeleteAccountV1(j).Validate()
+}

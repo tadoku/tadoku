@@ -20,7 +20,7 @@ const (
 func TestAccountDeletionJobRequiresLock(t *testing.T) {
 	t.Parallel()
 	s := newDeletionScenario(t)
-	s.enqueueReaderDeletionJob(t)
+	s.enqueueReaderDeletionJob(t, "account.delete.v1")
 
 	if failed := s.runJobs(t); failed != 1 {
 		t.Errorf("worker failed %d jobs, want only the job for a user without a deletion lock", failed)
@@ -37,7 +37,7 @@ func TestAccountDeletionReplayedJobChangesNothing(t *testing.T) {
 	}
 	s.checkVerifyGolden(t, "testdata/AccountDeletion/reader_deleted")
 
-	s.enqueueReaderDeletionJob(t)
+	s.enqueueReaderDeletionJob(t, "account.delete.v1")
 
 	if failed := s.runJobs(t); failed != 0 {
 		t.Errorf("worker failed %d jobs, want the replayed deletion to complete", failed)
@@ -172,4 +172,20 @@ func requireBody(t *testing.T, response *httptest.ResponseRecorder, status int, 
 	if response.Code != status || !strings.Contains(response.Body.String(), fragment) {
 		t.Errorf("status=%d body=%s, want %d with %s", response.Code, response.Body, status, fragment)
 	}
+}
+
+func TestAccountDeletionErasesContestCorrections(t *testing.T) {
+	t.Parallel()
+	const journey = "testdata/journeys/AccountDeletion"
+	s := newScenario(t, deletionRole)
+	s.seed(t, deletionRole, tenantSeed{
+		setup:    []string{journey + "/setup.sql"},
+		finalize: []string{"testdata/AccountDeletion/corrections.sql"},
+	})
+	s.enqueueReaderDeletionJob(t, "account.delete.v2")
+	if failed := s.runJobs(t); failed != 0 {
+		t.Fatalf("worker failed %d jobs", failed)
+	}
+	s.checkVerifyGolden(t, journey+"/07_deleted")
+	s.checkVerifyGolden(t, journey+"/09_contest_events")
 }

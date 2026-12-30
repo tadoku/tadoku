@@ -22,6 +22,8 @@ select
   logs.log_activity_id as activity_id,
   coalesce(contest_logs.unit_key, '')::text as unit_key,
   logs.description,
+  contest_logs.corrected_at,
+  contest_logs.corrected_description,
   contest_logs.amount,
   contest_logs.modifier,
   contest_logs.duration_seconds,
@@ -44,21 +46,23 @@ type ReadContestLogViewsParams struct {
 }
 
 type ReadContestLogViewsRow struct {
-	ContestID       pgtype.UUID
-	ID              pgtype.UUID
-	UserID          pgtype.UUID
-	UserDisplayName string
-	LanguageCode    string
-	LanguageName    string
-	ActivityID      int16
-	UnitKey         string
-	Description     pgtype.Text
-	Amount          pgtype.Float4
-	Modifier        pgtype.Float4
-	DurationSeconds pgtype.Int4
-	Score           float32
-	CreatedAt       pgtype.Timestamp
-	Tags            []string
+	ContestID            pgtype.UUID
+	ID                   pgtype.UUID
+	UserID               pgtype.UUID
+	UserDisplayName      string
+	LanguageCode         string
+	LanguageName         string
+	ActivityID           int16
+	UnitKey              string
+	Description          pgtype.Text
+	CorrectedAt          pgtype.Timestamptz
+	CorrectedDescription pgtype.Text
+	Amount               pgtype.Float4
+	Modifier             pgtype.Float4
+	DurationSeconds      pgtype.Int4
+	Score                float32
+	CreatedAt            pgtype.Timestamp
+	Tags                 []string
 }
 
 func (q *Queries) ReadContestLogViews(ctx context.Context, arg ReadContestLogViewsParams) ([]ReadContestLogViewsRow, error) {
@@ -80,6 +84,8 @@ func (q *Queries) ReadContestLogViews(ctx context.Context, arg ReadContestLogVie
 			&i.ActivityID,
 			&i.UnitKey,
 			&i.Description,
+			&i.CorrectedAt,
+			&i.CorrectedDescription,
 			&i.Amount,
 			&i.Modifier,
 			&i.DurationSeconds,

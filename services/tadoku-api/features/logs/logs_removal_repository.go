@@ -10,7 +10,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 )
 
-func (r *LogsRepository) UserContestLogViews(ctx context.Context, userID uuid.UUID) ([]contestLogView, error) {
+func (r *LogsRepository) UserContestLogViews(ctx context.Context, userID uuid.UUID) ([]removalView, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -20,9 +20,13 @@ func (r *LogsRepository) UserContestLogViews(ctx context.Context, userID uuid.UU
 		return nil, err
 	}
 
-	views := make([]contestLogView, 0, len(rows))
+	views := make([]removalView, 0, len(rows))
 	for _, row := range rows {
-		views = append(views, contestLogViewFromRow(queries.ReadContestLogViewsRow(row)))
+		views = append(views, removalView{
+			view:                 contestLogViewFromRow(queries.ReadContestLogViewsRow(row)),
+			corrected:            row.CorrectedAt.Valid,
+			correctedDescription: postgres.TextPointer(row.CorrectedDescription),
+		})
 	}
 	return views, nil
 }
@@ -57,14 +61,20 @@ func (r *LogsRepository) FreezeUserContestHistory(ctx context.Context, userID uu
 	return int(frozen), err
 }
 
-// ClearUserContestTags empties the tag copies on the user's remaining contest_logs rows. It writes no other
-// contest_logs column, so no score or unfiltered board changes.
-func (r *LogsRepository) ClearUserContestTags(ctx context.Context, userID uuid.UUID) error {
+// ClearUserContestLogContent removes tags and, for v2 deletions, corrected descriptions.
+func (r *LogsRepository) ClearUserContestLogContent(
+	ctx context.Context,
+	userID uuid.UUID,
+	clearCorrections bool,
+) error {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return err
 	}
-	return queries.New(executor).ClearUserContestLogTags(ctx, postgres.UUID(userID))
+	return queries.New(executor).ClearUserContestLogContent(ctx, queries.ClearUserContestLogContentParams{
+		UserID:           postgres.UUID(userID),
+		ClearCorrections: clearCorrections,
+	})
 }
 
 func (r *LogsRepository) DeleteUserTags(ctx context.Context, userID uuid.UUID) error {

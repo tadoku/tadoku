@@ -69,7 +69,7 @@ VARIABLES
     session,     \* a sessions row exists; a user with an account starts signed in
     admin,       \* the admin relationship exists
     banned,      \* the banned relationship exists
-    job,         \* the account.delete.v1 job: none, pending, running, done or failed
+    job,         \* account.delete.v1 and v2 share the same lock and tombstone protocol
     attempts,    \* attempts of the current job row
     failures,    \* transient delete job failures so far
     lockA,       \* who holds the accounts row lock

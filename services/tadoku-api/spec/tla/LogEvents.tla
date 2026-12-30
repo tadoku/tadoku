@@ -69,7 +69,7 @@ VARIABLES
     attached,   \* contests with a contest_logs row for the log
     eligible,   \* logs.eligible_official_leaderboard
     wroteFrozen, \* a write reached the log or its contest rows while it was frozen
-    described,  \* the log has a description or tags
+    described,  \* the log or a contest copy has a description or tags
     user,       \* active, locked (deletion_locked_at) or deleted (deleted_at)
     registered, \* contests whose registration still covers the log's language
     open,       \* contests that are unfinished at the current time
@@ -328,14 +328,13 @@ DeleterLock ==
        ELSE Goto("deleter", "done") /\ UNCHANGED lockU
     /\ UNCHANGED <<Data, open, now, seen, picked>>
 
-\* RemoveUser, in its statement order: DeleteUserContestLogsOutsideFinishedContests
-\* removes the rows of a soft-deleted log and of contests unfinished at the job's
-\* time; FreezeUserContestHistory, with no deleted_at guard, freezes a log that
-\* still has a row and clears its description and tags; ClearUserContestLogTags;
-\* DeleteUserLogTags;
-\* DeleteUserLogsOutsideContests hard-deletes a log with none. The diff of the
-\* views gives a withdrawn event per removed contest, and an update for each kept
-\* one when there was a description or a tag to clear.
+\* DeleteUserContestLogsOutsideFinishedContests drops soft-deleted logs' copies
+\* and entries in unfinished contests. Only v2 can encounter corrected copies.
+\* FreezeUserContestHistory freezes retained logs and clears their text and tags.
+\* ClearUserContestLogContent scrubs the copies before
+\* DeleteUserLogTags and DeleteUserLogsOutsideContests remove tags and loose logs.
+\* Diff models updates for all retained views when described. The worker skips
+\* views with no visible text or tags to clear.
 RemoveUser ==
     /\ pc["deleter"] = "commit"
     /\ LET before == Views
@@ -413,7 +412,7 @@ FrozenImmutable == ~wroteFrozen
 
 \* After deletion only the user's history in finished contests remains, frozen.
 DeletedUserKeepsOnlyContestHistory ==
-    user = "deleted" /\ row = "present" => frozen /\ ~deleted /\ attached # {} /\ attached \cap open = {}
+    user = "deleted" /\ row = "present" => frozen /\ ~described /\ ~deleted /\ attached # {} /\ attached \cap open = {}
 
 \* A frozen log belongs to a deleted user: RemoveUser freezes and tombstones in
 \* one transaction. LockUser refusing that user is what keeps every other writer

@@ -60,7 +60,7 @@ var (
 		},
 		"FreezeUserContestHistory": {
 			writes:   "update logs",
-			how:      "clears the tags of logs kept in ended contests; ClearUserContestLogTags clears their copies",
+			how:      "clears the tags of logs kept in ended contests; ClearUserContestLogContent clears their copies",
 			provedBy: "account_deletion",
 		},
 		"DeleteUserLogsOutsideContests": {
@@ -111,11 +111,11 @@ var (
 			how:      "copies the deletion on running contests only",
 			provedBy: "delete",
 		},
-		"ClearUserContestLogTags": {
+		"ClearUserContestLogContent": {
 			writes:    "update contest_logs",
 			copies:    []string{"tags"},
-			exception: "account deletion clears the tags on ended contests too, and sets nothing else",
-			how:       "empties the copied tags, as FreezeUserContestHistory empties the log's",
+			exception: "account deletion clears corrected descriptions and tags even in ended contests",
+			how:       "clears the contest tags and corrected description when the profile log is frozen",
 			provedBy:  "account_deletion",
 		},
 		"DetachContestLog": {
@@ -145,7 +145,7 @@ var (
 // TestContestLogCopyWritersMatchTheManifest scans every query in sql/ and requires the statements that write the
 // copied fields to equal copyWriters. Every insert or update of contest_logs must copy the owner, language, activity
 // and tags, or only the deletion, under the contest_end guard, except a listed exception; account deletion's update
-// must set nothing but tags.
+// may set only tags and corrected_description.
 func TestContestLogCopyWritersMatchTheManifest(t *testing.T) {
 	t.Parallel()
 
@@ -212,8 +212,8 @@ func TestContestLogCopyWritersMatchTheManifest(t *testing.T) {
 				"copies stay current", name, scanned[name].writes)
 		}
 	}
-	if set := setLists["ClearUserContestLogTags"]; !slices.Equal(set, []string{"tags"}) {
-		t.Errorf("account deletion's ClearUserContestLogTags sets %v; it may set only tags", set)
+	if set := setLists["ClearUserContestLogContent"]; !slices.Equal(set, []string{"corrected_description", "tags"}) {
+		t.Errorf("account deletion sets %v, want only corrected_description and tags", set)
 	}
 }
 

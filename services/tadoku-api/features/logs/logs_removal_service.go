@@ -10,9 +10,13 @@ import (
 )
 
 // RemoveUser requires the caller's transaction and a user locked for deletion. It deletes the user's logs except
-// their history in finished contests, which it keeps frozen without descriptions, tags or idempotency keys. Like an
-// ordinary mutation, it diffs each log's contest views before and after these writes to find its contest events.
-func (s *Service) RemoveUser(ctx context.Context, userID uuid.UUID, now time.Time) (RemovalResult, error) {
+// their frozen history in finished contests. Only v2 includes corrected descriptions in the scrub and event diff.
+func (s *Service) RemoveUser(
+	ctx context.Context,
+	userID uuid.UUID,
+	now time.Time,
+	clearCorrections bool,
+) (RemovalResult, error) {
 	before, err := s.logs.UserContestLogViews(ctx, userID)
 	if err != nil {
 		return RemovalResult{}, err
@@ -26,7 +30,7 @@ func (s *Service) RemoveUser(ctx context.Context, userID uuid.UUID, now time.Tim
 	if err != nil {
 		return RemovalResult{}, err
 	}
-	if err := s.logs.ClearUserContestTags(ctx, userID); err != nil {
+	if err := s.logs.ClearUserContestLogContent(ctx, userID, clearCorrections); err != nil {
 		return RemovalResult{}, err
 	}
 	if err := s.logs.DeleteUserTags(ctx, userID); err != nil {
@@ -41,24 +45,40 @@ func (s *Service) RemoveUser(ctx context.Context, userID uuid.UUID, now time.Tim
 		return RemovalResult{}, err
 	}
 
-	return RemovalResult{Events: userContestLogChanges(before, after), DeletedLogs: deleted, KeptLogs: kept}, nil
+	events := userContestLogChanges(before, after, clearCorrections)
+	return RemovalResult{Events: events, DeletedLogs: deleted, KeptLogs: kept}, nil
 }
 
-func userContestLogChanges(before, after []contestLogView) []contestevent.Change {
+type removalView struct {
+	view                 contestLogView
+	corrected            bool
+	correctedDescription *string
+}
+
+func (v removalView) visible(includeCorrections bool) contestLogView {
+	if includeCorrections && v.corrected {
+		v.view.Log.Description = v.correctedDescription
+	}
+	return v.view
+}
+
+func userContestLogChanges(before, after []removalView, includeCorrections bool) []contestevent.Change {
 	remaining := make(map[uuid.UUID][]contestLogView)
-	for _, view := range after {
+	for _, entry := range after {
+		view := entry.visible(includeCorrections)
 		remaining[view.Log.ID] = append(remaining[view.Log.ID], view)
 	}
 
 	var changes []contestevent.Change
+	var previous []contestLogView
 	for start := 0; start < len(before); {
-		logID := before[start].Log.ID
-		end := start
-		for end < len(before) && before[end].Log.ID == logID {
-			end++
+		logID := before[start].view.Log.ID
+		previous = previous[:0]
+		for start < len(before) && before[start].view.Log.ID == logID {
+			previous = append(previous, before[start].visible(includeCorrections))
+			start++
 		}
-		changes = append(changes, contestLogChanges(logID, before[start:end], remaining[logID])...)
-		start = end
+		changes = append(changes, contestLogChanges(logID, previous, remaining[logID])...)
 	}
 	return changes
 }

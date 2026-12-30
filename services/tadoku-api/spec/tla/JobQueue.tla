@@ -305,6 +305,7 @@ Next ==
 \* dispatch to return before its slot is free, so a handler that ignores
 \* cancellation keeps the slot, and Drop releasing it at once would hide that.
 \* It also assumes every job's type is registered and its tenant is served.
+\* During the account.delete rollout this requires v2 consumers before v2 producers.
 Fairness ==
     /\ \A w \in Workers : WF_vars(WorkerStep(w))
     /\ \A j \in Ids : WF_vars(Expire(j)) /\ WF_vars(FailExhausted(j))

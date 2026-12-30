@@ -11,16 +11,26 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const clearUserContestLogTags = `-- name: ClearUserContestLogTags :exec
+const clearUserContestLogContent = `-- name: ClearUserContestLogContent :exec
 update contest_logs
-set tags = '{}'
+set
+  tags = '{}',
+  corrected_description = case
+    when $1::boolean then null
+    else contest_logs.corrected_description
+  end
 from logs
 where logs.id = contest_logs.log_id
-  and logs.user_id = $1
+  and logs.user_id = $2
 `
 
-func (q *Queries) ClearUserContestLogTags(ctx context.Context, userID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, clearUserContestLogTags, userID)
+type ClearUserContestLogContentParams struct {
+	ClearCorrections bool
+	UserID           pgtype.UUID
+}
+
+func (q *Queries) ClearUserContestLogContent(ctx context.Context, arg ClearUserContestLogContentParams) error {
+	_, err := q.db.Exec(ctx, clearUserContestLogContent, arg.ClearCorrections, arg.UserID)
 	return err
 }
 
@@ -102,6 +112,8 @@ select
   logs.log_activity_id as activity_id,
   coalesce(contest_logs.unit_key, '')::text as unit_key,
   logs.description,
+  contest_logs.corrected_at,
+  contest_logs.corrected_description,
   contest_logs.amount,
   contest_logs.modifier,
   contest_logs.duration_seconds,
@@ -118,21 +130,23 @@ order by logs.id, contest_logs.contest_id
 `
 
 type ReadUserContestLogViewsRow struct {
-	ContestID       pgtype.UUID
-	ID              pgtype.UUID
-	UserID          pgtype.UUID
-	UserDisplayName string
-	LanguageCode    string
-	LanguageName    string
-	ActivityID      int16
-	UnitKey         string
-	Description     pgtype.Text
-	Amount          pgtype.Float4
-	Modifier        pgtype.Float4
-	DurationSeconds pgtype.Int4
-	Score           float32
-	CreatedAt       pgtype.Timestamp
-	Tags            []string
+	ContestID            pgtype.UUID
+	ID                   pgtype.UUID
+	UserID               pgtype.UUID
+	UserDisplayName      string
+	LanguageCode         string
+	LanguageName         string
+	ActivityID           int16
+	UnitKey              string
+	Description          pgtype.Text
+	CorrectedAt          pgtype.Timestamptz
+	CorrectedDescription pgtype.Text
+	Amount               pgtype.Float4
+	Modifier             pgtype.Float4
+	DurationSeconds      pgtype.Int4
+	Score                float32
+	CreatedAt            pgtype.Timestamp
+	Tags                 []string
 }
 
 func (q *Queries) ReadUserContestLogViews(ctx context.Context, userID pgtype.UUID) ([]ReadUserContestLogViewsRow, error) {
@@ -154,6 +168,8 @@ func (q *Queries) ReadUserContestLogViews(ctx context.Context, userID pgtype.UUI
 			&i.ActivityID,
 			&i.UnitKey,
 			&i.Description,
+			&i.CorrectedAt,
+			&i.CorrectedDescription,
 			&i.Amount,
 			&i.Modifier,
 			&i.DurationSeconds,

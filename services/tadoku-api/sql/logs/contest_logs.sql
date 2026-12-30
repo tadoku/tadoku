@@ -9,6 +9,8 @@ select
   logs.log_activity_id as activity_id,
   coalesce(contest_logs.unit_key, '')::text as unit_key,
   logs.description,
+  contest_logs.corrected_at,
+  contest_logs.corrected_description,
   contest_logs.amount,
   contest_logs.modifier,
   contest_logs.duration_seconds,

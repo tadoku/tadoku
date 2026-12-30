@@ -34,6 +34,11 @@ select
         or logs.description is not null
         or logs.idempotency_key is not null
         or logs.idempotency_fingerprint is not null
+        or exists (
+          select 1 from contest_logs
+          where contest_logs.tenant = logs.tenant and contest_logs.log_id = logs.id
+            and contest_logs.corrected_description is not null
+        )
         or not exists (
           select 1 from contest_logs
           where contest_logs.tenant = logs.tenant and contest_logs.log_id = logs.id

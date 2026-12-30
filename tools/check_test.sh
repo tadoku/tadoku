@@ -90,6 +90,7 @@ case_ "actionlint config" .github/actionlint.yaml "actionlint.sh,node tools/ci/w
 case_ "workflow policy rules" tools/ci/workflowpolicy.mjs "actionlint.sh,workflowpolicy.test.mjs" "pnpm lint"
 case_ "release gate script" scripts/webv3-release-gate.sh "scripts/ops/check.sh,workflowpolicy.mjs" "bazel test"
 case_ "release gate checks" scripts/webv3-release-gate-checks.sh "scripts/ops/check.sh,workflowpolicy.mjs" "bazel test"
+case_ "release gate weights" frontend/apps/webv3/e2e/release-gate-weights.json "scripts/ops/check.sh" "bazel test"
 case_ "frontend file skips workflow policy" frontend/apps/webv3/src/x.tsx "pnpm lint" "actionlint.sh,workflowpolicy"
 
 repo=$(mktemp -d)

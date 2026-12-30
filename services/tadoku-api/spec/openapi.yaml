@@ -3621,7 +3621,7 @@ paths:
       summary: Request the deletion of a user's account (admin only)
       description: >-
         Locks the account at once: from the commit the user cannot sign in, and their sessions and writes are
-        refused. An account.delete.v1 job then deletes the account's data. The email confirms the target and must
+        refused. An account.delete.v2 job then deletes the account's data. The email confirms the target and must
         be the account's address, compared after normalization. Administrators are refused; banned users are
         accepted. The audit event records the signed-in administrator as the actor, with the reason.
       operationId: ProfileAccountDeletionCreate

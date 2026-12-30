@@ -5,7 +5,7 @@
     "deleted_at": null,
     "jobs": [
       {
-        "task_type": "account.delete.v1",
+        "task_type": "account.delete.v2",
         "state": "pending",
         "payload": {
           "user_id": "33333333-3333-4333-8333-333333333333"

@@ -90,7 +90,7 @@ func (a *Application) RequestAccountDeletion(ctx context.Context, parameters Acc
 	return a.FileAccountDeletion(ctx, request)
 }
 
-// FileAccountDeletion files the request in its own transaction and queues account.delete.v1. It checks no actor:
+// FileAccountDeletion files the request in its own transaction and queues account.delete.v2. It checks no actor:
 // call it from an operation that has authorized the actor, such as RequestAccountDeletion. An unknown or deleted user
 // is not found. An administrator's request must name the account's address. It refuses an administrator, and a banned
 // user only when the user asks, and a refusal writes nothing. It reads roles once it holds the users row, which role

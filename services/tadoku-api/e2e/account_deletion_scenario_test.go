@@ -58,7 +58,7 @@ func (s *scenario) waitForFailedDeletionAttempt(t *testing.T) {
 		err := api.db.Pool.QueryRow(t.Context(), `select state, attempts
 			from jobs
 			where tenant = $1
-			  and task_type = 'account.delete.v1'`,
+			  and task_type = 'account.delete.v2'`,
 			s.tenant(t, deletionRole).String(),
 		).Scan(&state, &attempts)
 		if err != nil {

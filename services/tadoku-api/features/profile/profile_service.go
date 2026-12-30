@@ -58,26 +58,26 @@ func (s *Service) LockUser(ctx context.Context, userID uuid.UUID) error {
 // ErrAccountDeletionInProgress. It reads the committed state before it waits for the users row, so filing again
 // answers at once instead of waiting for whoever holds the row, such as a running deletion or another request that
 // got the account row first. Enqueue the returned job in the same transaction.
-func (s *Service) LockForDeletion(ctx context.Context, userID uuid.UUID, now time.Time) (jobs.DeleteAccountV1, error) {
+func (s *Service) LockForDeletion(ctx context.Context, userID uuid.UUID, now time.Time) (jobs.DeleteAccountV2, error) {
 	state, err := s.repository.DeletionState(ctx, userID)
 	if err != nil {
-		return jobs.DeleteAccountV1{}, err
+		return jobs.DeleteAccountV2{}, err
 	}
 	if err := state.requireDeletable(); err != nil {
-		return jobs.DeleteAccountV1{}, err
+		return jobs.DeleteAccountV2{}, err
 	}
 
 	state, err = s.repository.LockUser(ctx, userID)
 	if err != nil {
-		return jobs.DeleteAccountV1{}, err
+		return jobs.DeleteAccountV2{}, err
 	}
 	if err := state.requireDeletable(); err != nil {
-		return jobs.DeleteAccountV1{}, err
+		return jobs.DeleteAccountV2{}, err
 	}
 	if err := s.repository.MarkDeletionLocked(ctx, userID, now); err != nil {
-		return jobs.DeleteAccountV1{}, err
+		return jobs.DeleteAccountV2{}, err
 	}
-	return jobs.DeleteAccountV1{UserID: userID}, nil
+	return jobs.DeleteAccountV2{UserID: userID}, nil
 }
 
 // Tombstone requires the caller's transaction and locks the user row before the deletion changes anything. It returns

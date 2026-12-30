@@ -1,6 +1,6 @@
 ---
 title: Account deletion
-description: How a user requests their own account deletion and an administrator files one from Webv3's admin Users page, how filing locks the account and the worker's account.delete.v1 job removes its data, what a deletion keeps, the account-then-user lock order, and how to follow and replay a deletion.
+description: How a user requests their own account deletion and an administrator files one from Webv3's admin Users page, how filing locks the account and the worker's account.delete.v2 job removes its data, what a deletion keeps, the account-then-user lock order, and how to follow and replay a deletion.
 ---
 
 # Account deletion
@@ -30,7 +30,7 @@ records the signed-in administrator as the actor and passes the request to
    role changes also lock, so a ban or grant that commits first is seen.
 4. It records `request_account_deletion` with the actor, the reason, the
    `target_user_id` and a `source` of `admin` or `self_service`.
-5. It enqueues `account.delete.v1` with the user ID.
+5. It enqueues `account.delete.v2` with the user ID.
 
 From that commit, login answers `wrong_password`, session lookup treats the
 cookie as a guest, recovery and settings find no account, and log, contest and
@@ -68,16 +68,16 @@ user. Its body holds the account's email address.
 
 ## Execution
 
-The worker accepts both `account.delete.v1` and `account.delete.v2`. The API
-still files v1. Both take the user ID. V2 also erases contest corrections.
-[Switch producers to v2](./jobs-versioning.md) only after all workers accept it.
-Keep correction writes off until v1 has drained and no supported API rollback
-can file v1. Replays keep their original version.
+The API queues `account.delete.v2`. The worker also accepts `account.delete.v1`
+for older requests and replays. Both versions take the user ID. A replay
+keeps the original version. Keep [workers that support both versions](./jobs-versioning.md)
+while either version can still arrive. Keep correction writes off until v1
+has drained and no supported API rollback can file v1.
 
-Both handlers make every change in one
-transaction. Each locks the account row and then the `users` row, and changes
-nothing for a user who is already deleted, so a duplicate or replayed job is
-harmless. A job for a user without a deletion lock or without a `users` row
+Both handlers make every change in one transaction. Each locks the account
+row and then the `users` row. A duplicate or replayed job changes nothing
+for a user who is already deleted.
+A job for a user without a deletion lock or without a `users` row
 fails without retry as `rejected`. Any other failure rolls the whole deletion
 back and leaves the account locked until the job is retried or replayed. A
 finished contest is one whose end date is before the current UTC date, the rule
@@ -151,7 +151,7 @@ account offers no deletion until the role is removed. The dialog asks for:
 Its **Delete account** button stays disabled until the address matches and the
 reason fits. A filed deletion shows that the account is locked;
 [Follow pending deletions](#follow-pending-deletions) finds its
-`account.delete.v1` job by account ID. From then on the account cannot sign in,
+`account.delete.v2` job by account ID. From then on the account cannot sign in,
 its sessions and recovery links stop working, and its writes return `409`
 `account_deletion_in_progress`.
 

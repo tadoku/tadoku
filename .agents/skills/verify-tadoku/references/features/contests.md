@@ -45,6 +45,14 @@ and an unbreakable name don't break the layout.
   sideways. Without JavaScript, unticking a value and **Apply** removes it.
   On ended contests, verify the tag filter stays in the address and Filters lists the Tag section, counting the
   tags each log had when the contest ended.
+- With 30 participant logs, hold the uncached **Next page** read. Logs shows
+  progress, page 1 and 1–25 of 30 until the last five entries arrive with
+  page 2 and 26–30. Repeat with an abort. Only Logs should fail, and
+  **Try again** should load page 2 without reloading the profile. From page 2,
+  select **audiobook**, hold its log read and select **manga** in the open
+  menu. Both tags should stay selected on page 1. With two full pages of
+  25 logs each, check that **Next page** and a cached **Previous page**
+  each leave the profile heading focused and in view once the rows change.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show
   the full date range and both score axes, with a narrower drawing below tablet

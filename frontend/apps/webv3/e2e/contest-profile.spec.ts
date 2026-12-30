@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { APIRequestContext, Page, Route } from '@playwright/test'
 import {
   contestLogs,
   createContest,
@@ -17,6 +17,7 @@ import {
   type NewLog,
 } from './contest-profile'
 import { accountId, activityEntries, admin, api, expect, hydrated, logLinks, reader, statValue, test as base, webv3 } from './logging-fixtures'
+import { serverFunctionIds } from './server-function-ids'
 
 interface Seeded { contest: Contest; userId: string; total: number }
 
@@ -130,13 +131,52 @@ test('a filter change whose reads fail says the activity could not load, and Try
     .toEqual(logs.logs.map(log => `/logs/${log.id}`))
 })
 
-test('two tags match either, and an activity narrows them further', async ({ page, request, profile }) => {
-  await page.goto(path(profile))
-  await expectUnfiltered(page, request, profile)
-  await hydrated(page)
+const logReads = serverFunctionIds('src/lib/contest-activity.ts', 'getContestLogs')
 
-  await choose(page, ['audiobook', 'manga'])
-  await expect(page).toHaveURL(/\?tag=audiobook&tag=manga$/)
+async function holdLogRead(page: Page, action: () => Promise<void>) {
+  let hold: (route: Route) => void
+  const read = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => logReads.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), route => hold(route), { times: 1 })
+  await action()
+  return read
+}
+
+test('paging keeps the range with the rows and retries a failed read inside Logs', async ({ page, request, profile }) => {
+  await page.goto(path(profile))
+  await hydrated(page)
+  const first = await logLinks(page).allTextContents()
+  const logs = page.getByRole('region', { name: 'Logs', exact: true })
+  const next = logs.getByRole('link', { name: 'Next page' })
+  const pending = await holdLogRead(page, async () => {
+    await next.focus()
+    // Stay focused past the router's intent delay. A preload would put this read in the route loader.
+    await page.waitForTimeout(300)
+    await next.press('Enter')
+  })
+  await expect(logs.getByText(`1–25 of ${profile.total} logs`)).toBeVisible()
+  await expect(logs.getByLabel('Page 1 of 2')).toHaveAttribute('aria-current', 'page')
+  await expect(logLinks(page)).toHaveText(first)
+  await expect(logs.getByRole('status')).toBeInViewport()
+
+  await pending.abort()
+  await expect(logs.getByRole('heading', { name: 'Could not load activity' })).toBeVisible()
+  await expect(statValue(page, 'Logs')).toHaveText(String(profile.total))
+  await logs.getByRole('button', { name: 'Try again' }).click()
+  await expect(logs.getByText(`26–${profile.total} of ${profile.total} logs`)).toBeVisible()
+  await expect(logs.getByLabel('Page 2 of 2')).toHaveAttribute('aria-current', 'page')
+  const second = await contestLogs(request, profile.contest.id, 2, profile.userId)
+  await expect(logLinks(page)).toHaveText(second.logs.map(log => log.description ?? ''))
+})
+
+test('two tags match either, and an activity narrows them further', async ({ page, request, profile }) => {
+  await page.goto(path(profile, 2))
+  await hydrated(page)
+  await filtersButton(page).click()
+  const pending = await holdLogRead(page, () => page.getByRole('menuitemcheckbox', { name: /^audiobook/ }).click())
+  await page.getByRole('menuitemcheckbox', { name: /^manga/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/1\?tag=audiobook&tag=manga$/)
+  await pending.continue()
   const either = await expectFiltered(page, request, profile, { tag: ['audiobook', 'manga'] })
   expect(either.log_count).toBe(3)
 
@@ -206,6 +246,9 @@ test('a filter change on page 2 returns to page 1, and page links keep the filte
   const second = await contestLogs(request, profile.contest.id, 2, profile.userId, { activity: [2] })
   await expect.poll(() => logLinks(page).evaluateAll(links => links.map(link => link.getAttribute('href'))))
     .toEqual(second.logs.map(log => `/logs/${log.id}`))
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toBeFocused()
+  await expect(heading).toBeInViewport()
 })
 
 test('page links keep every value of a filter with several', async ({ page, profile }) => {

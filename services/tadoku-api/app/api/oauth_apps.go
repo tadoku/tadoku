@@ -256,6 +256,29 @@ func (a *Application) OAuthConnections(ctx context.Context, header identity.Cook
 	return result, nil
 }
 
+func (a *Application) AllowOAuthLogAttribution(
+	ctx context.Context,
+	header identity.CookieHeader,
+	appID uuid.UUID,
+) error {
+	userID, err := a.oauthAccount(ctx, header, true)
+	if err != nil {
+		return err
+	}
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+		grantID, err := a.oauth.AllowLogAttribution(ctx, userID, appID)
+		if err != nil {
+			return err
+		}
+		return a.audit.Record(ctx, audit.Event{
+			ActorID:  userID,
+			Subject:  &userID,
+			Action:   "allow_oauth_log_attribution",
+			Metadata: map[string]any{"app_id": appID, "grant_id": grantID},
+		})
+	})
+}
+
 func (a *Application) RemoveOAuthConnection(ctx context.Context, header identity.CookieHeader, appID uuid.UUID) error {
 	userID, err := a.oauthAccount(ctx, header, false)
 	if err != nil {

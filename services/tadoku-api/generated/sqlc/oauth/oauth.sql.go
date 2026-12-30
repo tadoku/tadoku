@@ -321,7 +321,9 @@ func (q *Queries) RevokeGrant(ctx context.Context, arg RevokeGrantParams) error 
 
 const updateGrantScopes = `-- name: UpdateGrantScopes :exec
 update oauth_grants
-set scopes = $1::text[]
+set
+  scopes = $1::text[],
+  allow_log_attribution = allow_log_attribution and 'logs:write' = any($1::text[])
 where tenant = current_setting('tadoku.tenant')
   and id = $2
 `

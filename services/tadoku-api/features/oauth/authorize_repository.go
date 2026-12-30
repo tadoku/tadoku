@@ -45,6 +45,7 @@ func authorizeAppFromRow(row queries.LockAuthorizeAppRow, err error) (authorizeA
 		id:           row.ID.Bytes,
 		ownerID:      row.OwnerUserID.Bytes,
 		name:         row.Name,
+		published:    row.Published,
 		status:       status,
 		scopes:       scopesFromStrings(row.Scopes),
 		redirectURIs: row.RedirectUris,

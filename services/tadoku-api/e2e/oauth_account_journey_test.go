@@ -44,5 +44,9 @@ func TestOAuthAccountAppsJourney(t *testing.T) {
 		{verify: "no_app_notice"},
 		{request: "deleted_profile", as: guest, want: http.StatusNotFound},
 		{request: "published_profile", as: guest, want: http.StatusOK},
+		{request: "attribute_disconnected", as: guest, want: http.StatusNotFound},
+		{request: "authorize_write", as: guest, want: http.StatusOK},
+		{request: "device_read", as: guest, want: http.StatusOK},
+		{request: "device_write", as: guest, want: http.StatusOK},
 	})
 }

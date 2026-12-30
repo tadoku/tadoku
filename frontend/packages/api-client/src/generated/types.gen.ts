@@ -1147,6 +1147,10 @@ export type IdentityOAuthConnection = {
      * The permissions the user allowed that the app may still use.
      */
     scopes: Array<IdentityOAuthScope>;
+    /**
+     * Present for active published apps with log write access. True after the learner agrees to public credit.
+     */
+    log_attribution?: boolean;
     connected_at: string;
     /**
      * Absent until the app first uses the connection.
@@ -1189,6 +1193,10 @@ export type IdentityOAuthConsent = {
      */
     granted: boolean;
     /**
+     * Show the public credit disclosure when asking for new write access to a published app.
+     */
+    disclose_log_attribution?: boolean;
+    /**
      * The scopes the user already allowed this app, empty on a first visit.
      */
     granted_scopes: Array<IdentityOAuthScope>;
@@ -1212,6 +1220,10 @@ export type IdentityOAuthAuthorizationDecision = {
      */
     query: string;
     allow: boolean;
+    /**
+     * Set only when the learner allowed write access after seeing the public credit disclosure.
+     */
+    allow_log_attribution?: boolean;
 };
 
 export type IdentityOAuthDeviceDecision = {
@@ -1220,6 +1232,10 @@ export type IdentityOAuthDeviceDecision = {
      */
     user_code: string;
     allow: boolean;
+    /**
+     * Set only when the learner allowed write access after seeing the public credit disclosure.
+     */
+    allow_log_attribution?: boolean;
 };
 
 export type EmailErrorResponse = {
@@ -5341,6 +5357,49 @@ export type IdentityOAuthConnectionDeleteResponses = {
 };
 
 export type IdentityOAuthConnectionDeleteResponse = IdentityOAuthConnectionDeleteResponses[keyof IdentityOAuthConnectionDeleteResponses];
+
+export type IdentityOAuthConnectionAllowLogAttributionData = {
+    body?: never;
+    path: {
+        app_id: string;
+    };
+    query?: never;
+    url: '/identity/oauth/connections/{app_id}/log-attribution';
+};
+
+export type IdentityOAuthConnectionAllowLogAttributionErrors = {
+    /**
+     * Request rejected
+     */
+    400: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    401: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    403: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    404: IdentityOAuthErrorResponse;
+    /**
+     * Request rejected
+     */
+    503: IdentityOAuthErrorResponse;
+};
+
+export type IdentityOAuthConnectionAllowLogAttributionError = IdentityOAuthConnectionAllowLogAttributionErrors[keyof IdentityOAuthConnectionAllowLogAttributionErrors];
+
+export type IdentityOAuthConnectionAllowLogAttributionResponses = {
+    /**
+     * Success
+     */
+    204: void;
+};
+
+export type IdentityOAuthConnectionAllowLogAttributionResponse = IdentityOAuthConnectionAllowLogAttributionResponses[keyof IdentityOAuthConnectionAllowLogAttributionResponses];
 
 export type IdentityOAuthAuthorizationFindData = {
     body?: never;

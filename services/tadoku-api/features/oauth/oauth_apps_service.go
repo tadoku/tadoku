@@ -175,9 +175,25 @@ func (s *Service) Connections(ctx context.Context, userID uuid.UUID) ([]Connecti
 		return nil, err
 	}
 	for i := range connections {
-		connections[i].Scopes = effectiveScopes(connections[i].Scopes, connections[i].appScopes)
+		c := &connections[i]
+		c.Scopes = effectiveScopes(c.Scopes, c.appScopes)
+		if !c.published || !appActive(c.Status) || !slices.Contains(c.Scopes, logsWrite) {
+			c.LogAttribution = nil
+		}
 	}
 	return connections, nil
+}
+
+// AllowLogAttribution records consent on the active write grant and returns its ID for the audit log.
+func (s *Service) AllowLogAttribution(ctx postgres.TxContext, userID, appID uuid.UUID) (uuid.UUID, error) {
+	id, found, err := s.repository.allowLogAttribution(ctx, userID, appID)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if !found {
+		return uuid.Nil, errx.NewNotFoundError("connection not found")
+	}
+	return id, nil
 }
 
 // RemoveConnection ends the user's grant to the app and every token in it. A grant that is not active is not found.

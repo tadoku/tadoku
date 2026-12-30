@@ -292,3 +292,40 @@ paths:
           $ref: '#/components/responses/IdentityOAuthRejected'
         '503':
           $ref: '#/components/responses/IdentityOAuthRejected'
+  /identity/oauth/connections/{app_id}/log-attribution:
+    put:
+      operationId: IdentityOAuthConnectionAllowLogAttribution
+      summary: Allow the app’s name to appear on future logs added through this connection
+      description: >-
+        Requires an active grant and a published, active app that can still write logs. Does not change past logs.
+        Behind the oauth-apps flag. While it is off for the caller, or for a guest, the operation
+        answers 404; otherwise a request without a session gets 401.
+      tags:
+      - identity
+      security:
+      - IdentitycookieAuth: []
+      x-tadoku-source: Identity
+      x-tadoku-exposure: public
+      x-legacy-path: /identity/oauth/connections/{app_id}/log-attribution
+      x-legacy-operation-id: IdentityOAuthConnectionAllowLogAttribution
+      parameters:
+      - name: app_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          maxLength: 36
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '401':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '403':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '404':
+          $ref: '#/components/responses/IdentityOAuthRejected'
+        '503':
+          $ref: '#/components/responses/IdentityOAuthRejected'

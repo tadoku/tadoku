@@ -272,3 +272,83 @@ func pollWaitsOnGrantOnly(t *testing.T, g *oauthGateway, basic http.Header, devi
 		t.Errorf("poll after the grant writer: status %d, want 200", got)
 	}
 }
+
+// TestOAuthLogAttributionConsent uses both sign-in flows and an existing connection through Oathkeeper.
+func TestOAuthLogAttributionConsent(t *testing.T) {
+	g := startOAuthGateway(t)
+	owner, user := g.signIn(g.user(true)), g.signIn(g.user(true))
+	const apps = "/api/internal/identity/oauth/apps"
+	const connections = "/api/internal/identity/oauth/connections"
+	const settings = `"scopes":["logs:read","logs:write"],"redirect_uris":[]`
+	g.account("register privately", "POST", apps, owner, `{"name":"Reader","server":false,`+settings+`}`, 201)
+	id, client := g.clientID("Reader")
+	optIn := connections + "/" + id + "/log-attribution"
+	write := authorizeQuery(client, gatewayCodePage, "logs:write")
+	allow := fmt.Sprintf(`{"query":%q,"allow":true,"allow_log_attribution":true}`, write)
+	g.account("private app cannot preselect credit", "POST", authorization, user, allow, 200)
+	g.account("cannot opt in to a private app", "PUT", optIn, user, "", 404)
+	g.account("publish", "PUT", apps+"/"+id, owner, `{"publish":true,`+settings+`}`, 200)
+	g.account("publication leaves existing users alone", "GET", connections, user, "", 200, `"log_attribution":false`)
+	g.account("automatic approval", "POST", authorization, user, fmt.Sprintf(`{"query":%q,"allow":true}`, write), 200)
+	g.account("still private", "GET", connections, user, "", 200, `"log_attribution":false`)
+	g.account("owner cannot opt in for a user", "PUT", optIn, owner, "", 404)
+	g.account("agree in Connected apps", "PUT", optIn, user, "", 204)
+	g.account("agreed", "GET", connections, user, "", 200, `"log_attribution":true`)
+	g.account("disconnect", "DELETE", connections+"/"+id, user, "", 204)
+	g.account("old client without disclosure", "POST", authorization, user,
+		fmt.Sprintf(`{"query":%q,"allow":true}`, write), 200)
+	g.account("fresh grant needs consent", "GET", connections, user, "", 200, `"log_attribution":false`)
+	g.account("disconnect again", "DELETE", connections+"/"+id, user, "", 204)
+	g.account("agree at authorization", "POST", authorization, user, allow, 200)
+	g.account("authorization saved credit", "GET", connections, user, "", 200, `"log_attribution":true`)
+	checkDeviceAttribution(t, g, client, optIn)
+	checkAttributionAudit(t, g, id)
+
+	g.account("drop write access", "PUT", apps+"/"+id, owner,
+		`{"scopes":["logs:read"],"redirect_uris":[]}`, 200)
+	read := authorizeQuery(client, gatewayCodePage, "logs:read")
+	g.account("narrow the grant", "POST", authorization, user, fmt.Sprintf(`{"query":%q,"allow":true}`, read), 200)
+	g.account("restore app scope", "PUT", apps+"/"+id, owner, `{`+settings+`}`, 200)
+	g.account("restore write without credit", "POST", authorization, user,
+		fmt.Sprintf(`{"query":%q,"allow":true}`, write), 200)
+	g.account("old consent expired with write access", "GET", connections, user, "", 200, `"log_attribution":false`)
+}
+
+func checkAttributionAudit(t *testing.T, g *oauthGateway, id string) {
+	t.Helper()
+	var audited int
+	err := api.db.Pool.QueryRow(t.Context(), `select count(distinct metadata->>'grant_id')
+		from moderation_audit_log
+		where tenant = $1
+			and action = 'grant_oauth_consent'
+			and metadata->>'app_id' = $2
+			and metadata->>'log_attribution' = 'true'`, g.key.String(), id).Scan(&audited)
+	if err != nil || audited != 2 {
+		t.Errorf("audited opt-ins across authorization and device grants = %d, err=%v, want 2", audited, err)
+	}
+}
+
+func checkDeviceAttribution(t *testing.T, g *oauthGateway, client, optIn string) {
+	t.Helper()
+	user := g.signIn(g.user(true))
+	ctx := context.WithValue(t.Context(), oauth2.HTTPClient, &http.Client{
+		Timeout: 3 * time.Second, Transport: branchTransport{g.proxyURL},
+	})
+	for _, scope := range []string{"logs:read", "logs:write"} {
+		config := oauth2.Config{
+			ClientID: client, Scopes: []string{scope},
+			Endpoint: oauth2.Endpoint{DeviceAuthURL: gatewayIssuer + "/oauth/device_authorization"},
+		}
+		device, err := config.DeviceAuth(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.account("agree on device", "POST", devicePath, user,
+			fmt.Sprintf(`{"user_code":%q,"allow":true,"allow_log_attribution":true}`, device.UserCode), 204)
+		if scope == "logs:read" {
+			g.account("read grant cannot opt in", "PUT", optIn, user, "", 404)
+		}
+	}
+	g.account("device saved credit", "GET", "/api/internal/identity/oauth/connections", user, "", 200,
+		`"log_attribution":true`)
+}

@@ -46,17 +46,22 @@ func (s *Service) consent(ctx context.Context, userID uuid.UUID, app authorizeAp
 	}
 	allowed := effectiveScopes(granted, app.scopes)
 	return Consent{
-		AppID:    app.id,
-		AppName:  app.name,
-		OwnerID:  app.ownerID,
-		Reviewed: app.status == AppApproved{},
-		Scopes:   scopes,
+		AppID:                  app.id,
+		AppName:                app.name,
+		DiscloseLogAttribution: app.published && newWriteAccess(scopes, allowed),
+		OwnerID:                app.ownerID,
+		Reviewed:               app.status == AppApproved{},
+		Scopes:                 scopes,
 		Granted: granted != nil && !slices.ContainsFunc(scopes, func(scope Scope) bool {
 			return !slices.Contains(allowed, scope)
 		}),
 		GrantedScopes: allowed,
 		Full:          appFull(app, granted, others),
 	}, nil
+}
+
+func newWriteAccess(requested, allowed []Scope) bool {
+	return slices.Contains(requested, logsWrite) && !slices.Contains(allowed, logsWrite)
 }
 
 // Decide answers an authorize request the user allowed or denied, checking it again with the app locked. Allowing
@@ -66,7 +71,8 @@ func (s *Service) Decide(
 	ctx postgres.TxContext,
 	userID uuid.UUID,
 	query, issuer string,
-	allow, recentLogin bool,
+	answer Answer,
+	recentLogin bool,
 	at time.Time,
 ) (Decision, error) {
 	values, clientID, err := authorizeClient(query)
@@ -87,11 +93,11 @@ func (s *Service) Decide(
 	case request.failure != "":
 		decision.Location = request.location(issuer, "error", request.failure)
 		return decision, nil
-	case !allow:
+	case !answer.Allow:
 		decision.Denied, decision.Location = true, request.location(issuer, "error", "access_denied")
 		return decision, nil
 	}
-	return s.connect(ctx, userID, app, request, issuer, recentLogin, at)
+	return s.connect(ctx, userID, app, request, issuer, answer, recentLogin, at)
 }
 
 // connect grants the app access and issues a code.
@@ -101,10 +107,11 @@ func (s *Service) connect(
 	app authorizeApp,
 	request authorizeRequest,
 	issuer string,
+	answer Answer,
 	recentLogin bool,
 	at time.Time,
 ) (Decision, error) {
-	grantID, err := s.allow(ctx, userID, app, request.scopes, recentLogin, at)
+	grantID, optedIn, err := s.allow(ctx, userID, app, request.scopes, answer, recentLogin, at)
 	if err != nil {
 		return Decision{}, err
 	}
@@ -121,10 +128,11 @@ func (s *Service) connect(
 		return Decision{}, err
 	}
 	return Decision{
-		Location: request.location(issuer, "code", code),
-		AppID:    app.id,
-		GrantID:  &grantID,
-		Scopes:   request.scopes,
+		Location:              request.location(issuer, "code", code),
+		AppID:                 app.id,
+		GrantID:               &grantID,
+		GrantedLogAttribution: optedIn,
+		Scopes:                request.scopes,
 	}, nil
 }
 
@@ -135,24 +143,30 @@ func (s *Service) allow(
 	userID uuid.UUID,
 	app authorizeApp,
 	scopes []Scope,
+	answer Answer,
 	recentLogin bool,
 	at time.Time,
-) (uuid.UUID, error) {
+) (uuid.UUID, bool, error) {
 	if _, _, err := s.repository.lockGrant(ctx, userID, app.id); err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, false, err
 	}
 	granted, others, err := s.repository.findConsent(ctx, app.id, userID)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, false, err
 	}
-	if !recentLogin && slices.Contains(scopes, logsWrite) &&
-		!slices.Contains(effectiveScopes(granted, app.scopes), logsWrite) {
-		return uuid.Nil, errConsentNeedsRecentLogin
+	newWrite := newWriteAccess(scopes, effectiveScopes(granted, app.scopes))
+	if !recentLogin && newWrite {
+		return uuid.Nil, false, errConsentNeedsRecentLogin
 	}
 	if appFull(app, granted, others) {
-		return uuid.Nil, errAppFull
+		return uuid.Nil, false, errAppFull
 	}
-	return s.grant(ctx, userID, app.id, scopes, app.scopes, at)
+	id, err := s.grant(ctx, userID, app.id, scopes, app.scopes, at)
+	if err != nil || !newWrite || !app.published || !answer.AllowLogAttribution {
+		return id, false, err
+	}
+	id, err = s.AllowLogAttribution(ctx, userID, app.id)
+	return id, err == nil, err
 }
 
 func checkAuthorize(values url.Values, app authorizeApp, found bool, issuer string) (authorizeRequest, error) {

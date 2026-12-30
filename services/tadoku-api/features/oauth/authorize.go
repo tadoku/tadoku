@@ -45,28 +45,37 @@ type Authorization struct {
 // and Granted means they cover every requested scope; Full means the app cannot connect another user until Tadoku
 // approves it.
 type Consent struct {
-	AppID         uuid.UUID
-	AppName       string
-	OwnerID       uuid.UUID
-	Reviewed      bool
-	Scopes        []Scope
-	CodePage      bool
-	Granted       bool
-	GrantedScopes []Scope
-	Full          bool
+	DiscloseLogAttribution bool
+	AppID                  uuid.UUID
+	AppName                string
+	OwnerID                uuid.UUID
+	Reviewed               bool
+	Scopes                 []Scope
+	CodePage               bool
+	Granted                bool
+	GrantedScopes          []Scope
+	Full                   bool
+}
+
+// Answer carries the learner's decision. Only a page that disclosed public credit may opt in.
+type Answer struct {
+	Allow               bool
+	AllowLogAttribution bool
 }
 
 // Decision is the location for the browser after an authorize request. GrantID is the grant an allowed request
 // connected; Denied is true when the user said no. Neither is set when the request was invalid.
 type Decision struct {
-	Location string
-	AppID    uuid.UUID
-	GrantID  *uuid.UUID
-	Denied   bool
-	Scopes   []Scope
+	GrantedLogAttribution bool
+	Location              string
+	AppID                 uuid.UUID
+	GrantID               *uuid.UUID
+	Denied                bool
+	Scopes                []Scope
 }
 
 type authorizeApp struct {
+	published    bool
 	id           uuid.UUID
 	ownerID      uuid.UUID
 	name         string

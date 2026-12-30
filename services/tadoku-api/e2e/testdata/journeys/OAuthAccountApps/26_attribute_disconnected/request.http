@@ -1,0 +1,6 @@
+PUT /identity/oauth/connections/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/log-attribution HTTP/1.1
+Host: api.test
+Content-Type: application/json
+Origin: https://account.tadoku.lab
+Cookie: tadoku_session=UlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlI
+

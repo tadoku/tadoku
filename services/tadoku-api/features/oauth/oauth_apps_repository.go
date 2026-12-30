@@ -188,17 +188,34 @@ func (r *Repository) connections(ctx context.Context, userID uuid.UUID) ([]Conne
 			return nil, err
 		}
 		connections = append(connections, Connection{
-			AppID:       row.AppID.Bytes,
-			AppName:     row.AppName,
-			OwnerID:     row.OwnerUserID.Bytes,
-			Status:      status,
-			Scopes:      scopesFromStrings(row.GrantScopes),
-			appScopes:   scopesFromStrings(row.AppScopes),
-			ConnectedAt: row.CreatedAt.Time,
-			LastUsedAt:  postgres.TimestamptzPointer(row.LastUsedAt),
+			published:      row.Published,
+			LogAttribution: &row.AllowLogAttribution,
+			AppID:          row.AppID.Bytes,
+			AppName:        row.AppName,
+			OwnerID:        row.OwnerUserID.Bytes,
+			Status:         status,
+			Scopes:         scopesFromStrings(row.GrantScopes),
+			appScopes:      scopesFromStrings(row.AppScopes),
+			ConnectedAt:    row.CreatedAt.Time,
+			LastUsedAt:     postgres.TimestamptzPointer(row.LastUsedAt),
 		})
 	}
 	return connections, nil
+}
+
+func (r *Repository) allowLogAttribution(ctx postgres.TxContext, userID, appID uuid.UUID) (uuid.UUID, bool, error) {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	id, err := q.AllowLogAttribution(ctx, queries.AllowLogAttributionParams{
+		UserID: postgres.UUID(userID),
+		AppID:  postgres.UUID(appID),
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, false, nil
+	}
+	return id.Bytes, err == nil, err
 }
 
 // touchGrant sets the grant's last use to at unless it is already after staleBefore.

@@ -6,8 +6,11 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"testing"
 	"time"
+
+	"golang.org/x/oauth2"
 )
 
 var issuedTokens = regexp.MustCompile(
@@ -224,16 +227,66 @@ func whileGrantDeleted(t *testing.T, g *oauthGateway, appID string, send func())
 	<-done
 }
 
-// TestOAuthTokenRateLimit spends an app's 30 token and revocation requests a minute from one address.
+// TestOAuthDevicePollRateLimit exhausts a server app's polls while another user refreshes and disconnects.
+func TestOAuthDevicePollRateLimit(t *testing.T) {
+	g := startOAuthGateway(t)
+	g.account("server app", "POST", "/api/internal/identity/oauth/apps", g.signIn(g.user(true)),
+		`{"name":"Bot","scopes":["profile:read"],"server":true,"redirect_uris":["`+botRedirect+`"]}`, 201)
+	botID, bot := g.clientID("Bot")
+	setSecret(t, botID)
+	basic := http.Header{"Authorization": {"Basic " + basicCredentials(bot, knownSecret)}}
+	ctx := context.WithValue(t.Context(), oauth2.HTTPClient, &http.Client{
+		Timeout: 3 * time.Second, Transport: branchTransport{g.proxyURL},
+	})
+	config := oauth2.Config{
+		ClientID: bot, ClientSecret: knownSecret, RedirectURL: botRedirect,
+		Endpoint: oauth2.Endpoint{TokenURL: gatewayIssuer + "/oauth/token", AuthStyle: oauth2.AuthStyleInHeader},
+	}
+	code := g.authorizationCode(g.signIn(g.user(true)), bot, botRedirect, "profile:read")
+	token, err := config.Exchange(ctx, code, oauth2.VerifierOption(rfc7636Verifier))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	poll := url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:device_code"}}
+	for i := range 30 {
+		poll.Set("device_code", fmt.Sprintf("unknown-%d", i))
+		g.tokenBody(fmt.Sprintf("poll %d", i+1), "", basic, poll.Encode(), 400, `"error":"invalid_grant"`)
+	}
+	response, _ := g.tokenBody("poll 31", "", basic, poll.Encode(), 429, `"error":"temporarily_unavailable"`)
+	if seconds, err := strconv.Atoi(response.Header.Get("Retry-After")); err != nil || seconds < 1 || seconds > 60 {
+		t.Errorf("poll Retry-After=%q, want 1 to 60 seconds", response.Header.Get("Retry-After"))
+	}
+	token.Expiry = time.Now().Add(-time.Minute)
+	rotated, err := config.TokenSource(ctx, token).Token()
+	if err != nil || rotated.RefreshToken == token.RefreshToken {
+		t.Fatalf("refresh after poll limit did not rotate the token: %v", err)
+	}
+	g.revokeBody("revoke after poll limit", basic, url.Values{"token": {rotated.RefreshToken}}.Encode(), 200)
+	g.check("revocation ended access", "GET", "/api/v1/me", "Bearer "+rotated.AccessToken, "", "", 401, "")
+}
+
+// TestOAuthTokenRateLimit exhausts the shared budget without blocking device polls.
 func TestOAuthTokenRateLimit(t *testing.T) {
 	g := startOAuthGateway(t)
 	owner := g.user(true)
 	g.account("app without a secret", "POST", "/api/internal/identity/oauth/apps", g.signIn(owner),
 		`{"name":"CLI","scopes":["profile:read"],"server":false,"redirect_uris":[]}`, 201)
 	_, cli := g.clientID("CLI")
+	ctx := context.WithValue(t.Context(), oauth2.HTTPClient, &http.Client{
+		Timeout: 3 * time.Second, Transport: branchTransport{g.proxyURL},
+	})
+	config := oauth2.Config{
+		ClientID: cli, Scopes: []string{"profile:read"},
+		Endpoint: oauth2.Endpoint{DeviceAuthURL: gatewayIssuer + "/oauth/device_authorization"},
+	}
+	device, err := config.DeviceAuth(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
 	form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {"tdk_ort_unknown"}, "client_id": {cli}}
-	for i := range 30 {
-		g.tokenBody(fmt.Sprintf("request %d", i+1), "", nil, form.Encode(), 400, `"error":"invalid_grant"`)
+	for i := 2; i <= 30; i++ {
+		g.tokenBody(fmt.Sprintf("request %d", i), "", nil, form.Encode(), 400, `"error":"invalid_grant"`)
 	}
 	response, _ := g.tokenBody("request 31", "", nil, form.Encode(), 429, `"error":"temporarily_unavailable"`)
 	if response.Header.Get("Retry-After") == "" {
@@ -241,6 +294,14 @@ func TestOAuthTokenRateLimit(t *testing.T) {
 	}
 	g.revokeBody("rule 13: revocation over the same limit", nil, url.Values{"token": {"tdk_ort_unknown"},
 		"client_id": {cli}}.Encode(), 429, `"error":"temporarily_unavailable"`)
+	start := url.Values{"client_id": {cli}, "scope": {"profile:read"}}
+	g.protocolRequest("device authorization over the same limit", "/oauth/device_authorization", nil, start.Encode(),
+		429, `"error":"temporarily_unavailable"`)
+	poll := url.Values{"grant_type": {"authorization_code"}, "client_id": {cli}, "device_code": {device.DeviceCode}}
+	g.tokenBody("a device_code field does not turn an exchange into a poll", "", nil, poll.Encode(),
+		429, `"error":"temporarily_unavailable"`)
+	poll.Set("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
+	g.tokenBody("poll after token limit", "", nil, poll.Encode(), 400, `"error":"authorization_pending"`)
 }
 
 // authorizationCode allows an authorize request for scope as the signed-in user and returns its code.

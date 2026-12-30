@@ -1318,7 +1318,7 @@ export const profileUserAuditEventsList = <ThrowOnError extends boolean = false>
 /**
  * Request the deletion of a user's account (admin only)
  *
- * Locks the account at once: from the commit the user cannot sign in, and their sessions and writes are refused. An account.delete.v1 job then deletes the account's data. The email confirms the target and must be the account's address, compared after normalization. Administrators are refused; banned users are accepted. The audit event records the signed-in administrator as the actor, with the reason.
+ * Locks the account at once: from the commit the user cannot sign in, and their sessions and writes are refused. An account.delete.v2 job then deletes the account's data. The email confirms the target and must be the account's address, compared after normalization. Administrators are refused; banned users are accepted. The audit event records the signed-in administrator as the actor, with the reason.
  */
 export const profileAccountDeletionCreate = <ThrowOnError extends boolean = false>(options: Options<ProfileAccountDeletionCreateData, ThrowOnError>): RequestResult<ProfileAccountDeletionCreateResponses, ProfileAccountDeletionCreateErrors, ThrowOnError> => (options.client ?? client).post<ProfileAccountDeletionCreateResponses, ProfileAccountDeletionCreateErrors, ThrowOnError>({
     security: [{

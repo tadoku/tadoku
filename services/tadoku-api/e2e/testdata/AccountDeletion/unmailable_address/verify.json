@@ -6,7 +6,7 @@
     "accounts": 0,
     "jobs": [
       {
-        "task_type": "account.delete.v1",
+        "task_type": "account.delete.v2",
         "state": "completed"
       }
     ],

@@ -21,7 +21,7 @@ const (
 func TestAccountDeletionJobRequiresLock(t *testing.T) {
 	t.Parallel()
 	s := newDeletionScenario(t)
-	s.enqueueReaderDeletionJob(t, "account.delete.v1")
+	s.enqueueReaderDeletionJob(t, "account.delete.v2")
 
 	if failed := s.runJobs(t); failed != 1 {
 		t.Errorf("worker failed %d jobs, want only the job for a user without a deletion lock", failed)
@@ -66,7 +66,7 @@ func TestAccountDeletionRetryAfterFailureRemovesEverything(t *testing.T) {
 	due, err := api.db.Pool.Exec(t.Context(), `update jobs
 		set next_attempt_at = created_at
 		where tenant = $1
-		  and task_type = 'account.delete.v1'
+		  and task_type = 'account.delete.v2'
 		  and state = 'pending'`, s.tenant(t, deletionRole).String())
 	if err != nil || due.RowsAffected() != 1 {
 		t.Fatalf("make the retry due: rows=%d err=%v", due.RowsAffected(), err)
@@ -180,10 +180,11 @@ func TestAccountDeletionErasesContestCorrections(t *testing.T) {
 	const journey = "testdata/journeys/AccountDeletion"
 	s := newScenario(t, deletionRole)
 	s.seed(t, deletionRole, tenantSeed{
-		setup:    []string{journey + "/setup.sql"},
-		finalize: []string{"testdata/AccountDeletion/corrections.sql"},
+		setup:         []string{journey + "/setup.sql"},
+		finalize:      []string{"testdata/AccountDeletion/corrections.sql"},
+		relationships: []string{"testdata/AccountDeletion/relationships.json"},
 	})
-	s.enqueueReaderDeletionJob(t, "account.delete.v2")
+	s.fileReaderDeletion(t)
 	if failed := s.runJobs(t); failed != 0 {
 		t.Fatalf("worker failed %d jobs", failed)
 	}

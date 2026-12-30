@@ -2,9 +2,11 @@ package http
 
 import (
 	"context"
+	"unicode/utf8"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
@@ -87,6 +89,17 @@ func (s *server) ModerationScorePreview(
 	request openapi.ModerationScorePreviewRequestObject,
 ) (openapi.ModerationScorePreviewResponseObject, error) {
 	body := request.Body
+	if body.Tags == nil {
+		return nil, errx.NewInvalidInputError("tags must be an array")
+	}
+	if len(body.Tags) > 10 {
+		return nil, errx.NewInvalidInputError("tags must contain at most 10 items")
+	}
+	for _, tag := range body.Tags {
+		if utf8.RuneCountInString(tag) > 50 {
+			return nil, errx.NewInvalidInputError("tags must contain at most 50 characters per item")
+		}
+	}
 	params := api.ModerationScoreParameters{
 		UnitKey:         body.UnitKey,
 		Amount:          body.Amount,

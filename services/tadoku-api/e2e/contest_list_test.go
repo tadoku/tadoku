@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -185,6 +186,20 @@ func TestModerationContestList(t *testing.T) {
 	defer req.Body.Close()
 	if got := other.serveFixture(t, impl.handler, req, ""); got.Code != http.StatusNotFound || got.Body.Len() != 0 {
 		t.Fatalf("cross-tenant score preview got %d %s, want 404", got.Code, got.Body)
+	}
+
+	for _, body := range []string{
+		`{"duration_seconds":150}`,
+		`{"duration_seconds":150,"tags":null}`,
+		`{"duration_seconds":150,"tags":["x","x","x","x","x","x","x","x","x","x","x"]}`,
+		`{"duration_seconds":150,"tags":[" ` + strings.Repeat("x", 50) + `"]}`,
+	} {
+		invalid := httptest.NewRequest(http.MethodPost, req.URL.Path, strings.NewReader(body))
+		invalid.Header.Set("Content-Type", "application/json")
+		got := primary.serve(t, primaryRole, admin, invalid)
+		if got.Code != http.StatusBadRequest {
+			t.Errorf("preview with %s got %d, want 400", body, got.Code)
+		}
 	}
 
 	primary.clock.Set(fixtureInstant.AddDate(0, 1, 0))

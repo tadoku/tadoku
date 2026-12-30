@@ -65,3 +65,8 @@ func (s *Service) RecordCompletedDeletion(ctx postgres.TxContext, userID uuid.UU
 		Metadata: metadata,
 	})
 }
+
+// Contest history survives removal of a registration or a log.
+func (s *Service) ListContestEvents(ctx context.Context, params ContestEventsParameters) (*ContestEventList, error) {
+	return s.repository.ListContestEvents(ctx, params)
+}

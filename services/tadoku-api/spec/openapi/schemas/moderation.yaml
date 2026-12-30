@@ -31,3 +31,36 @@ components:
           format: double
         log_count:
           type: integer
+    ModerationAuditEvents:
+      allOf:
+        - $ref: "#/components/schemas/ImmersionPaginatedList"
+        - type: object
+          required: [events]
+          properties:
+            events:
+              type: array
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/ModerationAuditEvent"
+    ModerationAuditEvent:
+      type: object
+      required: [id, occurred_at, action, actor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum: [detach_log]
+        actor:
+          $ref: "#/components/schemas/ProfileAuditEventUser"
+        subject:
+          $ref: "#/components/schemas/ProfileAuditEventUser"
+        log_id:
+          type: string
+          format: uuid
+        reason:
+          type: string

@@ -1648,6 +1648,60 @@ paths:
       x-tadoku-exposure: internal
       x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/logs
       x-legacy-operation-id: ModerationParticipantLogs
+  "/immersion/admin/contests/{contestId}/moderation/audit":
+    get:
+      summary: List moderation actions in this contest, newest first
+      operationId: ModerationContestAudit
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: contestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: user_id
+          in: query
+          description: Filter by the affected user, including former participants.
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Contest audit history, including earlier log removals.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModerationAuditEvents"
+        "400":
+          description: Invalid contest ID, user ID or page
+        "401":
+          description: Sign-in required
+        "403":
+          description: Administrator role required
+        "404":
+          description: Contest not found, or contest moderation is disabled for the caller
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests/{contestId}/moderation/audit
+      x-legacy-operation-id: ModerationContestAudit
   "/immersion/contests/{id}/profile/{user_id}/scores":
     get:
       summary: Fetches the scores of a user profile in a contest
@@ -6203,6 +6257,39 @@ components:
           format: double
         log_count:
           type: integer
+    ModerationAuditEvents:
+      allOf:
+        - $ref: "#/components/schemas/ImmersionPaginatedList"
+        - type: object
+          required: [events]
+          properties:
+            events:
+              type: array
+              maxItems: 100
+              items:
+                $ref: "#/components/schemas/ModerationAuditEvent"
+    ModerationAuditEvent:
+      type: object
+      required: [id, occurred_at, action, actor]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum: [detach_log]
+        actor:
+          $ref: "#/components/schemas/ProfileAuditEventUser"
+        subject:
+          $ref: "#/components/schemas/ProfileAuditEventUser"
+        log_id:
+          type: string
+          format: uuid
+        reason:
+          type: string
     ImmersionContestProfileSummary:
       type: object
       description: >-

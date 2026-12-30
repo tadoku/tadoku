@@ -629,6 +629,20 @@ export const zProfileAuditEventUser = z.object({
     display_name: z.string().nullable()
 });
 
+export const zModerationAuditEvent = z.object({
+    id: z.string().guid(),
+    occurred_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
+    action: z.enum(['detach_log']),
+    actor: zProfileAuditEventUser,
+    subject: zProfileAuditEventUser.optional(),
+    log_id: z.string().guid().optional(),
+    reason: z.string().optional()
+});
+
+export const zModerationAuditEvents = zImmersionPaginatedList.and(z.object({
+    events: z.array(zModerationAuditEvent).max(100)
+}));
+
 export const zProfileAuditEvent = z.object({
     id: z.string().guid(),
     occurred_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
@@ -1450,6 +1464,21 @@ export const zModerationParticipantLogsQuery = z.object({
  * Contest entries for this participant, excluding deleted logs.
  */
 export const zModerationParticipantLogsResponse = zImmersionLogs;
+
+export const zModerationContestAuditPath = z.object({
+    contestId: z.string().guid()
+});
+
+export const zModerationContestAuditQuery = z.object({
+    user_id: z.string().guid().optional(),
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * Contest audit history, including earlier log removals.
+ */
+export const zModerationContestAuditResponse = zModerationAuditEvents;
 
 export const zImmersionContestProfileFetchScoresPath = z.object({
     id: z.string().guid(),

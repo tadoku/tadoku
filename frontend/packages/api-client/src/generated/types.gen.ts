@@ -406,6 +406,20 @@ export type ModerationParticipant = {
     log_count: number;
 };
 
+export type ModerationAuditEvents = ImmersionPaginatedList & {
+    events: Array<ModerationAuditEvent>;
+};
+
+export type ModerationAuditEvent = {
+    id: string;
+    occurred_at: string;
+    action: 'detach_log';
+    actor: ProfileAuditEventUser;
+    subject?: ProfileAuditEventUser;
+    log_id?: string;
+    reason?: string;
+};
+
 /**
  * The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
  */
@@ -2640,6 +2654,54 @@ export type ModerationParticipantLogsResponses = {
 };
 
 export type ModerationParticipantLogsResponse = ModerationParticipantLogsResponses[keyof ModerationParticipantLogsResponses];
+
+export type ModerationContestAuditData = {
+    body?: never;
+    path: {
+        contestId: string;
+    };
+    query?: {
+        /**
+         * Filter by the affected user, including former participants.
+         */
+        user_id?: string;
+        page?: number;
+        page_size?: number;
+    };
+    url: '/immersion/admin/contests/{contestId}/moderation/audit';
+};
+
+export type ModerationContestAuditErrors = {
+    /**
+     * Invalid contest ID, user ID or page
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Administrator role required
+     */
+    403: unknown;
+    /**
+     * Contest not found, or contest moderation is disabled for the caller
+     */
+    404: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationContestAuditResponses = {
+    /**
+     * Contest audit history, including earlier log removals.
+     */
+    200: ModerationAuditEvents;
+};
+
+export type ModerationContestAuditResponse = ModerationContestAuditResponses[keyof ModerationContestAuditResponses];
 
 export type ImmersionContestProfileFetchScoresData = {
     body?: never;

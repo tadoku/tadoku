@@ -106,3 +106,25 @@ type AppEvent struct {
 	Actor      User
 	Reason     string
 }
+
+type ContestEventsParameters struct {
+	ContestID uuid.UUID
+	SubjectID *uuid.UUID
+	Page      paging.Page
+}
+
+type ContestEventList struct {
+	Events        []ContestEvent
+	TotalSize     int
+	NextPageToken string
+}
+
+type ContestEvent struct {
+	ID         uuid.UUID
+	OccurredAt time.Time
+	Action     string
+	Actor      User
+	Subject    *User
+	LogID      *uuid.UUID
+	Reason     *string
+}

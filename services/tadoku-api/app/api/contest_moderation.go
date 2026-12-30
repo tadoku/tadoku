@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/contests"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
@@ -52,4 +53,16 @@ func (a *Application) ModerationParticipantLogs(
 		return nil, err
 	}
 	return a.logs.ListContestLogs(ctx, ContestLogsParameters{ContestID: contestID, UserID: &userID, Page: page})
+}
+
+type ContestAuditParameters = audit.ContestEventsParameters
+
+func (a *Application) ModerationContestAudit(ctx context.Context, params ContestAuditParameters) (*audit.ContestEventList, error) {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return nil, err
+	}
+	if err := a.contests.RequireExistingContest(ctx, params.ContestID); err != nil {
+		return nil, err
+	}
+	return a.audit.ListContestEvents(ctx, params)
 }

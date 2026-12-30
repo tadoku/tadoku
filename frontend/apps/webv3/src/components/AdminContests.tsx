@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import type { ModerationAuditEvent, ModerationParticipant } from 'api-client'
+import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
 import { Button, EmptyState, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { languagesQuery } from '../lib/admin-languages'
@@ -172,17 +172,22 @@ function ParticipantSearch({ query, base }: { query: string; base: Selection }) 
   )
 }
 
+function useLanguageNames() {
+  const languages = useQuery(languagesQuery()).data
+  const name = (code: string) => languages?.ok ? languages.data.find(item => item.code === code)?.name ?? code : code
+  return (codes: string[]) => codes.map(name).join(', ')
+}
+
 function Participant({ user, selection, contestId }: { user: ModerationParticipant; selection: Selection; contestId: string }) {
   const { history } = route.useSearch()
-  const languages = useQuery(languagesQuery()).data
-  const names = user.language_codes.map(code => languages?.ok ? languages.data.find(item => item.code === code)?.name ?? code : code)
+  const languageNames = useLanguageNames()
   const header = (
     <>
       <AppLink href={href({ ...selection, participant: undefined })} className="mb-4 inline-flex items-center gap-1 text-link lg:hidden">
         <ChevronLeftIcon className={iconClassName('compact')} />Leaderboard
       </AppLink>
       <PageHeader title={<span className="flex min-w-0 items-center gap-3"><Avatar userId={user.user_id} name={user.display_name} size="lg" /><span className="min-w-0 break-words">{user.display_name}</span></span>}
-        lead={[`#${user.rank}`, `${scoreFormat.format(user.score)} ${pointsUnit(user.score)}`, countLabel(user.log_count, 'log'), names.join(', ')].join(' · ')} />
+        lead={[`#${user.rank}`, `${scoreFormat.format(user.score)} ${pointsUnit(user.score)}`, countLabel(user.log_count, 'log'), languageNames(user.language_codes)].join(' · ')} />
     </>
   )
   const tabs = [
@@ -235,6 +240,8 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
   )
 }
 
+const auditLabels = { detach_log: 'Log removed', update_registration: 'Registration updated' }
+
 function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
@@ -259,7 +266,7 @@ function ContestAudit({ base, page, picker }: { base: Selection & { contest: str
               <li key={item.id}>
                 <AppLink href={href({ ...base, audit: page, event: item.id })} aria-current={item === selected ? 'page' : undefined}
                   className="grid gap-1 px-2 py-3 text-sm text-ink no-underline hover:bg-raised aria-[current=page]:bg-action-soft">
-                  <span className="truncate font-semibold">{subjectName(item)} · Log removed</span>
+                  <span className="font-semibold wrap-anywhere">{subjectName(item)} · {auditLabels[item.action]}</span>
                   <span className="text-metadata text-muted">
                     <time dateTime={item.occurred_at}>{utcMinute(item.occurred_at)}</time>
                     {item.log_id ? ` · ${item.log_id.slice(0, 8)}` : null}
@@ -276,7 +283,7 @@ function ContestAudit({ base, page, picker }: { base: Selection & { contest: str
   return (
     <AdminListDetail list={list} open={Boolean(event && selected)}>
       {selected ? (
-        <AdminDetail label="Removal" header={
+        <AdminDetail label="Audit event" header={
           <PageHeader title={subjectName(selected)} backLink={{ href: href({ ...base, audit: page }), label: 'Contest audit log' }}
             renderLink={renderLink} classNames={{ back: 'lg:hidden' }} />
         } tabs={selected.subject ? [
@@ -313,12 +320,26 @@ function ParticipantHistory({ contestId, userId, page, selection }: {
 function AuditEntry({ event }: { event: ModerationAuditEvent }) {
   return (
     <div className="grid gap-2 wrap-anywhere">
-      <h2 className="m-0 text-base font-semibold">Log removed</h2>
+      <h2 className="m-0 text-base font-semibold">{auditLabels[event.action]}</h2>
       <span className="text-sm text-muted">
         By {event.actor.display_name ?? 'Deleted user'} · <time dateTime={event.occurred_at}>{utcMinute(event.occurred_at)}</time>
       </span>
+      {event.registration ? <RegistrationSummary change={event.registration} /> : null}
       {event.reason ? <blockquote className="m-0 border-s-edge border-rule ps-3 whitespace-pre-line">{event.reason}</blockquote> : null}
       {event.log_id ? <span className="text-metadata text-muted">Log ID · {event.log_id}</span> : null}
     </div>
+  )
+}
+
+function RegistrationSummary({ change }: { change: ModerationRegistrationChange }) {
+  const languageNames = useLanguageNames()
+  const { removed_log_count: count, removed_score: points } = change
+  return (
+    <>
+      <span>{languageNames(change.previous_languages)} → {languageNames(change.language_codes)}</span>
+      {count > 0 ? (
+        <span className="text-sm">{countLabel(count, 'log')} withdrawn · {scoreFormat.format(points)} {pointsUnit(points)}</span>
+      ) : null}
+    </>
   )
 }

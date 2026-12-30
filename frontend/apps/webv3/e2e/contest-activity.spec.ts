@@ -304,6 +304,7 @@ test('a community contest\'s organizer removes logs from its Activity tab and a 
     await page.goto(path)
     const entry = activityEntries(page).filter({ has: linkTo(page, `/logs/${logId}`) })
     await expect(entry, path).toBeVisible()
+    await hydrated(page)
     const trigger = entry.getByRole('button', { name: 'Remove from contest' })
     await expect(trigger).toBeEnabled()
     await trigger.press('Enter')
@@ -322,7 +323,7 @@ test('a community contest\'s organizer removes logs from its Activity tab and a 
   const update = await createLog(adminContext, registration, listening, 'Remove from Activity')
   await remove(updatesPath(contest.id), update.id)
 
-  // A unique tag isolates the two profile entries even when the organizer reuses a contest.
+  // The tag isolates these two logs in a reused contest.
   const first = await createLog(adminContext, registration, listening, 'First matching log')
   const last = await createLog(adminContext, registration, listening, 'Last matching log')
   const profile = `${profilePath(contest.id, adminId)}?tag=${tag}`

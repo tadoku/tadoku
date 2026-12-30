@@ -7,9 +7,8 @@
 # A dev up that reuses a version close to 14 days old can see it deleted while the branch is live; rerun dev up.
 #
 # Needs GH_TOKEN with read:packages, and delete:packages to delete; the workflow's token deletes only if the
-# tadoku/tadoku repository holds the Admin role in each package's Manage Actions access settings. It fails, naming
-# the package, if a branch package is private: dev-cli resolves branch digests anonymously, so a maintainer makes
-# each new package public once in its settings.
+# tadoku/tadoku repository holds the Admin role in each package's Manage Actions access settings.
+# Cleanup supports public and internal branch packages. A private package fails the run.
 set -euo pipefail
 
 DRY_RUN=true
@@ -47,8 +46,8 @@ for image in "${IMAGES[@]}"; do
     continue
   fi
   read -r visibility updated <<<"$info"
-  if [[ "$visibility" != public ]]; then
-    errors+=("tadoku/branches/${image} is ${visibility}: make it public under Danger Zone in ${settings}")
+  if [[ "$visibility" != public && "$visibility" != internal ]]; then
+    errors+=("tadoku/branches/${image} is ${visibility}: check branch package visibility at ${settings}")
   fi
   if [[ ! "$updated" < "$quiet_since" ]]; then
     echo "$image: skipped, last push $updated"

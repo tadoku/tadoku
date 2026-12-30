@@ -77,7 +77,7 @@ function ContestPicker({ selected, items }: { selected: string; items: { id: str
         {items.length ? (
           <form.AppField name="contest" listeners={{ onChange: ({ value }) =>
             void navigate({ search: { type, contests, contest: value } }) }}>
-            {field => <field.Select label="Switch contest" labelVisibility="screen-reader"
+            {field => <field.Select label="Switch contest" labelVisibility="screen-reader" placeholder={selected ? undefined : 'Choose a contest'}
               options={items.map(item => ({ value: item.id, label: item.title + (item.private ? ' · Private' : '') }))} />}
           </form.AppField>
         ) : null}

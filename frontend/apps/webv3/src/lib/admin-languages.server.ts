@@ -1,9 +1,9 @@
-import { immersionLanguageCreate, immersionLanguageList, immersionLanguageUpdate, type ImmersionLanguage } from 'api-client'
+import { immersionLanguageCreate, immersionLanguageList, immersionLanguageUpdate, zImmersionLanguageErrorResponse, type ImmersionLanguage } from 'api-client'
 import type { LanguageSave, LanguageSaveResult } from './admin-languages'
 import type { Read } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
-const failed = { data: undefined, response: undefined }
+const failed = { data: undefined, response: undefined, error: undefined }
 
 export async function readLanguages(): Promise<Read<ImmersionLanguage[]>> {
   const { data } = await immersionLanguageList(sessionRequest('immersionLanguageList', sessionCookie())).catch(() => failed)
@@ -21,11 +21,20 @@ export async function writeLanguage(save: LanguageSave): Promise<LanguageSaveRes
       path: { code: save.code },
       body: { name: save.name },
     })
-  const { response } = await request.catch(() => failed)
+  const { response, error } = await request.catch(() => failed)
 
   if (response?.ok) return { ok: true }
   if (response?.status === 409) return { ok: false, reason: 'exists' }
-  if (response?.status === 400) return { ok: false, reason: 'rejected' }
+  if (response?.status === 400) {
+    const refusal = zImmersionLanguageErrorResponse.safeParse(error)
+    if (!refusal.success) return { ok: false, reason: 'rejected' }
+    return {
+      ok: false,
+      reason: 'rejected',
+      field: refusal.data.code === 'invalid_code' ? 'code' : 'name',
+      message: `${refusal.data.message} Nothing changed.`,
+    }
+  }
   if (response?.status === 403) return { ok: false, reason: 'forbidden' }
   return { ok: false, reason: 'unavailable' }
 }

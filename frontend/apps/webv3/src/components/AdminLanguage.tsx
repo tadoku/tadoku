@@ -5,10 +5,9 @@ import { Button, buttonClassName, DescriptionList, EmptyState, Flash, PageHeader
 import { ArrowTopRightOnSquareIcon, iconClassName } from 'paper-ui/icons'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { isoReferenceHref, languageFailures, languageName, languagesQuery, useSaveLanguage } from '../lib/admin-languages'
+import { isoReferenceHref, languageFailure, languageName, languagesQuery, useSaveLanguage } from '../lib/admin-languages'
 import { iso639_3 } from '../lib/iso639-3'
 import { stringifySearch } from '../lib/search'
-import { failureMessage } from '../lib/result'
 import { AdminDetail, InspectorAction, InspectorRow } from './AdminListDetail'
 import { AppLink, renderLink } from './router-link'
 
@@ -130,7 +129,7 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
   }
   const form = usePaperForm({
     defaultValues: { name: language.name },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value, formApi }) => {
       const name = value.name.trim()
       if (name === language.name) return close()
       setFailure(null)
@@ -142,10 +141,15 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
       if (!mounted.current) {
         toast.add(result.ok
           ? { title: `Renamed to ${name}`, variant: 'success' }
-          : { title: failureMessage(languageFailures, result.reason), variant: 'danger' })
+          : { title: languageFailure(result), variant: 'danger' })
         return
       }
-      if (!result.ok) return setFailure(failureMessage(languageFailures, result.reason))
+      if (!result.ok) {
+        if ('field' in result && result.field === 'name') {
+          return formApi.setFieldMeta(result.field, meta => ({ ...meta, errorMap: { onSubmit: result.message } }))
+        }
+        return setFailure(languageFailure(result))
+      }
       close()
       const id = toast.add({
         title: `Renamed to ${name}`,
@@ -160,7 +164,7 @@ function NameRow({ language }: { language: ImmersionLanguage }) {
             if (mounted.current) setUndoing(false)
             toast.add(undone.ok
               ? { title: `Name restored to ${previous}`, variant: 'success' }
-              : { title: failureMessage(languageFailures, undone.reason), variant: 'danger' })
+              : { title: languageFailure(undone), variant: 'danger' })
           },
         },
       })

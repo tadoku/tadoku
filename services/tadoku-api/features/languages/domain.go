@@ -28,16 +28,16 @@ func (p languageParameters) Validate() error {
 		return errx.NewInvalidInputError("code is required")
 	}
 	if len(p.Code) > 10 {
-		return errx.NewInvalidInputError("code must be at most 10 bytes")
+		return errx.NewInvalidInputError("The code can be at most 10 bytes.").WithCode("invalid_code", 0)
 	}
 	if strings.ContainsAny(p.Code, `/\`) {
-		return errx.NewInvalidInputError("code must not contain a slash or backslash")
+		return errx.NewInvalidInputError("The code can’t contain a slash or backslash.").WithCode("invalid_code", 0)
 	}
 	if len(p.Name) < 1 {
 		return errx.NewInvalidInputError("name is required")
 	}
 	if utf8.RuneCountInString(p.Name) > 100 {
-		return errx.NewInvalidInputError("name must be at most 100 characters")
+		return errx.NewInvalidInputError("The display name can be at most 100 characters.").WithCode("invalid_name", 0)
 	}
 	return nil
 }

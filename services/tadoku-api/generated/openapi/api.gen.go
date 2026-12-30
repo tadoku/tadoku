@@ -380,6 +380,24 @@ func (e ImmersionErrorResponseError) Valid() bool {
 	}
 }
 
+// Defines values for ImmersionLanguageErrorResponseCode.
+const (
+	InvalidCode ImmersionLanguageErrorResponseCode = "invalid_code"
+	InvalidName ImmersionLanguageErrorResponseCode = "invalid_name"
+)
+
+// Valid indicates whether the value is a known member of the ImmersionLanguageErrorResponseCode enum.
+func (e ImmersionLanguageErrorResponseCode) Valid() bool {
+	switch e {
+	case InvalidCode:
+		return true
+	case InvalidName:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImmersionLogCreateConflictResponseError.
 const (
 	ImmersionLogCreateConflictResponseErrorAccountDeletionInProgress ImmersionLogCreateConflictResponseError = "account_deletion_in_progress"
@@ -1758,6 +1776,15 @@ type ImmersionLanguage struct {
 	// Name Example: Japanese
 	Name string `json:"name"`
 }
+
+// ImmersionLanguageErrorResponse defines model for ImmersionLanguageErrorResponse.
+type ImmersionLanguageErrorResponse struct {
+	Code    ImmersionLanguageErrorResponseCode `json:"code"`
+	Message string                             `json:"message"`
+}
+
+// ImmersionLanguageErrorResponseCode defines model for ImmersionLanguageErrorResponse.Code.
+type ImmersionLanguageErrorResponseCode string
 
 // ImmersionLanguages defines model for ImmersionLanguages.
 type ImmersionLanguages struct {
@@ -11900,12 +11927,18 @@ func (response ImmersionLanguageCreate200Response) VisitImmersionLanguageCreateR
 	return nil
 }
 
-type ImmersionLanguageCreate400Response struct {
-}
+type ImmersionLanguageCreate400JSONResponse ImmersionLanguageErrorResponse
 
-func (response ImmersionLanguageCreate400Response) VisitImmersionLanguageCreateResponse(w http.ResponseWriter) error {
+func (response ImmersionLanguageCreate400JSONResponse) VisitImmersionLanguageCreateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(400)
-	return nil
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ImmersionLanguageCreate401Response struct {
@@ -11949,12 +11982,18 @@ func (response ImmersionLanguageUpdate200Response) VisitImmersionLanguageUpdateR
 	return nil
 }
 
-type ImmersionLanguageUpdate400Response struct {
-}
+type ImmersionLanguageUpdate400JSONResponse ImmersionLanguageErrorResponse
 
-func (response ImmersionLanguageUpdate400Response) VisitImmersionLanguageUpdateResponse(w http.ResponseWriter) error {
+func (response ImmersionLanguageUpdate400JSONResponse) VisitImmersionLanguageUpdateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(400)
-	return nil
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type ImmersionLanguageUpdate401Response struct {

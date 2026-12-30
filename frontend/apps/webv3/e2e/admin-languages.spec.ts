@@ -1,25 +1,10 @@
 import { join } from 'node:path'
-import type { BrowserContext, Page, Route } from '@playwright/test'
-import type { ImmersionLanguage } from 'api-client'
+import { adminHydrated, detailTitle, inspector, languageLinks, languageList, localAdmin, openEnglishDuringSave, openLanguages } from './admin-language-helpers'
 import { pressWhileClosing, proveBranch } from './admin-content-helpers'
 import { faultyWebv3, type Fault } from './fault-server'
 import { admin, api, expect, isSaveRequest, test, webv3 } from './logging-fixtures'
 
 const refusal = 'Every tenant shares the language list, so only an administrator in production can change it. Nothing changed.'
-
-// The local Vite server can still be compiling the language form after its HTML is visible.
-const adminHydrated = (page: Page) =>
-  expect(page.locator('header [aria-haspopup="menu"]')).toBeAttached({ timeout: 30_000 })
-
-const languageList = (page: Page) => page.getByRole('list', { name: /^Languages/ })
-const languageLinks = (page: Page) => languageList(page).getByRole('link')
-const inspector = (page: Page) => page.getByRole('complementary', { name: 'Language settings' })
-const detailTitle = (page: Page) => page.getByRole('heading', { level: 1 })
-
-async function openLanguages(page: Page, path = '/admin/languages') {
-  await page.goto(path)
-  await adminHydrated(page)
-}
 
 test('an administrator searches languages by name or code and opens one at its own address', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
@@ -189,7 +174,7 @@ test('on a phone the list and a language are separate pages', async ({ adminCont
  * Only production administrators can change the shared language list, so a branch can't run a successful change. These
  * run a local Webv3 against the branch's API with stand-in answers for the language writes and the list they reread.
  */
-test.describe('successful changes', () => {
+test.describe('language write responses', () => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.describe.configure({ timeout: 90_000 })
   let server: Awaited<ReturnType<typeof faultyWebv3>>
@@ -203,24 +188,49 @@ test.describe('successful changes', () => {
   test.afterAll(async () => server?.close())
   test.beforeEach(() => { inject() })
 
-  /** A page on the local server signed in as Dev Admin, and the branch's languages. */
-  async function localAdmin(context: BrowserContext, path = '/admin/languages/jpn') {
-    // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
-    const origin = server.url.replace('127.0.0.1', 'localhost')
-    await context.addCookies((await context.cookies()).filter(cookie => cookie.name.startsWith('tadoku_session'))
-      .map(({ name, value }) => ({ name, value, url: origin })))
-    const { languages } = await (await context.request.get(`${api}/immersion/languages`)).json() as { languages: ImmersionLanguage[] }
-    // Compile the first page outside the journey's API deadline. A signed-out request would redirect to login.
-    const url = origin + path
-    await context.request.get(url)
-    const page = await context.newPage()
-    await openLanguages(page, url)
-    return { page, origin, languages }
-  }
+  test('the API can flag a code or a display name without losing the draft', async ({ adminContext }) => {
+    await proveBranch(adminContext)
+    const { page, origin } = await localAdmin(server, adminContext, '/admin/languages/new-language')
+    const code = page.getByRole('textbox', { name: 'Code (ISO 639-3)' })
+    const name = page.getByRole('textbox', { name: 'Display name' })
+    const add = inspector(page).getByRole('button', { name: 'Add language' })
+    const path = /^\/immersion\/languages$/
+    await page.setViewportSize({ width: 390, height: 844 })
+    const longCode = 'W'.repeat(100)
+    await code.fill(longCode)
+    await name.fill('Example')
+    inject({ path, kind: 'json', status: 400, body: { code: 'invalid_code', message: 'Choose a shorter code.' } })
+    await add.click()
+    await expect(code).toHaveAccessibleDescription(/Choose a shorter code/)
+    await expect(code).toHaveValue(longCode)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await code.fill('abc')
+    await expect(code).not.toHaveAttribute('aria-invalid', 'true')
+    const body = { code: 'invalid_name', message: 'Choose a shorter name.' }
+    inject({ path, kind: 'json', status: 400, body })
+    await add.click()
+    await expect(name).toHaveAccessibleDescription(/Choose a shorter name/)
+    await expect(name).toHaveValue('Example')
+
+    // An older API sends no field information.
+    await name.fill('Corrected')
+    inject({ path, kind: 'status', status: 400 })
+    await add.click()
+    await expect(inspector(page).getByRole('alert')).toHaveText('The API rejected this language. Check the code and name.')
+
+    inject()
+    await openLanguages(page, `${origin}/admin/languages/jpn`)
+    await inspector(page).getByRole('button', { name: 'Rename' }).click()
+    inject({ path: /^\/immersion\/languages\/jpn$/, kind: 'json', status: 400, body })
+    await name.fill('Renamed')
+    await name.press('Enter')
+    await expect(name).toHaveAccessibleDescription(/Choose a shorter name/)
+    await expect(name).toHaveValue('Renamed')
+  })
 
   test('a rename confirms with a toast whose Undo writes the earlier name back', async ({ adminContext }) => {
     await proveBranch(adminContext)
-    const { page, languages } = await localAdmin(adminContext)
+    const { page, languages } = await localAdmin(server, adminContext)
     const renamed = languages.map(language => language.code === 'jpn' ? { ...language, name: 'Japanese (renamed)' } : language)
     const write: Fault & { kind: 'json' } = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
     const list: Fault = { path: /^\/immersion\/languages$/, kind: 'json', body: { languages: renamed } }
@@ -252,7 +262,7 @@ test.describe('successful changes', () => {
   test('leaving a language uses its Undo up, even while its toast is still closing', async ({ adminContext }) => {
     await proveBranch(adminContext)
     await adminContext.clock.install()
-    const { page } = await localAdmin(adminContext)
+    const { page } = await localAdmin(server, adminContext)
     const write: Fault & { kind: 'json' } = { path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} }
 
     await inspector(page).getByRole('button', { name: 'Rename' }).click()
@@ -273,22 +283,9 @@ test.describe('successful changes', () => {
     expect(write.bodies, 'the late press wrote nothing').toEqual([JSON.stringify({ name: 'Japanese (renamed)' })])
   })
 
-  async function openEnglishDuringSave(page: Page, submit: () => Promise<void>) {
-    let hold!: (route: Route) => void
-    const pending = new Promise<Route>(resolve => { hold = resolve })
-    // The route stays: removing it can leave the list reread that follows the save paused for good.
-    await page.route('**/_serverFn/**', route => isSaveRequest(route.request()) ? hold(route) : route.continue())
-    await submit()
-    const save = await pending
-    await languageList(page).getByRole('link', { name: /English/ }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'English', exact: true })).toBeVisible()
-    await save.continue()
-    expect((await save.request().response())?.ok()).toBe(true)
-  }
-
   test('a save finishing after its language was left confirms without moving or offering an Undo', async ({ adminContext }) => {
     await proveBranch(adminContext)
-    const { page, origin, languages } = await localAdmin(adminContext)
+    const { page, origin, languages } = await localAdmin(server, adminContext)
 
     await inspector(page).getByRole('button', { name: 'Rename' }).click()
     inject({ path: /^\/immersion\/languages\/jpn$/, kind: 'json', body: {} })
@@ -316,7 +313,7 @@ test.describe('successful changes', () => {
   test('an added language opens with a toast, and a duplicate code is refused beside what was typed', async ({ adminContext }) => {
     await proveBranch(adminContext)
     // A search that would hide the new language is dropped once it is added.
-    const { page, origin, languages } = await localAdmin(adminContext, '/admin/languages/new-language?q=jpn')
+    const { page, origin, languages } = await localAdmin(server, adminContext, '/admin/languages/new-language?q=jpn')
     expect(languages.map(language => language.code)).not.toContain('cym')
     const form = page.getByRole('form', { name: 'New language' })
 

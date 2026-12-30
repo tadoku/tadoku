@@ -200,6 +200,11 @@ export type ImmersionContestConfigurationOptions = ImmersionLanguages & Immersio
     can_create_official_round: boolean;
 };
 
+export type ImmersionLanguageErrorResponse = {
+    code: 'invalid_code' | 'invalid_name';
+    message: string;
+};
+
 export type ImmersionLanguage = {
     /**
      * In ISO-639-3 https://en.wikipedia.org/wiki/Wikipedia:WikiProject_Languages/List_of_ISO_639-3_language_codes_(2019)
@@ -3777,9 +3782,9 @@ export type ImmersionLanguageCreateData = {
 
 export type ImmersionLanguageCreateErrors = {
     /**
-     * invalid request
+     * Invalid request. A field refusal includes its reason when available.
      */
-    400: unknown;
+    400: ImmersionLanguageErrorResponse;
     /**
      * unauthorized
      */
@@ -3793,6 +3798,8 @@ export type ImmersionLanguageCreateErrors = {
      */
     409: unknown;
 };
+
+export type ImmersionLanguageCreateError = ImmersionLanguageCreateErrors[keyof ImmersionLanguageCreateErrors];
 
 export type ImmersionLanguageCreateResponses = {
     /**
@@ -3814,9 +3821,9 @@ export type ImmersionLanguageUpdateData = {
 
 export type ImmersionLanguageUpdateErrors = {
     /**
-     * invalid request
+     * Invalid request. A field refusal includes its reason when available.
      */
-    400: unknown;
+    400: ImmersionLanguageErrorResponse;
     /**
      * unauthorized
      */
@@ -3830,6 +3837,8 @@ export type ImmersionLanguageUpdateErrors = {
      */
     404: unknown;
 };
+
+export type ImmersionLanguageUpdateError = ImmersionLanguageUpdateErrors[keyof ImmersionLanguageUpdateErrors];
 
 export type ImmersionLanguageUpdateResponses = {
     /**

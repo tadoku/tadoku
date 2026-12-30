@@ -37,14 +37,14 @@ function section(id: Dimension, label: string, values: readonly string[], select
 }
 
 export default function FilterMenuExample() {
-  const [selection, setSelection] = useState<Selection>({ activity: ['Reading'], tag: [] })
+  const [selection, setSelection] = useState<Selection>({ activity: ['Reading'], tag: ['novel', 'manga'] })
   const count = logs.filter(log => allows(selection, log)).length
 
   return (
     <FilterMenu
       sections={[
         section('activity', 'Activity', activities, selection),
-        section('tag', 'Tags', tags, selection),
+        { ...section('tag', 'Tags', tags, selection), max: 2 },
       ]}
       onChange={(id, values) => setSelection({ ...selection, [id]: values })}
       onClear={() => setSelection({ activity: [], tag: [] })}

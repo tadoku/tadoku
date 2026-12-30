@@ -34,10 +34,10 @@ const splitWidth = 900
 
 type Refusal = Extract<ContentWriteResult<unknown>, { ok: false }>['reason']
 
-function saveFailure(reason: Refusal, label: string) {
+function saveFailure(reason: Refusal, label: string, slug: string) {
   const document = label.toLowerCase()
   switch (reason) {
-    case 'conflict': return `Another ${document} in this namespace already uses this slug.`
+    case 'conflict': return { slug, message: `Another ${document} in this namespace already uses this slug.` }
     case 'rejected': return 'The API rejected these fields. Check the slug, title and content.'
     case 'not-found': return `This ${document} no longer exists.`
     case 'forbidden': return adminRefused
@@ -89,9 +89,9 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   // A new document has no publication time, so its clock is never read.
   const readClock = useLoaderClock(now ?? 0)
   const [clock, setClock] = useState(now ?? 0)
-  const [failure, setFailure] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | { slug: string; message: string } | null>(null)
   const toast = useToast()
-  // One confirmation at a time; an Undo puts back only the publication, on the document as it is when pressed.
+  // Undo restores only the publication on the current document.
   const shownToast = useRef<{ id: string; undo: boolean }>()
   // Closes when a save or a status change starts: the new status shows before that write settles.
   const closeToast = () => {
@@ -129,7 +129,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   // A half-typed time reads as empty, so the field's own validity tells that it holds an unsaved change.
   const timeIsIncomplete = () =>
     document.getElementById(formId)?.querySelector<HTMLInputElement>('input[type="datetime-local"]')?.validity.badInput ?? false
-  // Stays the first document read: `saved` is the baseline, and new defaults would reset an untouched form.
+  // New defaults would reset an untouched form.
   const [defaultValues] = useState(() => contentFields(item))
   const form = usePaperForm({
     defaultValues,
@@ -139,17 +139,18 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
       setFailure(null)
       closeToast()
       const id = saved?.id ?? crypto.randomUUID()
+      const slug = value.slug.trim().toLowerCase()
       const result = await saveContent({
         kind,
         namespace,
         mode: saved ? 'update' : 'create',
         id,
-        slug: value.slug.trim().toLowerCase(),
+        slug,
         title: value.title.trim(),
         body: value.body,
         publishedAt: meta.intent === 'publish' ? 'now' : saved?.publishedAt ?? null,
       })
-      if (!result.ok) return setFailure(saveFailure(result.reason, label))
+      if (!result.ok) return setFailure(saveFailure(result.reason, label, slug))
       const published = meta.intent === 'publish'
       if (!saved) {
         notify(published ? 'Published.' : 'Saved.')
@@ -160,15 +161,12 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
       notify(published ? 'Published.' : 'Saved.', published ? saved.publishedAt : undefined)
       if (published) movedPublication(result.data)
     }),
-    // Title and body errors show only with the editing tab, which saving may not be on, and the slug only as an input.
+    // Show the fields with errors even when saving from Preview.
     onSubmitInvalid: ({ formApi }) => {
       const title = formApi.getFieldMeta('title')?.errors.length
       const body = formApi.getFieldMeta('body')?.errors.length
       flushSync(() => {
-        if (formApi.getFieldMeta('slug')?.errors.length) {
-          if (failure === saveFailure('conflict', label)) setFailure(null)
-          setEditingSlug(true)
-        }
+        if (formApi.getFieldMeta('slug')?.errors.length) setEditingSlug(true)
         if (title || body) setTab('write')
       })
       // Paper's form focuses an invalid input after this; CodeMirror's content isn't one.
@@ -180,6 +178,8 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const pending = useStore(form.store, state => state.isSubmitting)
   const title = useStore(form.store, state => state.values.title)
   const body = useStore(form.store, state => state.values.body)
+  const currentSlug = useStore(form.store, state => state.values.slug.trim().toLowerCase())
+  const message = typeof failure === 'string' ? failure : failure?.slug === currentSlug ? failure.message : null
   // Publication starts from the loader's clock and moves on with it, so a scheduled document turns published on time.
   const nextChange = saved?.publishedAt ? Date.parse(saved.publishedAt) : NaN
 
@@ -270,7 +270,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
                 writing={writing}
                 blocked={formatting}
                 pending={pending ? intent : null}
-                failure={failure ?? stale}
+                failure={message ?? stale}
                 editingSlug={editingSlug}
                 setEditingSlug={setEditingSlug}
                 intend={next => flushSync(() => setIntent(next))}

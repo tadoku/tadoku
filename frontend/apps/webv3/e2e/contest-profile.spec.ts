@@ -186,22 +186,27 @@ test('two tags match either, and an activity narrows them further', async ({ pag
   expect(both.log_count).toBe(2)
 })
 
-test('removing the last chip and Clear all restore the unfiltered page and return focus to Filters', async ({ page, request, profile }) => {
-  await page.goto(path(profile))
-  await expectUnfiltered(page, request, profile)
+test('clearing filters keeps the scroll position after opening Previous in another tab', async ({ page, request, profile }) => {
+  await page.goto(path(profile, 2))
   await hydrated(page)
+  const tab = page.context().waitForEvent('page')
+  await page.getByRole('link', { name: 'Previous page' }).click({ modifiers: ['ControlOrMeta'] })
+  await (await tab).close()
 
   await choose(page, ['Listening'])
   await expectFiltered(page, request, profile, { activity: [2] })
+  await page.evaluate(() => window.scrollTo(0, 100))
   await page.getByRole('button', { name: 'Remove Listening' }).click()
-  await expect(page).toHaveURL(new RegExp(`${profilePath(profile.contest.id, profile.userId)}$`))
+  await expect(page).toHaveURL(path(profile))
   await expectUnfiltered(page, request, profile)
+  await expect(page.getByText(`1–25 of ${profile.total} logs`)).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(100)
   await expect(filtersButton(page)).toBeFocused()
 
   await choose(page, ['Listening', 'podcast'])
   await expectFiltered(page, request, profile, { activity: [2], tag: ['podcast'] })
   await page.getByRole('group', { name: 'Applied filters' }).getByRole('button', { name: 'Clear all' }).click()
-  await expect(page).toHaveURL(new RegExp(`${profilePath(profile.contest.id, profile.userId)}$`))
+  await expect(page).toHaveURL(path(profile))
   await expectUnfiltered(page, request, profile)
   await expect(filtersButton(page)).toBeFocused()
 })

@@ -1936,6 +1936,12 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: include_registration_updates
+          in: query
+          description: Include registration changes alongside log removals.
+          schema:
+            type: boolean
+            default: false
         - name: page
           in: query
           schema:
@@ -6547,7 +6553,7 @@ components:
           format: date-time
         action:
           type: string
-          enum: [detach_log]
+          enum: [detach_log, update_registration]
         actor:
           $ref: "#/components/schemas/ProfileAuditEventUser"
         subject:
@@ -6557,6 +6563,25 @@ components:
           format: uuid
         reason:
           type: string
+        registration:
+          $ref: "#/components/schemas/ModerationRegistrationChange"
+    ModerationRegistrationChange:
+      type: object
+      required: [previous_languages, language_codes, removed_log_count, removed_score]
+      properties:
+        previous_languages:
+          type: array
+          items:
+            type: string
+        language_codes:
+          type: array
+          items:
+            type: string
+        removed_log_count:
+          type: integer
+        removed_score:
+          type: number
+          format: double
     ImmersionContestProfileSummary:
       type: object
       description: >-

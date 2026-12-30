@@ -125,11 +125,18 @@ func (q *Queries) ListAppAuditEvents(ctx context.Context, arg ListAppAuditEvents
 
 const listContestAuditEvents = `-- name: ListContestAuditEvents :many
 with selected as (
-  select id, user_id, target_user_id, action, created_at, description, metadata ->> 'log_id' as log_id
+  select
+    id, user_id, target_user_id, action, created_at, description,
+    metadata ->> 'log_id' as log_id,
+    (
+      case
+        when action = 'update_registration' then metadata
+      end
+    )::jsonb as registration
   from moderation_audit_log
-  where action = 'detach_log'
-    and metadata ->> 'contest_id' = $1::uuid::text
-    and ($2::uuid is null or target_user_id = $2)
+  where (action = 'detach_log' or ($1::boolean and action = 'update_registration'))
+    and metadata ->> 'contest_id' = $2::uuid::text
+    and ($3::uuid is null or target_user_id = $3)
 ), page as (
   select
     selected.id,
@@ -139,6 +146,7 @@ with selected as (
     subjects.display_name as subject_display_name,
     selected.action,
     selected.created_at,
+    selected.registration,
     nullif(selected.description, '')::text as reason,
     (
       case
@@ -153,20 +161,21 @@ with selected as (
     on subjects.id = selected.target_user_id
     and subjects.deleted_at is null
   order by selected.created_at desc, selected.id desc
-  limit $4
-  offset $3
+  limit $5
+  offset $4
 )
-select page.id, page.actor_id, page.actor_display_name, page.subject_id, page.subject_display_name, page.action, page.created_at, page.reason, page.log_id, total.total_size
+select page.id, page.actor_id, page.actor_display_name, page.subject_id, page.subject_display_name, page.action, page.created_at, page.registration, page.reason, page.log_id, total.total_size
 from (select count(*) as total_size from selected) as total
 left join page on true
 order by page.created_at desc, page.id desc
 `
 
 type ListContestAuditEventsParams struct {
-	ContestID pgtype.UUID
-	SubjectID pgtype.UUID
-	StartFrom int32
-	PageSize  int32
+	IncludeRegistrationUpdates bool
+	ContestID                  pgtype.UUID
+	SubjectID                  pgtype.UUID
+	StartFrom                  int32
+	PageSize                   int32
 }
 
 type ListContestAuditEventsRow struct {
@@ -177,6 +186,7 @@ type ListContestAuditEventsRow struct {
 	SubjectDisplayName pgtype.Text
 	Action             pgtype.Text
 	CreatedAt          pgtype.Timestamp
+	Registration       []byte
 	Reason             pgtype.Text
 	LogID              pgtype.UUID
 	TotalSize          int64
@@ -184,6 +194,7 @@ type ListContestAuditEventsRow struct {
 
 func (q *Queries) ListContestAuditEvents(ctx context.Context, arg ListContestAuditEventsParams) ([]ListContestAuditEventsRow, error) {
 	rows, err := q.db.Query(ctx, listContestAuditEvents,
+		arg.IncludeRegistrationUpdates,
 		arg.ContestID,
 		arg.SubjectID,
 		arg.StartFrom,
@@ -204,6 +215,7 @@ func (q *Queries) ListContestAuditEvents(ctx context.Context, arg ListContestAud
 			&i.SubjectDisplayName,
 			&i.Action,
 			&i.CreatedAt,
+			&i.Registration,
 			&i.Reason,
 			&i.LogID,
 			&i.TotalSize,

@@ -316,6 +316,13 @@ export const zModerationParticipant = z.object({
     log_count: z.int()
 });
 
+export const zModerationRegistrationChange = z.object({
+    previous_languages: z.array(z.string()),
+    language_codes: z.array(z.string()),
+    removed_log_count: z.int(),
+    removed_score: z.number()
+});
+
 export const zImmersionContestProfileSummaryBestDay = z.object({
     date: z.iso.date(),
     score: z.number()
@@ -632,11 +639,12 @@ export const zProfileAuditEventUser = z.object({
 export const zModerationAuditEvent = z.object({
     id: z.string().guid(),
     occurred_at: z.iso.datetime({ offset: true }).regex(/T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/),
-    action: z.enum(['detach_log']),
+    action: z.enum(['detach_log', 'update_registration']),
     actor: zProfileAuditEventUser,
     subject: zProfileAuditEventUser.optional(),
     log_id: z.string().guid().optional(),
-    reason: z.string().optional()
+    reason: z.string().optional(),
+    registration: zModerationRegistrationChange.optional()
 });
 
 export const zModerationAuditEvents = zImmersionPaginatedList.and(z.object({
@@ -1535,6 +1543,7 @@ export const zModerationContestAuditPath = z.object({
 
 export const zModerationContestAuditQuery = z.object({
     user_id: z.string().guid().optional(),
+    include_registration_updates: z.boolean().optional().default(false),
     page: z.int().optional(),
     page_size: z.int().optional()
 });

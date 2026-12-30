@@ -173,10 +173,11 @@ func (r *Repository) ListContestEvents(ctx context.Context, params ContestEvents
 		return nil, err
 	}
 	rows, err := queries.New(executor).ListContestAuditEvents(ctx, queries.ListContestAuditEventsParams{
-		ContestID: postgres.UUID(params.ContestID),
-		SubjectID: postgres.NullableUUID(params.SubjectID),
-		StartFrom: params.Page.Offset32(),
-		PageSize:  int32(params.Page.Size()),
+		IncludeRegistrationUpdates: params.IncludeRegistrationUpdates,
+		ContestID:                  postgres.UUID(params.ContestID),
+		SubjectID:                  postgres.NullableUUID(params.SubjectID),
+		StartFrom:                  params.Page.Offset32(),
+		PageSize:                   int32(params.Page.Size()),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("read audit history for contest %s: %w", params.ContestID, err)
@@ -195,6 +196,11 @@ func (r *Repository) ListContestEvents(ctx context.Context, params ContestEvents
 			Actor:      User{ID: row.ActorID.Bytes, DisplayName: postgres.TextPointer(row.ActorDisplayName)},
 			LogID:      postgres.UUIDPointer(row.LogID),
 			Reason:     postgres.TextPointer(row.Reason),
+		}
+		if row.Registration != nil {
+			if err := json.Unmarshal(row.Registration, &event.Registration); err != nil {
+				return nil, fmt.Errorf("decode registration change for audit event %s: %w", event.ID, err)
+			}
 		}
 		if row.SubjectID.Valid {
 			event.Subject = &User{ID: row.SubjectID.Bytes, DisplayName: postgres.TextPointer(row.SubjectDisplayName)}

@@ -562,13 +562,16 @@ func (e ImmersionScoringRuleSetDraftMode) Valid() bool {
 
 // Defines values for ModerationAuditEventAction.
 const (
-	ModerationAuditEventActionDetachLog ModerationAuditEventAction = "detach_log"
+	ModerationAuditEventActionDetachLog          ModerationAuditEventAction = "detach_log"
+	ModerationAuditEventActionUpdateRegistration ModerationAuditEventAction = "update_registration"
 )
 
 // Valid indicates whether the value is a known member of the ModerationAuditEventAction enum.
 func (e ModerationAuditEventAction) Valid() bool {
 	switch e {
 	case ModerationAuditEventActionDetachLog:
+		return true
+	case ModerationAuditEventActionUpdateRegistration:
 		return true
 	default:
 		return false
@@ -2236,13 +2239,14 @@ type ImmersionUserProfile struct {
 
 // ModerationAuditEvent defines model for ModerationAuditEvent.
 type ModerationAuditEvent struct {
-	Action     ModerationAuditEventAction `json:"action"`
-	Actor      ProfileAuditEventUser      `json:"actor"`
-	Id         openapi_types.UUID         `json:"id"`
-	LogId      *openapi_types.UUID        `json:"log_id,omitempty"`
-	OccurredAt time.Time                  `json:"occurred_at"`
-	Reason     *string                    `json:"reason,omitempty"`
-	Subject    *ProfileAuditEventUser     `json:"subject,omitempty"`
+	Action       ModerationAuditEventAction    `json:"action"`
+	Actor        ProfileAuditEventUser         `json:"actor"`
+	Id           openapi_types.UUID            `json:"id"`
+	LogId        *openapi_types.UUID           `json:"log_id,omitempty"`
+	OccurredAt   time.Time                     `json:"occurred_at"`
+	Reason       *string                       `json:"reason,omitempty"`
+	Registration *ModerationRegistrationChange `json:"registration,omitempty"`
+	Subject      *ProfileAuditEventUser        `json:"subject,omitempty"`
 }
 
 // ModerationAuditEventAction defines model for ModerationAuditEvent.Action.
@@ -2281,6 +2285,14 @@ type ModerationParticipants struct {
 
 	// TotalSize Example: 100
 	TotalSize int `json:"total_size"`
+}
+
+// ModerationRegistrationChange defines model for ModerationRegistrationChange.
+type ModerationRegistrationChange struct {
+	LanguageCodes     []string `json:"language_codes"`
+	PreviousLanguages []string `json:"previous_languages"`
+	RemovedLogCount   int      `json:"removed_log_count"`
+	RemovedScore      float64  `json:"removed_score"`
 }
 
 // OauthProxyAccessToken defines model for OauthProxyAccessToken.
@@ -2715,9 +2727,12 @@ type ModerationContestListParams struct {
 // ModerationContestAuditParams defines parameters for ModerationContestAudit.
 type ModerationContestAuditParams struct {
 	// UserId Filter by the affected user, including former participants.
-	UserId   *openapi_types.UUID `form:"user_id,omitempty" json:"user_id,omitempty"`
-	Page     *int                `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int                `form:"page_size,omitempty" json:"page_size,omitempty"`
+	UserId *openapi_types.UUID `form:"user_id,omitempty" json:"user_id,omitempty"`
+
+	// IncludeRegistrationUpdates Include registration changes alongside log removals.
+	IncludeRegistrationUpdates *bool `form:"include_registration_updates,omitempty" json:"include_registration_updates,omitempty"`
+	Page                       *int  `form:"page,omitempty" json:"page,omitempty"`
+	PageSize                   *int  `form:"page_size,omitempty" json:"page_size,omitempty"`
 }
 
 // ModerationParticipantListParams defines parameters for ModerationParticipantList.
@@ -5285,6 +5300,19 @@ func (siw *ServerInterfaceWrapper) ModerationContestAudit(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "user_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "user_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "include_registration_updates" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_registration_updates", r.URL.Query(), &params.IncludeRegistrationUpdates, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_registration_updates"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_registration_updates", Err: err})
 		}
 		return
 	}

@@ -14,8 +14,8 @@ import (
 	"github.com/tadoku/tadoku/services/shiori/bot"
 )
 
-// A busy endpoint or a dropped connection must not end /link, reset a slow_down, or shorten Retry-After.
-// A denial, an expiry or a 200 without a token must still end it. Use the virtual clock to measure the gap between
+// A rate limit or a dropped connection must not end /link, reset a slow_down, or shorten Retry-After.
+// A 503, denial, expiry or 200 without a token must end it. Use the virtual clock to measure the gap between
 // token requests.
 func TestLinkKeepsPollInterval(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -46,23 +46,34 @@ func TestLinkKeepsPollInterval(t *testing.T) {
 			t.Fatalf("after %d polls got %v, want expiry after 3 polls", issuer.polls, err)
 		}
 
-		issuer.polls, issuer.empty = 0, true
-		started, err = shiori.StartLink(t.Context(), "alice")
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, err = shiori.FinishLink(t.Context(), "alice", started)
-		if err == nil || !strings.Contains(err.Error(), "missing access_token") || issuer.polls != 1 {
-			t.Fatalf("after %d polls got %v, want missing access_token after 1 poll", issuer.polls, err)
+		for _, reply := range []struct {
+			status           int
+			retryAfter, want string
+		}{
+			{503, "", "temporarily_unavailable"},
+			{503, "21", "temporarily_unavailable"},
+			{200, "", "missing access_token"},
+		} {
+			issuer.polls, issuer.status, issuer.retryAfter = 0, reply.status, reply.retryAfter
+			started, err = shiori.StartLink(t.Context(), "alice")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = shiori.FinishLink(t.Context(), "alice", started)
+			if err == nil || !strings.Contains(err.Error(), reply.want) || issuer.polls != 1 {
+				t.Errorf("%d with Retry-After %q: got %v after %d polls, want %s after one poll",
+					reply.status, reply.retryAfter, err, issuer.polls, reply.want)
+			}
 		}
 	})
 }
 
 type deviceIssuer struct {
-	t     *testing.T
-	last  time.Time
-	polls int
-	empty bool
+	t          *testing.T
+	last       time.Time
+	polls      int
+	status     int
+	retryAfter string
 }
 
 func (s *deviceIssuer) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -80,7 +91,16 @@ func (s *deviceIssuer) RoundTrip(r *http.Request) (*http.Response, error) {
 		s.last = time.Now()
 		body = `{"device_code":"d","expires_in":600,"interval":5}`
 	case "/token":
-		if s.empty {
+		if s.status == 503 {
+			s.polls++
+			response.StatusCode = 503
+			if s.retryAfter != "" {
+				response.Header.Set("Retry-After", s.retryAfter)
+			}
+			body = `{"error":"temporarily_unavailable"}`
+			break
+		}
+		if s.status == 200 {
 			s.polls++
 			body = "{}"
 			break
@@ -92,7 +112,7 @@ func (s *deviceIssuer) RoundTrip(r *http.Request) (*http.Response, error) {
 		}{
 			{5, 400, "slow_down", ""},
 			{10, 400, "slow_down", ""},
-			{15, 503, "temporarily_unavailable", ""},
+			{15, 502, "temporarily_unavailable", ""},
 			{15, 400, "authorization_pending", ""},
 			{15, 429, "temporarily_unavailable", "21"},
 			{21, 0, "", ""},

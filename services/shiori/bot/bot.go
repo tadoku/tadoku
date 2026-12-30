@@ -163,7 +163,7 @@ func (b *Bot) linkedUser(ctx context.Context, token *oauth2.Token, until time.Ti
 }
 
 // DeviceAccessToken forgets slow_down when a transient error ends its loop. Exchange makes one request at a time,
-// so the longer interval stays with this code even across a rate limit, outage or dropped connection.
+// so the longer interval stays with this code even across a rate limit or dropped connection.
 // A response cut off mid-body is polled again too: oauth2 reports it as untyped text, so its message is matched.
 func (b *Bot) pollLink(ctx context.Context, started *oauth2.DeviceAuthResponse) (*oauth2.Token, error) {
 	ctx, cancel := context.WithDeadline(b.context(ctx), started.Expiry)
@@ -200,6 +200,8 @@ func (b *Bot) pollLink(ctx context.Context, started *oauth2.DeviceAuthResponse) 
 		}
 		status := refused.Response.StatusCode
 		switch {
+		case status == http.StatusServiceUnavailable:
+			return nil, err
 		case refused.ErrorCode == "slow_down":
 			interval += 5 * time.Second
 		case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { expectExcerpt } from './blog-excerpt'
 import { captureFullPage } from './capture'
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
 import { admin, api, expect, hydrated, test, webv3 } from './logging-fixtures'
@@ -258,29 +259,6 @@ test('the blog lists the API posts, pages through them and opens a post', async 
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(`There is no page ${past}`)
   await expect(olderPosts(page)).toHaveCount(0)
 })
-
-async function expectExcerpt(page: Page, adminContext: BrowserContext, content: string, expected: string) {
-  const slug = `reading-${randomUUID()}`
-  const title = `Reading notes ${slug.slice(-8)}`
-  // A fast runner clock would schedule the post instead of publishing it.
-  const now = (await adminContext.request.get(`${api}/authz/current-user/role`)).headers().date
-  const created = await adminContext.request.post(`${api}/content/posts/tadoku`, {
-    data: { slug, title, content, published_at: new Date(now).toISOString() },
-  })
-  expect(created.status()).toBe(201)
-  const { id } = await created.json() as { id: string }
-  try {
-    const lead = page.getByRole('region', { name: title, exact: true })
-    await expect(async () => {
-      await page.goto('/blog/1')
-      await expect(lead).toBeVisible()
-    }).toPass({ timeout: 25_000 })
-    await lead.screenshot({ path: test.info().outputPath('excerpt.png') })
-    await expect(lead.getByRole('paragraph').last()).toHaveText(expected)
-  } finally {
-    expect((await adminContext.request.delete(`${api}/content/posts/tadoku/${id}`)).status()).toBe(204)
-  }
-}
 
 test('the blog excerpt keeps prose, arithmetic and inline code without Markdown markers', async ({ adminContext, page }) => {
   test.skip(!admin.email || !admin.password, 'Set E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD')

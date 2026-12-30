@@ -7,6 +7,7 @@ go_library(
         "announcement_delete.go",
         "announcement_update.go",
         "announcements.go",
+        "app_profile.go",
         "authentication.go",
         "authz_proxy_admin_check.go",
         "authz_role_get.go",

@@ -344,6 +344,27 @@ func (e ImmersionActivityInputType) Valid() bool {
 	}
 }
 
+// Defines values for ImmersionAppProfileScopes.
+const (
+	ImmersionAppProfileScopesLogsRead    ImmersionAppProfileScopes = "logs:read"
+	ImmersionAppProfileScopesLogsWrite   ImmersionAppProfileScopes = "logs:write"
+	ImmersionAppProfileScopesProfileRead ImmersionAppProfileScopes = "profile:read"
+)
+
+// Valid indicates whether the value is a known member of the ImmersionAppProfileScopes enum.
+func (e ImmersionAppProfileScopes) Valid() bool {
+	switch e {
+	case ImmersionAppProfileScopesLogsRead:
+		return true
+	case ImmersionAppProfileScopesLogsWrite:
+		return true
+	case ImmersionAppProfileScopesProfileRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImmersionContestCreateErrorResponseCode.
 const (
 	InvalidRegistrationEnd ImmersionContestCreateErrorResponseCode = "invalid_registration_end"
@@ -1213,10 +1234,13 @@ type IdentityOAuthApp struct {
 	Id             openapi_types.UUID `json:"id"`
 
 	// Moderation When and why Tadoku suspended or rejected the app.
-	Moderation   *IdentityOAuthModeration `json:"moderation,omitempty"`
-	Name         string                   `json:"name"`
-	RedirectUris []string                 `json:"redirect_uris"`
-	Scopes       []IdentityOAuthScope     `json:"scopes"`
+	Moderation *IdentityOAuthModeration `json:"moderation,omitempty"`
+	Name       string                   `json:"name"`
+
+	// Published An absent value means the app is private.
+	Published    *bool                `json:"published,omitempty"`
+	RedirectUris []string             `json:"redirect_uris"`
+	Scopes       []IdentityOAuthScope `json:"scopes"`
 
 	// Status needs_review apps accept at most 25 connected users and show "Not reviewed by Tadoku" at consent.
 	Status IdentityOAuthAppStatus `json:"status"`
@@ -1228,6 +1252,9 @@ type IdentityOAuthAppStatus string
 // IdentityOAuthAppCreate defines model for IdentityOAuthAppCreate.
 type IdentityOAuthAppCreate struct {
 	Name string `json:"name"`
+
+	// Publish Publish the app name, developer profile, review status and permissions. Publication is permanent until deletion.
+	Publish *bool `json:"publish,omitempty"`
 
 	// RedirectUris Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
 	RedirectUris IdentityOAuthRedirectURIs `json:"redirect_uris"`
@@ -1261,6 +1288,9 @@ type IdentityOAuthAppSecret struct {
 
 // IdentityOAuthAppUpdate defines model for IdentityOAuthAppUpdate.
 type IdentityOAuthAppUpdate struct {
+	// Publish Publish the app name, developer profile, review status and permissions. Publication is permanent until deletion.
+	Publish *bool `json:"publish,omitempty"`
+
 	// RedirectUris Absolute URLs compared byte for byte at sign-in: https, http on 127.0.0.1 or [::1], or an app's private scheme with a dot in it, such as com.example.app:/callback. No fragment, user name or wildcard. Apps without a client secret can always use loopback and the Tadoku code page without listing them.
 	RedirectUris IdentityOAuthRedirectURIs `json:"redirect_uris"`
 
@@ -1479,6 +1509,18 @@ type ImmersionActivitySplitScore struct {
 	ActivityName string  `json:"activity_name"`
 	Score        float32 `json:"score"`
 }
+
+// ImmersionAppProfile defines model for ImmersionAppProfile.
+type ImmersionAppProfile struct {
+	Name             string                      `json:"name"`
+	OwnerDisplayName string                      `json:"owner_display_name"`
+	OwnerId          openapi_types.UUID          `json:"owner_id"`
+	Reviewed         bool                        `json:"reviewed"`
+	Scopes           []ImmersionAppProfileScopes `json:"scopes"`
+}
+
+// ImmersionAppProfileScopes defines model for ImmersionAppProfile.Scopes.
+type ImmersionAppProfileScopes string
 
 // ImmersionAppliedScoringRule defines model for ImmersionAppliedScoringRule.
 type ImmersionAppliedScoringRule struct {
@@ -3325,6 +3367,9 @@ type ServerInterface interface {
 	// ModerationContestList Lists contests for administrators with contest moderation enabled
 	// (GET /immersion/admin/contests)
 	ModerationContestList(w http.ResponseWriter, r *http.Request, params ModerationContestListParams)
+	// ImmersionAppFindByID Fetches a published app profile
+	// (GET /immersion/apps/{id})
+	ImmersionAppFindByID(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// ImmersionContestList Lists all the contests, paginated
 	// (GET /immersion/contests)
 	ImmersionContestList(w http.ResponseWriter, r *http.Request, params ImmersionContestListParams)
@@ -5028,6 +5073,32 @@ func (siw *ServerInterfaceWrapper) ModerationContestList(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ModerationContestList(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImmersionAppFindByID operation middleware
+func (siw *ServerInterfaceWrapper) ImmersionAppFindByID(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImmersionAppFindByID(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7756,6 +7827,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/users/{userId}/contest-registrations/{year}", wrapper.ImmersionProfileYearlyContestRegistrationsByUserID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/users/{userId}/activity-split/{year}", wrapper.ImmersionProfileYearlyActivitySplitByUserID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/users/{userId}/summary", wrapper.ImmersionProfileFetchSummary)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/apps/{id}", wrapper.ImmersionAppFindByID)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/leaderboard/yearly/{year}", wrapper.ImmersionFetchLeaderboardForYear)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/leaderboard/global", wrapper.ImmersionFetchLeaderboardGlobal)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/leaderboard/yearly/{year}/facets", wrapper.ImmersionFetchLeaderboardFacetsForYear)
@@ -11205,6 +11277,36 @@ func (response ModerationContestList503Response) VisitModerationContestListRespo
 	return nil
 }
 
+type ImmersionAppFindByIDRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ImmersionAppFindByIDResponseObject interface {
+	VisitImmersionAppFindByIDResponse(w http.ResponseWriter) error
+}
+
+type ImmersionAppFindByID200JSONResponse ImmersionAppProfile
+
+func (response ImmersionAppFindByID200JSONResponse) VisitImmersionAppFindByIDResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImmersionAppFindByID404Response struct {
+}
+
+func (response ImmersionAppFindByID404Response) VisitImmersionAppFindByIDResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type ImmersionContestListRequestObject struct {
 	Params ImmersionContestListParams
 }
@@ -14351,6 +14453,9 @@ type StrictServerInterface interface {
 	// ModerationContestList Lists contests for administrators with contest moderation enabled
 	// (GET /immersion/admin/contests)
 	ModerationContestList(ctx context.Context, request ModerationContestListRequestObject) (ModerationContestListResponseObject, error)
+	// ImmersionAppFindByID Fetches a published app profile
+	// (GET /immersion/apps/{id})
+	ImmersionAppFindByID(ctx context.Context, request ImmersionAppFindByIDRequestObject) (ImmersionAppFindByIDResponseObject, error)
 	// ImmersionContestList Lists all the contests, paginated
 	// (GET /immersion/contests)
 	ImmersionContestList(ctx context.Context, request ImmersionContestListRequestObject) (ImmersionContestListResponseObject, error)
@@ -16003,6 +16108,32 @@ func (sh *strictHandler) ModerationContestList(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ModerationContestListResponseObject); ok {
 		if err := validResponse.VisitModerationContestListResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImmersionAppFindByID operation middleware
+func (sh *strictHandler) ImmersionAppFindByID(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ImmersionAppFindByIDRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ImmersionAppFindByID(ctx, request.(ImmersionAppFindByIDRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImmersionAppFindByID")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImmersionAppFindByIDResponseObject); ok {
+		if err := validResponse.VisitImmersionAppFindByIDResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

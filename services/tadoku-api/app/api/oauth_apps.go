@@ -76,6 +76,27 @@ func (a *Application) oauthAccount(ctx context.Context, header identity.CookieHe
 	return userID, nil
 }
 
+type AppProfile struct {
+	oauth.PublishedApp
+	OwnerDisplayName string
+}
+
+// AppProfile is available to guests when the app's owner has OAuth apps enabled.
+func (a *Application) AppProfile(ctx context.Context, appID uuid.UUID) (AppProfile, error) {
+	app, err := a.oauth.PublishedApp(ctx, appID)
+	if err != nil {
+		return AppProfile{}, err
+	}
+	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, requestidentity.Account(app.OwnerID)) {
+		return AppProfile{}, errx.NewNotFoundError("app not found")
+	}
+	names, err := a.profile.DisplayNames(ctx, []uuid.UUID{app.OwnerID})
+	if err != nil {
+		return AppProfile{}, err
+	}
+	return AppProfile{PublishedApp: app, OwnerDisplayName: names[app.OwnerID]}, nil
+}
+
 func (a *Application) OAuthApps(ctx context.Context, header identity.CookieHeader) ([]OAuthApp, error) {
 	userID, err := a.oauthAccount(ctx, header, false)
 	if err != nil {
@@ -119,6 +140,7 @@ func (a *Application) CreateOAuthApp(
 			Metadata: map[string]any{
 				"app_id":        created.App.ID,
 				"name":          created.App.Name,
+				"published":     created.App.Published,
 				"scopes":        created.App.Scopes,
 				"has_secret":    created.App.HasSecret,
 				"redirect_uris": created.App.RedirectURIs,
@@ -153,6 +175,7 @@ func (a *Application) UpdateOAuthApp(
 			Metadata: map[string]any{
 				"app_id":        app.ID,
 				"scopes":        app.Scopes,
+				"published":     app.Published,
 				"redirect_uris": app.RedirectURIs,
 			},
 		})

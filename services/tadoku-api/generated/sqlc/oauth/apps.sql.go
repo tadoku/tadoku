@@ -53,8 +53,36 @@ func (q *Queries) DeleteApp(ctx context.Context, id pgtype.UUID) error {
 	return err
 }
 
+const findPublishedApp = `-- name: FindPublishedApp :one
+select name, owner_user_id, scopes, (status = 'approved')::boolean as reviewed
+from oauth_apps
+where tenant = current_setting('tadoku.tenant')
+  and id = $1
+  and published
+  and status in ('needs_review', 'approved')
+`
+
+type FindPublishedAppRow struct {
+	Name        string
+	OwnerUserID pgtype.UUID
+	Scopes      []string
+	Reviewed    bool
+}
+
+func (q *Queries) FindPublishedApp(ctx context.Context, id pgtype.UUID) (FindPublishedAppRow, error) {
+	row := q.db.QueryRow(ctx, findPublishedApp, id)
+	var i FindPublishedAppRow
+	err := row.Scan(
+		&i.Name,
+		&i.OwnerUserID,
+		&i.Scopes,
+		&i.Reviewed,
+	)
+	return i, err
+}
+
 const insertApp = `-- name: InsertApp :exec
-insert into oauth_apps (id, owner_user_id, name, client_id, client_secret_hash, scopes, redirect_uris, created_at)
+insert into oauth_apps (id, owner_user_id, name, client_id, client_secret_hash, scopes, redirect_uris, published, created_at)
 values (
   $1,
   $2,
@@ -63,7 +91,8 @@ values (
   $5,
   $6::text[],
   $7::text[],
-  $8
+  $8,
+  $9
 )
 `
 
@@ -75,6 +104,7 @@ type InsertAppParams struct {
 	ClientSecretHash pgtype.Text
 	Scopes           []string
 	RedirectUris     []string
+	Published        bool
 	CreatedAt        pgtype.Timestamptz
 }
 
@@ -87,6 +117,7 @@ func (q *Queries) InsertApp(ctx context.Context, arg InsertAppParams) error {
 		arg.ClientSecretHash,
 		arg.Scopes,
 		arg.RedirectUris,
+		arg.Published,
 		arg.CreatedAt,
 	)
 	return err
@@ -246,6 +277,7 @@ select
   (oauth_apps.client_secret_hash is not null)::boolean as has_secret,
   oauth_apps.scopes,
   oauth_apps.redirect_uris,
+  oauth_apps.published,
   oauth_apps.status,
   oauth_apps.status_reason,
   oauth_apps.status_changed_at,
@@ -276,6 +308,7 @@ type ListOwnedAppsRow struct {
 	HasSecret       bool
 	Scopes          []string
 	RedirectUris    []string
+	Published       bool
 	Status          string
 	StatusReason    pgtype.Text
 	StatusChangedAt pgtype.Timestamptz
@@ -299,6 +332,7 @@ func (q *Queries) ListOwnedApps(ctx context.Context, arg ListOwnedAppsParams) ([
 			&i.HasSecret,
 			&i.Scopes,
 			&i.RedirectUris,
+			&i.Published,
 			&i.Status,
 			&i.StatusReason,
 			&i.StatusChangedAt,
@@ -538,19 +572,26 @@ func (q *Queries) UpdateAppSecret(ctx context.Context, arg UpdateAppSecretParams
 const updateAppSettings = `-- name: UpdateAppSettings :exec
 update oauth_apps
 set scopes = $1::text[],
-  redirect_uris = $2::text[]
+  redirect_uris = $2::text[],
+  published = published or $3::boolean
 where tenant = current_setting('tadoku.tenant')
-  and id = $3
+  and id = $4
 `
 
 type UpdateAppSettingsParams struct {
 	Scopes       []string
 	RedirectUris []string
+	Publish      bool
 	ID           pgtype.UUID
 }
 
 func (q *Queries) UpdateAppSettings(ctx context.Context, arg UpdateAppSettingsParams) error {
-	_, err := q.db.Exec(ctx, updateAppSettings, arg.Scopes, arg.RedirectUris, arg.ID)
+	_, err := q.db.Exec(ctx, updateAppSettings,
+		arg.Scopes,
+		arg.RedirectUris,
+		arg.Publish,
+		arg.ID,
+	)
 	return err
 }
 

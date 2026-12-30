@@ -1,0 +1,6 @@
+>>> GET /immersion/apps/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+HTTP/1.1 200 OK
+Content-Length: 156
+Content-Type: application/json; charset=UTF-8
+
+{"name":"Shiori","owner_display_name":"Admin One","owner_id":"22222222-2222-4222-8222-222222222222","reviewed":true,"scopes":["logs:write","profile:read"]}

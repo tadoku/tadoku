@@ -3,6 +3,6 @@ Host: api.test
 Content-Type: application/json
 Origin: https://account.tadoku.lab
 Cookie: tadoku_session=UlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlJSUlI
-Content-Length: 85
+Content-Length: 100
 
-{"scopes":["logs:read","profile:read"],"redirect_uris":["https://reader.example/cb"]}
+{"publish":true,"scopes":["logs:read","profile:read"],"redirect_uris":["https://reader.example/cb"]}

@@ -50,7 +50,7 @@ var (
 		},
 		"UpdateLog": {
 			writes:   "update logs",
-			how:      "UpdateOngoingContestLog or UpdateOngoingContestLogs copies the log to running contests next",
+			how:      "the ongoing updates refresh uncorrected copies in running contests",
 			provedBy: "update",
 		},
 		"SoftDeleteLog": {
@@ -94,14 +94,14 @@ var (
 			writes:   "update contest_logs",
 			copies:   ownerLanguageActivityTags,
 			guarded:  true,
-			how:      "copies the log on running contests only",
+			how:      "copies the log to uncorrected entries in running contests",
 			provedBy: "update",
 		},
 		"UpdateOngoingContestLogs": {
 			writes:   "update contest_logs",
 			copies:   ownerLanguageActivityTags,
 			guarded:  true,
-			how:      "copies the log on running contests only",
+			how:      "copies the log to uncorrected entries in running contests",
 			provedBy: "update",
 		},
 		"MarkOngoingContestLogsDeleted": {
@@ -425,6 +425,26 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 		)
 		if got := contestLogDrift(t, s, string(drift)); got != want {
 			t.Errorf("drift outside contests: got %s, want %s", got, want)
+		}
+	})
+
+	t.Run("running_copy_drift", func(t *testing.T) {
+		t.Parallel()
+		s := newCopyScenario(t)
+		tenant := s.tenant(t, primaryRole).String()
+		tag, err := api.db.Pool.Exec(t.Context(), `update contest_logs
+			set tags = '{stale}',
+			  log_deleted_at = corrected_at
+			where tenant = $1
+			  and contest_id = $2
+			  and log_id <> $3`, tenant, copiesRunningContest, copiesUser2Log)
+		if err != nil || tag.RowsAffected() != 2 {
+			t.Fatalf("introduce stale tags and a false deletion: %v, %v", tag, err)
+		}
+		got := contestLogDrift(t, s, string(drift))
+		if !strings.Contains(got, `"drifted":["running contest tags"]`) ||
+			!strings.Contains(got, `"drifted":["owner, language, activity or deletion"]`) {
+			t.Errorf("want stale tags only on the uncorrected copy and a deletion mismatch on the correction: %s", got)
 		}
 	})
 

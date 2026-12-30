@@ -1,0 +1,7 @@
+PUT /immersion/logs/d0000000-0000-4000-8000-000000000005 HTTP/1.1
+Host: api.test
+X-Request-Id: contest-event-journey
+Content-Type: application/json
+Content-Length: 69
+
+{"amount":9,"unit_key":"pages","language_code":"eng","tags":["book"]}

@@ -1270,6 +1270,7 @@ from contests, logs
 where contest_logs.log_id = $10
   and logs.id = contest_logs.log_id
   and logs.frozen_at is null
+  and contest_logs.corrected_at is null
   and contest_logs.contest_id = $11
   and contest_logs.contest_id = contests.id
   and contests.contest_end >= $12
@@ -1321,6 +1322,7 @@ from contests, logs
 where contest_logs.log_id = $10
   and logs.id = contest_logs.log_id
   and logs.frozen_at is null
+  and contest_logs.corrected_at is null
   and contest_logs.contest_id = contests.id
   and contests.contest_end >= $11
 `

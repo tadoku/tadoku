@@ -1,0 +1,6 @@
+>>> PUT /immersion/logs/d0000000-0000-4000-8000-000000000005
+HTTP/1.1 200 OK
+Content-Length: 428
+Content-Type: application/json; charset=UTF-8
+
+{"activity":{"id":1,"input_type":"amount_primary","name":"Reading"},"amount":9,"created_at":"2026-09-12T00:00:00Z","deleted":false,"description":"Profile edit","id":"d0000000-0000-4000-8000-000000000005","language":{"code":"jpn","name":"Japanese"},"modifier":1,"registrations":[],"score":18,"tags":["book"],"unit_key":"pages","unit_name":"Page","user_display_name":"Reader Two","user_id":"44444444-4444-4444-8444-444444444444"}

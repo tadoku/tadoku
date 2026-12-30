@@ -62,7 +62,11 @@ insert into logs (
    'Japanese log', '2026-09-12', '2026-09-12'),
   ('d0000000-0000-4000-8000-000000000003', '44444444-4444-4444-8444-444444444444', 'eng', 1,
    'pages', 3, 1, 6, false,
-   'Other user log', '2026-09-12', '2026-09-12');
+   'Other user log', '2026-09-12', '2026-09-12'),
+  ('d0000000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', 'jpn', 1,
+   'pages', 5, 1, 10, false, 'Registered', '2026-09-12', '2026-09-12'),
+  ('d0000000-0000-4000-8000-000000000005', '44444444-4444-4444-8444-444444444444', 'jpn', 1,
+   'pages', 5, 1, 10, false, 'Without registration', '2026-09-12', '2026-09-12');
 
 insert into contest_logs (contest_id, log_id, unit_key, amount, modifier, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
 select v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.computed_score::real,
@@ -115,3 +119,13 @@ set corrected_at = '2026-09-09',
   end
 where contest_id = 'f0000000-0000-4000-8000-000000000001'
   and log_id in ('d0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000003');
+
+-- Only the first writer has a registration. The second edit uses the bulk update for inherited scores.
+insert into contest_logs (
+  contest_id, log_id, unit_key, amount, modifier, computed_score, user_id, language_code,
+  log_activity_id, tags, corrected_at
+)
+select 'f0000000-0000-4000-8000-000000000002', id, 'pages', 3, 1, 6, user_id, language_code,
+  log_activity_id, '{corrected}', '2026-09-12 10:00:00+00'
+from logs
+where id in ('d0000000-0000-4000-8000-000000000004', 'd0000000-0000-4000-8000-000000000005');

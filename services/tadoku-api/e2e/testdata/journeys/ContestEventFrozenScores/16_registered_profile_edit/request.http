@@ -1,0 +1,7 @@
+PUT /immersion/logs/d0000000-0000-4000-8000-000000000004 HTTP/1.1
+Host: api.test
+X-Request-Id: contest-event-journey
+Content-Type: application/json
+Content-Length: 76
+
+{"amount":9,"unit_key":"pages","description":"Profile edit","tags":["book"]}

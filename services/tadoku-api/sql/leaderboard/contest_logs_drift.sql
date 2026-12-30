@@ -11,8 +11,8 @@
 -- the caller binds the day as the application does, and tests bind their own.
 --
 -- Every row's owner, language, activity and deletion copies match its log, which must exist, and the log's tags
--- match its log_tags. A running contest's row carries its log's current tags. A deleted account's rows carry no tags.
--- An ended contest keeps the tags it had at its end, so they are never compared.
+-- match its log_tags. Uncorrected rows in running contests follow the profile tags. Corrected and ended entries
+-- keep their own tags. A deleted account's rows carry no tags.
 with window_bound as (
   select current_setting('tadoku.drift_as_of')::date as earliest_unfinished_contest_end
 ), compared as (
@@ -40,6 +40,7 @@ with window_bound as (
       end,
       case
         when logs.frozen_at is null
+          and contest_logs.corrected_at is null
           and contests.contest_end >= window_bound.earliest_unfinished_contest_end
           and contest_logs.tags is distinct from logs.tags
           then 'running contest tags'

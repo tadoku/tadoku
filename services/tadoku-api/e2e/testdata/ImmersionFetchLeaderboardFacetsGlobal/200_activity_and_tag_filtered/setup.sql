@@ -32,6 +32,11 @@ insert into logs (id, user_id, language_code, log_activity_id, amount, modifier,
   ('a2222222-2222-4222-8222-000000000010', '22222222-2222-4222-8222-222222222222', 'jpn', 1, 7, 1, null, 60, true, '2025-06-01', '2025-06-01', null),
   ('a2222222-2222-4222-8222-000000000011', '22222222-2222-4222-8222-222222222222', 'zho', 2, 30, 1, null, 60, false, '2026-04-06', '2026-04-06', null);
 
+-- Neither untagged reading log matches the activity or tag filter. Their combined score exceeds real.
+insert into logs (user_id, language_code, log_activity_id, duration_seconds, computed_score, eligible_official_leaderboard, created_at, updated_at)
+select '22222222-2222-4222-8222-222222222222', 'eng', 1, 60, 2e38, true, '2026-04-07', '2026-04-07'
+from generate_series(1, 2);
+
 insert into log_tags (log_id, user_id, tag) values
   ('a1111111-1111-4111-8111-000000000001', '11111111-1111-4111-8111-111111111111', 'book'),
   ('a1111111-1111-4111-8111-000000000002', '11111111-1111-4111-8111-111111111111', 'podcast'),

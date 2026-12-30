@@ -77,7 +77,11 @@ test('correcting a duplicate post slug leaves only the title error on save', asy
   await typeContent(page, /^Content/, 'Revised body')
   const save = publishing(page).getByRole('button', { name: 'Save draft' })
   await save.click()
-  await expect(page.getByRole('alert')).toHaveText('Another post in this namespace already uses this slug.')
+  const conflict = page.getByText('Another post in this namespace already uses this slug.')
+  await expect(conflict).toBeVisible()
+  await titleBox(page).fill('Chapter one!')
+  await expect(publishing(page).getByText('/blog/posts/chapter-one', { exact: true })).toBeVisible()
+  await expect(conflict).toBeVisible()
 
   await publishing(page).getByRole('button', { name: 'Edit address' }).click()
   await slugBox(page).fill('chapter-one-revised')

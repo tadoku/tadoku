@@ -201,11 +201,11 @@ test('a CMS page shows the API content after sanitizing it, and unknown or missi
   await expectSanitized(page)
   await hydrated(page)
   await expectSanitized(page)
-  await page.screenshot({ path: testInfo.outputPath('cms-page-1280.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('cms-page-1280.png'))
 
   await page.setViewportSize({ width: 390, height: 900 })
   await expectContained(page)
-  await page.screenshot({ path: testInfo.outputPath('cms-page-390.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('cms-page-390.png'))
 
   for (const path of [`/pages/webv3-e2e-missing-${Date.now()}`, `/blog/posts/webv3-e2e-missing-${Date.now()}`]) {
     const missing = await page.goto(path)
@@ -223,7 +223,7 @@ test('the blog lists the API posts, pages through them and opens a post', async 
     return
   }
   await expectBlogPage(page, first, 1)
-  await page.screenshot({ path: testInfo.outputPath('blog-1280.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('blog-1280.png'))
   await hydrated(page)
 
   let opened = first.posts[0]
@@ -243,15 +243,15 @@ test('the blog lists the API posts, pages through them and opens a post', async 
   await expect(page).toHaveTitle(`${opened.title} · Blog · Tadoku`)
   await expect(prose(page)).not.toBeEmpty()
   await expectSanitized(page)
-  await page.screenshot({ path: testInfo.outputPath('blog-post-1280.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('blog-post-1280.png'))
   await page.setViewportSize({ width: 390, height: 900 })
   await expectContained(page)
-  await page.screenshot({ path: testInfo.outputPath('blog-post-390.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('blog-post-390.png'))
 
   await page.getByRole('link', { name: 'Blog', exact: true }).first().click()
   await expect(page).toHaveURL(/\/blog\/1$/)
   await expectContained(page)
-  await page.screenshot({ path: testInfo.outputPath('blog-390.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('blog-390.png'))
 
   const past = Math.ceil(first.total_size / pageSize) + 1
   await page.goto(`/blog/${past}`)
@@ -311,7 +311,7 @@ test('published content an administrator adds appears, sanitized and paginated, 
   await expect(prose(page).locator('#kept a')).toHaveAttribute('href', '/blog/1')
   await hydrated(page)
   await expectSanitized(page)
-  await page.screenshot({ path: testInfo.outputPath('cms-sanitized.png'), fullPage: true })
+  await captureFullPage(page, testInfo.outputPath('cms-sanitized.png'))
 
   // Content images load as they approach the viewport; a CMS image keeps the size its author gave it.
   await page.goto(`/pages/${imagesPage.slug}`)

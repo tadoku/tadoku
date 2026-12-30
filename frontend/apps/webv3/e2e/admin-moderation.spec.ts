@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import type { BrowserContext, Page, Route } from '@playwright/test'
 import { createContest, register, submitLog } from './contest-profile'
 import { admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson } from './standings'
@@ -105,6 +105,38 @@ test('contest moderation follows the selected reader and closes on loss of admin
   await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
   const response = await page.goto('/admin/contests')
   expect(response?.status()).toBe(404)
+})
+
+test('reopening an original log after changing sessions discards the pending admin response', async ({ adminContext, readerCookies }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  await submitLog(adminContext, contest.id, 'Morning radio')
+  const page = await adminContext.newPage()
+  const picker = await openContests(page, adminContext, contest.id)
+  await picker.selectOption(contest.id)
+  await page.getByRole('link', { name: /Morning radio/ }).click()
+  const original = page.getByRole('button', { name: 'View original' })
+  const ids = serverFunctionIds('src/lib/admin-moderation.ts', 'getOriginalLog')
+  const isOriginal = (url: string) => ids.some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
+  let hold: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => isOriginal(url.href), route => hold(route), { times: 1 })
+  await original.click()
+  const request = await pending
+  const response = await request.fetch()
+  expect(response.status()).toBe(200)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0)
+
+  const change = sessionChange(page)
+  await change.switchTo(readerCookies)
+  await original.click()
+  await request.fulfill({ response })
+  const stale = page.getByRole('dialog').getByText('Morning radio')
+  const denied = page.getByRole('heading', { name: 'Page not found' })
+  await expect(denied.or(stale)).toHaveText('Page not found')
+  expect(change.checksBefore(isOriginal)).toEqual([])
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test('contest audit keeps the selected removal and separates each participant’s history', async ({ adminContext, readerContext }) => {

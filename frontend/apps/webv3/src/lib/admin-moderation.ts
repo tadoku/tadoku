@@ -87,7 +87,7 @@ export const moderationLogs = (contestId: string, userId: string, page: number) 
 export const moderationOriginal = (contestId: string, userId: string, logId: string) => queryOptions({
   ...moderation,
   queryKey: [...key, 'original', contestId, userId, logId],
-  queryFn: ({ client }) => checked(client, getOriginalLog({ data: { contestId, userId, logId } })),
+  queryFn: ({ client, signal }) => checked(client, getOriginalLog({ data: { contestId, userId, logId }, signal })),
 })
 
 export const moderationAudit = (contestId: string, page: number, userId?: string) => queryOptions({

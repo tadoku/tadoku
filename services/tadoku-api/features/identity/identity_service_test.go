@@ -36,15 +36,18 @@ func TestRegisterUsesPinnedUUID(t *testing.T) {
 		nil,
 	)
 
-	result, err := service.Register(ctx, Registration{
+	prepared, err := service.PrepareRegistration(ctx, Registration{
 		Email:       "reader@example.test",
 		DisplayName: "Reader",
 		Password:    "Independent-653!",
 		IP:          "192.0.2.1",
 	})
-
 	if err != nil {
-		t.Fatalf("Register: %v", err)
+		t.Fatalf("PrepareRegistration: %v", err)
+	}
+	result, err := service.CompleteRegistration(ctx, prepared)
+	if err != nil {
+		t.Fatalf("CompleteRegistration: %v", err)
 	}
 	if result.Session.Account.ID != want {
 		t.Errorf("account ID = %s, want pinned %s", result.Session.Account.ID, want)

@@ -15,19 +15,18 @@ import (
 
 var ErrIdentityTenantNotServed = errors.New("tenant not served by this deployment")
 
-// IdentityRegister bans the new account in the same transaction when the sign-up form's hidden decoy field came back
-// filled, which only bots do, and answers as it would for anyone else.
+// IdentityRegister bans a bot's new account in the same transaction that stores it, and answers as it would for
+// anyone else.
 func (a *Application) IdentityRegister(
 	ctx context.Context,
 	registration identity.Registration,
-	decoyFilled bool,
 ) (identity.LoginResult, error) {
-	if !decoyFilled {
-		return a.identity.Register(ctx, registration)
-	}
 	prepared, err := a.identity.PrepareRegistration(ctx, registration)
 	if err != nil {
 		return identity.LoginResult{}, err
+	}
+	if !prepared.Bot() {
+		return a.identity.CompleteRegistration(ctx, prepared)
 	}
 	const reason = "decoy field filled"
 	var result identity.LoginResult

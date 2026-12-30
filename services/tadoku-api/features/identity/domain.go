@@ -94,9 +94,11 @@ type LoginResult struct {
 	Session AuthenticatedSession
 	Cookie  Cookie
 }
+
+// Registration's Decoy is the sign-up form's hidden field, which people leave empty.
 type Registration struct {
-	Email, DisplayName, Password, IP string
-	Device                           Device
+	Email, DisplayName, Password, IP, Decoy string
+	Device                                  Device
 }
 type Login struct {
 	Email, Password, IP string

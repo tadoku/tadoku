@@ -37,21 +37,17 @@ const (
 	recoveryRecipientLimit = 3
 )
 
-func (s *Service) Register(ctx context.Context, registration Registration) (LoginResult, error) {
-	prepared, err := s.PrepareRegistration(ctx, registration)
-	if err != nil {
-		return LoginResult{}, err
-	}
-	return s.CompleteRegistration(ctx, prepared)
-}
-
 // PreparedRegistration is a validated, admitted registration with its password hashed; build it with
 // Service.PrepareRegistration.
 type PreparedRegistration struct {
 	result       LoginResult
 	passwordHash string
 	device       Device
+	bot          bool
 }
+
+// Bot reports whether the registration filled the decoy field, which only bots do.
+func (p PreparedRegistration) Bot() bool { return p.bot }
 
 // PrepareRegistration validates and admits a registration and hashes its password. It calls Valkey, so call it
 // outside a transaction.
@@ -85,7 +81,9 @@ func (s *Service) PrepareRegistration(ctx context.Context, registration Registra
 	if err != nil {
 		return PreparedRegistration{}, err
 	}
-	return PreparedRegistration{result: result, passwordHash: string(hash), device: registration.Device}, nil
+	return PreparedRegistration{
+		result: result, passwordHash: string(hash), device: registration.Device, bot: registration.Decoy != "",
+	}, nil
 }
 
 // CompleteRegistration stores the account and its first session, joining ctx's transaction when it has one.

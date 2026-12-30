@@ -1,4 +1,13 @@
-import { adminHydrated, proveBranch, publishing, slugBox, titleBox, typeContent, unique } from './admin-content-helpers'
+import {
+  adminHydrated,
+  deleteOpen,
+  proveBranch,
+  publishing,
+  slugBox,
+  titleBox,
+  typeContent,
+  unique,
+} from './admin-content-helpers'
 import { admin, api, expect, test, webv3 } from './logging-fixtures'
 
 test('a one-character slug opens for correction without losing the draft', async ({ adminContext }) => {
@@ -49,4 +58,7 @@ test('a new Tadoku page must use an address other than the Guide’s', async ({ 
   await publish.click()
   await expect(publishing(page).getByRole('link', { name: `/pages/${slug}` })).toBeVisible()
   await expect(titleBox(page)).toHaveValue('Manual')
+
+  await deleteOpen(page, 'page')
+  await expect(page).toHaveURL(`${webv3}/admin/pages/tadoku`)
 })

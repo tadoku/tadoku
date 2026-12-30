@@ -81,7 +81,10 @@ export function LogEntries({ logs, total, page, pageHref, localPaging, empty, sh
               ...props,
               preload: false,
               resetScroll: false,
-              onClick: () => { destination.current = props.href },
+              onClick: event => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                destination.current = props.href
+              },
             })} />
           ) : <PageNumbers {...pager} />}
         </div>

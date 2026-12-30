@@ -1,0 +1,70 @@
+---
+id: post-find-by-id
+title: "Gets a post by ID for editing"
+description: "Requires a tenant administrator. Looks up the ID in the given namespace, including drafts and scheduled posts, even if another post uses that ID as its slug."
+sidebar_label: "Gets a post by ID for editing"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVW1v4zYM/isaP22FEidZurb+dlu7Q7DbYdh1GLAgOCgWE+tiSzqJThsY/u8Dbeft+jJgOAz7EjvyQ4p8yIesQWPMgvFknIUUfsfPlQkYhRKEVlkSSpfGmkhBkQtD8c65TRSVF5SjmN0KY9u3tdmiFVaVGL3KUApjs6LSxq6FDmpFUSirRcxy1FWBWngXKUqBbGVWQllHOYb2WFQRo6BcEftXURiKIhbVeggSnMegONaZhhQY/rOx+sfd7BYkkFpHSOftcYSFhIhZFQztIJ3XkDm3MfimohzS+aJZSPAqqBIJQ2wBHD2kcEgCJBjmxCvKQULoqNGQUqhQAidTKkhroJ1nw0jB2DVIKNXjO7Rrvuhy1DTy4Nrof+1z5UKpCFKoKqOh4fADRu9sxMj4yWjEj/Nq3uco+AqM1HMOEjJnCS0xWnlfmKzlM/kU2aR+GoJbfsKMzoKdA9eDGTdU4IlPJjVwjch0YRn9z8lIwEdV+oIh+gqvJ6ur0WB1tbwZTG8uJ4PryeX1YIxTPf5hNcom0yk08qRIz7g/uiOl3aZigzbgV7EPWGSuxAG5wdGsS/BVuz87O0FO3Ld237DhCcsvZl+qsNHuwZ65u88Ni0X0J+Li4sFQLvbYi4shu/fVsjAxR/1RvX6HVoQDMiWeXTIZTSaD8WQwnt6Pb9LpdToa/dVGHVDR13Zaef21nR4rA79xVzcNH02f08DMblVhuu4Xs1tocd8/xb13JFRRuAfUHWb6HEYUZoudr7YsxNU6jsFjW3I8JVLueE6tkfXTaj6FpB1PSX3ANkltdJOgNoyKGLb7iVSFAlLIiXxMk6TryqHyPlHeJMYSBquKpG+1BJqTkfeBZdxp8HTwHfhX3vyCu/046iAg94Oqu+pjxBg5c07G2JVr7Xve+1sHyhuQUJgMbWyV0rv4dXYP8osM1obyajnMXNkns38sC7dMSmVs8m720937D3dcAqah4308HA1Hbdu7SKWyJ9e8Rd4tXUWWOy7FygXBXHbtdVbA+ijL//2m6+tE+EiJL5SxrZSYzrrvpP2ik5Ce7qy0G6ncTQsJOcsjnUNdL1XEP0LRNHz8ucLAa3EhYauCUUuu6bwGbSK/a0hXqoj4Cn/f9gTq78RL0e5bzXKfbVVR8T+QsMHd2Z7lDfkfXsz7c9FIyFFpDG3a3Yc3WYaeTkye7EdW2EHVb++4w9UTXW1aXfUv7P3ZcL6Q2D44/mU+nrWp6062TXPAd59etOhzPKTOKTRN8zdAylcl
+sidebar_class_name: "get api-method"
+info_path: api/content/content-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Gets a post by ID for editing"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/posts/{namespace}/{id}/edit"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Requires a tenant administrator. Looks up the ID in the given namespace, including drafts and scheduled posts, even if another post uses that ID as its slug.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./post-find-by-id.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./post-find-by-id.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./post-find-by-id.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

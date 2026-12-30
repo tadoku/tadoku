@@ -1484,6 +1484,40 @@ export type ContentPageCreateResponses = {
 
 export type ContentPageCreateResponse = ContentPageCreateResponses[keyof ContentPageCreateResponses];
 
+export type ContentPageFindByIdData = {
+    body?: never;
+    path: {
+        namespace: string;
+        id: string;
+    };
+    query?: never;
+    url: '/content/pages/{namespace}/{id}/edit';
+};
+
+export type ContentPageFindByIdErrors = {
+    /**
+     * Invalid page ID
+     */
+    400: unknown;
+    /**
+     * Not allowed
+     */
+    403: unknown;
+    /**
+     * No live page with this ID in the namespace
+     */
+    404: unknown;
+};
+
+export type ContentPageFindByIdResponses = {
+    /**
+     * The requested page
+     */
+    200: ContentPage;
+};
+
+export type ContentPageFindByIdResponse = ContentPageFindByIdResponses[keyof ContentPageFindByIdResponses];
+
 export type ContentPageVersionListData = {
     body?: never;
     path: {
@@ -1737,6 +1771,40 @@ export type ContentPostCreateResponses = {
 };
 
 export type ContentPostCreateResponse = ContentPostCreateResponses[keyof ContentPostCreateResponses];
+
+export type ContentPostFindByIdData = {
+    body?: never;
+    path: {
+        namespace: string;
+        id: string;
+    };
+    query?: never;
+    url: '/content/posts/{namespace}/{id}/edit';
+};
+
+export type ContentPostFindByIdErrors = {
+    /**
+     * Invalid post ID
+     */
+    400: unknown;
+    /**
+     * Not allowed
+     */
+    403: unknown;
+    /**
+     * No live post with this ID in the namespace
+     */
+    404: unknown;
+};
+
+export type ContentPostFindByIdResponses = {
+    /**
+     * The requested post
+     */
+    200: ContentPost;
+};
+
+export type ContentPostFindByIdResponse = ContentPostFindByIdResponses[keyof ContentPostFindByIdResponses];
 
 export type ContentPostVersionListData = {
     body?: never;

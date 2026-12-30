@@ -11,6 +11,8 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
+type Post = posts.Post
+
 func (a *Application) FindPostBySlug(ctx context.Context, namespace, slug string) (*posts.Post, error) {
 	post, err := a.posts.FindPostBySlug(ctx, namespace, slug)
 	if err == nil {
@@ -26,6 +28,10 @@ func (a *Application) FindPostBySlug(ctx context.Context, namespace, slug string
 	if err != nil {
 		return nil, posts.ErrPostNotFound
 	}
+	return a.FindPostByID(ctx, namespace, id)
+}
+
+func (a *Application) FindPostByID(ctx context.Context, namespace string, id uuid.UUID) (*posts.Post, error) {
 	if err := a.roles.RequireAdmin(ctx); err != nil {
 		return nil, err
 	}

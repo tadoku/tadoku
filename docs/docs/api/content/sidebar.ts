@@ -48,6 +48,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api/content/page-find-by-id",
+          label: "Gets a page by ID for editing",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api/content/page-version-list",
           label: "Lists all versions of a page",
           className: "api-method get",
@@ -98,6 +104,12 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api/content/post-list",
           label: "lists all posts",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
+          id: "api/content/post-find-by-id",
+          label: "Gets a post by ID for editing",
           className: "api-method get",
         },
         {

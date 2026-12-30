@@ -1,0 +1,70 @@
+---
+id: page-find-by-id
+title: "Gets a page by ID for editing"
+description: "Requires a tenant administrator. Looks up the ID in the given namespace, including drafts and scheduled pages, even if another page uses that ID as its slug."
+sidebar_label: "Gets a page by ID for editing"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVW1v2zYQ/ivsfeoA2rI9Z0mEokC3ZIWxtBjWFAMWGAUtni02FMmSJyeGoP8+nGQ7TuNmwFAM+yJR1HNvz701oDEV0QQy3kEOf+CX2kRMQglCpxwJpSvjTKKoyMehuPL+Nok6CCpRzC6Ecd1pZdbohFMVpqAKlMK4wtbauJXQUS0pCeW0SEWJuraoRVArTFIgS5mlUM5TibG7FnXCJKhUxPpVEoaSSLZeDUGCDxgV+zrTkAPDfzVO/7yZXYAEUqsE+U13nWAuIWFRR0MbyG8aKLy/NfimphLym3k7lxBUVBUSxtQB2HvIYR8ESDCus0IlSIg9NRpyijVK4GAqBXkDtAksmCgatwIJlbq/QrdiQyejtpV71Ub/a51LHytFkENdGw0tux8xBe8SJsZPRiN+Pc7mdYmCTWCiLecgofCO0BGjVQjWFB2f2efEIs1TF/ziMxb0yNkb4Hww44YsMtMhcmbI9M4Y/c8hSMB7VQXLEH2KZ5Pl6WiwPF2cD6bnJ5PB2eTkbDDGqR7/tBwVk+kUWtlbPaL5QdMd2sJXOCA/IKX9bc1ivZfPyv3Zywny4rqTe8GCJVX2eblX4fVl/9HR++JVFl6zZKgX1qQS9SdFz3KhFeGATIWP1E5Gk8lgPBmMp9fj83x6lo9Gf7HaIqKi7620Dvp7K30gHX7nqmtbvpoeq9GZWytr+uoUswvocD8+xb33JJS1/g51j5kewwhr1n0qxJ2hUlBp0sGYeuht9qdCKj3PkRVyfXc9mUPWjY+s2WPbrDG6zVAbRiWM693EqKOFHEqikPIs6wtuqELIVDCZcYTRKZttGy6D9mAkfeA267vlcDDt+VfB/Iab3bjoISB3g6Q39SlhShw5B2Pc0nfyW963VgcqGJBgTYEudU2wVfFudg3yqwhWhsp6MSx8tQ1m91pYv8gqZVx2Nfvl8v2HS04B09DzPh6OhqOu7H2iSrkDM2+RZ3+fkcWGU7H0UTCXfXk9SmDzMJz+95tomyfCe8qCVcZ1rRS7edFX0m4RScgPd0reDz+uprmE0idiaNMsVMKP0bYtX3+pMfLamktYq2jUgnN604A2ic8a8qWyCZ/h7+WWQP2D+Ja3u1JzXGdrZWv+Agm3uHm0B3mD/YeGeb/Nefqi0hi7sPsfb4oCAx2IPNlf3GH7rn57yRWunvTVbddX2wNrP+rOVy22c46fzMdRmabp27Zt9/j+1zcltjHuQ+cQ2rb9GxC1M54=
+sidebar_class_name: "get api-method"
+info_path: api/content/content-api
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Gets a page by ID for editing"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/pages/{namespace}/{id}/edit"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Requires a tenant administrator. Looks up the ID in the given namespace, including drafts and scheduled pages, even if another page uses that ID as its slug.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./page-find-by-id.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./page-find-by-id.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./page-find-by-id.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

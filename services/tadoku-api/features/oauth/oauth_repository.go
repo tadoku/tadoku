@@ -270,24 +270,35 @@ func scopesFromStrings(values []string) []Scope {
 	return result
 }
 
-func (r *Repository) purgeExpiredCredentials(ctx context.Context, cutoff time.Time, limit int32) error {
+func (r *Repository) purgeExpiredTokens(ctx context.Context, cutoff time.Time, limit int32) error {
 	db, err := postgres.Executor(ctx, r.pool)
 	if err != nil {
 		return err
 	}
-	q := queries.New(db)
-	before := postgres.Timestamptz(cutoff)
-	if err := q.PurgeExpiredTokens(ctx, queries.PurgeExpiredTokensParams{
-		Cutoff: before, BatchSize: limit,
-	}); err != nil {
+	return queries.New(db).PurgeExpiredTokens(ctx, queries.PurgeExpiredTokensParams{
+		Cutoff:    postgres.Timestamptz(cutoff),
+		BatchSize: limit,
+	})
+}
+
+func (r *Repository) purgeExpiredAuthorizationCodes(ctx context.Context, cutoff time.Time, limit int32) error {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
 		return err
 	}
-	if err := q.PurgeExpiredAuthorizationCodes(ctx, queries.PurgeExpiredAuthorizationCodesParams{
-		Cutoff: before, BatchSize: limit,
-	}); err != nil {
+	return queries.New(db).PurgeExpiredAuthorizationCodes(ctx, queries.PurgeExpiredAuthorizationCodesParams{
+		Cutoff:    postgres.Timestamptz(cutoff),
+		BatchSize: limit,
+	})
+}
+
+func (r *Repository) purgeExpiredDeviceCodes(ctx context.Context, cutoff time.Time, limit int32) error {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
 		return err
 	}
-	return q.PurgeExpiredDeviceCodes(ctx, queries.PurgeExpiredDeviceCodesParams{
-		Cutoff: before, BatchSize: limit,
+	return queries.New(db).PurgeExpiredDeviceCodes(ctx, queries.PurgeExpiredDeviceCodesParams{
+		Cutoff:    postgres.Timestamptz(cutoff),
+		BatchSize: limit,
 	})
 }

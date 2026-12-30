@@ -55,11 +55,14 @@ func TestOAuthExpiryBatches(t *testing.T) {
 	cutoff := fixtureInstant.Add(-28 * 24 * time.Hour)
 	_, err = api.db.Pool.Exec(t.Context(), `with apps as (
 			insert into oauth_apps (tenant, owner_user_id, name, client_id, scopes)
-			select tenant, user_id, 'CLI', 'expiry', '{profile:read}' from accounts where tenant in ($1, $2)
+			select tenant, user_id, 'CLI', 'expiry', '{profile:read}'
+			from accounts
+			where tenant in ($1, $2)
 			returning tenant, owner_user_id, id
 		), grants as (
 			insert into oauth_grants (tenant, user_id, app_id, scopes)
-			select tenant, owner_user_id, id, '{profile:read}' from apps
+			select tenant, owner_user_id, id, '{profile:read}'
+			from apps
 			returning tenant, id, app_id
 		), deadlines (suffix, expiry) as (
 			values ('B', $3::timestamptz - interval '1 second'), ('C', $3),
@@ -68,18 +71,22 @@ func TestOAuthExpiryBatches(t *testing.T) {
 			insert into oauth_authorization_codes
 				(tenant, code_hash, grant_id, redirect_uri, code_challenge, scopes, expires_at)
 			select tenant, repeat(lower(suffix), 64), id, 'https://example.test', repeat('x', 43), '{}', expiry
-			from grants cross join deadlines
+			from grants
+			cross join deadlines
 		), devices as (
 			insert into oauth_device_codes (tenant, device_code_hash, user_code, app_id, scopes, expires_at)
 			select tenant, repeat(lower(suffix), 64), repeat(suffix, 8), app_id, '{}', expiry
-			from grants cross join deadlines
+			from grants
+			cross join deadlines
 		)
 		insert into oauth_tokens (tenant, grant_id, lineage_id, kind, token_hash, scopes, expires_at)
 		select tenant, id, id, 'access', repeat(lower(suffix), 64), '{}'::text[], expiry
-		from grants cross join deadlines
+		from grants
+		cross join deadlines
 		union all
 		select tenant, id, id, 'access', lpad(n::text, 64, '0'), '{}', $3 - interval '1 day'
-		from grants cross join generate_series(1, 100) as n`, identityBranchA, identityBranchB, cutoff)
+		from grants
+		cross join generate_series(1, 100) as n`, identityBranchA, identityBranchB, cutoff)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,12 +148,17 @@ func TestOAuthExpiryRevocationAndReplay(t *testing.T) {
 	age := func(form url.Values, access, refresh string, expiry time.Time) {
 		t.Helper()
 		tag, err := api.db.Pool.Exec(t.Context(), `with aged as (
-				update oauth_authorization_codes set expires_at = $3
-				where tenant = $1 and code_hash = encode(sha256(convert_to($2, 'UTF8')), 'hex')
+				update oauth_authorization_codes
+				set expires_at = $3
+				where tenant = $1
+					and code_hash = encode(sha256(convert_to($2, 'UTF8')), 'hex')
 				returning tenant, lineage_id
 			)
-			update oauth_tokens as tok set expires_at = $3, created_at = $3::timestamptz - interval '90 days'
-			from aged where tok.tenant = aged.tenant and tok.lineage_id = aged.lineage_id
+			update oauth_tokens as tok
+			set expires_at = $3, created_at = $3::timestamptz - interval '90 days'
+			from aged
+			where tok.tenant = aged.tenant
+				and tok.lineage_id = aged.lineage_id
 				and tok.token_hash in (encode(sha256(convert_to($4, 'UTF8')), 'hex'),
 					encode(sha256(convert_to($5, 'UTF8')), 'hex'))`,
 			g.key.String(), form.Get("code"), expiry, access, refresh)
@@ -208,8 +220,10 @@ func TestOAuthExpiryDuringRefresh(t *testing.T) {
 	_, err = api.db.Pool.Exec(ctx, `insert into oauth_tokens
 			(tenant, grant_id, lineage_id, kind, token_hash, scopes, created_at, expires_at, revoked_at)
 		select tenant, grant_id, lineage_id, 'access', repeat(suffix, 64), scopes, $2, $2, $2
-		from oauth_tokens cross join (values ('a'), ('b')) as old(suffix)
-		where tenant = $1 and kind = 'refresh'`, g.key.String(), now.Add(-30*24*time.Hour))
+		from oauth_tokens
+		cross join (values ('a'), ('b')) as old(suffix)
+		where tenant = $1
+			and kind = 'refresh'`, g.key.String(), now.Add(-30*24*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,8 +233,10 @@ func TestOAuthExpiryDuringRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.Exec(ctx, `select 1 from oauth_tokens
-		where tenant = $1 and (kind = 'refresh' or token_hash = repeat('a', 64))
+	if _, err := tx.Exec(ctx, `select 1
+		from oauth_tokens
+		where tenant = $1
+			and (kind = 'refresh' or token_hash = repeat('a', 64))
 		for update`, g.key.String()); err != nil {
 		_ = tx.Rollback(context.Background())
 		t.Fatal(err)
@@ -240,8 +256,10 @@ func TestOAuthExpiryDuringRefresh(t *testing.T) {
 	waitForLockWaiters(t, 1, nil)
 	runOAuthExpiry(t, g.key, now)
 	var remaining string
-	err = api.db.Pool.QueryRow(ctx, `select string_agg(left(token_hash, 1), '') from oauth_tokens
-		where tenant = $1 and expires_at < $2`, g.key.String(), now).Scan(&remaining)
+	err = api.db.Pool.QueryRow(ctx, `select string_agg(left(token_hash, 1), '')
+		from oauth_tokens
+		where tenant = $1
+			and expires_at < $2`, g.key.String(), now).Scan(&remaining)
 	if err != nil || remaining != "a" {
 		t.Errorf("old tokens during rotation = %q, want just the locked row a: %v", remaining, err)
 	}
@@ -254,8 +272,10 @@ func TestOAuthExpiryDuringRefresh(t *testing.T) {
 	}
 	runOAuthExpiry(t, g.key, now)
 	var old int
-	err = api.db.Pool.QueryRow(ctx, `select count(*) from oauth_tokens
-		where tenant = $1 and expires_at < $2`, g.key.String(), now).Scan(&old)
+	err = api.db.Pool.QueryRow(ctx, `select count(*)
+		from oauth_tokens
+		where tenant = $1
+			and expires_at < $2`, g.key.String(), now).Scan(&old)
 	if err != nil || old != 0 {
 		t.Errorf("old rows after releasing the lock = %d, want 0: %v", old, err)
 	}

@@ -134,24 +134,22 @@ func completeSummary(summary *ContestProfileSummary) ([]DayScore, error) {
 		summary.Activities[i].ActivityName = activity.Name
 	}
 
-	totals := []DayScore{}
+	totals := make([]DayScore, 0, len(summary.Days))
+	var bestScore float64
 	for _, day := range summary.Days {
 		summary.Score += day.Score
 		summary.LogCount += day.logCount
 
-		last := len(totals) - 1
-		if last < 0 || !totals[last].Date.Equal(day.Date) {
-			totals = append(totals, DayScore{Date: day.Date})
-			last++
+		if len(totals) > 0 && totals[len(totals)-1].Date.Equal(day.Date) {
+			continue
 		}
-		totals[last].Score += day.Score
+		totals = append(totals, DayScore{Date: day.Date, Score: float32(day.dailyTotal)})
+		if summary.BestDay == nil || day.dailyTotal > bestScore {
+			bestScore = day.dailyTotal
+			summary.BestDay = &totals[len(totals)-1]
+		}
 	}
 
 	summary.ActiveDays = len(totals)
-	for i := range totals {
-		if summary.BestDay == nil || totals[i].Score > summary.BestDay.Score {
-			summary.BestDay = &totals[i]
-		}
-	}
 	return totals, nil
 }

@@ -81,6 +81,8 @@ select
   logs.created_at::date as "date",
   logs.log_activity_id as activity_id,
   (round(sum(coalesce(logs.computed_score, logs.score)::float8) * 10000) / 10000)::real as score,
+  (round(sum(sum(coalesce(logs.computed_score, logs.score)::float8))
+    over (partition by logs.created_at::date) * 10000) / 10000)::float8 as daily_total,
   count(*) as log_count
 from logs
 cross join filters
@@ -107,6 +109,7 @@ type ProfileSummaryDaysRow struct {
 	Date       pgtype.Date
 	ActivityID int16
 	Score      float32
+	DailyTotal float64
 	LogCount   int64
 }
 
@@ -129,6 +132,7 @@ func (q *Queries) ProfileSummaryDays(ctx context.Context, arg ProfileSummaryDays
 			&i.Date,
 			&i.ActivityID,
 			&i.Score,
+			&i.DailyTotal,
 			&i.LogCount,
 		); err != nil {
 			return nil, err

@@ -83,6 +83,8 @@ select
   logs.created_at::date as "date",
   logs.log_activity_id as activity_id,
   (round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000)::real as score,
+  (round(sum(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8))
+    over (partition by logs.created_at::date) * 10000) / 10000)::float8 as daily_total,
   count(*) as log_count
 from contest_logs
 inner join logs
@@ -111,6 +113,7 @@ type ContestProfileSummaryDaysRow struct {
 	Date       pgtype.Date
 	ActivityID int16
 	Score      float32
+	DailyTotal float64
 	LogCount   int64
 }
 
@@ -133,6 +136,7 @@ func (q *Queries) ContestProfileSummaryDays(ctx context.Context, arg ContestProf
 			&i.Date,
 			&i.ActivityID,
 			&i.Score,
+			&i.DailyTotal,
 			&i.LogCount,
 		); err != nil {
 			return nil, err

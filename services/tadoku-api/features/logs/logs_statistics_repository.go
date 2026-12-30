@@ -160,6 +160,7 @@ func (r *LogsRepository) ProfileDays(
 			Date:       row.Date.Time,
 			ActivityID: int(row.ActivityID),
 			Score:      row.Score,
+			dailyTotal: row.DailyTotal,
 			logCount:   int(row.LogCount),
 		})
 	}

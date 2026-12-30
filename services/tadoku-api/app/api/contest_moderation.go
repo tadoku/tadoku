@@ -55,6 +55,16 @@ func (a *Application) ModerationParticipantLogs(
 	return a.logs.ListContestLogs(ctx, ContestLogsParameters{ContestID: contestID, UserID: &userID, Page: page})
 }
 
+func (a *Application) ModerationOriginalLog(ctx context.Context, contestID, userID, logID uuid.UUID) (*Log, error) {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return nil, err
+	}
+	if err := a.contests.RequireModerationParticipant(ctx, contestID, userID); err != nil {
+		return nil, err
+	}
+	return a.logs.FindOriginalContestLog(ctx, contestID, userID, logID)
+}
+
 type ContestAuditParameters = audit.ContestEventsParameters
 
 func (a *Application) ModerationContestAudit(

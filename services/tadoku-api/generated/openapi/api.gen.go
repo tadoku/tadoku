@@ -3477,6 +3477,9 @@ type ServerInterface interface {
 	// ModerationParticipantLogs List a registered participant's logs in this contest
 	// (GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs)
 	ModerationParticipantLogs(w http.ResponseWriter, r *http.Request, contestId openapi_types.UUID, userId openapi_types.UUID, params ModerationParticipantLogsParams)
+	// ModerationOriginalLog Read the current profile log for a participant's contest entry
+	// (GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original)
+	ModerationOriginalLog(w http.ResponseWriter, r *http.Request, contestId openapi_types.UUID, userId openapi_types.UUID, logId openapi_types.UUID)
 	// ImmersionAppFindByID Fetches a published app profile
 	// (GET /immersion/apps/{id})
 	ImmersionAppFindByID(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
@@ -5409,6 +5412,50 @@ func (siw *ServerInterfaceWrapper) ModerationParticipantLogs(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ModerationParticipantLogs(w, r, contestId, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ModerationOriginalLog operation middleware
+func (siw *ServerInterfaceWrapper) ModerationOriginalLog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "contestId" -------------
+	var contestId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "contestId", r.PathValue("contestId"), &contestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "contestId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "logId" -------------
+	var logId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "logId", r.PathValue("logId"), &logId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "logId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ModerationOriginalLog(w, r, contestId, userId, logId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8141,6 +8188,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests", wrapper.ModerationContestList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants", wrapper.ModerationParticipantList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs", wrapper.ModerationParticipantLogs)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original", wrapper.ModerationOriginalLog)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/audit", wrapper.ModerationContestAudit)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/{id}/profile/{user_id}/scores", wrapper.ImmersionContestProfileFetchScores)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/{id}/profile/{user_id}/activity", wrapper.ImmersionContestProfileFetchActivity)
@@ -11925,6 +11973,80 @@ func (response ModerationParticipantLogs503Response) VisitModerationParticipantL
 	return nil
 }
 
+type ModerationOriginalLogRequestObject struct {
+	ContestId openapi_types.UUID `json:"contestId"`
+	UserId    openapi_types.UUID `json:"userId"`
+	LogId     openapi_types.UUID `json:"logId"`
+}
+
+type ModerationOriginalLogResponseObject interface {
+	VisitModerationOriginalLogResponse(w http.ResponseWriter) error
+}
+
+type ModerationOriginalLog200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type ModerationOriginalLog200JSONResponse struct {
+	Body    ImmersionLog
+	Headers ModerationOriginalLog200ResponseHeaders
+}
+
+func (response ModerationOriginalLog200JSONResponse) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ModerationOriginalLog400Response struct {
+}
+
+func (response ModerationOriginalLog400Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ModerationOriginalLog401Response struct {
+}
+
+func (response ModerationOriginalLog401Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationOriginalLog403Response struct {
+}
+
+func (response ModerationOriginalLog403Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ModerationOriginalLog404Response struct {
+}
+
+func (response ModerationOriginalLog404Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ModerationOriginalLog503Response struct {
+}
+
+func (response ModerationOriginalLog503Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 type ImmersionAppFindByIDRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -15113,6 +15235,9 @@ type StrictServerInterface interface {
 	// ModerationParticipantLogs List a registered participant's logs in this contest
 	// (GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs)
 	ModerationParticipantLogs(ctx context.Context, request ModerationParticipantLogsRequestObject) (ModerationParticipantLogsResponseObject, error)
+	// ModerationOriginalLog Read the current profile log for a participant's contest entry
+	// (GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original)
+	ModerationOriginalLog(ctx context.Context, request ModerationOriginalLogRequestObject) (ModerationOriginalLogResponseObject, error)
 	// ImmersionAppFindByID Fetches a published app profile
 	// (GET /immersion/apps/{id})
 	ImmersionAppFindByID(ctx context.Context, request ImmersionAppFindByIDRequestObject) (ImmersionAppFindByIDResponseObject, error)
@@ -16876,6 +17001,34 @@ func (sh *strictHandler) ModerationParticipantLogs(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ModerationParticipantLogsResponseObject); ok {
 		if err := validResponse.VisitModerationParticipantLogsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ModerationOriginalLog operation middleware
+func (sh *strictHandler) ModerationOriginalLog(w http.ResponseWriter, r *http.Request, contestId openapi_types.UUID, userId openapi_types.UUID, logId openapi_types.UUID) {
+	var request ModerationOriginalLogRequestObject
+
+	request.ContestId = contestId
+	request.UserId = userId
+	request.LogId = logId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ModerationOriginalLog(ctx, request.(ModerationOriginalLogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ModerationOriginalLog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ModerationOriginalLogResponseObject); ok {
+		if err := validResponse.VisitModerationOriginalLogResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

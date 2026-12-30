@@ -66,3 +66,18 @@ func (s *server) ModerationParticipantLogs(
 		Headers: openapi.ModerationParticipantLogs200ResponseHeaders{CacheControl: pointer(privateNoStore)},
 	}, nil
 }
+
+func (s *server) ModerationOriginalLog(
+	ctx context.Context,
+	request openapi.ModerationOriginalLogRequestObject,
+) (openapi.ModerationOriginalLogResponseObject, error) {
+	log, err := s.application.ModerationOriginalLog(ctx, request.ContestId, request.UserId, request.LogId)
+	if err != nil {
+		s.logOperationError(ctx, "read original log for moderation", err)
+		return nil, err
+	}
+	return openapi.ModerationOriginalLog200JSONResponse{
+		Body:    logResponse(*log),
+		Headers: openapi.ModerationOriginalLog200ResponseHeaders{CacheControl: pointer(privateNoStore)},
+	}, nil
+}

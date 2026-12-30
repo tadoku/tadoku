@@ -1465,6 +1465,17 @@ export const zModerationParticipantLogsQuery = z.object({
  */
 export const zModerationParticipantLogsResponse = zImmersionLogs;
 
+export const zModerationOriginalLogPath = z.object({
+    contestId: z.string().guid(),
+    userId: z.string().guid(),
+    logId: z.string().guid()
+});
+
+/**
+ * Current profile values without contest registrations.
+ */
+export const zModerationOriginalLogResponse = zImmersionLog;
+
 export const zModerationContestAuditPath = z.object({
     contestId: z.string().guid()
 });

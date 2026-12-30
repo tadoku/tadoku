@@ -30,6 +30,20 @@ func (s *Service) FindContestLog(ctx context.Context, contestID, logID uuid.UUID
 	return &log, nil
 }
 
+func (s *Service) FindOriginalContestLog(ctx context.Context, contestID, userID, logID uuid.UUID) (*Log, error) {
+	log, err := s.FindLog(ctx, logID)
+	if err != nil {
+		return nil, err
+	}
+	if log.UserID != userID || !slices.ContainsFunc(log.Registrations, func(ref RegistrationReference) bool {
+		return ref.ContestID == contestID
+	}) {
+		return nil, ErrLogNotFound
+	}
+	log.Registrations = nil
+	return log, nil
+}
+
 func contestLogChanges(logID uuid.UUID, before, after []contestLogView) []contestevent.Change {
 	previous := make(map[uuid.UUID]Log, len(before))
 	for _, view := range before {

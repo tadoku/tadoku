@@ -215,6 +215,18 @@ export const zImmersionContestConfigurationOptions = zImmersionLanguages.and(zIm
     can_create_official_round: z.boolean()
 }));
 
+export const zImmersionAppProfile = z.object({
+    name: z.string(),
+    owner_id: z.string().guid(),
+    owner_display_name: z.string(),
+    scopes: z.array(z.enum([
+        'profile:read',
+        'logs:read',
+        'logs:write'
+    ])),
+    reviewed: z.boolean()
+});
+
 export const zImmersionContestBase = z.object({
     id: z.string().guid().optional(),
     title: z.string(),
@@ -868,11 +880,13 @@ export const zIdentityOAuthAppCreate = z.object({
     name: z.string().regex(/^[\s\S]{0,200}$/u),
     scopes: z.array(zIdentityOAuthScope).max(3),
     server: z.boolean(),
+    publish: z.boolean().optional(),
     redirect_uris: zIdentityOAuthRedirectUris
 });
 
 export const zIdentityOAuthAppUpdate = z.object({
     scopes: z.array(zIdentityOAuthScope).max(3),
+    publish: z.boolean().optional(),
     redirect_uris: zIdentityOAuthRedirectUris
 });
 
@@ -888,6 +902,7 @@ export const zIdentityOAuthApp = z.object({
     id: z.string().guid(),
     name: z.string(),
     client_id: z.string(),
+    published: z.boolean().optional(),
     has_secret: z.boolean(),
     scopes: z.array(zIdentityOAuthScope),
     redirect_uris: z.array(z.string()),
@@ -1661,6 +1676,15 @@ export const zImmersionProfileFetchSummaryQuery = z.object({
  * successful operation
  */
 export const zImmersionProfileFetchSummaryResponse = zImmersionProfileSummary;
+
+export const zImmersionAppFindByIdPath = z.object({
+    id: z.string().guid()
+});
+
+/**
+ * The app's public details and the permissions it can request.
+ */
+export const zImmersionAppFindByIdResponse = zImmersionAppProfile;
 
 export const zImmersionFetchLeaderboardForYearPath = z.object({
     year: z.int()

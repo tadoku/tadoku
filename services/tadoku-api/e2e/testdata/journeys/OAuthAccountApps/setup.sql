@@ -15,9 +15,9 @@ insert into sessions (token_hash, user_id, authenticated_at, expires_at, created
   ('4458ef18ed1e6d9b4aca3df642ae4e4a2ccac196ff001e453b60c5cf2859c519', '11111111-1111-4111-8111-111111111111',
    '2026-09-12 11:30:00Z', '2026-10-12 11:30:00Z', '2026-09-12 11:30:00Z');
 
-insert into oauth_apps (id, owner_user_id, name, client_id, scopes, status, approved_at, created_at) values
+insert into oauth_apps (id, owner_user_id, name, client_id, scopes, status, approved_at, created_at, published) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '22222222-2222-4222-8222-222222222222', 'Shiori', 'tdk_app_shiori',
-   '{logs:write,profile:read}', 'approved', '2026-09-01 00:00:00Z', '2026-08-30 00:00:00Z');
+   '{logs:write,profile:read}', 'approved', '2026-09-01 00:00:00Z', '2026-08-30 00:00:00Z', true);
 
 insert into oauth_grants (id, user_id, app_id, scopes, created_at, last_used_at) values
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '11111111-1111-4111-8111-111111111111',

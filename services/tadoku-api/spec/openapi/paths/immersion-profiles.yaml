@@ -356,3 +356,29 @@ paths:
       x-tadoku-exposure: public
       x-legacy-path: /users/{userId}/summary
       x-legacy-operation-id: profileFetchSummary
+  "/immersion/apps/{id}":
+    get:
+      summary: Fetches a published app profile
+      operationId: ImmersionAppFindByID
+      tags:
+        - profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The app's public details and the permissions it can request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImmersionAppProfile"
+        "404":
+          description: App unavailable
+      x-tadoku-source: Immersion
+      x-tadoku-exposure: public
+      x-legacy-path: /apps/{id}
+      x-legacy-operation-id: ImmersionAppFindByID

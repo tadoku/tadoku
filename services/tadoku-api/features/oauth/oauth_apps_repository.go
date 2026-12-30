@@ -41,6 +41,7 @@ func (r *Repository) insertApp(ctx postgres.TxContext, ownerID uuid.UUID, app Ap
 		ID:               postgres.UUID(app.ID),
 		OwnerUserID:      postgres.UUID(ownerID),
 		Name:             app.Name,
+		Published:        app.Published,
 		ClientID:         app.ClientID,
 		ClientSecretHash: postgres.NullableText(secretHash),
 		Scopes:           scopeStrings(app.Scopes),
@@ -73,6 +74,7 @@ func (r *Repository) ownedApps(ctx context.Context, ownerID uuid.UUID, id *uuid.
 		apps = append(apps, App{
 			ID:             row.ID.Bytes,
 			Name:           row.Name,
+			Published:      row.Published,
 			ClientID:       row.ClientID,
 			HasSecret:      row.HasSecret,
 			Scopes:         scopesFromStrings(row.Scopes),
@@ -83,6 +85,26 @@ func (r *Repository) ownedApps(ctx context.Context, ownerID uuid.UUID, id *uuid.
 		})
 	}
 	return apps, nil
+}
+
+func (r *Repository) publishedApp(ctx context.Context, appID uuid.UUID) (PublishedApp, bool, error) {
+	db, err := postgres.Executor(ctx, r.pool)
+	if err != nil {
+		return PublishedApp{}, false, err
+	}
+	row, err := queries.New(db).FindPublishedApp(ctx, postgres.UUID(appID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return PublishedApp{}, false, nil
+	}
+	if err != nil {
+		return PublishedApp{}, false, err
+	}
+	return PublishedApp{
+		Name:     row.Name,
+		OwnerID:  row.OwnerUserID.Bytes,
+		Scopes:   scopesFromStrings(row.Scopes),
+		Reviewed: row.Reviewed,
+	}, true, nil
 }
 
 func (r *Repository) lockOwnedApp(ctx postgres.TxContext, ownerID, appID uuid.UUID) (lockedApp, error) {
@@ -113,6 +135,7 @@ func (r *Repository) updateAppSettings(
 	appID uuid.UUID,
 	scopes []Scope,
 	redirectURIs []string,
+	publish bool,
 ) error {
 	q, err := r.queries(ctx)
 	if err != nil {
@@ -123,6 +146,7 @@ func (r *Repository) updateAppSettings(
 		ID:           postgres.UUID(appID),
 		Scopes:       scopeStrings(scopes),
 		RedirectUris: redirectURIs,
+		Publish:      publish,
 	})
 }
 

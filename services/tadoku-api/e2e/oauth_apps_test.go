@@ -187,6 +187,43 @@ func TestOAuthAccountApps(t *testing.T) {
 	}
 }
 
+func TestOAuthAppPublication(t *testing.T) {
+	g := startOAuthGateway(t)
+	owner := g.user(true)
+	cookie := g.signIn(owner)
+	other := g.signIn(g.user(true))
+
+	const apps = "/api/internal/identity/oauth/apps"
+	const profiles = "/api/internal/immersion/apps/"
+	const settings = `"scopes":["logs:write"],"redirect_uris":["https://example.com/callback"]`
+	g.account("private by default", "POST", apps, cookie,
+		`{"name":"PageTurn","server":true,`+settings+`}`, 201, `"published":false`)
+	id, _ := g.clientID("PageTurn")
+	profile := profiles + id
+	publish := `{"publish":true,` + settings + `}`
+	g.account("other account cannot publish", "PUT", apps+"/"+id, other, publish, 404, "")
+	g.check("private app", "GET", profile, "", "", "", 404, "")
+	g.account("publish existing app", "PUT", apps+"/"+id, cookie, publish, 200, `"published":true`)
+	g.check("guest sees published app", "GET", profile, "", "", "", 200, `"name":"PageTurn"`)
+
+	g.account("ordinary edit keeps publication", "PUT", apps+"/"+id, cookie,
+		`{"scopes":["profile:read"],"redirect_uris":[]}`, 200, `"published":true`)
+	g.check("current permissions", "GET", profile, "", "", "", 200, `"scopes":["profile:read"]`)
+	for _, status := range []string{"suspended", "rejected"} {
+		moderate(t, id, status, "Private reason")
+		g.check(status, "GET", profile, "", "", "", 404, "")
+	}
+	moderate(t, id, "approved", "")
+	g.check("reviewed app", "GET", profile, "", "", "", 200, `"reviewed":true`)
+	g.account("delete published app", "DELETE", apps+"/"+id, cookie, "", 204, "")
+	g.check("deleted app", "GET", profile, "", "", "", 404, "")
+
+	g.account("publish at registration", "POST", apps, cookie,
+		`{"name":"Bookworm","server":false,"publish":true,`+settings+`}`, 201, `"published":true`)
+	id, _ = g.clientID("Bookworm")
+	g.check("new public app", "GET", profiles+id, "", "", "", 200, `"name":"Bookworm"`)
+}
+
 func moderate(t *testing.T, appID, status, reason string) {
 	t.Helper()
 	_, err := api.db.Pool.Exec(t.Context(), `update oauth_apps

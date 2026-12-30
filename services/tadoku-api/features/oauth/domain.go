@@ -124,6 +124,7 @@ func (AppRejected) appStatus()    {}
 
 // App is an app as its owner sees it. ConnectedUsers counts its active grants.
 type App struct {
+	Published      bool
 	ID             uuid.UUID
 	Name           string
 	ClientID       string
@@ -137,16 +138,26 @@ type App struct {
 
 // NewApp is a developer's form for a new app. A Server app gets a client secret, which it must send for tokens.
 type NewApp struct {
+	Publish      bool
 	Name         string
 	Scopes       []string
 	Server       bool
 	RedirectURIs []string
 }
 
-// AppChange replaces an app's scopes and redirect URLs.
+// AppChange replaces an app's scopes and redirect URLs. Publish makes its profile public until deletion.
 type AppChange struct {
+	Publish      bool
 	Scopes       []string
 	RedirectURIs []string
+}
+
+// PublishedApp contains only the details that may appear on an active app's public page.
+type PublishedApp struct {
+	Name     string
+	OwnerID  uuid.UUID
+	Scopes   []Scope
+	Reviewed bool
 }
 
 // CreatedApp carries the only copy of a server app's client secret; Secret is empty for an app without one. Jobs

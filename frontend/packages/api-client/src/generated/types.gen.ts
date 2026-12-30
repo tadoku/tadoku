@@ -278,6 +278,14 @@ export type ImmersionProfileSummary = {
     tags: Array<ImmersionContestProfileSummaryTag>;
 };
 
+export type ImmersionAppProfile = {
+    name: string;
+    owner_id: string;
+    owner_display_name: string;
+    scopes: Array<'profile:read' | 'logs:read' | 'logs:write'>;
+    reviewed: boolean;
+};
+
 export type ImmersionContestBase = {
     id?: string;
     title: string;
@@ -1045,6 +1053,10 @@ export type IdentityOAuthAppCreate = {
      * The app keeps a client secret and must send it to get tokens.
      */
     server: boolean;
+    /**
+     * Publish the app name, developer profile, review status and permissions. Publication is permanent until deletion.
+     */
+    publish?: boolean;
     redirect_uris: IdentityOAuthRedirectUris;
 };
 
@@ -1053,6 +1065,10 @@ export type IdentityOAuthAppUpdate = {
      * Adding a scope asks each user for consent the next time the app requests it; removing one ends it for every connection on its next request.
      */
     scopes: Array<IdentityOAuthScope>;
+    /**
+     * Publish the app name, developer profile, review status and permissions. Publication is permanent until deletion.
+     */
+    publish?: boolean;
     redirect_uris: IdentityOAuthRedirectUris;
 };
 
@@ -1068,6 +1084,10 @@ export type IdentityOAuthApp = {
     id: string;
     name: string;
     client_id: string;
+    /**
+     * An absent value means the app is private.
+     */
+    published?: boolean;
     has_secret: boolean;
     scopes: Array<IdentityOAuthScope>;
     redirect_uris: Array<string>;
@@ -3368,6 +3388,31 @@ export type ImmersionProfileFetchSummaryResponses = {
 };
 
 export type ImmersionProfileFetchSummaryResponse = ImmersionProfileFetchSummaryResponses[keyof ImmersionProfileFetchSummaryResponses];
+
+export type ImmersionAppFindByIdData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/immersion/apps/{id}';
+};
+
+export type ImmersionAppFindByIdErrors = {
+    /**
+     * App unavailable
+     */
+    404: unknown;
+};
+
+export type ImmersionAppFindByIdResponses = {
+    /**
+     * The app's public details and the permissions it can request.
+     */
+    200: ImmersionAppProfile;
+};
+
+export type ImmersionAppFindByIdResponse = ImmersionAppFindByIdResponses[keyof ImmersionAppFindByIdResponses];
 
 export type ImmersionFetchLeaderboardForYearData = {
     body?: never;

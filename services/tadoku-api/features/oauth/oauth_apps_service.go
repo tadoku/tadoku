@@ -49,6 +49,7 @@ func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewA
 	created := CreatedApp{App: App{
 		ID:           uuidx.New(ctx),
 		Name:         name,
+		Published:    form.Publish,
 		ClientID:     clientIDPrefix + base64.RawURLEncoding.EncodeToString(clientID[:]),
 		HasSecret:    form.Server,
 		Scopes:       scopes,
@@ -83,6 +84,17 @@ func (s *Service) CreateApp(ctx postgres.TxContext, ownerID uuid.UUID, form NewA
 func Announced(ctx context.Context) bool {
 	key, _ := tenant.FromContext(ctx)
 	return key == tenant.Production()
+}
+
+func (s *Service) PublishedApp(ctx context.Context, appID uuid.UUID) (PublishedApp, error) {
+	app, found, err := s.repository.publishedApp(ctx, appID)
+	if err != nil {
+		return PublishedApp{}, err
+	}
+	if !found {
+		return PublishedApp{}, errAppNotFound
+	}
+	return app, nil
 }
 
 func (s *Service) OwnedApps(ctx context.Context, ownerID uuid.UUID) ([]App, error) {
@@ -120,7 +132,7 @@ func (s *Service) UpdateApp(ctx postgres.TxContext, ownerID, appID uuid.UUID, ch
 		return App{}, errAppNotActive
 	}
 
-	if err := s.repository.updateAppSettings(ctx, appID, scopes, redirectURIs); err != nil {
+	if err := s.repository.updateAppSettings(ctx, appID, scopes, redirectURIs, change.Publish); err != nil {
 		return App{}, err
 	}
 	return s.OwnedApp(ctx, ownerID, appID)

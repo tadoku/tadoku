@@ -11,7 +11,7 @@ where tenant = current_setting('tadoku.tenant')
   and owner_user_id = @owner_user_id;
 
 -- name: InsertApp :exec
-insert into oauth_apps (id, owner_user_id, name, client_id, client_secret_hash, scopes, redirect_uris, created_at)
+insert into oauth_apps (id, owner_user_id, name, client_id, client_secret_hash, scopes, redirect_uris, published, created_at)
 values (
   @id,
   @owner_user_id,
@@ -20,6 +20,7 @@ values (
   sqlc.narg('client_secret_hash'),
   @scopes::text[],
   @redirect_uris::text[],
+  @published,
   @created_at
 );
 
@@ -31,6 +32,7 @@ select
   (oauth_apps.client_secret_hash is not null)::boolean as has_secret,
   oauth_apps.scopes,
   oauth_apps.redirect_uris,
+  oauth_apps.published,
   oauth_apps.status,
   oauth_apps.status_reason,
   oauth_apps.status_changed_at,
@@ -48,6 +50,14 @@ where oauth_apps.tenant = current_setting('tadoku.tenant')
   and (sqlc.narg('id')::uuid is null or oauth_apps.id = sqlc.narg('id')::uuid)
 order by oauth_apps.created_at desc, oauth_apps.id;
 
+-- name: FindPublishedApp :one
+select name, owner_user_id, scopes, (status = 'approved')::boolean as reviewed
+from oauth_apps
+where tenant = current_setting('tadoku.tenant')
+  and id = @id
+  and published
+  and status in ('needs_review', 'approved');
+
 -- name: LockOwnedApp :one
 select name, status, status_reason, status_changed_at, (client_secret_hash is not null)::boolean as has_secret
 from oauth_apps
@@ -59,7 +69,8 @@ for update;
 -- name: UpdateAppSettings :exec
 update oauth_apps
 set scopes = @scopes::text[],
-  redirect_uris = @redirect_uris::text[]
+  redirect_uris = @redirect_uris::text[],
+  published = published or @publish::boolean
 where tenant = current_setting('tadoku.tenant')
   and id = @id;
 

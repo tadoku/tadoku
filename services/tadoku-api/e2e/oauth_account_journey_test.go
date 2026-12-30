@@ -8,15 +8,15 @@ import (
 )
 
 // TestOAuthAccountAppsJourney manages an app in Your apps, answers an authorize request, enters an unknown device
-// code and removes a connection in Connected apps with oauth-apps on for Reader One. TestOAuthAccountApps covers the
+// code and removes a connection in Connected apps with oauth-apps on for both owners. TestOAuthAccountApps covers the
 // refusals through Oathkeeper. The scenario's test tenant queues no Discord notice for the created app;
 // TestOAuthAppNotice covers production.
 func TestOAuthAccountAppsJourney(t *testing.T) {
 	runScenarioJourneyWithSetup(t, api.handler, "OAuthAccountApps", func(t *testing.T, s *fixtureScenario) {
-		err := flipt.Grant(s.tenant(t, primaryRole).Key(), featureflags.OauthApps,
-			"11111111-1111-4111-8111-111111111111")
-		if err != nil {
-			t.Fatal(err)
+		for _, owner := range []string{"11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"} {
+			if err := flipt.Grant(s.tenant(t, primaryRole).Key(), featureflags.OauthApps, owner); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}, nil, []step{
 		{request: "no_apps", as: guest, want: http.StatusOK},
@@ -42,5 +42,7 @@ func TestOAuthAccountAppsJourney(t *testing.T) {
 		{request: "device_unknown_code", as: guest, want: http.StatusBadRequest},
 		{request: "decide_unknown_device_code", as: guest, want: http.StatusBadRequest},
 		{verify: "no_app_notice"},
+		{request: "deleted_profile", as: guest, want: http.StatusNotFound},
+		{request: "published_profile", as: guest, want: http.StatusOK},
 	})
 }

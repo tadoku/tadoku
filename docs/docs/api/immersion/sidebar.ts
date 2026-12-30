@@ -262,6 +262,12 @@ const sidebar: SidebarsConfig = {
           label: "Summarizes a user's logs across all years or one UTC year",
           className: "api-method get",
         },
+        {
+          type: "doc",
+          id: "api/immersion/immersion-app-find-by-id",
+          label: "Fetches a published app profile",
+          className: "api-method get",
+        },
       ],
     },
     {

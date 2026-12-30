@@ -77,6 +77,9 @@ components:
         server:
           description: The app keeps a client secret and must send it to get tokens.
           type: boolean
+        publish:
+          description: Publish the app name, developer profile, review status and permissions. Publication is permanent until deletion.
+          type: boolean
         redirect_uris:
           $ref: '#/components/schemas/IdentityOAuthRedirectURIs'
       required:
@@ -95,6 +98,9 @@ components:
           maxItems: 3
           items:
             $ref: '#/components/schemas/IdentityOAuthScope'
+        publish:
+          description: Publish the app name, developer profile, review status and permissions. Publication is permanent until deletion.
+          type: boolean
         redirect_uris:
           $ref: '#/components/schemas/IdentityOAuthRedirectURIs'
       required:
@@ -122,6 +128,9 @@ components:
           type: string
         client_id:
           type: string
+        published:
+          description: An absent value means the app is private.
+          type: boolean
         has_secret:
           type: boolean
         scopes:

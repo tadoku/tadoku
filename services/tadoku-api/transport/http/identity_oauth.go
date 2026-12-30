@@ -31,6 +31,7 @@ func (s *server) IdentityOAuthAppCreate(
 	var form api.OAuthNewApp
 	if request.Body != nil {
 		form = api.OAuthNewApp{
+			Publish:      request.Body.Publish != nil && *request.Body.Publish,
 			Name:         request.Body.Name,
 			Scopes:       oauthScopes(request.Body.Scopes),
 			Server:       request.Body.Server,
@@ -70,6 +71,7 @@ func (s *server) IdentityOAuthAppUpdate(
 	var change api.OAuthAppChange
 	if request.Body != nil {
 		change = api.OAuthAppChange{
+			Publish:      request.Body.Publish != nil && *request.Body.Publish,
 			Scopes:       oauthScopes(request.Body.Scopes),
 			RedirectURIs: request.Body.RedirectUris,
 		}
@@ -150,6 +152,7 @@ func identityCookies(ctx context.Context) api.IdentityCookieHeader {
 
 func oauthApp(app api.OAuthApp) openapi.IdentityOAuthApp {
 	wire := openapi.IdentityOAuthApp{
+		Published:      pointer(app.Published),
 		Id:             app.ID,
 		Name:           app.Name,
 		ClientId:       app.ClientID,

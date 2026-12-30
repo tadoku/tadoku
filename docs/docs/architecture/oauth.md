@@ -79,6 +79,17 @@ and token. Client secrets never expire; regenerating one replaces it.
 Codes, tokens and client secrets are random opaque values of which only the
 SHA-256 hash is stored, as for sessions and email access tokens.
 
+## Published apps
+
+An owner can set `publish: true` when registering or updating an app. Apps
+start private by default. Once published, an app stays published until deletion.
+Publication alone gives no permission to display the app on a learner's logs.
+
+Anyone can read `/api/internal/immersion/apps/{id}` when the owner has
+`oauth-apps` enabled. It returns only the published app's name, its owner's
+profile ID and display name, whether Tadoku reviewed it and the scopes it
+can request. Private, suspended, rejected and deleted apps return 404.
+
 ## Apps and connections
 
 Your apps and Connected apps in authv2 call the `/identity/oauth/` operations

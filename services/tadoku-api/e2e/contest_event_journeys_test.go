@@ -93,6 +93,13 @@ func TestContestEventFrozenScoresJourney(t *testing.T) {
 		{request: "closed_contest_content_event", as: guest, want: http.StatusOK},
 		{request: "closed_preview_new_content_frozen_score", as: guest, want: http.StatusOK},
 		{request: "open_preview_current_score", as: guest, want: http.StatusOK},
+		{request: "edit_profile_description", as: admin, want: http.StatusOK},
+		{request: "corrected_copy_silent", as: guest, want: http.StatusOK},
+		{request: "contest_descriptions", as: guest, want: http.StatusOK},
+		{request: "participant_descriptions", as: guest, want: http.StatusOK},
+		{request: "cleared_description", as: guest, want: http.StatusOK},
+		{request: "other_contest_inherits_profile", as: guest, want: http.StatusOK},
+		{request: "replaced_description", as: guest, want: http.StatusOK},
 	}
 	for index := range steps {
 		steps[index].at = fixtureInstant.Add(time.Duration(index) * time.Second)

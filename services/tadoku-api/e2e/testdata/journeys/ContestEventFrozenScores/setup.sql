@@ -70,6 +70,7 @@ select v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.m
 from (values
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'pages', 10, 1, 40),
   ('f0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000001', 'pages', 10, 1, 20),
+  ('f0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000002', 'pages', 5, 1, 10),
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000002', 'pages', 5, 1, 20),
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000003', 'pages', 3, 1, 12)
 ) as v (contest_id, log_id, unit_key, amount, modifier, computed_score)
@@ -106,3 +107,11 @@ where logs.tenant = contest_logs.tenant
   and logs.id = contest_logs.log_id
   and (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags, contest_logs.log_deleted_at)
     is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at);
+
+update contest_logs
+set corrected_at = '2026-09-09',
+  corrected_description = case
+    when log_id = 'd0000000-0000-4000-8000-000000000003' then 'Contest description'
+  end
+where contest_id = 'f0000000-0000-4000-8000-000000000001'
+  and log_id in ('d0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000003');

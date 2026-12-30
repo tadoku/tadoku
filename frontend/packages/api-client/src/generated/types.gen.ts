@@ -393,6 +393,19 @@ export type ImmersionLeaderboard = ImmersionPaginatedList & {
     entries: Array<ImmersionLeaderboardEntry>;
 };
 
+export type ModerationParticipants = ImmersionPaginatedList & {
+    participants: Array<ModerationParticipant>;
+};
+
+export type ModerationParticipant = {
+    user_id: string;
+    display_name: string;
+    language_codes: Array<string>;
+    rank: number;
+    score: number;
+    log_count: number;
+};
+
 /**
  * The totals, days and best day apply every filter. Each breakdown (languages, activities, tags) applies every filter except its own, so it lists the alternatives to the values selected in that filter.
  */
@@ -2518,6 +2531,54 @@ export type ModerationContestListResponses = {
 };
 
 export type ModerationContestListResponse = ModerationContestListResponses[keyof ModerationContestListResponses];
+
+export type ModerationParticipantListData = {
+    body?: never;
+    path: {
+        contestId: string;
+    };
+    query?: {
+        /**
+         * Case-insensitive substring of the display name.
+         */
+        query?: string;
+        page?: number;
+        page_size?: number;
+    };
+    url: '/immersion/admin/contests/{contestId}/moderation/participants';
+};
+
+export type ModerationParticipantListErrors = {
+    /**
+     * Invalid contest ID or query
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Administrator role required
+     */
+    403: unknown;
+    /**
+     * Contest not found or contest moderation is disabled for the caller
+     */
+    404: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationParticipantListResponses = {
+    /**
+     * Participants and their scores, log counts and registered languages.
+     */
+    200: ModerationParticipants;
+};
+
+export type ModerationParticipantListResponse = ModerationParticipantListResponses[keyof ModerationParticipantListResponses];
 
 export type ImmersionContestProfileFetchScoresData = {
     body?: never;

@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
@@ -467,4 +469,23 @@ func (s *Service) ListUserOrganizing(
 	}
 	page.NextPageToken = parameters.Page.NextToken(page.TotalSize)
 	return page, nil
+}
+
+func (s *Service) ListModerationParticipants(
+	ctx context.Context,
+	params ParticipantListParameters,
+) (*ParticipantList, error) {
+	if utf8.RuneCountInString(params.Query) > 255 {
+		return nil, errx.NewInvalidInputError("query must be at most 255 characters")
+	}
+	params.Query = strings.TrimSpace(params.Query)
+	participants, total, err := s.contests.ListModerationParticipants(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	return &ParticipantList{
+		Participants:  participants,
+		TotalSize:     total,
+		NextPageToken: params.Page.NextToken(total),
+	}, nil
 }

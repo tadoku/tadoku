@@ -42,6 +42,7 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'GET /immersion/contests/configuration-options': { 200: true },
   'GET /immersion/admin/contests': { 200: true },
   'GET /immersion/admin/contests/{contestId}/moderation/participants': { 200: true },
+  'GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration-preview': { 200: true },
   'GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs': { 200: true },
   'GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original': { 200: true },
   'POST /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/score-preview': { 200: true },

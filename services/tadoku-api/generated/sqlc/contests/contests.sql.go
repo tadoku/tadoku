@@ -1347,6 +1347,36 @@ func (q *Queries) ListYearlyContestRegistrations(ctx context.Context, arg ListYe
 	return items, nil
 }
 
+const previewRegistrationWithdrawals = `-- name: PreviewRegistrationWithdrawals :one
+select
+  count(*) as log_count,
+  coalesce(round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000, 0)::float8 as score
+from contest_logs
+inner join logs on logs.id = contest_logs.log_id
+where contest_logs.contest_id = $1
+  and logs.user_id = $2
+  and logs.language_code = any($3::varchar[])
+  and logs.deleted_at is null
+`
+
+type PreviewRegistrationWithdrawalsParams struct {
+	ContestID     pgtype.UUID
+	UserID        pgtype.UUID
+	LanguageCodes []string
+}
+
+type PreviewRegistrationWithdrawalsRow struct {
+	LogCount int64
+	Score    float64
+}
+
+func (q *Queries) PreviewRegistrationWithdrawals(ctx context.Context, arg PreviewRegistrationWithdrawalsParams) (PreviewRegistrationWithdrawalsRow, error) {
+	row := q.db.QueryRow(ctx, previewRegistrationWithdrawals, arg.ContestID, arg.UserID, arg.LanguageCodes)
+	var i PreviewRegistrationWithdrawalsRow
+	err := row.Scan(&i.LogCount, &i.Score)
+	return i, err
+}
+
 const upsertContestRegistration = `-- name: UpsertContestRegistration :exec
 insert into contest_registrations (
   id,

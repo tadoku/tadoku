@@ -42,6 +42,26 @@ func (a *Application) ModerationParticipantList(
 	return a.contests.ListModerationParticipants(ctx, params)
 }
 
+type RegistrationImpact = contests.RegistrationImpact
+
+func (a *Application) ModerationRegistrationPreview(
+	ctx context.Context,
+	userID uuid.UUID,
+	params ContestRegistrationUpsertParameters,
+) (RegistrationImpact, error) {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return RegistrationImpact{}, err
+	}
+	change, err := a.contests.PrepareRegistration(ctx, userID, params)
+	if err != nil {
+		return RegistrationImpact{}, err
+	}
+	if err := a.languages.RequireExistingLanguages(ctx, params.LanguageCodes); err != nil {
+		return RegistrationImpact{}, err
+	}
+	return a.contests.PreviewRegistration(ctx, change)
+}
+
 func (a *Application) ModerationParticipantLogs(
 	ctx context.Context,
 	contestID, userID uuid.UUID,

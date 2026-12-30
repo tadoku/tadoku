@@ -2610,6 +2610,56 @@ export type ModerationParticipantListResponses = {
 
 export type ModerationParticipantListResponse = ModerationParticipantListResponses[keyof ModerationParticipantListResponses];
 
+export type ModerationRegistrationPreviewData = {
+    body?: never;
+    path: {
+        contestId: string;
+        userId: string;
+    };
+    query: {
+        /**
+         * Proposed registration languages. Repeat for each language to keep or add.
+         */
+        language: Array<string>;
+    };
+    url: '/immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration-preview';
+};
+
+export type ModerationRegistrationPreviewErrors = {
+    /**
+     * Invalid ID or proposed languages
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Administrator role required
+     */
+    403: unknown;
+    /**
+     * Contest or registration not found, or contest moderation is disabled for the caller
+     */
+    404: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationRegistrationPreviewResponses = {
+    /**
+     * Entries and points that would leave this contest.
+     */
+    200: {
+        removed_log_count: number;
+        removed_score: number;
+    };
+};
+
+export type ModerationRegistrationPreviewResponse = ModerationRegistrationPreviewResponses[keyof ModerationRegistrationPreviewResponses];
+
 export type ModerationParticipantLogsData = {
     body?: never;
     path: {

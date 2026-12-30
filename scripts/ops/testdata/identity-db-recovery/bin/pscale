@@ -13,6 +13,8 @@ case "$1 $2" in
     if [[ -e $STUB/wait ]]; then
       printf '{"id":"branch-%s","name":"%s","production":false,"ready":false}\n' "$4" "$4"
     else
+      # A previous role request can complete while the operator waits for readiness.
+      if [[ -e $STUB/$4.pending ]]; then mv "$STUB/$4.pending" "$STUB/$4.role"; fi
       jq -n --arg b "$4" --arg id "${BRANCH_ID:-branch-$4}" '{id: $id, name: $b, production: ($b == "main"), ready: true}'
     fi ;;
   "backup list")

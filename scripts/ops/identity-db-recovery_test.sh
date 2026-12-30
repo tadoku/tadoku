@@ -126,10 +126,12 @@ check "retry credential works" "$tool" integrity --incident "$STUB/retry"
 touch "$STUB/lost-role"
 check "incomplete credentials are rejected" refused lost --execute
 rm "$STUB/lost-role"
+mv "$STUB/output" "$STUB/earlier-output"
+mv "$STUB/lost.role" "$STUB/lost.pending"
 check "an existing role needs manual recovery" refused lost --execute
 check "operator sees the manual recovery instruction" grep -qi 'manual recovery' "$STUB/output"
 check "no second role was created" test "$(grep -c 'role create tadoku lost ' "$STUB/calls")" = 1
 check "no partial credential" test ! -e "$STUB/lost/role.json"
-check "provider credentials never appear in output or logs" bash -c '! grep -q stub-role-password "$@"' _ "$STUB/output" "$STUB"/*/commands.log
+check "provider credentials never appear in output or logs" bash -c '! grep -q stub-role-password "$@"' _ "$STUB"/*output "$STUB"/*/commands.log
 [[ $failures -eq 0 ]] && echo "identity-db-recovery: all cases pass"
 exit "$failures"

@@ -63,7 +63,7 @@ export function LogEntries({ logs, total, page, pageHref, localPaging, empty, sh
               <span aria-current="page" aria-label={`Page ${page} of ${pages}`}>Page {page} of {pages}</span>
             </nav>
           ) : localPaging ? (
-            <Pagination {...pager} renderLink={props => renderLink({ ...props, resetScroll: false })} />
+            <Pagination {...pager} renderLink={props => renderLink({ ...props, preload: false, resetScroll: false })} />
           ) : <PageNumbers {...pager} />}
         </div>
       ) : null}

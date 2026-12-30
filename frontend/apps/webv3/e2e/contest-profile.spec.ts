@@ -146,7 +146,13 @@ test('paging keeps the range with the rows and retries a failed read inside Logs
   await hydrated(page)
   const first = await logLinks(page).allTextContents()
   const logs = page.getByRole('region', { name: 'Logs', exact: true })
-  const pending = await holdLogRead(page, () => logs.getByRole('link', { name: 'Next page' }).click())
+  const next = logs.getByRole('link', { name: 'Next page' })
+  const pending = await holdLogRead(page, async () => {
+    await next.focus()
+    // Stay focused past the router's intent delay. A preload would put this read in the route loader.
+    await page.waitForTimeout(300)
+    await next.press('Enter')
+  })
   await expect(logs.getByText(`1–25 of ${profile.total} logs`)).toBeVisible()
   await expect(logs.getByLabel('Page 1 of 2')).toHaveAttribute('aria-current', 'page')
   await expect(logLinks(page)).toHaveText(first)

@@ -114,9 +114,10 @@ jobs:
           sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
           bounded 120 apt-get --fix-broken install -y
           install 600
+      # Reruns keep the same run ID and commit, even when the heap job is not rerun.
       - name: Load the PR image from the heap job
         id: shared
-        if: env.CANDIDATE == '' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1'
+        if: env.CANDIDATE == '' && github.event_name == 'pull_request' && !github.event.pull_request.draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

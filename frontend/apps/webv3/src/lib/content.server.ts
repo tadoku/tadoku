@@ -62,11 +62,10 @@ export async function readPosts(page: number): Promise<Read<BlogPage>> {
   return { ok: true, data: { posts, total: data.total_size, leadExcerpt } }
 }
 
-const renderMarkdown = (content: string) => renderToStaticMarkup(createElement(Markdown, { children: content }))
-
 /** Read the article’s text without images or code blocks, keeping inline code and punctuation. */
 function excerpt(markdown: string, maxLength: number): string {
-  const article = purify.sanitize(renderMarkdown(markdown), { RETURN_DOM_FRAGMENT: true })
+  const html = renderToStaticMarkup(createElement(Markdown, { children: markdown }))
+  const article = purify.sanitize(html, { RETURN_DOM_FRAGMENT: true })
   for (const element of article.querySelectorAll('img, pre, br')) element.replaceWith(' ')
   const text = article.textContent.replace(/\s+/g, ' ').trim()
   if (text.length <= maxLength) return text
@@ -87,6 +86,6 @@ export async function readAnnouncements(): Promise<Announcement[] | null> {
 
 /** An announcement's Markdown, sanitized by its renderer as post Markdown is. */
 const announcementHtml = (content: string) =>
-  purify.sanitize(renderMarkdown(content)) as SanitizedHtml
+  purify.sanitize(renderToStaticMarkup(createElement(Markdown, { children: content }))) as SanitizedHtml
 
 const tones = { info: 'information', success: 'success', warning: 'warning', error: 'danger' } as const

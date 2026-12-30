@@ -46,11 +46,20 @@ const slots = modal();
 const popupClassName = cn(surface({ tone: "overlay", elevation: "showcase" }), slots.popup());
 
 type ModalInteractionType = "mouse" | "touch" | "pen" | "keyboard" | "";
-const firstField = ':is(input:not([type="hidden"]), select, textarea):not(:disabled, [tabindex^="-"])';
 type ModalInitialFocus =
   | boolean
   | RefObject<HTMLElement | null>
   | ((openType: ModalInteractionType) => boolean | HTMLElement | null | void);
+
+function firstField(popup: HTMLElement | null) {
+  const fields = popup?.querySelectorAll<HTMLElement>('input:not([type="hidden"]), select, textarea, .paper-toggle-select__option');
+  return Array.from(fields ?? []).find(field =>
+    field.tabIndex >= 0 && !field.matches(":disabled") && !field.closest("[inert]") &&
+    // Radios match :indeterminate when their group has no selection.
+    !field.matches('input[type="radio"]:not(:checked, :indeterminate)') &&
+    field.checkVisibility?.({ visibilityProperty: true }) !== false
+  );
+}
 
 /** The dialog's footer: a confirmation Paper runs, application-owned content, or none. */
 export type ModalFooter =
@@ -186,7 +195,7 @@ export function Modal({
             className={popupClassName}
             initialFocus={initialFocus ?? ((openType) => {
               if (openType === "touch") return footer.kind === "confirm" ? cancelRef.current : popupRef.current;
-              return popupRef.current?.querySelector<HTMLElement>(firstField)
+              return firstField(popupRef.current)
                 ?? (footer.kind === "confirm" ? cancelRef.current : true);
             })}
           >

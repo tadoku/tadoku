@@ -23,6 +23,8 @@ export function Login({ search }: { readonly search: AccountSearch }) {
   const next = continuation(search.return_to, origin)
   // A privileged page sent this signed-in visitor back for a fresh login.
   const reauth = search.reauth ? session.account : null
+  const destination = reauth && next ? new URL(next) : null
+  const deleting = destination?.origin === origin && destination.pathname === '/delete-account'
   const { form, formProps, fieldId, pending, problem } = useAccountForm({
     operation: 'login',
     id: 'login',
@@ -33,14 +35,14 @@ export function Login({ search }: { readonly search: AccountSearch }) {
 
   return (
     <CardPage
-      title={!reauth ? 'Log in' : next?.includes('delete-account') ? 'Confirm account deletion' : 'Confirm it’s you'}
-      footer={reauth ? (next?.includes('delete-account') ? <a href="/settings">Keep my account</a> : undefined) : <>New to Tadoku? <a href={withReturnTo('/register', next)}>Create an account</a></>}
+      title={!reauth ? 'Log in' : deleting ? 'Confirm account deletion' : 'Confirm it’s you'}
+      footer={reauth ? (deleting ? <a href="/settings">Keep my account</a> : undefined) : <>New to Tadoku? <a href={withReturnTo('/register', next)}>Create an account</a></>}
     >
       <form.AppForm>
         <form.Form {...formProps} className="grid min-w-0 gap-5">
           {reauth ? (
-            <Flash variant={next?.includes('delete-account') ? 'danger' : 'information'} role="status" icon={next?.includes('delete-account') ? <ExclamationTriangleIcon className={iconClassName()} /> : <InformationCircleIcon className={iconClassName()} />}>
-              Enter your password to continue.{next?.includes('delete-account') ? ' Deleting your account can’t be undone.' : ''}
+            <Flash variant={deleting ? 'danger' : 'information'} role="status" icon={deleting ? <ExclamationTriangleIcon className={iconClassName()} /> : <InformationCircleIcon className={iconClassName()} />}>
+              Enter your password to continue.{deleting ? ' Deleting your account can’t be undone.' : ''}
             </Flash>
           ) : <SignedInNotice />}
           <ReturnTo value={next} />
@@ -51,7 +53,7 @@ export function Login({ search }: { readonly search: AccountSearch }) {
           <form.AppField name="password" validators={{ onChange: ({ value }) => value ? undefined : 'Enter your password.' }}>
             {field => <field.Input id={fieldId('password')} label="Password" type="password" autoComplete="current-password" required />}
           </form.AppField>
-          <Button type="submit" variant={reauth && next?.includes('delete-account') ? 'destructive' : undefined} fullWidth loading={pending} loadingLabel="Logging in">{reauth ? (next?.includes('delete-account') ? 'Continue to deletion' : 'Continue') : 'Log in'}</Button>
+          <Button type="submit" variant={deleting ? 'destructive' : undefined} fullWidth loading={pending} loadingLabel="Logging in">{reauth ? (deleting ? 'Continue to deletion' : 'Continue') : 'Log in'}</Button>
           <FormProblem problem={problem} />
           <a className={touchTarget({ className: 'justify-self-center text-sm' })} href={withReturnTo('/recovery', next)}>Forgot your password?</a>
         </form.Form>

@@ -70,6 +70,25 @@ async function expectFreshLoginBanner(page: Page, email: string) {
   await expect(page.getByLabel('Email')).toHaveValue(email)
 }
 
+test('only a return to the account deletion page warns about deletion', async ({ browser }, testInfo) => {
+  const { authv2 } = origins(testInfo)
+  const page = await newPage(browser, testInfo)
+  const account = disposable()
+  await register(page, account)
+
+  const confirm = (path: string) => page.goto(`/login?reauth=1&return_to=${encodeURIComponent(authv2 + path)}`)
+  await confirm('/oauth/authorize?state=delete-account-help')
+  await expect(page.getByRole('heading', { name: 'Confirm it’s you' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible()
+  await expect(page.getByText(/Deleting your account/)).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Keep my account' })).toHaveCount(0)
+
+  await confirm(`/delete-account?return_to=${encodeURIComponent(authv2 + '/settings')}`)
+  await expectFreshLoginBanner(page, account.email)
+  await expect(page.getByRole('button', { name: 'Continue to deletion' })).toBeVisible()
+  await page.context().close()
+})
+
 test('Settings links quietly to the delete page, and guests log in before it', async ({ browser }, testInfo) => {
   const { authv2, main } = origins(testInfo)
   const destination = `${main}/pages/dev-welcome?w2=delete`

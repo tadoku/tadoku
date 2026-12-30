@@ -1432,6 +1432,21 @@ export const zModerationParticipantListQuery = z.object({
  */
 export const zModerationParticipantListResponse = zModerationParticipants;
 
+export const zModerationParticipantLogsPath = z.object({
+    contestId: z.string().guid(),
+    userId: z.string().guid()
+});
+
+export const zModerationParticipantLogsQuery = z.object({
+    page: z.int().optional(),
+    page_size: z.int().optional()
+});
+
+/**
+ * Contest entries for this participant, excluding deleted logs.
+ */
+export const zModerationParticipantLogsResponse = zImmersionLogs;
+
 export const zImmersionContestProfileFetchScoresPath = z.object({
     id: z.string().guid(),
     user_id: z.string().guid()

@@ -2580,6 +2580,51 @@ export type ModerationParticipantListResponses = {
 
 export type ModerationParticipantListResponse = ModerationParticipantListResponses[keyof ModerationParticipantListResponses];
 
+export type ModerationParticipantLogsData = {
+    body?: never;
+    path: {
+        contestId: string;
+        userId: string;
+    };
+    query?: {
+        page?: number;
+        page_size?: number;
+    };
+    url: '/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs';
+};
+
+export type ModerationParticipantLogsErrors = {
+    /**
+     * Invalid contest ID, user ID or page
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Administrator role required
+     */
+    403: unknown;
+    /**
+     * Contest or registration not found, or contest moderation is disabled for the caller
+     */
+    404: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationParticipantLogsResponses = {
+    /**
+     * Contest entries for this participant, excluding deleted logs.
+     */
+    200: ImmersionLogs;
+};
+
+export type ModerationParticipantLogsResponse = ModerationParticipantLogsResponses[keyof ModerationParticipantLogsResponses];
+
 export type ImmersionContestProfileFetchScoresData = {
     body?: never;
     path: {

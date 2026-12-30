@@ -47,3 +47,22 @@ func (s *server) ModerationParticipantList(
 		Headers: openapi.ModerationParticipantList200ResponseHeaders{CacheControl: pointer(privateNoStore)},
 	}, nil
 }
+
+func (s *server) ModerationParticipantLogs(
+	ctx context.Context,
+	request openapi.ModerationParticipantLogsRequestObject,
+) (openapi.ModerationParticipantLogsResponseObject, error) {
+	page, err := paging.Parse(request.Params.PageSize, request.Params.Page, 50, 100)
+	if err != nil {
+		return nil, err
+	}
+	result, err := s.application.ModerationParticipantLogs(ctx, request.ContestId, request.UserId, page)
+	if err != nil {
+		s.logOperationError(ctx, "list participant logs for moderation", err)
+		return nil, err
+	}
+	return openapi.ModerationParticipantLogs200JSONResponse{
+		Body:    logListResponse(result),
+		Headers: openapi.ModerationParticipantLogs200ResponseHeaders{CacheControl: pointer(privateNoStore)},
+	}, nil
+}

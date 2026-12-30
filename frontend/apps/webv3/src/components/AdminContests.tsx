@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import type { ImmersionLog, ModerationParticipant } from 'api-client'
-import { Button, EmptyState, PageHeader, Pagination, SectionHeading, cn, usePaperForm } from 'paper-ui'
+import type { ImmersionLog, ModerationAuditEvent, ModerationParticipant } from 'api-client'
+import { Button, EmptyState, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { languagesQuery } from '../lib/admin-languages'
-import { moderationContests, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/admin-moderation'
+import { moderationAudit, moderationContests, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/admin-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
 import { AdminDetail, AdminListDetail, InspectorRow } from './AdminListDetail'
@@ -39,7 +39,7 @@ export function AdminContests() {
 }
 
 function ContestSelection() {
-  const { type, contests = 1, contest } = route.useSearch()
+  const { type, contests = 1, contest, audit } = route.useSearch()
   const choices = useQuery(moderationContests(!type, contests))
   if (choices.data?.kind === 'not-found') return <NotFoundView />
   if (choices.isError || choices.data?.kind === 'unavailable') return <Failed retry={() => void choices.refetch()} />
@@ -53,12 +53,25 @@ function ContestSelection() {
       <Pages label="Contest pages" page={contests} total={total} to={contests => ({ type, contests })} />
     </>
   )
-  return current ? <Leaderboard contestId={current.id} picker={picker} /> : (
+  if (!current) return (
     <div className="grid gap-5 px-gutter py-frame-top">
       {picker}
       <EmptyState headingLevel={1} title={contest ? 'Contest not on this page' : 'No contests on this page'} />
     </div>
   )
+  const base = { type, contests, contest: current.id }
+  const controls = (
+    <>
+      {picker}
+      <Tabbar label="Contest sections" renderLink={renderLink} links={[
+        { id: 'rank', label: 'Leaderboard', href: href(base), current: !audit },
+        { id: 'audit', label: 'Audit log', href: href({ ...base, audit: 1 }), current: Boolean(audit) },
+      ]} />
+    </>
+  )
+  return audit
+    ? <ContestAudit contestId={current.id} page={audit} picker={controls} />
+    : <Leaderboard contestId={current.id} picker={controls} />
 }
 
 function ContestPicker({ selected, items }: { selected: string; items: { id: string; title: string; private: boolean }[] }) {
@@ -160,21 +173,39 @@ function ParticipantSearch({ query, base }: { query: string; base: Selection }) 
 }
 
 function Participant({ user, selection, contestId }: { user: ModerationParticipant; selection: Selection; contestId: string }) {
-  const { logs = 1, log } = route.useSearch()
+  const { history } = route.useSearch()
   const languages = useQuery(languagesQuery()).data
   const names = user.language_codes.map(code => languages?.ok ? languages.data.find(item => item.code === code)?.name ?? code : code)
-  const result = useQuery(moderationLogs(contestId, user.user_id, logs))
-  const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
-  const selected = data?.logs.find(item => item.id === log)
-  const close = href({ ...selection, logs })
-  return (
-    <AdminDetail label="Participant" inspector={selected ? { label: 'Log details', rows: <LogDetails key={selected.id} log={selected} close={close} /> } : undefined}>
+  const header = (
+    <>
       <AppLink href={href({ ...selection, participant: undefined })} className="mb-4 inline-flex items-center gap-1 text-link lg:hidden">
         <ChevronLeftIcon className={iconClassName('compact')} />Leaderboard
       </AppLink>
       <PageHeader title={<span className="flex min-w-0 items-center gap-3"><Avatar userId={user.user_id} name={user.display_name} size="lg" /><span className="min-w-0 break-words">{user.display_name}</span></span>}
         lead={[`#${user.rank}`, `${scoreFormat.format(user.score)} ${pointsUnit(user.score)}`, countLabel(user.log_count, 'log'), names.join(', ')].join(' · ')} />
-      <SectionHeading level={2} title="Logs" />
+    </>
+  )
+  const tabs = [
+    { id: 'logs', label: 'Logs', href: href(selection), current: !history },
+    { id: 'audit', label: 'Audit log', href: href({ ...selection, history: 1 }), current: Boolean(history) },
+  ]
+  return history ? (
+    <AdminDetail label="Participant" header={header} tabs={tabs}>
+      <ParticipantHistory contestId={contestId} userId={user.user_id} page={history} selection={selection} />
+    </AdminDetail>
+  ) : <ParticipantLogs contestId={contestId} userId={user.user_id} selection={selection} header={header} tabs={tabs} />
+}
+
+function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
+  contestId: string; userId: string; selection: Selection; header: React.ReactNode; tabs: TabbarItem[]
+}) {
+  const { logs = 1, log } = route.useSearch()
+  const result = useQuery(moderationLogs(contestId, userId, logs))
+  const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
+  const selected = data?.logs.find(item => item.id === log)
+  const close = href({ ...selection, logs })
+  return (
+    <AdminDetail label="Participant" header={header} tabs={tabs} inspector={selected ? { label: 'Log details', rows: <LogDetails key={selected.id} log={selected} close={close} /> } : undefined}>
       {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           {data.total_size === 0 ? <EmptyState headingLevel={3} variant="plain" title="No logs in this contest." /> : null}
@@ -227,6 +258,94 @@ function LogDetails({ log, close }: { log: ImmersionLog; close: string }) {
       <InspectorRow label="Amount">{formatTracking(log)}</InspectorRow>
       <InspectorRow label="Score">{scoreFormat.format(log.score)} {pointsUnit(log.score)}</InspectorRow>
       {log.tags.length ? <InspectorRow label="Tags">{log.tags.join(', ')}</InspectorRow> : null}
+    </div>
+  )
+}
+
+function subjectName(event: ModerationAuditEvent) {
+  return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
+}
+
+function ContestAudit({ contestId, page, picker }: { contestId: string; page: number; picker: React.ReactNode }) {
+  const { type, contests, event, history } = route.useSearch()
+  const base = { type, contests, contest: contestId }
+  const result = useQuery(moderationAudit(contestId, page))
+  const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
+  const selected = event ? data?.events.find(item => item.id === event) : data?.events[0]
+  const selection = { ...base, audit: page, event: selected?.id }
+  const empty = data?.total_size ? 'Event not on this page' : 'No changes in this contest.'
+  const list = (
+    <section aria-label="Contest history" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
+      {picker}
+      {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
+        <>
+          <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />
+          {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
+          <ol aria-label="Contest audit events" className="-mx-2 m-0 grid list-none gap-1 p-0">
+            {data.events.map(item => (
+              <li key={item.id}>
+                <AppLink href={href({ ...base, audit: page, event: item.id })} aria-current={item === selected ? 'page' : undefined}
+                  className="grid gap-1 px-2 py-3 text-sm text-ink no-underline hover:bg-raised aria-[current=page]:bg-action-soft">
+                  <span className="truncate font-semibold">{subjectName(item)} · Log removed</span>
+                  <span className="text-metadata text-muted">
+                    <time dateTime={item.occurred_at}>{utcMinute(item.occurred_at)}</time>
+                    {item.log_id ? ` · ${item.log_id.slice(0, 8)}` : null}
+                  </span>
+                </AppLink>
+              </li>
+            ))}
+          </ol>
+          <Pages label="Contest audit pages" page={page} total={data.total_size} to={audit => ({ ...base, audit })} />
+        </>
+      )}
+    </section>
+  )
+  return (
+    <AdminListDetail list={list} open={Boolean(event && selected)}>
+      {selected ? (
+        <AdminDetail label="Removal" header={
+          <PageHeader title={subjectName(selected)} backLink={{ href: href({ ...base, audit: page }), label: 'Contest audit log' }}
+            renderLink={renderLink} classNames={{ back: 'lg:hidden' }} />
+        } tabs={selected.subject ? [
+          { id: 'event', label: 'Details', href: href(selection), current: !history },
+          { id: 'history', label: 'Participant history', href: href({ ...selection, history: 1 }), current: Boolean(history) },
+        ] : []}>
+          {history && selected.subject
+            ? <ParticipantHistory contestId={contestId} userId={selected.subject.id} page={history} selection={selection} />
+            : <section aria-label="Audit details"><AuditEntry event={selected} /></section>}
+        </AdminDetail>
+      ) : data ? <EmptyState headingLevel={1} title={empty} /> : null}
+    </AdminListDetail>
+  )
+}
+
+function ParticipantHistory({ contestId, userId, page, selection }: {
+  contestId: string; userId: string; page: number; selection: Selection
+}) {
+  const result = useQuery(moderationAudit(contestId, page, userId))
+  if (result.isPending) return <PendingView />
+  if (result.isError || result.data.kind !== 'found') return <Failed retry={() => void result.refetch()} />
+  const { events, total_size: total } = result.data.data
+  if (!total) return <EmptyState headingLevel={2} variant="plain" title="No changes for this participant." />
+  return (
+    <>
+      <ol aria-label="Participant audit events" className="m-0 grid list-none divide-y divide-rule-subtle p-0">
+        {events.map(event => <li key={event.id} className="py-4 first:pt-0"><AuditEntry event={event} /></li>)}
+      </ol>
+      <Pages label="Participant audit pages" page={page} total={total} to={history => ({ ...selection, history })} />
+    </>
+  )
+}
+
+function AuditEntry({ event }: { event: ModerationAuditEvent }) {
+  return (
+    <div className="grid gap-2 wrap-anywhere">
+      <h2 className="m-0 text-base font-semibold">Log removed</h2>
+      <span className="text-sm text-muted">
+        By {event.actor.display_name ?? 'Deleted user'} · <time dateTime={event.occurred_at}>{utcMinute(event.occurred_at)}</time>
+      </span>
+      {event.reason ? <blockquote className="m-0 border-s-edge border-rule ps-3 whitespace-pre-line">{event.reason}</blockquote> : null}
+      {event.log_id ? <span className="text-metadata text-muted">Log ID · {event.log_id}</span> : null}
     </div>
   )
 }

@@ -1,8 +1,28 @@
+import type { BrowserContext, Page } from '@playwright/test'
 import { createContest, register, submitLog } from './contest-profile'
 import { admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson } from './standings'
 import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
+
+async function openContests(page: Page, context: BrowserContext, contestId: string) {
+  await page.goto('/admin')
+  await hydrated(page)
+  await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Moderation' }).click()
+  await page.getByRole('combobox', { name: 'Contest type' }).selectOption('community')
+  await expect(page).toHaveURL(url => url.searchParams.get('type') === 'community')
+  const picker = page.getByRole('combobox', { name: 'Switch contest' })
+  // Other journeys also create contests that start today.
+  for (let index = 0; ; index++) {
+    const list = await apiJson<{ contests: { id: string }[]; next_page_token: string }>(context.request,
+      `/immersion/admin/contests?official=false&page_size=20&page=${index}`)
+    if (list.contests.some(item => item.id === contestId)) break
+    expect(list.next_page_token).not.toBe('')
+    await page.getByRole('navigation', { name: 'Contest pages' }).getByRole('link', { name: 'Next page' }).click()
+    await expect(page).toHaveURL(url => url.searchParams.get('contests') === String(index + 2))
+  }
+  return picker
+}
 
 test('contest moderation follows the selected reader and closes on loss of admin access', async ({
   adminContext, readerContext, readerCookies,
@@ -12,21 +32,7 @@ test('contest moderation follows the selected reader and closes on loss of admin
   const log = await submitLog(readerContext, contest.id, 'A chapter at the lake')
   await register(adminContext, contest.id)
   const page = await adminContext.newPage()
-  await page.goto('/admin')
-  await hydrated(page)
-  await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Moderation' }).click()
-  await page.getByRole('combobox', { name: 'Contest type' }).selectOption('community')
-  await expect(page).toHaveURL(url => url.searchParams.get('type') === 'community')
-  const picker = page.getByRole('combobox', { name: 'Switch contest' })
-  // Other journeys also create contests that start today.
-  for (let index = 0; ; index++) {
-    const list = await apiJson<{ contests: { id: string }[]; next_page_token: string }>(adminContext.request,
-      `/immersion/admin/contests?official=false&page_size=20&page=${index}`)
-    if (list.contests.some(item => item.id === contest.id)) break
-    expect(list.next_page_token).not.toBe('')
-    await page.getByRole('navigation', { name: 'Contest pages' }).getByRole('link', { name: 'Next page' }).click()
-    await expect(page).toHaveURL(url => url.searchParams.get('contests') === String(index + 2))
-  }
+  const picker = await openContests(page, adminContext, contest.id)
   const bookmark = new URL(page.url())
   bookmark.searchParams.set('contest', '00000000-0000-4000-8000-000000000099')
   await page.goto(bookmark.href)
@@ -83,4 +89,53 @@ test('contest moderation follows the selected reader and closes on loss of admin
   await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
   const response = await page.goto('/admin/contests')
   expect(response?.status()).toBe(404)
+})
+
+test('contest audit keeps the selected removal and separates each participant’s history', async ({ adminContext, readerContext }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  const reason = 'Duplicate entry from yesterday'
+  const other = 'Wrong language'
+  for (const [context, text] of [[readerContext, reason], [adminContext, other]] as const) {
+    const log = await submitLog(context, contest.id, 'Private reading notes')
+    const response = await adminContext.request.post(`${api}/immersion/contests/${contest.id}/moderation/detach/${log.id}`, {
+      data: { reason: text },
+    })
+    expect(response.status()).toBe(200)
+  }
+
+  const page = await adminContext.newPage()
+  const picker = await openContests(page, adminContext, contest.id)
+  await picker.selectOption(contest.id)
+  const sections = page.getByRole('navigation', { name: 'Contest sections' })
+  await expect(sections).toBeVisible()
+  await sections.getByRole('link', { name: 'Audit log' }).press('Enter')
+  const events = page.getByRole('list', { name: 'Contest audit events' })
+  await expect(events.getByRole('link')).toHaveCount(2)
+  await events.getByRole('link', { name: new RegExp(reader.name) }).press('Enter')
+  await expect(page).toHaveURL(url => url.searchParams.has('event'))
+  await page.reload()
+  const details = page.getByRole('region', { name: 'Audit details' })
+  await expect(details).toContainText(reason)
+  await expect(details).toContainText(admin.name)
+  await expect(details).not.toContainText(other)
+  await expect(page.getByText('Private reading notes')).toHaveCount(0)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(details).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('link', { name: 'Participant history' }).click()
+  const history = page.getByRole('list', { name: 'Participant audit events' })
+  await expect(history).toContainText(reason)
+  await expect(history).not.toContainText(other)
+  await page.getByRole('link', { name: 'Contest audit log' }).click()
+  await sections.getByRole('link', { name: 'Leaderboard' }).click()
+  await page.getByRole('list', { name: 'Participants' }).getByRole('link', { name: new RegExp(reader.name) }).click()
+  const tabs = page.getByRole('navigation', { name: 'Participant' })
+  await tabs.getByRole('link', { name: 'Audit log' }).click()
+  await expect(history).toContainText(reason)
+  await expect(history).not.toContainText(other)
+  await tabs.getByRole('link', { name: 'Logs' }).click()
+  await expect(page.getByText('No logs in this contest.')).toBeVisible()
+  await expect(history).toHaveCount(0)
 })

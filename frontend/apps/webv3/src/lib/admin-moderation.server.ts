@@ -1,4 +1,4 @@
-import { moderationContestList, moderationParticipantList, moderationParticipantLogs } from 'api-client'
+import { moderationContestAudit, moderationContestList, moderationParticipantList, moderationParticipantLogs } from 'api-client'
 import { moderationPageSize } from './admin-moderation'
 import type { Content } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
@@ -34,5 +34,13 @@ export function readLogs({ contestId, userId, page }: { contestId: string; userI
     ...sessionRequest('moderationParticipantLogs', sessionCookie()),
     path: { contestId, userId },
     query: paging(page),
+  }))
+}
+
+export function readAudit({ contestId, userId, page }: { contestId: string; userId?: string; page: number }) {
+  return read(moderationContestAudit({
+    ...sessionRequest('moderationContestAudit', sessionCookie()),
+    path: { contestId },
+    query: { user_id: userId, ...paging(page) },
   }))
 }

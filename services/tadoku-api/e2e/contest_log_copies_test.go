@@ -50,7 +50,7 @@ var (
 		},
 		"UpdateLog": {
 			writes:   "update logs",
-			how:      "UpdateOngoingContestLog or UpdateOngoingContestLogs copies the log to running contests next",
+			how:      "the ongoing updates refresh uncorrected copies in running contests",
 			provedBy: "update",
 		},
 		"SoftDeleteLog": {
@@ -94,14 +94,14 @@ var (
 			writes:   "update contest_logs",
 			copies:   ownerLanguageActivityTags,
 			guarded:  true,
-			how:      "copies the log on running contests only",
+			how:      "copies the log to uncorrected entries in running contests",
 			provedBy: "update",
 		},
 		"UpdateOngoingContestLogs": {
 			writes:   "update contest_logs",
 			copies:   ownerLanguageActivityTags,
 			guarded:  true,
-			how:      "copies the log on running contests only",
+			how:      "copies the log to uncorrected entries in running contests",
 			provedBy: "update",
 		},
 		"MarkOngoingContestLogsDeleted": {
@@ -379,6 +379,18 @@ var contestLogCopyWrites = []struct {
 	},
 }
 
+func newCopyScenario(t *testing.T) *fixtureScenario {
+	t.Helper()
+	s := newFixtureScenario(t)
+	s.seedFixtures(t, map[string][]string{primaryRole: {"testdata/ContestLogCopies/setup.sql"}}, nil,
+		[]string{filepath.Join(journeysDir, "relationships.json")})
+	s.clock.Set(fixtureInstant)
+	if rows := contestLogDrift(t, s); rows != "[]" {
+		t.Fatalf("the fixture already drifts: %s", rows)
+	}
+	return s
+}
+
 // TestContestLogCopiesStayCurrent runs each write path against a running and an ended contest. Afterwards the drift
 // query finds nothing, and the ended contest's rows are unchanged but for the write's marked exception. Each case of
 // contestLogCopyWrites drives a manifest entry through the API on testdata/ContestLogCopies: Reader One's log in the
@@ -386,25 +398,9 @@ var contestLogCopyWrites = []struct {
 // both. Its ended changes the ended contest's rows as the write may; nil means it must leave them byte for byte.
 func TestContestLogCopiesStayCurrent(t *testing.T) {
 	t.Parallel()
-	drift, err := os.ReadFile("../sql/leaderboard/contest_logs_drift.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
 	tokens, err := loadCast(nil)
 	if err != nil {
 		t.Fatal(err)
-	}
-
-	newCopyScenario := func(t *testing.T) *fixtureScenario {
-		t.Helper()
-		s := newFixtureScenario(t)
-		s.seedFixtures(t, map[string][]string{primaryRole: {"testdata/ContestLogCopies/setup.sql"}}, nil,
-			[]string{filepath.Join(journeysDir, "relationships.json")})
-		s.clock.Set(fixtureInstant)
-		if rows := contestLogDrift(t, s, string(drift)); rows != "[]" {
-			t.Fatalf("the fixture already drifts: %s", rows)
-		}
-		return s
 	}
 
 	t.Run("unattached_tag_drift", func(t *testing.T) {
@@ -423,7 +419,7 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 			tenant,
 			copiesUnattachedLog,
 		)
-		if got := contestLogDrift(t, s, string(drift)); got != want {
+		if got := contestLogDrift(t, s); got != want {
 			t.Errorf("drift outside contests: got %s, want %s", got, want)
 		}
 	})
@@ -447,7 +443,7 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 				s.workerStep(t, "")
 			}
 
-			if rows := contestLogDrift(t, s, string(drift)); rows != "[]" {
+			if rows := contestLogDrift(t, s); rows != "[]" {
 				t.Errorf("drift after %s: %s", write.name, rows)
 			}
 			want := before
@@ -484,16 +480,20 @@ func endedContestLogs(t *testing.T, s *fixtureScenario) []map[string]any {
 }
 
 // contestLogDrift runs the drift query in the primary tenant on the scenario's business day, and returns its rows.
-func contestLogDrift(t *testing.T, s *fixtureScenario, drift string) string {
+func contestLogDrift(t *testing.T, s *fixtureScenario) string {
 	t.Helper()
+	drift, err := os.ReadFile("../sql/leaderboard/contest_logs_drift.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var rows string
-	err := pgx.BeginTxFunc(t.Context(), api.db.AppPool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+	err = pgx.BeginTxFunc(t.Context(), api.db.AppPool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(t.Context(), `select set_config('tadoku.tenant', $1, true),
 			set_config('tadoku.drift_as_of', $2, true)`,
 			s.tenant(t, primaryRole).String(), s.clock.Now().UTC().Format("2006-01-02")); err != nil {
 			return err
 		}
-		return tx.QueryRow(t.Context(), wrapVerifyQuery(drift)).Scan(&rows)
+		return tx.QueryRow(t.Context(), wrapVerifyQuery(string(drift))).Scan(&rows)
 	})
 	if err != nil {
 		t.Fatalf("run the drift query: %v", err)

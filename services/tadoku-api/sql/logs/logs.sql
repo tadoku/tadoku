@@ -429,6 +429,7 @@ from contests, logs
 where contest_logs.log_id = sqlc.arg('log_id')
   and logs.id = contest_logs.log_id
   and logs.frozen_at is null
+  and contest_logs.corrected_at is null
   and contest_logs.contest_id = sqlc.arg('contest_id')
   and contest_logs.contest_id = contests.id
   and contests.contest_end >= sqlc.arg('earliest_unfinished_contest_end');
@@ -446,6 +447,7 @@ from contests, logs
 where contest_logs.log_id = sqlc.arg('log_id')
   and logs.id = contest_logs.log_id
   and logs.frozen_at is null
+  and contest_logs.corrected_at is null
   and contest_logs.contest_id = contests.id
   and contests.contest_end >= sqlc.arg('earliest_unfinished_contest_end');
 

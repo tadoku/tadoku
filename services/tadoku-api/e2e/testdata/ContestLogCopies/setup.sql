@@ -53,3 +53,10 @@ inner join (values
   ('f0000000-0000-4000-8000-0000000000d1'::uuid, 'd0000000-0000-4000-8000-0000000000d3'::uuid),
   ('f0000000-0000-4000-8000-0000000000d2'::uuid, 'd0000000-0000-4000-8000-0000000000d3'::uuid)
 ) as attached (contest_id, log_id) on attached.log_id = logs.id;
+
+-- The running-only log has a corrected tracking value and an explicitly cleared description.
+update contest_logs
+set corrected_at = '2026-09-07',
+  duration_seconds = 300,
+  computed_score = 2
+where log_id = 'd0000000-0000-4000-8000-0000000000d2';

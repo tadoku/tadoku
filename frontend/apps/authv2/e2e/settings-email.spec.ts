@@ -258,3 +258,21 @@ test('a missing startup script keeps edits made before hydration until the visit
   expect(documents).toBe(1)
   expect(writes).toHaveLength(0)
 })
+
+test('a missing route chunk after a startup retry waits for a manual retry', async ({ page }) => {
+  let documents = 0
+  page.on('request', request => { if (request.resourceType() === 'document') documents++ })
+  await page.route('**/assets/*.js', route => {
+    const path = new URL(route.request().url()).pathname
+    if ((documents === 1 && path.startsWith('/assets/index-')) || (documents === 2 && path.startsWith('/assets/deleted-'))) {
+      return route.fulfill({ status: 404 })
+    }
+    return route.continue()
+  })
+  await page.goto('/deleted', { waitUntil: 'commit' })
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  expect(documents).toBe(2)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect.poll(() => documents).toBe(3)
+  await waitForHydration(page)
+})

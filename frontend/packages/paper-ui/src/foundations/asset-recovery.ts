@@ -76,18 +76,34 @@ function watchPageFiles(canRetry: () => boolean) {
     if (target instanceof HTMLLinkElement && target.rel === 'stylesheet' && target.href.startsWith(assets)) missing()
   }, true)
 
-  function failedImport(error: unknown) {
-    if (!(error instanceof TypeError)) return
+  function missingImport(error: unknown) {
+    if (!(error instanceof TypeError)) return false
     const url = /^(?:Failed to fetch dynamically imported module: |error loading dynamically imported module: )(.+)$/.exec(error.message)?.[1]
-    if (url?.startsWith(assets)) missing()
+    return url?.startsWith(assets)
   }
+
+  const failedImports = new WeakSet<Error>()
   window.addEventListener('vite:preloadError', event => {
-    if (!('payload' in event)) return
+    if (!('payload' in event) || !(event.payload instanceof TypeError)) return
+    const error = event.payload
     // Safari omits the URL. Only accept its message from Vite's own chunk loader.
-    if (event.payload instanceof TypeError && event.payload.message === 'Importing a module script failed.') missing()
-    else failedImport(event.payload)
+    if (!missingImport(error) && error.message !== 'Importing a module script failed.') return
+    // TanStack recognizes a missing module by its message prefix and retries each URL. Change that
+    // prefix and wait until rendering needs the import. A hover alone can start the download.
+    error.message = 'Page file unavailable. ' + error.message
+    failedImports.add(error)
   })
-  window.addEventListener('unhandledrejection', event => failedImport(event.reason))
+  window.addEventListener('tadoku:render-error', event => {
+    if (event instanceof CustomEvent && failedImports.has(event.detail)) missing()
+  })
+  window.addEventListener('unhandledrejection', event => {
+    if (failedImports.has(event.reason) || missingImport(event.reason)) missing()
+  })
+}
+
+/** Notify the inline recovery script when a failed import reaches a render boundary. */
+export function reportRenderError(error: unknown) {
+  window.dispatchEvent(new CustomEvent('tadoku:render-error', { detail: error }))
 }
 
 /** Install before the first stylesheet or module. The retry policy runs inline and must be self-contained. */

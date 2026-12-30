@@ -105,3 +105,24 @@ test('blocked storage leaves the page open with a manual retry', async ({ page }
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
   expect(documents).toHaveLength(0)
 })
+
+test('a failed Blog preload waits for the visitor to open Blog before retrying', async ({ page }) => {
+  test.skip(!webv3, 'Set WEBV3_BASE_URL')
+  await page.goto('/pages/manual')
+  await hydrated(page)
+  test.skip(await page.locator('script[src*="tanstack-start-dev-client-entry"]').count() > 0, 'Requires built route chunks')
+  const documents = documentLoads(page)
+  await page.route('**/assets/*.js', route => documents.length ? route.continue() : route.fulfill({ status: 404 }))
+  const blog = page.getByRole('link', { name: 'Blog', exact: true }).first()
+  const failed = page.waitForResponse(response => response.url().includes('/assets/') && response.status() === 404)
+  await blog.hover()
+  await failed
+  // Allow the rejected preload to reach Vite and the router before clicking.
+  await page.waitForTimeout(500)
+  expect(documents).toHaveLength(0)
+
+  await blog.click()
+  await expect.poll(() => documents.length).toBe(1)
+  expect(new URL(documents[0]).pathname).toBe('/blog/1')
+  await hydrated(page)
+})

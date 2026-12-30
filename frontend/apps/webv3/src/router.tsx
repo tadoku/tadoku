@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { createRouter } from '@tanstack/react-router'
 import { getGlobalStartContext } from '@tanstack/react-start'
 import { setupRouterSsrQueryIntegration } from '@tanstack/react-router-ssr-query'
+import { reportRenderError } from 'paper-ui'
 import { ErrorView, PendingView } from './components/StatusViews'
 import { scheduleArrival } from './lib/arrival'
 import { parseSearch, stringifySearch } from './lib/search'
@@ -38,6 +39,7 @@ export function getRouter() {
     // Long enough that moving the mouse across a leaderboard's rows loads no profile.
     defaultPreloadDelay: 150,
     defaultErrorComponent: ErrorView,
+    defaultOnCatch: reportRenderError,
     defaultPendingComponent: PendingView,
     defaultPendingMs: pendingMs,
     scrollRestoration: true,

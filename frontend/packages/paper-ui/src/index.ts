@@ -1,4 +1,4 @@
-export { assetRecoveryScript } from './foundations/asset-recovery'
+export { assetRecoveryScript, reportRenderError } from './foundations/asset-recovery'
 export {
   chartCategoryStyles,
   chartPalette,

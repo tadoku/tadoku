@@ -1,10 +1,10 @@
-import { createRootRoute, HeadContent, Outlet, ScriptOnce, Scripts } from '@tanstack/react-router'
+import { createRootRoute, ErrorComponent, HeadContent, Outlet, ScriptOnce, Scripts } from '@tanstack/react-router'
 import favicon from 'paper-ui/assets/brand/favicon.svg?url'
 import type { ReactNode } from 'react'
 import { Shell } from '../components/Shell'
 import { NotFound, Unavailable } from '../components/StatusViews'
 import { getSession } from '../lib/session'
-import { assetRecoveryScript, cn, bodyClassName, documentClassName, themeBootScript, ToastProvider } from 'paper-ui'
+import { assetRecoveryScript, cn, bodyClassName, documentClassName, reportRenderError, themeBootScript, ToastProvider } from 'paper-ui'
 import '../styles.css'
 
 const recoverPage = assetRecoveryScript(() => {
@@ -22,6 +22,8 @@ export const Route = createRootRoute({
   component: AccountLayout,
   shellComponent: RootDocument,
   notFoundComponent: NotFound,
+  errorComponent: ErrorComponent,
+  onCatch: reportRenderError,
 })
 
 function AccountLayout() {

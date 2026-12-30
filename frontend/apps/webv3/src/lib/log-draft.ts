@@ -1,4 +1,5 @@
 import { z } from './zod'
+import { trimSpace } from './trim-space'
 import type { ImmersionLog, LogOptions, Registration } from './logs'
 
 /**
@@ -230,7 +231,7 @@ export function contestChoices(log: ImmersionLog, registrations: Registration[],
  * character on its own, so 'İ' becomes 'i' and 'Σ' always becomes 'σ', unlike String.toLowerCase.
  */
 export function normalizeTag(tag: string) {
-  return [...tag.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')]
+  return [...trimSpace(tag)]
     .map(character => String.fromCodePoint(character.toLowerCase().codePointAt(0)!))
     .join('')
 }

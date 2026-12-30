@@ -2742,6 +2742,14 @@ type ModerationScorePreviewJSONBody struct {
 	UnitKey         *string  `json:"unit_key,omitempty"`
 }
 
+// ModerationRegistrationUpdateJSONBody defines parameters for ModerationRegistrationUpdate.
+type ModerationRegistrationUpdateJSONBody struct {
+	LanguageCodes []string `json:"language_codes"`
+
+	// Revision Revision returned by the preview for these languages.
+	Revision string `json:"revision"`
+}
+
 // ModerationRegistrationPreviewParams defines parameters for ModerationRegistrationPreview.
 type ModerationRegistrationPreviewParams struct {
 	// Language Proposed registration languages. Repeat for each language to keep or add.
@@ -3125,6 +3133,9 @@ type IdentityProfileUpdateJSONRequestBody = IdentityProfileSettings
 // ModerationScorePreviewJSONRequestBody defines body for ModerationScorePreview for application/json ContentType.
 type ModerationScorePreviewJSONRequestBody ModerationScorePreviewJSONBody
 
+// ModerationRegistrationUpdateJSONRequestBody defines body for ModerationRegistrationUpdate for application/json ContentType.
+type ModerationRegistrationUpdateJSONRequestBody ModerationRegistrationUpdateJSONBody
+
 // ImmersionContestCreateJSONRequestBody defines body for ImmersionContestCreate for application/json ContentType.
 type ImmersionContestCreateJSONRequestBody = ImmersionContest
 
@@ -3500,6 +3511,9 @@ type ServerInterface interface {
 	// ModerationScorePreview Preview the score of a contest entry edit without saving it
 	// (POST /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/score-preview)
 	ModerationScorePreview(w http.ResponseWriter, r *http.Request, contestId openapi_types.UUID, userId openapi_types.UUID, logId openapi_types.UUID)
+	// ModerationRegistrationUpdate Update an existing participant’s registered languages after preview
+	// (PUT /immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration)
+	ModerationRegistrationUpdate(w http.ResponseWriter, r *http.Request, contestId openapi_types.UUID, userId openapi_types.UUID)
 	// ModerationRegistrationPreview Preview entries and points lost by changing a participant's registered languages
 	// (GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration-preview)
 	ModerationRegistrationPreview(w http.ResponseWriter, r *http.Request, contestId openapi_types.UUID, userId openapi_types.UUID, params ModerationRegistrationPreviewParams)
@@ -5523,6 +5537,41 @@ func (siw *ServerInterfaceWrapper) ModerationScorePreview(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ModerationScorePreview(w, r, contestId, userId, logId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ModerationRegistrationUpdate operation middleware
+func (siw *ServerInterfaceWrapper) ModerationRegistrationUpdate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "contestId" -------------
+	var contestId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "contestId", r.PathValue("contestId"), &contestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "contestId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "userId" -------------
+	var userId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ModerationRegistrationUpdate(w, r, contestId, userId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8305,6 +8354,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/contests/configuration-options", wrapper.ImmersionContestGetConfigurations)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests", wrapper.ModerationContestList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants", wrapper.ModerationParticipantList)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration", wrapper.ModerationRegistrationUpdate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration-preview", wrapper.ModerationRegistrationPreview)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs", wrapper.ModerationParticipantLogs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/original", wrapper.ModerationOriginalLog)
@@ -12244,6 +12294,72 @@ func (response ModerationScorePreview503Response) VisitModerationScorePreviewRes
 	return nil
 }
 
+type ModerationRegistrationUpdateRequestObject struct {
+	ContestId openapi_types.UUID `json:"contestId"`
+	UserId    openapi_types.UUID `json:"userId"`
+	Body      *ModerationRegistrationUpdateJSONRequestBody
+}
+
+type ModerationRegistrationUpdateResponseObject interface {
+	VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error
+}
+
+type ModerationRegistrationUpdate204Response struct {
+}
+
+func (response ModerationRegistrationUpdate204Response) VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ModerationRegistrationUpdate400Response struct {
+}
+
+func (response ModerationRegistrationUpdate400Response) VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ModerationRegistrationUpdate401Response struct {
+}
+
+func (response ModerationRegistrationUpdate401Response) VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationRegistrationUpdate403Response struct {
+}
+
+func (response ModerationRegistrationUpdate403Response) VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ModerationRegistrationUpdate404Response struct {
+}
+
+func (response ModerationRegistrationUpdate404Response) VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ModerationRegistrationUpdate409Response struct {
+}
+
+func (response ModerationRegistrationUpdate409Response) VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(409)
+	return nil
+}
+
+type ModerationRegistrationUpdate503Response struct {
+}
+
+func (response ModerationRegistrationUpdate503Response) VisitModerationRegistrationUpdateResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
 type ModerationRegistrationPreviewRequestObject struct {
 	ContestId openapi_types.UUID `json:"contestId"`
 	UserId    openapi_types.UUID `json:"userId"`
@@ -15518,6 +15634,9 @@ type StrictServerInterface interface {
 	// ModerationScorePreview Preview the score of a contest entry edit without saving it
 	// (POST /immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/score-preview)
 	ModerationScorePreview(ctx context.Context, request ModerationScorePreviewRequestObject) (ModerationScorePreviewResponseObject, error)
+	// ModerationRegistrationUpdate Update an existing participant’s registered languages after preview
+	// (PUT /immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration)
+	ModerationRegistrationUpdate(ctx context.Context, request ModerationRegistrationUpdateRequestObject) (ModerationRegistrationUpdateResponseObject, error)
 	// ModerationRegistrationPreview Preview entries and points lost by changing a participant's registered languages
 	// (GET /immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration-preview)
 	ModerationRegistrationPreview(ctx context.Context, request ModerationRegistrationPreviewRequestObject) (ModerationRegistrationPreviewResponseObject, error)
@@ -17347,6 +17466,40 @@ func (sh *strictHandler) ModerationScorePreview(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ModerationScorePreviewResponseObject); ok {
 		if err := validResponse.VisitModerationScorePreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ModerationRegistrationUpdate operation middleware
+func (sh *strictHandler) ModerationRegistrationUpdate(w http.ResponseWriter, r *http.Request, contestId openapi_types.UUID, userId openapi_types.UUID) {
+	var request ModerationRegistrationUpdateRequestObject
+
+	request.ContestId = contestId
+	request.UserId = userId
+
+	var body ModerationRegistrationUpdateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ModerationRegistrationUpdate(ctx, request.(ModerationRegistrationUpdateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ModerationRegistrationUpdate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ModerationRegistrationUpdateResponseObject); ok {
+		if err := validResponse.VisitModerationRegistrationUpdateResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

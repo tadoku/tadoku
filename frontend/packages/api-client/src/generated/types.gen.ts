@@ -2610,6 +2610,58 @@ export type ModerationParticipantListResponses = {
 
 export type ModerationParticipantListResponse = ModerationParticipantListResponses[keyof ModerationParticipantListResponses];
 
+export type ModerationRegistrationUpdateData = {
+    body: {
+        language_codes: Array<string>;
+        /**
+         * Revision returned by the preview for these languages.
+         */
+        revision: string;
+    };
+    path: {
+        contestId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/immersion/admin/contests/{contestId}/moderation/participants/{userId}/registration';
+};
+
+export type ModerationRegistrationUpdateErrors = {
+    /**
+     * Invalid participant, contest, revision or language codes
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Administrator role required or contest finished
+     */
+    403: unknown;
+    /**
+     * Contest or registration not found, or moderation disabled
+     */
+    404: unknown;
+    /**
+     * The preview changed or the participant is deleting their account
+     */
+    409: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationRegistrationUpdateResponses = {
+    /**
+     * Registration updated
+     */
+    204: void;
+};
+
+export type ModerationRegistrationUpdateResponse = ModerationRegistrationUpdateResponses[keyof ModerationRegistrationUpdateResponses];
+
 export type ModerationRegistrationPreviewData = {
     body?: never;
     path: {

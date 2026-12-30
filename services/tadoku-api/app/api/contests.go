@@ -273,11 +273,8 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 		return err
 	}
 
-	change, err := a.contests.PrepareRegistration(ctx, userID, parameters)
+	change, err := a.prepareContestRegistration(ctx, userID, parameters)
 	if err != nil {
-		return err
-	}
-	if err := a.languages.RequireExistingLanguages(ctx, parameters.LanguageCodes); err != nil {
 		return err
 	}
 
@@ -291,11 +288,27 @@ func (a *Application) UpsertContestRegistration(ctx context.Context, parameters 
 		if err != nil {
 			return err
 		}
-		if err := a.logs.RecomputeOfficialEligibility(ctx, result.WithdrawnLogIDs, at); err != nil {
-			return err
-		}
-		return a.contestEvents.Append(ctx, result.Events, at)
+		return a.applyRegistrationWithdrawals(ctx, result, at)
 	})
+}
+
+func (a *Application) prepareContestRegistration(
+	ctx context.Context, userID uuid.UUID, params ContestRegistrationUpsertParameters,
+) (contests.RegistrationChange, error) {
+	change, err := a.contests.PrepareRegistration(ctx, userID, params)
+	if err != nil {
+		return contests.RegistrationChange{}, err
+	}
+	return change, a.languages.RequireExistingLanguages(ctx, params.LanguageCodes)
+}
+
+func (a *Application) applyRegistrationWithdrawals(
+	ctx postgres.TxContext, result contests.RegistrationResult, at time.Time,
+) error {
+	if err := a.logs.RecomputeOfficialEligibility(ctx, result.WithdrawnLogIDs, at); err != nil {
+		return err
+	}
+	return a.contestEvents.Append(ctx, result.Events, at)
 }
 
 func (a *Application) ListYearlyContestRegistrations(

@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -18,7 +19,11 @@ func NewService(repository *Repository) *Service {
 }
 
 func (s *Service) Record(ctx postgres.TxContext, event Event) error {
-	event.recordedAt = timex.Now(ctx)
+	return s.RecordAt(ctx, event, timex.Now(ctx))
+}
+
+func (s *Service) RecordAt(ctx postgres.TxContext, event Event, at time.Time) error {
+	event.recordedAt = at
 	return s.repository.Create(ctx, event)
 }
 

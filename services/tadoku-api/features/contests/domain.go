@@ -31,8 +31,10 @@ type Language = domainlanguages.Language
 type Activity = activities.Activity
 
 type RegistrationResult struct {
-	Events          []contestevent.Change
-	WithdrawnLogIDs []uuid.UUID
+	Events            []contestevent.Change
+	WithdrawnLogIDs   []uuid.UUID
+	PreviousLanguages []string
+	RemovedScore      float64
 }
 
 type RemovalResult struct {

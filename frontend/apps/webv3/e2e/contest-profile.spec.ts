@@ -148,7 +148,7 @@ test('paging keeps the range with the rows and retries a failed read inside Logs
   const logs = page.getByRole('region', { name: 'Logs', exact: true })
   const pending = await holdLogRead(page, () => logs.getByRole('link', { name: 'Next page' }).click())
   await expect(logs.getByText(`1–25 of ${profile.total} logs`)).toBeVisible()
-  await expect(logs.locator('[aria-current="page"]')).toHaveAccessibleName('Page 1 of 2')
+  await expect(logs.getByLabel('Page 1 of 2')).toHaveAttribute('aria-current', 'page')
   await expect(logLinks(page)).toHaveText(first)
   await expect(logs.getByRole('status')).toBeInViewport()
 
@@ -157,7 +157,7 @@ test('paging keeps the range with the rows and retries a failed read inside Logs
   await expect(statValue(page, 'Logs')).toHaveText(String(profile.total))
   await logs.getByRole('button', { name: 'Try again' }).click()
   await expect(logs.getByText(`26–${profile.total} of ${profile.total} logs`)).toBeVisible()
-  await expect(logs.locator('[aria-current="page"]')).toHaveAccessibleName('Page 2 of 2')
+  await expect(logs.getByLabel('Page 2 of 2')).toHaveAttribute('aria-current', 'page')
   const second = await contestLogs(request, profile.contest.id, 2, profile.userId)
   await expect(logLinks(page)).toHaveText(second.logs.map(log => log.description ?? ''))
 })

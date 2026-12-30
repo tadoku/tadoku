@@ -69,35 +69,51 @@ jobs:
             fi
             pnpm --filter webv3 typecheck
             echo "Webv3 checks took ${SECONDS}s."
-          ) &
+          ) > "$RUNNER_TEMP/checks.log" 2>&1 &
           types=$!
-          (
-            [[ $DRAFT == true ]] && exit 0
+          # Playwright starts sudo apt-get. Stop the entire service, including privileged children.
+          bounded() {
+            local seconds=$1
+            shift
+            sudo systemd-run --wait --pipe --collect --property=RuntimeMaxSec="$seconds" --property=TimeoutStopSec=10 "$@"
+          }
+          install() {
+            [[ $DRAFT == true ]] && return 0
             if [[ $WEBV3_IMAGE_CHECK == runtime || $WEBV3_IMAGE_CHECK == array ]]; then
-              [[ $CACHE_HIT == true ]] && exit 0
-              pnpm --filter webv3 exec playwright install chromium
-              exit
+              [[ $CACHE_HIT == true ]] && return 0
+              timeout --kill-after=10 "$1" pnpm --filter webv3 exec playwright install chromium
+              return
             fi
-            command=(install --with-deps)
+            local command=(install --with-deps)
             [[ $CACHE_HIT == true ]] && command=(install-deps)
-            install() { timeout --kill-after=10 "$1" pnpm --filter webv3 exec playwright "${command[@]}" chromium webkit; }
-            install 120 && exit
-            # The runner's first package mirror sometimes serves the 140 MB at under 250 kB/s. apt keeps what it has.
-            echo "::warning::The browser install failed or took over 2 minutes; trying again without the Azure mirror."
-            sudo pkill -x apt-get || true
-            timeout 60 bash -c 'while sudo fuser -s /var/lib/dpkg/lock{,-frontend} /var/lib/apt/lists/lock; do sleep 1; done'
-            sudo dpkg --configure -a
-            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-            sudo apt-get --fix-broken install -y
-            install 600
-          ) > "$RUNNER_TEMP/playwright.log" 2>&1 &
-          browsers=$!
+            bounded "$1" --uid="$(id -u)" --same-dir --setenv=PATH="$PATH" --setenv=HOME="$HOME" --setenv=CI=true \
+              "$(command -v pnpm)" --filter webv3 exec playwright "${command[@]}" chromium webkit
+          }
 
+          # Overlap the first attempt with the checks. Only recover the mirror if the checks passed.
           status=0
-          wait "$types" || { status=$?; echo "::error::Webv3 checks failed ($status)"; }
-          wait "$browsers" || { status=$?; echo "::error::Playwright installation failed ($status)"; }
-          cat "$RUNNER_TEMP/playwright.log"
-          exit "$status"
+          install 120 || status=$?
+          if [[ $status != 0 ]]; then
+            echo "::warning::Playwright installation failed ($status)"
+          fi
+          checks=0
+          wait "$types" || checks=$?
+          cat "$RUNNER_TEMP/checks.log"
+          if [[ $checks != 0 ]]; then
+            echo "::error::Webv3 checks failed ($checks)"
+            exit "$checks"
+          fi
+          if [[ $status == 0 || $WEBV3_IMAGE_CHECK == runtime || $WEBV3_IMAGE_CHECK == array ]]; then
+            exit "$status"
+          fi
+
+          # The runner's first package mirror sometimes serves the 140 MB at under 250 kB/s. apt keeps what it has.
+          echo "::warning::Retrying the browser install without the Azure mirror."
+          timeout 60 bash -c 'while sudo fuser -s /var/lib/dpkg/lock{,-frontend} /var/lib/apt/lists/lock; do sleep 1; done'
+          bounded 120 dpkg --configure -a
+          sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+          bounded 120 apt-get --fix-broken install -y
+          install 600
       - name: Load the PR image from the heap job
         id: shared
         if: env.CANDIDATE == '' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1'

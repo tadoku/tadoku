@@ -79,7 +79,7 @@ STEPS = {
     "build-frontend-webv3.yaml check: pnpm install --frozen-lockfile --filter frontend --filter webv3... @46f9bebb": [
         "pnpm install --frozen-lockfile"],
     "build-frontend-webv3.yaml check: Resolve Playwright version @e149bc65": "ci-only: computes browser cache key",
-    "build-frontend-webv3.yaml check: Check Webv3 and prepare browsers for journeys @60646ee8": [
+    "build-frontend-webv3.yaml check: Check Webv3 and prepare browsers for journeys @5eb4cbf0": [
         "pnpm --filter paper-ui build => pnpm build",
         "pnpm --filter webv3 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-webv3.yaml check: Load the PR image from the heap job @e21d4430": "ci-only: share the PR image between runners",

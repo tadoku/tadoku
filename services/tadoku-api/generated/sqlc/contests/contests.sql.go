@@ -626,7 +626,7 @@ const listModerationParticipants = `-- name: ListModerationParticipants :many
 with scores as (
   select
     contest_logs.user_id,
-    sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) as score,
+    round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000 as score,
     count(*) as log_count
   from contest_logs
   where contest_logs.contest_id = $1

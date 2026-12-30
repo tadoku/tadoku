@@ -439,6 +439,7 @@ func registrationFromRow(row queries.ListOngoingContestRegistrationsRow) Registr
 		LanguageCodes:   row.LanguageCodes,
 		Contest: &ContestView{
 			ID:                   uuid.UUID(row.ContestID.Bytes),
+			Deleted:              row.DeletedAt.Valid,
 			ContestStart:         row.ContestStart.Time,
 			ContestEnd:           row.ContestEnd.Time,
 			RegistrationEnd:      row.RegistrationEnd.Time,

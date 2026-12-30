@@ -64,6 +64,8 @@ and an unbreakable name don't break the layout.
   Chinese (Mandarin) with `Chinese Mandarin` and `ChineseMandarin`. On the
   creation form, find `Chinese (Mandarin)` and `Japanese ` with a trailing space.
   Register an eligible user and check the registration state and joined list.
+  For a soft-deleted contest still within its dates, check that Log activity
+  omits it from contest choices while the registration stays in history.
   On the contest and registration forms, check that the language field describes
   the selected languages and its live status updates when you add or remove one,
   including when suggestions stay open.

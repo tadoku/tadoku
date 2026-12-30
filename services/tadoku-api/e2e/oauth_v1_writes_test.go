@@ -52,7 +52,8 @@ func TestOAuthV1Writes(t *testing.T) {
 			'{jpn}', '{1}', true, now(), now())`, contest, other, start, end)
 	deletedContest := uuid.New()
 	seed(`insert into contests (tenant, id, owner_user_id, owner_user_display_name, "private", contest_start,
-			contest_end, registration_end, title, activity_type_id_allow_list, official, created_at, updated_at, deleted_at)
+			contest_end, registration_end, title, activity_type_id_allow_list, official,
+			created_at, updated_at, deleted_at)
 		values ($1, $2, $3, 'Owner', false, $4, $5, $5, 'Deleted contest', '{1}', false, now(), now(), now())`,
 		deletedContest, other, start, end)
 	contestRules := uuid.New()

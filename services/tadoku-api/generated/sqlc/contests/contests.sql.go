@@ -779,6 +779,7 @@ select
   contest_registrations.user_id,
   contest_registrations.language_codes,
   users.display_name as user_display_name,
+  contests.deleted_at,
   contests.language_code_allow_list,
   contests.activity_type_id_allow_list,
   contests.registration_end,
@@ -817,6 +818,7 @@ type ListOngoingContestRegistrationsRow struct {
 	UserID                  pgtype.UUID
 	LanguageCodes           []string
 	UserDisplayName         string
+	DeletedAt               pgtype.Timestamp
 	LanguageCodeAllowList   []string
 	ActivityTypeIDAllowList []int32
 	RegistrationEnd         pgtype.Date
@@ -850,6 +852,7 @@ func (q *Queries) ListOngoingContestRegistrations(ctx context.Context, arg ListO
 			&i.UserID,
 			&i.LanguageCodes,
 			&i.UserDisplayName,
+			&i.DeletedAt,
 			&i.LanguageCodeAllowList,
 			&i.ActivityTypeIDAllowList,
 			&i.RegistrationEnd,

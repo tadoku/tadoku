@@ -40,6 +40,7 @@ export const successResponses: Readonly<Record<string, Readonly<Record<number, b
   'POST /immersion/contests/{id}/moderation/detach/{log_id}': { 200: false },
   'GET /immersion/contests/ongoing-registrations': { 200: true },
   'GET /immersion/contests/configuration-options': { 200: true },
+  'GET /immersion/admin/contests': { 200: true },
   'GET /immersion/contests/{id}/profile/{user_id}/scores': { 200: true },
   'GET /immersion/contests/{id}/profile/{user_id}/activity': { 200: true },
   'GET /immersion/contests/{id}/profile/{user_id}/summary': { 200: true },

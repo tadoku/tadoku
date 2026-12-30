@@ -2,11 +2,12 @@
 """Generate the Go flag registry from feature-flags.contract.json.
 
 Declare a flag only in feature-flags.contract.json: a lower-kebab-case key with a
-behavior-preserving safeDefault. Then run this script and commit its output.
+behavior-preserving safeDefault. Use serverOnly: true to omit it from public
+decisions. Then run this script and commit its output.
 --check exits non-zero when the output differs from what the contract generates.
 The generated PublicDecisions converts to the OpenAPI ImmersionFeatureFlagDecisions
 type in transport, so the Go build fails until the decision schema declares the same
-flags; infra/fliptmanagement's contract test compares the Flipt features file.
+public flags; infra/fliptmanagement's contract test compares the Flipt features file.
 """
 
 import argparse
@@ -20,16 +21,22 @@ GO = 'services/tadoku-api/internal/featureflags/registry.go'
 
 def flags(contract):
     result = []
+    public = []
     for key, definition in json.loads(contract)['booleanFlags'].items():
         if not re.fullmatch(r'[a-z][a-z0-9]*(-[a-z0-9]+)*', key):
             sys.exit(f'feature-flags.contract.json: flag key {key!r} must be lower kebab case')
         if not isinstance(definition.get('safeDefault'), bool):
             sys.exit(f'feature-flags.contract.json: {key}: safeDefault must be true or false')
-        result.append((key, ''.join(part.capitalize() for part in key.split('-')), definition['safeDefault']))
-    return result
+        if not isinstance(definition.get('serverOnly', False), bool):
+            sys.exit(f'feature-flags.contract.json: {key}: serverOnly must be true or false')
+        flag = (key, ''.join(part.capitalize() for part in key.split('-')), definition['safeDefault'])
+        result.append(flag)
+        if not definition.get('serverOnly'):
+            public.append(flag)
+    return result, sorted(public)
 
 
-def go(flags):
+def go(flags, public):
     width = max((len(name) for _, name, _ in flags), default=0)
     flags_ = ''.join(
         f'\t{name.ljust(width)} = BooleanFlag{{key: "{key}", safeDefault: {str(default).lower()}}}\n'
@@ -37,7 +44,7 @@ def go(flags):
     flags_ = f'var (\n{flags_})\n\n' if flags_ else ''
     # Names are padded as gofmt aligns them, so the output stays gofmt-clean.
     # PublicDecisions lists fields by JSON name, as oapi-codegen orders the schema's, so the conversion compiles.
-    public = sorted(flags)
+    width = max((len(name) for _, name, _ in public), default=0)
     fields = ''.join(f'\t{name.ljust(width)} bool\n' for _, name, _ in public)
     # oapi-codegen generates a map for an object without properties, so an empty contract mirrors it.
     decisions_type = f'struct {{\n{fields}}}' if fields else 'map[string]any'
@@ -68,7 +75,7 @@ func (f BooleanFlag) SafeDefault() bool {{
 	return f.safeDefault
 }}
 
-// PublicDecisions holds every flag's decision for clients; transport converts it to the OpenAPI schema's type.
+// PublicDecisions holds decisions for client-visible flags; transport converts it to the OpenAPI schema's type.
 type PublicDecisions {decisions_type}
 
 func (e *Evaluator) EvaluatePublic(ctx context.Context, actor identity.Actor) PublicDecisions {{
@@ -83,7 +90,7 @@ def main():
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     args = parser.parse_args()
 
-    content = go(flags((args.root / 'feature-flags.contract.json').read_text()))
+    content = go(*flags((args.root / 'feature-flags.contract.json').read_text()))
     target = args.root / GO
     if not args.check:
         target.parent.mkdir(parents=True, exist_ok=True)

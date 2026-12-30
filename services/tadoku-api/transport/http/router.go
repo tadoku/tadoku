@@ -191,7 +191,7 @@ func NewHandler(
 		},
 	)
 	openapi.HandlerWithOptions(strictServer, openapi.StdHTTPServerOptions{
-		BaseRouter: oauthAccountRoutes{routeRegistrar: protectedRoutes, server: apiServer},
+		BaseRouter: gatedRoutes{routeRegistrar: protectedRoutes, server: apiServer},
 		Middlewares: []openapi.MiddlewareFunc{
 			withJSONCharsetCompatibility,
 		},
@@ -346,22 +346,26 @@ func writeJSON(w stdhttp.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
-// oauthAccountRoutes registers every /identity/oauth/ route behind api.AdmitOAuthAccount and every
-// /profile/oauth-apps route behind api.AdmitOAuthAdmin, so a request for a hidden route answers 404, and one from
-// anyone but an administrator 403, before its parameters or body are decoded. It refuses unstorable text on every
-// route.
-type oauthAccountRoutes struct {
+// Check gated routes before the generated handler decodes parameters or the request body.
+type gatedRoutes struct {
 	*routeRegistrar
 	server *server
 }
 
-func (r oauthAccountRoutes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
+func (r gatedRoutes) HandleFunc(pattern string, handler func(stdhttp.ResponseWriter, *stdhttp.Request)) {
 	handler = withStorableText(writeResponseError, handler)
 	_, route, _ := strings.Cut(pattern, " ")
-	if strings.HasPrefix(route, "/profile/oauth-apps") {
+	var admit func(context.Context) error
+	switch {
+	case strings.HasPrefix(route, "/profile/oauth-apps"):
+		admit = r.server.application.AdmitOAuthAdmin
+	case strings.HasPrefix(route, "/immersion/admin/contests"):
+		admit = r.server.application.AdmitContestModeration
+	}
+	if admit != nil {
 		r.routeRegistrar.HandleFunc(pattern, func(w stdhttp.ResponseWriter, request *stdhttp.Request) {
-			if err := r.server.application.AdmitOAuthAdmin(request.Context()); err != nil {
-				r.server.logOperationError(request.Context(), "admit OAuth admin request", err)
+			if err := admit(request.Context()); err != nil {
+				r.server.logOperationError(request.Context(), "admit admin request", err)
 				writeResponseError(w, request, err)
 				return
 			}

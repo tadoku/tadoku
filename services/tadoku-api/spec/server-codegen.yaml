@@ -43,6 +43,7 @@ output-options:
     - ContentPostVersionGet
     - ContentPostVersionList
     - ImmersionContestList
+    - ModerationContestList
     - ImmersionContestCreate
     - ImmersionContestCreatePermissionCheck
     - ImmersionContestFindByID

@@ -9,6 +9,7 @@ go_library(
         "app.go",
         "authz.go",
         "contest_events.go",
+        "contest_moderation.go",
         "contest_profile.go",
         "contests.go",
         "email_token.go",

@@ -59,6 +59,14 @@ x-tadoku-sources:
     externalDocs:
       description: Find out more about Tadoku
       url: https://tadoku.github.io/tadoku/
+  Moderation:
+    domain: immersion
+    exposure: internal
+    info:
+      title: Contest moderation
+      version: 1.0.0
+    servers:
+      - url: https://tadoku.app/api/internal/immersion/admin/
   Profile:
     domain: profile
     exposure: public

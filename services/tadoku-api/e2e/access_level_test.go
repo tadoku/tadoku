@@ -104,6 +104,7 @@ var operationAccess = map[string]accessLevel{
 	"ImmersionContestCreate":                   accessAuthenticated,
 	"ImmersionContestCreatePermissionCheck":    accessAuthenticated,
 	"ImmersionContestList":                     accessPublic,
+	"ModerationContestList":                    accessAdmin,
 	"ImmersionContestFindByID":                 accessPublic,
 	"ImmersionContestFindOngoingRegistrations": accessAuthenticated,
 	"ImmersionContestFindRegistration":         accessAuthenticated,
@@ -178,6 +179,7 @@ var operationFixtures = map[string]string{
 	"ContentPostVersionList":      "ListPostVersions",
 
 	"ImmersionContestCreate":                   "CreateContest",
+	"ModerationContestList":                    "ModerationContestList",
 	"ImmersionContestCreatePermissionCheck":    "ContestCreatePermissionCheck",
 	"ImmersionContestFindOngoingRegistrations": "FindOngoingContestRegistrations",
 	"ImmersionContestFindRegistration":         "FindContestRegistration",

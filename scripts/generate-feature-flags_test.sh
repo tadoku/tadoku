@@ -51,6 +51,13 @@ expect fail "safe default that is not a boolean" \
 
 expect pass "two flags of different lengths generate gofmt-clean Go" \
   "contract '\"some-flag\": {\"safeDefault\": false}, \"new-thing\": {\"safeDefault\": true}' && python3 '$script' --root . && test -z \"\$(gofmt -l $go_registry)\""
+expect fail "non-boolean serverOnly" \
+  "contract '\"some-flag\": {\"safeDefault\": false, \"serverOnly\": \"true\"}'" "serverOnly must be true or false"
+expect pass "server-only flags stay out of public decisions" \
+  "contract '\"some-flag\": {\"safeDefault\": false}, \"private-flag\": {\"safeDefault\": false, \"serverOnly\": true}' &&
+   python3 '$script' --root . && grep -q PrivateFlag $go_registry &&
+   ! sed -n '/^type PublicDecisions/,$ p' $go_registry | grep -q PrivateFlag &&
+   test -z \"\$(gofmt -l $go_registry)\"" "SomeFlag: e.Boolean(ctx, SomeFlag, actor)"
 expect pass "empty contract generates gofmt-clean Go" \
   "contract '' && python3 '$script' --root . && test -z \"\$(gofmt -l $go_registry)\"" \
   "type PublicDecisions map[string]any"

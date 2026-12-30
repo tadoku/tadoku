@@ -2453,6 +2453,52 @@ export type ImmersionContestGetConfigurationsResponses = {
 
 export type ImmersionContestGetConfigurationsResponse = ImmersionContestGetConfigurationsResponses[keyof ImmersionContestGetConfigurationsResponses];
 
+export type ModerationContestListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Select official contests (default) or community contests.
+         */
+        official?: boolean;
+        page?: number;
+        page_size?: number;
+    };
+    url: '/immersion/admin/contests';
+};
+
+export type ModerationContestListErrors = {
+    /**
+     * Invalid query
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Administrator role required
+     */
+    403: unknown;
+    /**
+     * Contest moderation is disabled for the caller
+     */
+    404: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationContestListResponses = {
+    /**
+     * Contests including private and finished contests, excluding deleted contests.
+     */
+    200: ImmersionContests;
+};
+
+export type ModerationContestListResponse = ModerationContestListResponses[keyof ModerationContestListResponses];
+
 export type ImmersionContestProfileFetchScoresData = {
     body?: never;
     path: {

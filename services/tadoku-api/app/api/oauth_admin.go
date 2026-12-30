@@ -8,7 +8,6 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/oauth"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/timex"
@@ -34,13 +33,7 @@ type OAuthAdminAppDetail struct {
 // AdmitOAuthAdmin refuses a guest with 401, hides the admin Applications operations with 404 while oauth-apps is off
 // for the signed-in caller, and refuses everyone but an administrator.
 func (a *Application) AdmitOAuthAdmin(ctx context.Context) error {
-	if _, ok := identity.ActorID(ctx); !ok {
-		return errx.NewUnauthorizedError("unauthorized")
-	}
-	if !a.featureFlags.Boolean(ctx, featureflags.OauthApps, identity.FromContext(ctx).Actor) {
-		return errx.NewNotFoundError("not found")
-	}
-	return a.roles.RequireAdmin(ctx)
+	return a.admitFlaggedAdmin(ctx, featureflags.OauthApps)
 }
 
 func (a *Application) OAuthAdminApps(ctx context.Context) ([]OAuthAdminApp, error) {

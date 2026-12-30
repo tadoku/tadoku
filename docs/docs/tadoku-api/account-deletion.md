@@ -68,8 +68,14 @@ user. Its body holds the account's email address.
 
 ## Execution
 
-The worker's `account.delete.v1` handler makes every change in one
-transaction. It locks the account row and then the `users` row, and changes
+The worker accepts both `account.delete.v1` and `account.delete.v2`. The API
+still files v1. Both take the user ID. V2 also erases contest corrections.
+[Switch producers to v2](./jobs-versioning.md) only after all workers accept it.
+Keep correction writes off until v1 has drained and no supported API rollback
+can file v1. Replays keep their original version.
+
+Both handlers make every change in one
+transaction. Each locks the account row and then the `users` row, and changes
 nothing for a user who is already deleted, so a duplicate or replayed job is
 harmless. A job for a user without a deletion lock or without a `users` row
 fails without retry as `rejected`. Any other failure rolls the whole deletion
@@ -84,8 +90,9 @@ close after the `registration_end` date.
 | --- | --- |
 | `sign_ins` | Kept until the [90-day purge](./sign-ins.md#privacy-and-retention) removes them, so the account's sign-in history stays available for abuse investigation after the account is gone. No foreign key ties them to `accounts`. |
 | `logs` | Logs in finished contests are kept and frozen without their description, tags, idempotency key or request fingerprint. Every other log is deleted. |
+| `contest_logs` | Both versions clear tags. V2 also clears corrected descriptions. Scores and correction timestamps stay intact. |
 | Leaderboards | Yearly and global leaderboards leave out deleted users. Contest leaderboards list every registration, so the user stays on finished contests' leaderboards as `Deleted participant` with the scores of the kept logs. Both rules are in `services/tadoku-api/sql/leaderboard/leaderboard.sql`. |
-| Contest event feeds | `log.withdrawn` for each log leaving an unfinished contest and `log.updated` for each kept log whose description or tags were cleared. |
+| Contest event feeds | `log.withdrawn` for each log leaving an unfinished contest and `log.updated` for each retained entry whose visible description or tags were cleared. V2 compares the contest description, so an earlier correction that cleared it hides the profile text. |
 | `moderation_audit_log` | One `complete_account_deletion` event, with the deleted user as actor and subject, and the deleted and kept log and registration counts and the owned contest count. The old and new display names leave the user's `rename_user` events, which keep the administrator, time and reason. |
 | `emails` | The worker adds an `account.deleted` notice to the account's address, unless that address cannot receive mail. |
 

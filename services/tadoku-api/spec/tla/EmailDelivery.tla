@@ -12,7 +12,7 @@
 \*   services/tadoku-api/app/worker/emails.go
 \*   services/tadoku-api/app/worker/runtime.go
 \*   services/tadoku-api/app/worker/dispatch.go (permanent failures)
-\*   services/tadoku-api/app/worker/account_deletion.go (Write and Enqueue)
+\*   services/tadoku-api/app/worker/account_deletion.go (v1 and v2 share Write and Enqueue after tombstoning)
 \*   services/tadoku-api/app/api/identity_settings.go (Write and Enqueue)
 \*   services/tadoku-api/cmd/tadoku-worker/main.go (the sender and the renderer)
 \*   services/tadoku-api/cmd/tadoku-worker/operations.go (the replay command)

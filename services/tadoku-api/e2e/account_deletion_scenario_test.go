@@ -27,13 +27,12 @@ func (s *scenario) fileReaderDeletion(t *testing.T) {
 	}
 }
 
-// enqueueReaderDeletionJob inserts account.delete.v1 for the reader as fixture SQL, so it reaches the worker without a
-// filing.
-func (s *scenario) enqueueReaderDeletionJob(t *testing.T) {
+// enqueueReaderDeletionJob seeds a job directly without filing through the API.
+func (s *scenario) enqueueReaderDeletionJob(t *testing.T, taskType string) {
 	t.Helper()
 	_, err := api.db.Pool.Exec(t.Context(), `insert into jobs (tenant, task_type, payload, created_at, next_attempt_at)
-		values ($1, 'account.delete.v1', $2, $3, $3)`,
-		s.tenant(t, deletionRole).String(),
+		values ($1, $2, $3, $4, $4)`,
+		s.tenant(t, deletionRole).String(), taskType,
 		`{"user_id":"`+readerUserID+`"}`,
 		s.clock.Now(),
 	)

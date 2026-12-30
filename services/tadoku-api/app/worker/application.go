@@ -100,6 +100,7 @@ func NewApplication(deps Dependencies, config Config) (*Application, error) {
 		ignoreJob[jobs.InvalidateOfficialLeaderboardV1],
 		a.sendEmail,
 		a.deleteAccount,
+		a.deleteAccountV2,
 		a.announceOAuthApp,
 	)
 	if err != nil {
@@ -159,6 +160,7 @@ func registrations(
 	invalidateOfficial func(context.Context, jobs.InvalidateOfficialLeaderboardV1) error,
 	sendEmail func(context.Context, jobs.SendEmailV1) error,
 	deleteAccount func(context.Context, jobs.DeleteAccountV1) error,
+	deleteAccountV2 func(context.Context, jobs.DeleteAccountV2) error,
 	announceOAuthApp func(context.Context, jobs.AnnounceOAuthAppV1) error,
 ) (*registry, error) {
 	leaderboardPolicy := policy{
@@ -166,11 +168,13 @@ func registrations(
 		Timeout:     20 * time.Second,
 		MaxAttempts: 5,
 	}
+	deletionPolicy := policy{Concurrency: 1, Timeout: 60 * time.Second, MaxAttempts: 5}
 	return newRegistry(
 		handle(invalidateContest, leaderboardPolicy),
 		handle(invalidateOfficial, leaderboardPolicy),
 		handle(sendEmail, policy{Concurrency: 2, Timeout: 20 * time.Second, MaxAttempts: 5}),
-		handle(deleteAccount, policy{Concurrency: 1, Timeout: 60 * time.Second, MaxAttempts: 5}),
+		handle(deleteAccount, deletionPolicy),
+		handle(deleteAccountV2, deletionPolicy),
 		handle(announceOAuthApp, policy{Concurrency: 1, Timeout: 10 * time.Second, MaxAttempts: 5}),
 	)
 }
@@ -208,6 +212,7 @@ func RegisteredTypes() ([]jobs.Type, error) {
 		ignoreJob[jobs.InvalidateOfficialLeaderboardV1],
 		ignoreJob[jobs.SendEmailV1],
 		ignoreJob[jobs.DeleteAccountV1],
+		ignoreJob[jobs.DeleteAccountV2],
 		ignoreJob[jobs.AnnounceOAuthAppV1],
 	)
 	if err != nil {

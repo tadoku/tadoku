@@ -9,6 +9,8 @@ select
   logs.log_activity_id as activity_id,
   coalesce(contest_logs.unit_key, '')::text as unit_key,
   logs.description,
+  contest_logs.corrected_at,
+  contest_logs.corrected_description,
   contest_logs.amount,
   contest_logs.modifier,
   contest_logs.duration_seconds,
@@ -42,9 +44,14 @@ set
 where logs.user_id = sqlc.arg(user_id)
   and exists (select 1 from contest_logs where contest_logs.log_id = logs.id);
 
--- name: ClearUserContestLogTags :exec
+-- name: ClearUserContestLogContent :exec
 update contest_logs
-set tags = '{}'
+set
+  tags = '{}',
+  corrected_description = case
+    when sqlc.arg(clear_corrections)::boolean then null
+    else contest_logs.corrected_description
+  end
 from logs
 where logs.id = contest_logs.log_id
   and logs.user_id = sqlc.arg(user_id);

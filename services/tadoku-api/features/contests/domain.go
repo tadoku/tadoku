@@ -192,6 +192,7 @@ func (change RegistrationChange) removedLanguages(existing *Registration) []stri
 type RegistrationImpact struct {
 	RemovedLogCount int
 	RemovedScore    float64
+	Revision        string
 }
 
 type RegistrationUpsertParameters struct {

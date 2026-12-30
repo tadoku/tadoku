@@ -2655,6 +2655,10 @@ export type ModerationRegistrationPreviewResponses = {
     200: {
         removed_log_count: number;
         removed_score: number;
+        /**
+         * Opaque revision of the registration, proposed languages and entries that would leave the contest.
+         */
+        revision: string;
     };
 };
 

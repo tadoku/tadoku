@@ -298,15 +298,35 @@ insert into contest_registrations (
   updated_at = sqlc.arg(updated_at);
 
 -- name: PreviewRegistrationWithdrawals :one
+with withdrawals as (
+  select
+    contest_logs.log_id,
+    coalesce(contest_logs.computed_score, contest_logs.score)::float8 as points,
+    sha256(convert_to(jsonb_build_array(
+      contest_logs.log_id, logs.language_code, contest_logs.log_activity_id,
+      contest_logs.amount, contest_logs.unit_key, contest_logs.duration_seconds,
+      coalesce(contest_logs.computed_score, contest_logs.score), contest_logs.tags,
+      case
+        when contest_logs.corrected_at is null then logs.description
+        else contest_logs.corrected_description
+      end
+    )::text, 'UTF8')) as entry
+  from contest_logs
+  inner join logs on logs.id = contest_logs.log_id
+  where contest_logs.contest_id = sqlc.arg(contest_id)
+    and logs.user_id = sqlc.arg(user_id)
+    and logs.language_code = any(sqlc.arg(language_codes)::varchar[])
+    and logs.deleted_at is null
+)
 select
   count(*) as log_count,
-  coalesce(round(sum(coalesce(contest_logs.computed_score, contest_logs.score)::float8) * 10000) / 10000, 0)::float8 as score
-from contest_logs
-inner join logs on logs.id = contest_logs.log_id
-where contest_logs.contest_id = sqlc.arg(contest_id)
-  and logs.user_id = sqlc.arg(user_id)
-  and logs.language_code = any(sqlc.arg(language_codes)::varchar[])
-  and logs.deleted_at is null;
+  coalesce(round(sum(points) * 10000) / 10000, 0)::float8 as score,
+  encode(sha256(convert_to(jsonb_build_array(
+    sqlc.arg(contest_id)::uuid, sqlc.arg(user_id)::uuid, sqlc.arg(registration_id)::uuid,
+    sqlc.arg(current_languages)::varchar[], sqlc.arg(proposed_languages)::varchar[],
+    string_agg(entry, ''::bytea order by log_id)
+  )::text, 'UTF8')), 'hex')::text as revision
+from withdrawals;
 
 -- name: DetachContestLogsForLanguages :many
 with detached as (

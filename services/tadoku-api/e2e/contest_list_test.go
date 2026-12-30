@@ -175,6 +175,20 @@ func TestModerationContestList(t *testing.T) {
 			primary.checkCase(t, filepath.Join(test.directory, test.name), test.status, impl)
 		})
 	}
+	for _, name := range []string{"200_edited_entry", "200_replaced_entry", "200_already_registered"} {
+		t.Run(filepath.Join("ModerationRegistrationPreview", name), func(t *testing.T) {
+			directory := filepath.Join(registration, name)
+			scenario := newFixtureScenario(t)
+			fixture := seed
+			fixture.finalize = append(seed.finalize, filepath.Join(directory, "finalize.sql"))
+			scenario.seed(t, primaryRole, fixture)
+			tenant := scenario.tenant(t, primaryRole)
+			if err := flipt.Grant(tenant.Key(), featureflags.ContestModeration, accounts...); err != nil {
+				t.Fatal(err)
+			}
+			scenario.checkCase(t, directory, http.StatusOK, impl)
+		})
+	}
 	checkScoringOutcomes(t, registry, "")
 	primary.checkCase(t, "testdata/ImmersionFeatureFlagDecisions/200_user_safe_default", http.StatusOK, impl)
 

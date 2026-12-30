@@ -149,13 +149,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [removed_log_count, removed_score]
+                required: [removed_log_count, removed_score, revision]
                 properties:
                   removed_log_count:
                     type: integer
                   removed_score:
                     type: number
                     format: double
+                  revision:
+                    type: string
+                    description: Opaque revision of the registration, proposed languages and entries that would leave the contest.
         "400":
           description: Invalid ID or proposed languages
         "401":

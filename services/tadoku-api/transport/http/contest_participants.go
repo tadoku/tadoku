@@ -66,6 +66,7 @@ func (s *server) ModerationRegistrationPreview(
 	var response openapi.ModerationRegistrationPreview200JSONResponse
 	response.Body.RemovedLogCount = impact.RemovedLogCount
 	response.Body.RemovedScore = impact.RemovedScore
+	response.Body.Revision = impact.Revision
 	response.Headers.CacheControl = pointer(privateNoStore)
 	return response, nil
 }

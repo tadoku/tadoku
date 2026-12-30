@@ -1464,7 +1464,8 @@ export const zModerationRegistrationPreviewQuery = z.object({
  */
 export const zModerationRegistrationPreviewResponse = z.object({
     removed_log_count: z.int(),
-    removed_score: z.number()
+    removed_score: z.number(),
+    revision: z.string()
 });
 
 export const zModerationParticipantLogsPath = z.object({

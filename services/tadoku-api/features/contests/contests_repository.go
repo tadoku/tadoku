@@ -241,23 +241,26 @@ func (r *ContestsRepository) ListMyRegistrations(
 
 func (r *ContestsRepository) PreviewRegistrationWithdrawals(
 	ctx context.Context,
-	userID, contestID uuid.UUID,
-	languageCodes []string,
+	existing *Registration,
+	proposed, removed []string,
 ) (RegistrationImpact, error) {
 	executor, err := postgres.Executor(ctx, r.db)
 	if err != nil {
 		return RegistrationImpact{}, err
 	}
 	params := queries.PreviewRegistrationWithdrawalsParams{
-		ContestID:     postgres.UUID(contestID),
-		UserID:        postgres.UUID(userID),
-		LanguageCodes: languageCodes,
+		ContestID:         postgres.UUID(existing.ContestID),
+		UserID:            postgres.UUID(existing.UserID),
+		RegistrationID:    postgres.UUID(existing.ID),
+		CurrentLanguages:  existing.LanguageCodes,
+		ProposedLanguages: proposed,
+		LanguageCodes:     removed,
 	}
 	row, err := queries.New(executor).PreviewRegistrationWithdrawals(ctx, params)
 	if err != nil {
 		return RegistrationImpact{}, err
 	}
-	return RegistrationImpact{RemovedLogCount: int(row.LogCount), RemovedScore: row.Score}, nil
+	return RegistrationImpact{RemovedLogCount: int(row.LogCount), RemovedScore: row.Score, Revision: row.Revision}, nil
 }
 
 func (r *ContestsRepository) DetachContestLogsForLanguages(

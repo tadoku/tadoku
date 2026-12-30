@@ -38,40 +38,62 @@ const (
 )
 
 func (s *Service) Register(ctx context.Context, registration Registration) (LoginResult, error) {
-	email, err := ParseEmail(registration.Email)
+	prepared, err := s.PrepareRegistration(ctx, registration)
 	if err != nil {
 		return LoginResult{}, err
+	}
+	return s.CompleteRegistration(ctx, prepared)
+}
+
+// PreparedRegistration is a validated, admitted registration with its password hashed; build it with
+// Service.PrepareRegistration.
+type PreparedRegistration struct {
+	result       LoginResult
+	passwordHash string
+	device       Device
+}
+
+// PrepareRegistration validates and admits a registration and hashes its password. It calls Valkey, so call it
+// outside a transaction.
+func (s *Service) PrepareRegistration(ctx context.Context, registration Registration) (PreparedRegistration, error) {
+	email, err := ParseEmail(registration.Email)
+	if err != nil {
+		return PreparedRegistration{}, err
 	}
 	name, err := ParseDisplayName(registration.DisplayName)
 	if err != nil {
-		return LoginResult{}, err
+		return PreparedRegistration{}, err
 	}
 	password, err := ParsePassword(registration.Password, email)
 	if err != nil {
-		return LoginResult{}, err
+		return PreparedRegistration{}, err
 	}
 	attempts, err := s.throttle.countRegistration(ctx, throttleWindow, registration.IP)
 	if err != nil {
-		return LoginResult{}, errx.NewUnavailableError("registration admission unavailable", err)
+		return PreparedRegistration{}, errx.NewUnavailableError("registration admission unavailable", err)
 	}
 	if attempts > registrationIPLimit {
-		return LoginResult{}, ErrRegistrationThrottled
+		return PreparedRegistration{}, ErrRegistrationThrottled
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(password.value), 12)
 	if err != nil {
-		return LoginResult{}, err
+		return PreparedRegistration{}, err
 	}
 	account := Account{ID: uuidx.New(ctx), Email: email, DisplayName: name, CreatedAt: timex.Now(ctx)}
 	result, err := s.newLogin(ctx, account)
 	if err != nil {
-		return LoginResult{}, err
+		return PreparedRegistration{}, err
 	}
+	return PreparedRegistration{result: result, passwordHash: string(hash), device: registration.Device}, nil
+}
 
-	if err := s.repository.register(ctx, result, string(hash), registration.Device); err != nil {
+// CompleteRegistration stores the account and its first session, joining ctx's transaction when it has one.
+func (s *Service) CompleteRegistration(ctx context.Context, prepared PreparedRegistration) (LoginResult, error) {
+	if err := s.repository.register(ctx, prepared.result, prepared.passwordHash, prepared.device); err != nil {
 		return LoginResult{}, err
 	}
-	return result, nil
+	return prepared.result, nil
 }
 
 func (s *Service) Login(ctx context.Context, login Login) (LoginResult, error) {

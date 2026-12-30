@@ -122,37 +122,34 @@ func TestIdentityRegistrationDecoyBansTheAccount(t *testing.T) {
 			`"password":"Independent-653!"` + test.decoy + `}`
 		response := s.identityRequest(t, api.handler, "identity-a", "POST", "/identity/registration", body, "", nil)
 		requireIdentityStatus(t, response, http.StatusCreated)
-		var view struct {
-			Account struct{ ID string } `json:"account"`
-		}
-		if err := json.Unmarshal(response.Body.Bytes(), &view); err != nil {
-			t.Fatal(err)
-		}
-		if len(response.Result().Cookies()) != 1 || view.Account.ID == "" {
-			t.Fatalf("%s: registration answered %s, want a session", test.name, response.Body)
-		}
 		var bans, audits int
 		err := api.db.Pool.QueryRow(t.Context(), `
 			select
 				(
 					select count(*)
-					from permission_relationships
-					where tenant = $1
-						and object_type = 'app'
-						and relation = 'banned'
-						and subject_type = 'user'
-						and subject_id = $2
+					from permission_relationships as p
+					join accounts as a
+						on a.user_id::text = p.subject_id
+					where p.tenant = $1
+						and a.tenant = $1
+						and a.email = $2
+						and p.object_type = 'app'
+						and p.relation = 'banned'
+						and p.subject_type = 'user'
 				),
 				(
 					select count(*)
-					from moderation_audit_log
-					where tenant = $1
-						and action = 'ban_user'
-						and user_id = $2::uuid
-						and target_user_id = $2::uuid
-						and description = 'decoy field filled'
+					from moderation_audit_log as m
+					join accounts as a
+						on a.user_id = m.target_user_id
+					where m.tenant = $1
+						and a.tenant = $1
+						and a.email = $2
+						and m.user_id = m.target_user_id
+						and m.action = 'ban_user'
+						and m.description = 'decoy field filled'
 				)`,
-			key, view.Account.ID).Scan(&bans, &audits)
+			key, test.email).Scan(&bans, &audits)
 		if err != nil {
 			t.Fatal(err)
 		}

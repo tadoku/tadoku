@@ -25,11 +25,15 @@ func (a *Application) IdentityRegister(
 	if !decoyFilled {
 		return a.identity.Register(ctx, registration)
 	}
+	prepared, err := a.identity.PrepareRegistration(ctx, registration)
+	if err != nil {
+		return identity.LoginResult{}, err
+	}
 	const reason = "decoy field filled"
 	var result identity.LoginResult
-	err := postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+	err = postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
 		var err error
-		if result, err = a.identity.Register(ctx, registration); err != nil {
+		if result, err = a.identity.CompleteRegistration(ctx, prepared); err != nil {
 			return err
 		}
 		id := result.Session.Account.ID

@@ -54,7 +54,7 @@ comparison. `bazel-performance` artifacts retain build profiles, build-event JSO
 
 | Workflow | Runs on | Checks |
 | --- | --- | --- |
-| `build-bazel.yaml` | PRs touching Bazel, Go or root pnpm workspace inputs, manual benchmarks and calls from `release-bazel.yaml` | Frozen lockfile, changed forward migration risk check on PRs (the **Migration safety** check, which an approval of the `migration-safety-override` environment can override for one run), SQL style and table owners on PRs, race tags, `go.mod` tidiness, Gazelle diff, visibility, provider-dependency, repository, Go comment and `.depolicy.yaml` import checks, OpenAPI bundle and generation diff, build, image target coverage, tests (including `//services/tadoku-api:dev_metadata_test` and `//services/tadoku-email:dev_metadata_test`) and conditional development images |
+| `build-bazel.yaml` | PRs touching Bazel, Go or root pnpm workspace inputs, manual benchmarks and calls from `release-bazel.yaml` | Frozen lockfile, [migration safety](#migration-safety-on-pull-requests) on PRs, SQL style and table owners on PRs, race tags, `go.mod` tidiness, Gazelle diff, visibility, provider-dependency, repository, Go comment and `.depolicy.yaml` import checks, OpenAPI bundle and generation diff, build, image target coverage, tests (including `//services/tadoku-api:dev_metadata_test` and `//services/tadoku-email:dev_metadata_test`) and conditional development images |
 | `release-bazel.yaml` | Matching `main` pushes, monthly and manual releases on `main` | Pins the current `main` commit when the waiting release starts. `build-bazel.yaml` checks, scans and publishes that commit even as merges continue. Only a change to either workflow requires a fresh dispatch. Direct benchmarks never publish. |
 | `verify-bazel-wrapper.yaml` | Daily, manual dispatch, and PRs touching Bazel wrapper or publish inputs | Bazel wrapper safety and image publication authentication on a GitHub-hosted runner |
 | `race-bazel.yaml` | Daily, manual dispatch and PRs changing it | Race-instrumented Tadoku API tests; alerts through Notify when a scheduled or manual run does not succeed. See [Race tests](./race-tests.md) |
@@ -82,6 +82,22 @@ and `prod`, except that Webv3's `prod` waits for its release gate. Development
 follows `latest` and production follows `prod`, so merging frontend source to
 `main` releases each affected frontend to production, as it does for the backend
 images.
+
+## Migration safety on pull requests
+
+Check CI on the latest commit before merging. Branch protection on `main`
+does not require the **Migration safety** status check. A PR that changes
+only files under `frontend/` skips `build-bazel.yaml` entirely.
+
+On matching PRs, **Build Tadoku** checks changed forward migrations. A clean
+scan prints `No migration safety findings.` and skips both the approval job
+and **Migration safety**.
+
+If the scan fails, **Build Tadoku** continues. Fix the migration or have a
+reviewer approve the `migration-safety-override` environment for that run.
+**Migration safety** passes only if the approval job succeeds. A new push
+starts a new run for a matching PR. If the finding remains, it needs fresh
+approval.
 
 ## Production config contract
 

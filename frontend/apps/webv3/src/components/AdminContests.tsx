@@ -303,12 +303,10 @@ function ContestAudit({ contestId, page, picker }: { contestId: string; page: nu
   return (
     <AdminListDetail list={list} open={Boolean(event && selected)}>
       {selected ? (
-        <AdminDetail label="Removal" header={<>
-          <AppLink href={href({ ...base, audit: page })} className="mb-4 inline-flex items-center gap-1 text-link lg:hidden">
-            <ChevronLeftIcon className={iconClassName('compact')} />Contest audit log
-          </AppLink>
-          <PageHeader title={<span className="wrap-anywhere">{subjectName(selected)}</span>} />
-        </>} tabs={selected.subject ? [
+        <AdminDetail label="Removal" header={
+          <PageHeader title={subjectName(selected)} backLink={{ href: href({ ...base, audit: page }), label: 'Contest audit log' }}
+            renderLink={renderLink} classNames={{ back: 'lg:hidden' }} />
+        } tabs={selected.subject ? [
           { id: 'event', label: 'Details', href: href(selection), current: !history },
           { id: 'history', label: 'Participant history', href: href({ ...selection, history: 1 }), current: Boolean(history) },
         ] : []}>

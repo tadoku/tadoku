@@ -69,7 +69,7 @@ images:
   - name: tadoku-api-migrations-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api-migrations
     newTag: latest
-    digest: sha256:1db70ef2a686b71e8263fd3ea5016f7e5cffe82f52e16f707279f037d99c4393
+    digest: sha256:505f36acf07815bf32b3e1997a8efcfdb522ebc945384d3f2fec79705481c19f
   - name: tadoku-api-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api
     newTag: latest

@@ -246,6 +246,9 @@ test('a filter change on page 2 returns to page 1, and page links keep the filte
   const second = await contestLogs(request, profile.contest.id, 2, profile.userId, { activity: [2] })
   await expect.poll(() => logLinks(page).evaluateAll(links => links.map(link => link.getAttribute('href'))))
     .toEqual(second.logs.map(log => `/logs/${log.id}`))
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toBeFocused()
+  await expect(heading).toBeInViewport()
 })
 
 test('page links keep every value of a filter with several', async ({ page, profile }) => {

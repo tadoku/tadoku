@@ -50,7 +50,9 @@ and an unbreakable name don't break the layout.
   page 2 and 26–30. Repeat with an abort. Only Logs should fail, and
   **Try again** should load page 2 without reloading the profile. From page 2,
   select **audiobook**, hold its log read and select **manga** in the open
-  menu. Both tags should stay selected on page 1.
+  menu. Both tags should stay selected on page 1. With two full pages of
+  25 logs each, check that **Next page** and a cached **Previous page**
+  each leave the profile heading focused and in view once the rows change.
 - For participant activity charts, check a long contest at phone, tablet and
   desktop widths. The page never scrolls horizontally: the chart scales to show
   the full date range and both score axes, with a narrower drawing below tablet

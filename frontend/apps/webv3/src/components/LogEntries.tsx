@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { EmptyState, Pagination, entryLink, entryList, listFooter, metaLine } from 'paper-ui'
 import type { ImmersionLog } from 'api-client'
@@ -25,6 +25,7 @@ export function LogEntries({ logs, total, page, pageHref, localPaging, empty, sh
   /** Controls shown beside each log, such as a moderator's. */
   actions?: (log: ImmersionLog) => ReactNode
 }) {
+  const destination = useRef<string | null>(null)
   if (logs.length === 0) {
     return total > 0 ? (
       <EmptyState
@@ -41,9 +42,17 @@ export function LogEntries({ logs, total, page, pageHref, localPaging, empty, sh
   const pages = Math.ceil(total / activityPageSize)
   const pager = { label: 'Update pages', totalPages: pages, currentPage: page, getHref: pageHref, classNames: { list: 'flex-wrap' } }
 
+  // Defer the link's scroll reset until its rows arrive. Filter changes keep their scroll position.
+  function resetScroll(list: HTMLOListElement | null) {
+    if (list && destination.current === pageHref(page)) {
+      destination.current = null
+      window.scrollTo(0, 0)
+    }
+  }
+
   return (
     <>
-      <ol className={entries.root({ className: 'profile-entries' })} aria-label="Activity">
+      <ol ref={localPaging ? resetScroll : undefined} className={entries.root({ className: 'profile-entries' })} aria-label="Activity">
         {logs.map((log, index) => (
           <Entry
             key={log.id}
@@ -63,7 +72,12 @@ export function LogEntries({ logs, total, page, pageHref, localPaging, empty, sh
               <span aria-current="page" aria-label={`Page ${page} of ${pages}`}>Page {page} of {pages}</span>
             </nav>
           ) : localPaging ? (
-            <Pagination {...pager} renderLink={props => renderLink({ ...props, preload: false, resetScroll: false })} />
+            <Pagination {...pager} renderLink={props => renderLink({
+              ...props,
+              preload: false,
+              resetScroll: false,
+              onClick: () => { destination.current = props.href },
+            })} />
           ) : <PageNumbers {...pager} />}
         </div>
       ) : null}

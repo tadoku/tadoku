@@ -236,6 +236,9 @@ the connection's last-used time alone.
 | Revoke with the app's expired access token or older refresh token | Returns 200 and ends the whole grant | Returns 200 and leaves the grant active |
 | Replay a used authorization code with matching client, redirect URI and verifier | Returns 400 `invalid_grant` and revokes the tokens issued or rotated from that code | Returns 400 `invalid_grant` and leaves those tokens alone |
 
+Polling with an expired, unredeemed device code returns `expired_token`
+until cleanup removes it. After that, the same poll returns `invalid_grant`.
+
 The refresh endpoint rejects expired tokens before checking for reuse.
 Cleanup leaves reuse detection in place for the token's full lifetime.
 

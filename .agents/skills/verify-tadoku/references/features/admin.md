@@ -78,7 +78,9 @@ administrators get neither of those two.
   open. The next read should update fields without unsaved edits, and saving
   just the style should keep the newer values. Leave a title edit unsaved
   across the saved start and end. Check that the list and editor both show
-  Scheduled, then Active, then Ended, and keep the edit. Use owned records only.
+  Scheduled, then Active, then Ended, and keep the edit. Delay hydration until
+  after the saved start, then save a title. Both statuses should show Active
+  as soon as the new title appears in the list. Use owned records only.
 - Languages: search by name/code, check no-match and clear, open a language and
   check its ISO 639-3 reference, then Rename and New language. A branch tenant
   refuses every language change inline, keeping what was typed; only

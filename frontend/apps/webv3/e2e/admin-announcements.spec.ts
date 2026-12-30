@@ -136,6 +136,42 @@ test('the list and editor follow the saved window while the title is unsaved', a
   }
 })
 
+test('a fresh list read advances both statuses after a suspended tab resumes', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  await proveBranch(adminContext)
+  const title = `Webv3 suspended ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const url = `${api}/content/announcements/tadoku/${item.split('/').pop()}`
+  const page = await adminContext.newPage()
+  try {
+    // Freeze elapsed time while the server continues running.
+    await page.clock.install({ time: new Date(Date.now() - hour) })
+    await page.clock.pauseAt(Date.now())
+    await page.goto(item)
+    await adminHydrated(page)
+    await expect(statusRow(page).getByText('Scheduled', { exact: true })).toBeVisible()
+    await titleBox(page).fill(`${title} edited`)
+    const current = await (await adminContext.request.get(url)).json() as Record<string, unknown>
+    const changed = await adminContext.request.put(url, {
+      data: { ...current, title: `${title} live`, content: 'Now live', starts_at: new Date().toISOString() },
+    })
+    expect(changed.ok()).toBe(true)
+    // Make the reads stale without advancing the tab's monotonic clock.
+    await page.clock.setSystemTime(Date.now() + 60_000)
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    // Let both reads render before checking the window, whichever comes back first.
+    await expect.poll(async () => {
+      await page.clock.runFor(1)
+      return await announcementLink(page, `${title} live`).isVisible() && await preview(page).getByText('Now live').isVisible()
+    }).toBe(true)
+    await expect(announcementLink(page, `${title} live`)).toHaveAccessibleName(/, Active$/)
+    await expect(statusRow(page).getByText('Active', { exact: true })).toBeVisible()
+    await expect(titleBox(page)).toHaveValue(`${title} edited`)
+  } finally {
+    await adminContext.request.delete(url)
+  }
+})
+
 test('leaving an announcement with unsaved changes asks first', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
   test.setTimeout(60_000)

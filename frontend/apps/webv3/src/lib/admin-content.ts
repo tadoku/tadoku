@@ -271,10 +271,12 @@ export function fromFieldTime(value: string): string | null | undefined {
  * The loader's clock carried forward by monotonic elapsed time, so a browser clock set fast or slow never moves it and
  * a timer that fires late still reads the right time. Call the returned function in handlers and effects.
  */
+export function loaderClock(loadedAt: number) {
+  const at = typeof performance === 'undefined' ? 0 : performance.now()
+  return () => loadedAt + (performance.now() - at)
+}
+
 export function useLoaderClock(loadedAt: number) {
-  const [read] = useState(() => {
-    const at = typeof performance === 'undefined' ? 0 : performance.now()
-    return () => loadedAt + (performance.now() - at)
-  })
+  const [read] = useState(() => loaderClock(loadedAt))
   return read
 }

@@ -27,6 +27,8 @@ export interface AdminAnnouncement {
 export interface AnnouncementPage {
   announcements: AdminAnnouncement[]
   total: number
+  /** The server's time at the read, which the list's windows compare against. */
+  readAt: number
 }
 
 /** Showing now, still ahead, or over, at `now`. */

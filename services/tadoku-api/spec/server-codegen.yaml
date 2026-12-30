@@ -47,6 +47,7 @@ output-options:
     - ModerationParticipantList
     - ModerationParticipantLogs
     - ModerationOriginalLog
+    - ModerationScorePreview
     - ModerationContestAudit
     - ImmersionContestCreate
     - ImmersionContestCreatePermissionCheck

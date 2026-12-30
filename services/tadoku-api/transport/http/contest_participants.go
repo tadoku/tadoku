@@ -2,9 +2,11 @@ package http
 
 import (
 	"context"
+	"unicode/utf8"
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
 )
 
@@ -80,4 +82,37 @@ func (s *server) ModerationOriginalLog(
 		Body:    logResponse(*log),
 		Headers: openapi.ModerationOriginalLog200ResponseHeaders{CacheControl: pointer(privateNoStore)},
 	}, nil
+}
+
+func (s *server) ModerationScorePreview(
+	ctx context.Context,
+	request openapi.ModerationScorePreviewRequestObject,
+) (openapi.ModerationScorePreviewResponseObject, error) {
+	body := request.Body
+	if body.Tags == nil {
+		return nil, errx.NewInvalidInputError("tags must be an array")
+	}
+	if len(body.Tags) > 10 {
+		return nil, errx.NewInvalidInputError("tags must contain at most 10 items")
+	}
+	for _, tag := range body.Tags {
+		if utf8.RuneCountInString(tag) > 50 {
+			return nil, errx.NewInvalidInputError("tags must contain at most 50 characters per item")
+		}
+	}
+	params := api.ModerationScoreParameters{
+		UnitKey:         body.UnitKey,
+		Amount:          body.Amount,
+		DurationSeconds: body.DurationSeconds,
+		Tags:            body.Tags,
+	}
+	score, err := s.application.ModerationScorePreview(ctx, request.ContestId, request.UserId, request.LogId, params)
+	if err != nil {
+		s.logOperationError(ctx, "preview contest entry score", err)
+		return nil, err
+	}
+	var response openapi.ModerationScorePreview200JSONResponse
+	response.Body.Score = score
+	response.Headers.CacheControl = pointer(privateNoStore)
+	return response, nil
 }

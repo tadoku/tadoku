@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
 )
 
@@ -228,12 +229,18 @@ func TestContestScoringRuleSetLifecycleJourney(t *testing.T) {
 
 func TestContestModerationDetachLogJourney(t *testing.T) {
 	mutationTime := time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC)
-	runScenarioJourney(t, api.handler, "ContestModerationDetachLog", nil, []step{
+	runScenarioJourneyWithSetup(t, api.handler, "ContestModerationDetachLog", func(t *testing.T, s *fixtureScenario) {
+		key := s.tenant(t, primaryRole).Key()
+		if err := flipt.Grant(key, featureflags.ContestModeration, "22222222-2222-4222-8222-222222222222"); err != nil {
+			t.Fatal(err)
+		}
+	}, nil, []step{
 		{request: "detach", as: user2, want: http.StatusOK, others: cast{user: http.StatusForbidden, guest: http.StatusUnauthorized, banned: http.StatusForbidden}, at: mutationTime},
 		{request: "owner_reads_detached", as: user, want: http.StatusOK, at: mutationTime},
 		{request: "repeat_absent_detach", as: user2, want: http.StatusOK, at: mutationTime},
 		{request: "owner_reads_still_detached", as: user, want: http.StatusOK, at: mutationTime},
 		{verify: "audit_and_jobs"},
+		{request: "preview_detached", as: admin, want: http.StatusNotFound, at: mutationTime},
 	})
 }
 

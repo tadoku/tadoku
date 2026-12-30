@@ -2698,6 +2698,56 @@ export type ModerationOriginalLogResponses = {
 
 export type ModerationOriginalLogResponse = ModerationOriginalLogResponses[keyof ModerationOriginalLogResponses];
 
+export type ModerationScorePreviewData = {
+    body: {
+        amount?: number;
+        unit_key?: string;
+        duration_seconds?: number;
+        tags: Array<string>;
+    };
+    path: {
+        contestId: string;
+        userId: string;
+        logId: string;
+    };
+    query?: never;
+    url: '/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}/score-preview';
+};
+
+export type ModerationScorePreviewErrors = {
+    /**
+     * Invalid ID or tracking input
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Administrator role required
+     */
+    403: unknown;
+    /**
+     * Contest, registration or entry not found, or contest moderation is disabled for the caller
+     */
+    404: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationScorePreviewResponses = {
+    /**
+     * Score under the selected contest’s rules.
+     */
+    200: {
+        score: number;
+    };
+};
+
+export type ModerationScorePreviewResponse = ModerationScorePreviewResponses[keyof ModerationScorePreviewResponses];
+
 export type ModerationContestAuditData = {
     body?: never;
     path: {

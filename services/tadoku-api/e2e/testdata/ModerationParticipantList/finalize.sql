@@ -44,3 +44,22 @@ insert into logs (
   'd0000000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111',
   'eng', 1, 60, 0.2, false, '2026-09-02', '2026-09-02'
 );
+
+-- The same log is also entered in Contest X, which uses platform scoring.
+insert into contest_registrations (id, contest_id, user_id, language_codes) values
+  ('e0000000-0000-4000-8000-000000000006', 'f0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', '{eng}');
+
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags)
+select 'f0000000-0000-4000-8000-000000000001', id, duration_seconds, computed_score,
+  user_id, language_code, log_activity_id, tags
+from logs where id = 'd0000000-0000-4000-8000-000000000002';
+
+insert into scoring_rule_sets (id, scope, contest_id, version, status, mode, created_at, published_at) values
+  ('cccccccc-cccc-4ccc-8ccc-000000000001', 'contest', 'f0000000-0000-4000-8000-000000000002', 1, 'published', 'replace', '2026-01-01', '2026-01-02');
+
+insert into scoring_rules (id, rule_set_id, priority, stackable, activity_id, unit_key, language_code, tag, score_source, rate) values
+  ('bbbbbbbb-bbbb-4bbb-8bbb-000000000001', 'cccccccc-cccc-4ccc-8ccc-000000000001', 10, false, 1, 'pages', 'eng', 'bonus', 'amount', 3),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-000000000002', 'cccccccc-cccc-4ccc-8ccc-000000000001', 20, false, 1, null, 'eng', null, 'duration_minutes', 2);
+
+update contests set scoring_rule_set_id = 'cccccccc-cccc-4ccc-8ccc-000000000001'
+where id = 'f0000000-0000-4000-8000-000000000002';

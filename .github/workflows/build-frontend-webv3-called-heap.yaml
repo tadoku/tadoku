@@ -52,13 +52,14 @@ jobs:
           tags: webv3:ci
           cache-from: type=gha,scope=webv3
       - name: Save the PR image for the container journeys
-        if: github.event_name == 'pull_request' && github.run_attempt == '1'
+        if: github.event_name == 'pull_request'
         shell: bash
         run: docker save webv3:ci | zstd -1 -o "$RUNNER_TEMP/webv3.tar.zst"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'pull_request' && github.run_attempt == '1'
+        if: github.event_name == 'pull_request'
         with:
           name: webv3-pr-image
+          overwrite: true
           path: ${{ runner.temp }}/webv3.tar.zst
           compression-level: 0
           retention-days: 1

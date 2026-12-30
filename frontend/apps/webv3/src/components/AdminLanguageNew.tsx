@@ -124,7 +124,7 @@ export function AdminLanguageNew() {
                 />
               )}
             </form.AppField>
-            {code ? <p className="m-0 text-metadata text-muted">Check the code on Wikipedia: <IsoReference code={code} /></p> : null}
+            {code ? <p className="m-0 wrap-anywhere text-metadata text-muted">Check the code on Wikipedia: <IsoReference code={code} /></p> : null}
           </div>
           <form.AppField name="name" validators={{ onSubmit: languageName }}>
             {field => <field.Input label="Display name" required readOnly={pending} />}

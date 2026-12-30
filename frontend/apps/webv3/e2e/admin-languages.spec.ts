@@ -195,12 +195,15 @@ test.describe('language write responses', () => {
     const name = page.getByRole('textbox', { name: 'Display name' })
     const add = inspector(page).getByRole('button', { name: 'Add language' })
     const path = /^\/immersion\/languages$/
-    await code.fill('abcdefghijk')
+    await page.setViewportSize({ width: 390, height: 844 })
+    const longCode = 'W'.repeat(100)
+    await code.fill(longCode)
     await name.fill('Example')
     inject({ path, kind: 'json', status: 400, body: { code: 'invalid_code', message: 'Choose a shorter code.' } })
     await add.click()
     await expect(code).toHaveAccessibleDescription(/Choose a shorter code/)
-    await expect(code).toHaveValue('abcdefghijk')
+    await expect(code).toHaveValue(longCode)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await code.fill('abc')
     await expect(code).not.toHaveAttribute('aria-invalid', 'true')
     const body = { code: 'invalid_name', message: 'Choose a shorter name.' }

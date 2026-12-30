@@ -305,7 +305,7 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
       open={open}
       onOpenChange={changeOpen}
       title={copy.title(app.name)}
-      initialFocus={cancel}
+      initialFocus={copy.hint ? undefined : cancel}
       footer={{
         kind: 'custom',
         content: <>
@@ -321,7 +321,7 @@ function ModerationDialog({ app, action }: { app: AdminAppDetail; action: AppAct
           <p id={consequence} className="m-0">{copy.body(app.name)}</p>
           {copy.hint ? (
             <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
-              {field => <field.TextArea label="Reason" hint={copy.hint} required rows={3} disabled={pending} />}
+              {field => <field.TextArea label="Reason" hint={copy.hint} aria-describedby={consequence} required rows={3} disabled={pending} />}
             </form.AppField>
           ) : null}
           {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}

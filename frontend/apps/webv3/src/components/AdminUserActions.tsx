@@ -1,6 +1,6 @@
 import { Button, Flash, Modal, usePaperForm, useStore } from 'paper-ui'
 import { TrashIcon, iconClassName } from 'paper-ui/icons'
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import {
   displayNameProblem,
   reasonLimit,
@@ -160,7 +160,6 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
   const changeRole = useChangeRole()
   const formId = useId()
   const consequence = useId()
-  const cancel = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const banning = user.role !== 'banned'
@@ -190,11 +189,10 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
       open={open}
       onOpenChange={changeOpen}
       title={banning ? `Ban ${name}?` : `Unban ${name}?`}
-      initialFocus={cancel}
       footer={{
         kind: 'custom',
         content: <>
-          <Button ref={cancel} variant="outline" aria-describedby={consequence} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button variant="outline" aria-describedby={consequence} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
           <Button type="submit" form={formId} variant={banning ? 'destructive' : 'default'} disabled={pending}>
             {pending ? (banning ? 'Banning…' : 'Unbanning…') : banning ? 'Ban user' : 'Unban user'}
           </Button>
@@ -207,7 +205,7 @@ function RoleChangeDialog({ user }: { user: AdminUser }) {
             {banning ? 'They are signed out and can’t use Tadoku until the ban is lifted.' : 'They can sign in and use Tadoku again.'}
           </p>
           <form.AppField name="reason" validators={{ onSubmit: ({ value }) => reasonProblem(value) }}>
-            {field => <field.TextArea label="Reason" hint="Kept in the audit log." required rows={4} disabled={pending} />}
+            {field => <field.TextArea label="Reason" hint="Kept in the audit log." aria-describedby={consequence} required rows={4} disabled={pending} />}
           </form.AppField>
           {failure ? <Flash variant="danger" role="alert">{failure}</Flash> : null}
         </form.Form>
@@ -238,7 +236,6 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
   const fileDeletion = useFileDeletion()
   const formId = useId()
   const consequence = useId()
-  const cancel = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [outcome, setOutcome] = useState<DeletionOutcome | null>(null)
   const form = usePaperForm({
@@ -277,11 +274,10 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
       open={open}
       onOpenChange={changeOpen}
       title={`Delete ${user.displayName || 'this user'}’s account?`}
-      initialFocus={cancel}
       footer={{
         kind: 'custom',
         content: <>
-          <Button ref={cancel} variant="outline" aria-describedby={`${consequence} ${consequence}-data`} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button variant="outline" aria-describedby={`${consequence} ${consequence}-data`} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
           <Button type="submit" form={formId} variant="destructive" disabled={!ready || pending}>
             {pending ? 'Filing deletion…' : 'Delete account'}
           </Button>
@@ -302,13 +298,14 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
             name="email"
             listeners={{ onChange: edited }}
             validators={{
-              onBlur: ({ value }) => value.trim() === '' ? 'Enter the account’s email address.'
-                : sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
+              // The address has focus on open, so leaving it empty is no mistake yet; Delete account stays disabled.
+              onBlur: ({ value }) => value.trim() === '' || sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
             }}
           >
             {field => (
               <field.Input
                 label={`Type ${user.email} to confirm`}
+                aria-describedby={`${consequence} ${consequence}-data`}
                 autoComplete="off"
                 autoCapitalize="off"
                 spellCheck={false}

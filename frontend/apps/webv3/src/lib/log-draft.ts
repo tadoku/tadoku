@@ -22,13 +22,19 @@ export type LogDraft = {
 function savedAmount(amount: number) {
   const stored = Math.fround(amount)
   if (!Number.isFinite(stored)) return
-  const [mantissa, exponent] = stored.toExponential().split('e')
-  for (let index = 0; index < 9; index++) {
-    const scaled = Number(`${mantissa}e${index}`)
+  // From 2^20 on, every float32 is a multiple of 1/8. Exact thousandths keep a value just
+  // above halfway from looking like a tie when JavaScript shortens it to a decimal.
+  const thousandths = BigInt(stored * 1000)
+  const length = thousandths.toString().length
+  for (let precision = 1; precision <= 9; precision++) {
+    const places = length - precision
+    const step = 10n ** BigInt(places)
+    const lower = thousandths / step
+    const twiceRemainder = 2n * (thousandths % step)
     // Go rounds ties to even. At powers of two, only the higher decimal may round back.
-    const nearest = scaled % 2 === 0.5 ? Math.floor(scaled) : Math.round(scaled)
-    for (const digits of [nearest, Math.ceil(scaled)]) {
-      const candidate = Number(`${digits}e${Number(exponent) - index}`)
+    const roundDown = twiceRemainder < step || (twiceRemainder === step && lower % 2n === 0n)
+    for (const digits of roundDown ? [lower, lower + 1n] : [lower + 1n]) {
+      const candidate = Number(`${digits}e${places - 3}`)
       if (Math.fround(candidate) === stored) return candidate
     }
   }

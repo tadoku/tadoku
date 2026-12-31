@@ -145,6 +145,10 @@ administrators get neither of those two.
   they fall to second place. Save the stale preview. The editor should keep
   the same participant and draft, show the conflict and report no withdrawals.
   Check that both registrations still have their original languages.
+  Repeat with 21 participants and select the reader in 20th place. When
+  deleting the log moves them to page 2, the editor should still show the
+  draft and updated impact. Cancel and check their original languages on page 2.
+
 Content namespace and environment selection are different. Changing namespace
 doesn't switch branches. Accounts, application records, roles and
 named-user Flipt access use the selected branch tenant and its

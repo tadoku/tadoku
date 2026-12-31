@@ -86,3 +86,35 @@ async function saveStalePreview(page: Page, readerContext: BrowserContext, conte
   await expect(save).toHaveAccessibleDescription('No logs will be withdrawn.')
   await expect(save).toBeEnabled()
 }
+
+paged('paging through participants keeps an unsaved registration draft without applying it', async ({ adminContext, readerContext, crowdedContest }) => {
+  const registration = await register(readerContext, crowdedContest.id, ['jpn', 'spa'])
+  const log = await createLog(readerContext, registration, { language: 'jpn', activity: 2, minutes: 6, tags: [] }, 'First chapter')
+  const page = await adminContext.newPage()
+  const picker = await openContests(page, adminContext, crowdedContest.id)
+  await picker.selectOption(crowdedContest.id)
+  const rows = page.getByRole('list', { name: 'Participants' }).getByRole('link')
+  const participant = rows.filter({ hasText: reader.name })
+  await participant.click()
+  await page.getByRole('button', { name: 'Update registration' }).click()
+  await page.getByRole('button', { name: 'Remove Japanese' }).click()
+  const save = page.getByRole('button', { name: 'Save changes' })
+  const impact = `1 log worth ${score.format(log.score)} points will be withdrawn from this contest.`
+  await expect(save).toHaveAccessibleDescription(impact)
+
+  const pages = page.getByRole('navigation', { name: 'Participant pages' })
+  for (const [link, count] of [['Next page', 1], ['Previous page', 20]] as const) {
+    await pages.getByRole('link', { name: link }).click()
+    await expect(rows).toHaveCount(count)
+    await expect(page.getByText(`${reader.name} · ${crowdedContest.title}`)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remove Spanish' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Remove Japanese' })).toHaveCount(0)
+    await expect(save).toHaveAccessibleDescription(impact)
+    await expect(save).toBeEnabled()
+  }
+  await expect(participant).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
+  await expect(page.getByText(/1 log · Japanese, Spanish$/)).toBeVisible()
+})

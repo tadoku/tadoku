@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Button, EmptyState, Pagination, buttonClassName, cn } from 'paper-ui'
 import { PlusIcon, iconClassName } from 'paper-ui/icons'
@@ -9,10 +9,15 @@ import {
   announcementPageSize,
   announcementWindow,
   announcementWindowLabels,
+  useAnnouncementClock,
+  useWindowClock,
+  WindowClock,
   type AdminAnnouncement,
+  type AnnouncementPage,
   type AnnouncementWindow,
 } from '../lib/admin-announcements'
 import { formatInstant } from '../lib/admin-content'
+import type { Read } from '../lib/result'
 import { stringifySearch } from '../lib/search'
 import { EmptyContentList, NamespacePicker } from './AdminContentList'
 import { AdminListDetail } from './AdminListDetail'
@@ -35,23 +40,31 @@ export function AnnouncementWindowDot({ state, className }: { state: Announcemen
  * A namespace's announcements, ended ones included, beside the open announcement or a new one. The namespace and the
  * list's page are in the address of every announcement.
  */
-export function AdminAnnouncements({ namespace, page }: { namespace: string; page: number }) {
+export function AdminAnnouncements({ namespace, page, now }: { namespace: string; page: number; now: number }) {
+  const list = useQuery(announcementListQuery(namespace, page))
+  const clock = useAnnouncementClock(list.data?.ok ? Math.max(now, list.data.data.readAt) : now)
   const path = useRouterState({ select: state => state.location.pathname })
   const open = path !== announcementHref.list(namespace)
 
   return (
-    <AdminListDetail open={open} list={<AnnouncementList namespace={namespace} page={page} path={path} open={open} />}>
-      <Outlet />
-    </AdminListDetail>
+    <WindowClock.Provider value={clock}>
+      <AdminListDetail open={open} list={<AnnouncementList list={list} namespace={namespace} page={page} path={path} open={open} />}>
+        <Outlet />
+      </AdminListDetail>
+    </WindowClock.Provider>
   )
 }
 
-function AnnouncementList({ namespace, page, path, open }: { namespace: string; page: number; path: string; open: boolean }) {
+function AnnouncementList({ list, namespace, page, path, open }: {
+  list: UseQueryResult<Read<AnnouncementPage>>
+  namespace: string
+  page: number
+  path: string
+  open: boolean
+}) {
   const headingId = useId()
-  const list = useQuery(announcementListQuery(namespace, page))
   const pages = list.data?.ok ? Math.ceil(list.data.data.total / announcementPageSize) : 0
-  // Windows compare against the server's time at the read, so a refetch after a write shows its outcome.
-  const readAt = list.data?.ok ? list.data.data.readAt : 0
+  const now = useWindowClock(list.data?.ok ? list.data.data.announcements : [])
   const search = page > 1 ? stringifySearch({ page }) : ''
   // The list's title is the page's while no announcement is open.
   const Heading = open ? 'h2' : 'h1'
@@ -83,7 +96,7 @@ function AnnouncementList({ namespace, page, path, open }: { namespace: string; 
                 const href = announcementHref.item(namespace, announcement.id)
                 return (
                   <li key={announcement.id}>
-                    <AnnouncementRow announcement={announcement} now={readAt} current={path === href} href={`${href}${search}`} />
+                    <AnnouncementRow announcement={announcement} now={now} current={path === href} href={`${href}${search}`} />
                   </li>
                 )
               })}

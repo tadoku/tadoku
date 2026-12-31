@@ -62,15 +62,20 @@ export const fontFaces = [
 
 /**
  * Local fonts resized to take the space of the bundled ones, so text keeps its place when those arrive. The font
- * directory's README says how the percentages are calculated. A bold local font also stands in for semibold.
+ * directory's README says how the percentages are calculated. Where there is no semibold, bold stands in.
  */
 export const fallbackFaces = [
   { family: 'Open Sans Fallback', weight: 400, local: ['Arial', 'ArialMT', 'Liberation Sans', 'LiberationSans'], size: '105.76%', ascent: '101.06%', descent: '27.7%' },
   { family: 'Open Sans Fallback', weight: 600, local: ['Arial Bold', 'Arial-BoldMT', 'Liberation Sans Bold', 'LiberationSans-Bold'], size: '101.51%', ascent: '105.3%', descent: '28.86%' },
   { family: 'Open Sans Fallback', weight: 700, local: ['Arial Bold', 'Arial-BoldMT', 'Liberation Sans Bold', 'LiberationSans-Bold'], size: '105.18%', ascent: '101.62%', descent: '27.85%' },
+  // Android ships the Roboto weights in one variable font named Roboto-Regular. Older versions have a separate bold file.
+  { family: 'Open Sans Fallback Roboto', weight: 400, local: ['Roboto', 'Roboto-Regular'], size: '105.44%', ascent: '101.37%', descent: '27.79%' },
+  { family: 'Open Sans Fallback Roboto', weight: 600, local: ['Roboto Bold', 'Roboto-Bold', 'Roboto-Regular'], size: '106.25%', ascent: '100.6%', descent: '27.57%' },
+  { family: 'Open Sans Fallback Roboto', weight: 700, local: ['Roboto Bold', 'Roboto-Bold', 'Roboto-Regular'], size: '111.92%', ascent: '95.5%', descent: '26.18%' },
   { family: 'Merriweather Fallback', weight: 700, local: ['Georgia Bold', 'Georgia-Bold'], size: '96.5%', ascent: '101.97%', descent: '28.29%' },
   // For Linux, which has no Georgia. Its own family, because one family can't hold two faces of the same weight.
   { family: 'Merriweather Fallback Times', weight: 700, local: ['Times New Roman Bold', 'TimesNewRomanPS-BoldMT', 'Liberation Serif Bold', 'LiberationSerif-Bold'], size: '115.99%', ascent: '84.83%', descent: '23.54%' },
+  { family: 'Merriweather Fallback Noto', weight: 700, local: ['Noto Serif Bold', 'NotoSerif-Bold'], size: '97.18%', ascent: '101.25%', descent: '28.09%' },
 ] as const
 
 /** What the bundled fonts cover, so a character they lack, such as an arrow, still comes from the system font. */

@@ -65,3 +65,16 @@ Roman.
 | Arial Bold | | | | 0.4772 |
 | Georgia Bold | | | | 0.5114 |
 | Times New Roman Bold | | | | 0.4255 |
+| Roboto 400 | | | | 0.4428 |
+| Roboto 600 | | | | 0.4474 |
+| Roboto 700 | | | | 0.4486 |
+| Noto Serif Bold | | | | 0.5079 |
+
+For Android, measure [Roboto-Regular.ttf](https://android.googlesource.com/platform/external/roboto-fonts/+/4029d6e45cb3ed68e3141332f91ce6ea561c0e1d/Roboto-Regular.ttf)
+at weights 400, 600 and 700 and [NotoSerif-Bold.ttf](https://android.googlesource.com/platform/external/noto-fonts/+/1763da7de494446263d6e6b7b9e9328eac8ecdd8/notoserif/NotoSerif-Bold.ttf)
+from Android 15. Weight lowercase letters by English frequency and count 22
+spaces per 100 letters. Use unrounded widths in the ratios.
+
+For Roboto 600, round the adjusted 16px navigation text to 17px (106.25%).
+At the calculated 108.32%, Chromium rounds individual letters up enough
+to shift the first header link by 17px when Open Sans arrives at 1280px.

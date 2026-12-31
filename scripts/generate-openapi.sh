@@ -161,6 +161,7 @@ import hashlib, os, platform, stat, sys
 
 api_root = os.path.realpath(sys.argv[1])
 ws, target = sys.argv[2], sys.argv[3]
+convenience = frozenset(("bazel-bin", "bazel-out", "bazel-testlogs", "bazel-oapi-codegen"))
 h = hashlib.sha256()
 h.update(f"{platform.system()}\0{platform.machine()}\0{'-'.join(platform.libc_ver())}\0{target}\0".encode())
 
@@ -172,7 +173,7 @@ for dirpath, dirnames, filenames in os.walk(ws, topdown=True, followlinks=False)
     kept = []
     for d in dirnames:
         full = os.path.join(dirpath, d)
-        if rel_dir == "." and d.startswith("bazel-") and os.path.islink(full):
+        if rel_dir == "." and d in convenience and os.path.islink(full):
             continue
         if os.path.islink(full):
             sys.exit(0)
@@ -180,7 +181,7 @@ for dirpath, dirnames, filenames in os.walk(ws, topdown=True, followlinks=False)
     dirnames[:] = kept
     for f in filenames:
         full = os.path.join(dirpath, f)
-        if rel_dir == "." and f.startswith("bazel-") and os.path.islink(full):
+        if rel_dir == "." and f in convenience and os.path.islink(full):
             continue
         st = os.lstat(full)
         rel = f if rel_dir == "." else os.path.join(rel_dir, f)
@@ -207,6 +208,100 @@ for rel, link_target, real_path, size in sorted(entries):
         while chunk := fh.read(65536):
             h.update(chunk)
 print(h.hexdigest())
+PY
+}
+
+lookup_cached_oapi_binary() {
+  python3 - "$1" "$2" <<'PY'
+import hashlib, os, re, stat, sys
+
+cache_dir, key = sys.argv[1], sys.argv[2]
+if not re.fullmatch(r"[0-9a-f]{64}", key):
+    sys.exit(0)
+entry = os.path.join(cache_dir, key)
+bin_path = os.path.join(entry, "oapi-codegen")
+sha_path = os.path.join(entry, "oapi-codegen.sha256")
+try:
+    for p in (cache_dir, entry):
+        if os.path.islink(p) or not os.path.isdir(p):
+            sys.exit(0)
+    st_bin = os.lstat(bin_path)
+    st_sha = os.lstat(sha_path)
+    if not stat.S_ISREG(st_bin.st_mode) or st_bin.st_size <= 0 or not os.access(bin_path, os.X_OK):
+        sys.exit(0)
+    if not stat.S_ISREG(st_sha.st_mode) or st_sha.st_size > 128:
+        sys.exit(0)
+    expected = open(sha_path, encoding="ascii").read().strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        sys.exit(0)
+    h = hashlib.sha256()
+    with open(bin_path, "rb") as fh:
+        while chunk := fh.read(65536):
+            h.update(chunk)
+    if h.hexdigest() == expected:
+        print(bin_path)
+except (OSError, UnicodeDecodeError):
+    sys.exit(0)
+PY
+}
+
+install_cached_oapi_binary() {
+  python3 - "$1" "$2" "$3" <<'PY'
+import hashlib, os, re, shutil, stat, sys
+
+cache_dir, key, src_bin = sys.argv[1], sys.argv[2], sys.argv[3]
+if not re.fullmatch(r"[0-9a-f]{64}", key):
+    sys.exit(0)
+try:
+    if os.path.islink(cache_dir):
+        sys.exit(0)
+    os.makedirs(cache_dir, exist_ok=True)
+    entry = os.path.join(cache_dir, key)
+    if os.path.lexists(entry):
+        if os.path.isdir(entry) and not os.path.islink(entry):
+            shutil.rmtree(entry)
+        else:
+            os.unlink(entry)
+    os.makedirs(entry, exist_ok=True)
+
+    pid = os.getpid()
+    tmp_bin = os.path.join(entry, f".oapi-codegen.{pid}.tmp")
+    dst_bin = os.path.join(entry, "oapi-codegen")
+    tmp_sha = os.path.join(entry, f".oapi-codegen.{pid}.sha256.tmp")
+    dst_sha = os.path.join(entry, "oapi-codegen.sha256")
+
+    h = hashlib.sha256()
+    size = 0
+    with open(src_bin, "rb") as src, open(tmp_bin, "wb") as dst:
+        while chunk := src.read(65536):
+            dst.write(chunk)
+            h.update(chunk)
+            size += len(chunk)
+    if size <= 0:
+        os.unlink(tmp_bin)
+        sys.exit(0)
+    os.chmod(tmp_bin, 0o755)
+    os.replace(tmp_bin, dst_bin)
+    with open(tmp_sha, "w", encoding="ascii") as sf:
+        sf.write(h.hexdigest() + "\n")
+    os.chmod(tmp_sha, 0o644)
+    os.replace(tmp_sha, dst_sha)
+
+    st = os.lstat(dst_bin)
+    if stat.S_ISREG(st.st_mode) and st.st_size == size and os.access(dst_bin, os.X_OK):
+        print(dst_bin)
+
+    for name in os.listdir(cache_dir):
+        if name == key or not re.fullmatch(r"[0-9a-f]{64}", name):
+            continue
+        candidate = os.path.join(cache_dir, name)
+        if os.path.isdir(candidate) and not os.path.islink(candidate):
+            try:
+                shutil.rmtree(candidate)
+            except OSError:
+                pass
+except OSError:
+    sys.exit(0)
 PY
 }
 
@@ -257,11 +352,8 @@ PY
   oapi_bin=""
   if [[ -n $cache_dir ]]; then
     cache_key="$(compute_oapi_cache_key)"
-    if [[ $cache_key =~ ^[0-9a-f]{64}$ && ! -L $cache_dir && ! -L "$cache_dir/$cache_key" ]]; then
-      cached_bin="$cache_dir/$cache_key/oapi-codegen"
-      if [[ -f $cached_bin && -x $cached_bin && ! -L $cached_bin ]]; then
-        oapi_bin="$cached_bin"
-      fi
+    if [[ -n $cache_key ]]; then
+      oapi_bin="$(lookup_cached_oapi_binary "$cache_dir" "$cache_key")"
     fi
   fi
 
@@ -273,22 +365,12 @@ PY
     fi
     bazel ${startup[@]+"${startup[@]}"} build --lockfile_mode=error --remote_download_toplevel \
       --build_event_json_file="$bep" "$oapi_target"
-    oapi_bin="$(extract_bep_binary "$bep")"
-    if [[ -n $cache_dir && $cache_key =~ ^[0-9a-f]{64}$ && ! -L $cache_dir ]]; then
-      cache_entry="$cache_dir/$cache_key"
-      if mkdir -p "$cache_entry" && [[ ! -L $cache_entry ]]; then
-        tmp_bin="$cache_entry/.oapi-codegen.$$.tmp"
-        if cp "$oapi_bin" "$tmp_bin" && chmod 0755 "$tmp_bin" && mv -f "$tmp_bin" "$cache_entry/oapi-codegen"; then
-          oapi_bin="$cache_entry/oapi-codegen"
-          for entry in "$cache_dir"/*; do
-            base="$(basename "$entry")"
-            if [[ $base != "$cache_key" && $base =~ ^[0-9a-f]{64}$ ]]; then
-              rm -rf "$entry"
-            fi
-          done
-        else
-          rm -f "$tmp_bin"
-        fi
+    built_bin="$(extract_bep_binary "$bep")"
+    oapi_bin="$built_bin"
+    if [[ -n $cache_dir && -n $cache_key ]]; then
+      installed_bin="$(install_cached_oapi_binary "$cache_dir" "$cache_key" "$built_bin")" || installed_bin=""
+      if [[ -n $installed_bin ]]; then
+        oapi_bin="$installed_bin"
       fi
     fi
   fi

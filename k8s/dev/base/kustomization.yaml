@@ -65,7 +65,7 @@ images:
   - name: tadoku-email-image
     newName: ghcr.io/tadoku/tadoku/tadoku-email
     newTag: latest
-    digest: sha256:650f4f0cf251d05701e1719285e2f561e783286aa21c4fce210180bcddb31c5a
+    digest: sha256:304924edd4731f2551153cef1799bb2ec7e948f65d24ccdaeb5841feb56a19a7
   - name: tadoku-api-migrations-image
     newName: ghcr.io/tadoku/tadoku/tadoku-api-migrations
     newTag: latest

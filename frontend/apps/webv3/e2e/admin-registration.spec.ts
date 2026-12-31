@@ -80,7 +80,9 @@ paged('a stale preview keeps the draft when the participant falls off the page',
 
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByText('Participant not on this page', { exact: true }).filter({ visible: true })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Participant pages' }).getByRole('link', { name: 'Next page' }).click()
+  const pages = page.getByRole('navigation', { name: 'Participant pages' })
+  await pages.getByRole('link', { name: 'Next page' }).click()
+  await expect(pages.getByLabel('Page 2 of 2')).toHaveAttribute('aria-current', 'page', { timeout: 15_000 })
   await expect(rows).toHaveCount(1)
   await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
   await expect(page.getByText(/0 logs · Japanese, Spanish$/)).toBeVisible()

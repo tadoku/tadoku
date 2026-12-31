@@ -156,6 +156,9 @@ escapes=frontend/packages/lint/type-escapes.txt
 edit fail "frontend assertion allowlisted twice" - "$escapes=a.ts cast x\n" -- "$escapes=a.ts cast x\na.ts cast x\n"
 edit fail "frontend assertion replaced" - "$escapes=a.ts cast x\n" -- "$escapes=b.ts cast y\n"
 edit pass "frontend assertion removed" - "$escapes=a.ts cast x\n" -- "$escapes="
+switches=frontend/packages/lint/incomplete-switches.txt
+edit fail "missing case moved to another switch" - "$switches=a.ts first code b\n" -- "$switches=a.ts second code b\n"
+edit pass "one missing case fixed" - "$switches=a.ts first code b\na.ts first code c\n" -- "$switches=a.ts first code c\n"
 sizes=services/tadoku-api/spec/unbounded-request-fields.txt
 edit fail "unbounded request field allowlisted" - "$sizes=# Fields.\nA.b\n" -- "$sizes=# Fields.\nA.b\nX body.c\n"
 edit pass "unbounded request field bounded" - "$sizes=A.b\nX body.c\n" -- "$sizes=A.b\n"

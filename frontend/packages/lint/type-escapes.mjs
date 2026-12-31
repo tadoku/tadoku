@@ -1,9 +1,36 @@
 // Run from frontend, alongside the API client's separate typed rules.
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { parseSync, Visitor } from 'oxc-parser'
 
-const allowlist = 'packages/lint/type-escapes.txt'
-const remaining = readFileSync(allowlist, 'utf8').split('\n').filter(Boolean)
+const assertions = 'packages/lint/type-escapes.txt'
+const switches = 'packages/lint/incomplete-switches.txt'
+const remaining = new Map([assertions, switches].map(path => [path, readFileSync(path, 'utf8').split('\n').filter(Boolean)]))
+
+// Count complete switches too, so fixing one never renumbers another.
+function switchOwner(filename, file, offset, expression) {
+  const source = file.toString()
+  // Oxlint reports byte offsets and the parser uses UTF-16 offsets.
+  const position = file.subarray(0, offset).toString().length
+  const functions = []
+  const matches = new Map()
+  new Visitor({
+    FunctionDeclaration(node) { functions.push(node.id?.name) },
+    'FunctionDeclaration:exit'() { functions.pop() },
+    SwitchStatement({ discriminant: { start, end } }) {
+      if (source.slice(start, end).replace(/\s+/g, ' ') !== expression) return
+      const name = functions.at(-1) ?? '<module>'
+      if (!matches.has(name)) matches.set(name, [])
+      matches.get(name).push(start)
+    },
+  }).visit(parseSync(filename, source).program)
+  for (const [name, starts] of matches) {
+    const index = starts.indexOf(position)
+    if (index !== -1) return starts.length === 1 ? name : `${name}#${index + 1}`
+  }
+  throw new Error(`Cannot locate switch in ${filename} at byte ${offset}`)
+}
+
 const run = spawnSync('oxlint', [
   '--type-aware', '-c', '.oxlintrc.escapes.json', '--format', 'json',
   'apps/authv2/src', 'apps/authv2/server', 'apps/webv3/src', 'apps/webv3/server', 'packages/paper-ui/src',
@@ -22,15 +49,21 @@ for (const { filename, labels, code, message } of diagnostics) {
 
   // Count each missing case separately so fixing one only removes an entry.
   const rule = code.slice('typescript('.length, -1)
-  const entries = rule === 'switch-exhaustiveness-check'
-    ? message.replace(/^Switch is not exhaustive\. Cases not matched: /, '').split(' | ')
-        .map(member => `${filename} case ${expression} ${member}`)
-    : [`${filename} ${rule} ${expression}`]
+  const isSwitch = rule === 'switch-exhaustiveness-check'
+  const baseline = remaining.get(isSwitch ? switches : assertions)
+  let entries
+  if (isSwitch) {
+    const owner = switchOwner(filename, file, offset, expression)
+    entries = message.replace(/^Switch is not exhaustive\. Cases not matched: /, '').split(' | ')
+      .map(member => `${filename} ${owner} ${expression} ${member}`)
+  } else {
+    entries = [`${filename} ${rule} ${expression}`]
+  }
   let added = false
   for (const entry of entries) {
-    const index = remaining.indexOf(entry)
+    const index = baseline.indexOf(entry)
     if (index === -1) added = true
-    else remaining.splice(index, 1)
+    else baseline.splice(index, 1)
   }
   if (added) {
     console.error(`${filename}:${line}:${column}: ${code}: ${message}`)
@@ -38,8 +71,10 @@ for (const { filename, labels, code, message } of diagnostics) {
   }
 }
 
-for (const entry of remaining) {
-  console.error(`Remove the obsolete entry from ${allowlist}: ${entry}`)
-  process.exitCode = 1
+for (const [allowlist, entries] of remaining) {
+  for (const entry of entries) {
+    console.error(`Remove the obsolete entry from ${allowlist}: ${entry}`)
+    process.exitCode = 1
+  }
 }
 console.log(`Checked ${files} files for type assertions, non-null assertions and incomplete switches.`)

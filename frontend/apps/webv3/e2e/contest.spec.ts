@@ -97,14 +97,18 @@ test('optional and past-the-end page segments follow the API', async ({ page, re
   await page.goto(`/contests/${contest.id}/leaderboard`)
   await expectTotal(page, data)
   if (data.total_size > 50) {
+    await hydrated(page)
     await page.getByRole('navigation', { name: 'Standings pages' }).getByRole('link', { name: 'Next page' }).click()
     await expect(page).toHaveURL(new RegExp(`${contestPath(contest.id, 2)}$`))
-    await expectTotal(page, await board(request, `/immersion/contests/${contest.id}/leaderboard`, 2), 2)
+    const second = await board(request, `/immersion/contests/${contest.id}/leaderboard`, 2)
+    await expectRows(page, second.entries, userId => `/contests/${contest.id}/profile/${userId}/1`)
+    await expectTotal(page, second, 2)
   }
 
   await page.goto(contestPath(contest.id, Math.ceil(data.total_size / 50) + 1))
   if (data.total_size === 0) return
   await expect(page.getByRole('heading', { name: 'This page is past the end of the standings' })).toBeVisible()
+  await hydrated(page)
   await page.getByRole('link', { name: 'Go to the first page' }).click()
   await expect(page).toHaveURL(new RegExp(`${contestPath(contest.id)}$`))
   await expect(standingRows(page)).toHaveCount(data.entries.length)

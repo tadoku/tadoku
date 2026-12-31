@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+import { faultyWebv3 } from './fault-server'
 import { api, expect, hydrated, test, webv3 } from './logging-fixtures'
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
@@ -36,3 +38,59 @@ for (const map of ['recent', 'annual']) {
     await expect(page).toHaveURL(href)
   })
 }
+
+test('a tap between weeks opens near the gap and refreshing keeps the scrolled day in place', async ({ page, newcomer }, testInfo) => {
+  test.setTimeout(150_000)
+  // New accounts cannot backdate logs. Leave May 6 through June 1 empty.
+  const scores = Array.from({ length: 365 }, (_, i) => ({
+    date: new Date(Date.UTC(2025, 0, i + 1)).toISOString().slice(0, 10), score: 1,
+  })).filter(day => day.date <= '2025-05-05' || day.date >= '2025-06-02')
+  const server = await faultyWebv3(join(testInfo.project.testDir, '..'), api!)
+  try {
+    const user = `^/immersion/users/${newcomer.id}`
+    server.faults.push(
+      { path: new RegExp(`${user}/profile$`), kind: 'json', body: {
+        id: newcomer.id, display_name: newcomer.name, created_at: '2025-01-01T00:00:00Z',
+      } },
+      { path: new RegExp(`${user}/activity/2025$`), kind: 'json', body: { total_updates: scores.length, scores } },
+      { path: new RegExp(`${user}/summary`), kind: 'json', body: {
+        log_count: scores.length, active_days: scores.length, score: scores.length, best_day: scores[0], days: scores,
+        activities: [], languages: [], tags: [], months: [], years: [],
+      } },
+    )
+    const url = `${server.url}/profile/${newcomer.id}/statistics/2025`
+    await fetch(url) // Compile the profile outside the first render's API deadline.
+    await page.clock.install()
+    await page.goto(url)
+    await hydrated(page)
+    const cell = (date: string) => page.locator(`[data-date="2025-${date}"]`)
+    await cell('05-12').evaluate(node => node.scrollIntoView({ block: 'center', inline: 'center' }))
+    const { x, y, target } = await cell('05-12').or(cell('05-19')).evaluateAll(([first, second]) => {
+      const left = first.getBoundingClientRect()
+      const right = second.getBoundingClientRect()
+      const x = Math.round((left.right + right.left) / 2)
+      const y = Math.round(left.top + left.height / 2)
+      return { x, y, target: document.elementFromPoint(x, y)?.localName }
+    })
+    expect(target).toBe('svg')
+    await page.touchscreen.tap(x, y)
+    const drawer = page.getByRole('dialog', { name: 'Activity by day' })
+    await expect(drawer.getByRole('link', { name: /May 5, 2025/ })).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: testInfo.outputPath('may.png'), animations: 'disabled' })
+
+    const february = drawer.getByRole('link', { name: /Feb 12, 2025/ })
+    await february.evaluate(node => node.scrollIntoView({ block: 'center' }))
+    await expect(february).toBeInViewport({ ratio: 1 })
+    const top = await february.evaluate(node => node.getBoundingClientRect().top)
+    // Return to the tab with stale statistics and wait for the new score to reach the chart.
+    scores[0].score = 2
+    await page.clock.fastForward(31_000)
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    await expect(cell('01-01')).toHaveAttribute('data-value', '2')
+    await expect(february).toBeInViewport({ ratio: 1 })
+    expect(await february.evaluate(node => node.getBoundingClientRect().top)).toBe(top)
+    await page.screenshot({ path: testInfo.outputPath('february.png') })
+  } finally {
+    await server.close()
+  }
+})

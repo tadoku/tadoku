@@ -39,6 +39,7 @@ on:
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate*"
+      - ".github/actions/docker-hub-mirror/action.yml"
       - ".github/actions/webv3-dev-cli/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
@@ -67,6 +68,7 @@ on:
       - "frontend/.npmrc"
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate*"
+      - ".github/actions/docker-hub-mirror/action.yml"
       - ".github/actions/webv3-dev-cli/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
@@ -130,7 +132,7 @@ jobs:
             exit 0
           fi
           git fetch --no-tags --depth=1 origin refs/heads/main
-          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend 'scripts/webv3-release-gate*' .github/actions/webv3-dev-cli '.github/workflows/build-frontend-webv3*.yaml'; then
+          if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- frontend 'scripts/webv3-release-gate*' .github/actions/docker-hub-mirror .github/actions/webv3-dev-cli '.github/workflows/build-frontend-webv3*.yaml'; then
             echo "mode=build" >> "$GITHUB_OUTPUT"
           else
             status=$?
@@ -140,13 +142,9 @@ jobs:
             echo "mode=handoff" >> "$GITHUB_OUTPUT"
             echo "Release inputs changed. Queued a fresh build on main." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        if: steps.current.outputs.mode != 'handoff'
-        with:
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
+      # The hosted runner's containerd image store lets the default builder use the GitHub Actions cache.
+      - uses: ./.github/actions/docker-hub-mirror
+        if: steps.current.outputs.mode == 'build'
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: steps.current.outputs.mode != 'handoff'
         with:

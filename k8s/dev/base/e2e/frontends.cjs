@@ -56,7 +56,10 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
               await new Promise(resolve => setTimeout(resolve, 500));
             }
             if (!health?.ok) throw new Error('authv2 Nitro server did not become healthy');
-            for (const host of ['account.tadoku.lab', 'proof-0123abcd.account.tadoku.lab']) {
+            for (const [host, home] of [
+              ['account.tadoku.lab', 'https://tadoku.lab'],
+              ['proof-0123abcd.account.tadoku.lab', 'https://proof-0123abcd.next.tadoku.lab'],
+            ]) {
               const response = await new Promise((resolve, reject) => {
                 require('node:http').get(base + '/login', {headers: {Host: host}}, response => {
                   let html = '';
@@ -66,8 +69,7 @@ function proveFrontends({ evidence, prefix, containers, report, run }, docs) {
                 }).on('error', reject);
               });
               if (response.status !== 200 || !response.html.includes('We can’t reach your account right now') || !response.html.includes('href="/login"')) throw new Error('authv2 must offer a retry during API outage');
-              const web = host.replace('.account.', '.').replace(/^account\./, '');
-              if (!response.html.includes('href="https://' + web + '"')) throw new Error('authv2 home link lost its branch');
+              if (!response.html.includes('href="' + home + '"')) throw new Error('authv2 home link for ' + host + ' must point to ' + home);
               const assets = [...response.html.matchAll(/(?:src|href)="([^" ]+\.(?:js|css)(?:\?[^" ]*)?)"/g)].map(m => m[1]);
               if (!assets.length) throw new Error('authv2 has no compiled assets');
               for (const asset of assets) if (!(await fetch(new URL(asset, base))).ok) throw new Error('Missing authv2 asset: ' + asset);

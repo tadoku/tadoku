@@ -18,6 +18,9 @@ leaderboard values; don't edit seed logs or another run's records.
    Enter 12345678.9 for Reading and submit. Amount should show that it would
    round to 12345679. Save 17.1, then edit it to 16777217. Check that the
    form refuses the edit and that 16777218 saves unchanged.
+   Check that 1048576.25 rounds to 1048576.2. Save a Reading log with
+   6.2038205e29 pages through the API, then change only its description in
+   the form. The estimate should match the API and the amount should stay unchanged.
    Enter an amount and 30 minutes for Reading, then choose Writing: the amount
    clears and the time stays. Choose Listening, which requires a time: it clears.
    After a save refused for 0 minutes, choose Writing: the time keeps its error.
@@ -109,6 +112,7 @@ The Webv3 specs `frontend/apps/webv3/e2e/logging.spec.ts`,
 `frontend/apps/webv3/e2e/logging-form.spec.ts`, `frontend/apps/webv3/e2e/logging-activity-time.spec.ts`,
 `frontend/apps/webv3/e2e/logging-layout.spec.ts`,
 `frontend/apps/webv3/e2e/logging-tags.spec.ts`, `frontend/apps/webv3/e2e/logging-edit.spec.ts`,
+`frontend/apps/webv3/e2e/logging-amount-precision.spec.ts`,
 `frontend/apps/webv3/e2e/logging-optional-amount.spec.ts`,
 `frontend/apps/webv3/e2e/logging-contests.spec.ts`, `frontend/apps/webv3/e2e/logging-session.spec.ts`,
 `frontend/apps/webv3/e2e/profile.spec.ts`, `frontend/apps/webv3/e2e/current-link.spec.ts`,

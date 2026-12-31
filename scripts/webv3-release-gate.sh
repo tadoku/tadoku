@@ -343,25 +343,20 @@ if ((lanes > 1)) && [[ ${1:-} =~ ^(deploy|test|verify|handoff|down)$ ]]; then
   [[ -n ${GITHUB_RUN_ID:-} && -n ${GITHUB_RUN_ATTEMPT:-} ]] ||
     fail "GATE_LANES names each lane's branch after GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT; set both."
   self=$root/scripts/webv3-release-gate.sh dir=${!#} status=0
-  case $1 in
-    test)
-      force_failure
-      pids=()
-      for shard in "${shards[@]}"; do
-        (GATE_LANES=1 GATE_SHARD=$shard GATE_FORCE_FAILURE=false "$self" test "$dir/${shard%/*}" 2>&1 |
-          sed -u "/^::/!s|^|[$shard] |") &
-        pids+=("$!")
-      done
-      for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+  # On retries the first deployment can detect a superseded image and spare the other tenants.
+  case $1:$GITHUB_RUN_ATTEMPT in
+    test:* | deploy:1)
+      # shellcheck source=scripts/webv3-release-gate-lanes.sh
+      . "$root/scripts/webv3-release-gate-lanes.sh"
       ;;
-    verify)
+    verify:*)
       for shard in "${shards[@]}"; do
         GATE_LANES=1 GATE_SHARD=$shard GITHUB_OUTPUT='' "$self" verify "$2" "$dir/${shard%/*}" || exit 1
       done
       [[ -z ${GITHUB_OUTPUT:-} ]] || echo "tested_digest=$2" >>"$GITHUB_OUTPUT"
       ;;
     *)
-      # deploy stops at the first failed lane; handoff and down still clean up the others.
+      # A retry stops at the first failed lane; handoff and down still clean up the others.
       for shard in "${shards[@]}"; do
         git switch -q -C "webv3-gate-${shard%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
         mkdir -p "$dir/${shard%/*}"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # E2E test for scripts/webv3-release-gate.sh with GATE_LANES=2: job i of n runs shards 2i-1 and 2i of 2n at once, each
-# on its own branch and evidence directory. pnpm, dev, git, kubectl and curl are stand-ins; nothing reaches a cluster.
+# on its own branch and evidence directory. pnpm, dev, kubectl and curl are stand-ins; nothing reaches a cluster.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -110,11 +110,26 @@ check "and writes no digest" digest_written 0
 # deploy and down switch to each lane's branch, webv3-gate-<shard>-<run>-<attempt>, before running dev.
 mkdir -p "$STUB/deploy-bin"
 cp "$root/scripts/ops/testdata/webv3-release-gate/kubectl" "$STUB/deploy-bin/kubectl"
-cat >"$STUB/deploy-bin/dev" <<EOF
+cat >"$STUB/deploy-bin/dev" <<'EOF'
 #!/usr/bin/env bash
-case "\$*" in
-  up*) touch "$STUB/dev-up"; echo up >>"$STUB/dev-up-calls" ;;
-  down*) cat "$STUB/branch" >>"$STUB/dev-down-calls" ;;
+set -eu
+branch=$(git branch --show-current)
+[[ $branch == "webv3-gate-${GATE_SHARD%/*}-7-$GITHUB_RUN_ATTEMPT" ]] || exit 6
+case "$*" in
+  up*) touch "$STUB/dev-up"; echo up >>"$STUB/dev-up-calls"
+    if [[ -n ${OVERLAP:-} ]]; then
+      touch "$STUB/$branch"
+      for _ in {1..100}; do
+        [[ -f $STUB/webv3-gate-3-7-1 && -f $STUB/webv3-gate-4-7-1 ]] && break
+        /bin/sleep 0.02
+      done
+      [[ -f $STUB/webv3-gate-4-7-1 && -f $STUB/webv3-gate-3-7-1 ]] || exit 8
+      [[ -z $(git status --porcelain) && $(git rev-parse HEAD) == "$revision" ]] || exit 9
+      [[ $branch != webv3-gate-3-7-1 ]] || exit 7
+      /bin/sleep 0.1
+    fi
+    ;;
+  down*) echo "$branch" >>"$STUB/dev-down-calls" ;;
   *next.tadoku.lab*) echo https://r1.next.tadoku.lab/ ;;
   url*) echo https://r1.tadoku.lab/ ;;
 esac
@@ -130,13 +145,18 @@ case ${!#} in
 esac
 printf 'x-dev-backend: frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local\r\nx-dev-selected: r1\r\n'
 EOF
+# Give the gate real branches without switching the developer's checkout.
+env -u GIT_DIR -u GIT_WORK_TREE git init -q "$STUB/repo"
+export GIT_DIR="$STUB/repo/.git" GIT_WORK_TREE="$STUB/repo"
+echo tracked >"$STUB/repo/file"
+git add "$STUB/repo/file"
+git -c user.name=gate -c user.email=gate@example.com commit -qm fixture
+revision=$(git rev-parse HEAD)
+export revision
 cat >"$STUB/deploy-bin/git" <<EOF
 #!/usr/bin/env bash
-case "\$*" in
-  "switch -q -C "*) echo "\$4" >"$STUB/branch"; echo "\$4" >>"$STUB/switched" ;;
-  "branch --show-current") cat "$STUB/branch" ;;
-  *) exec "$real_git" "\$@" ;;
-esac
+if [[ \$1 == switch ]]; then echo "\$4" >>"$STUB/switched"; fi
+exec "$real_git" "\$@"
 EOF
 cat >"$STUB/deploy-bin/sleep" <<'EOF'
 #!/usr/bin/env bash
@@ -154,6 +174,16 @@ check "deploy starts both lanes" prints "The development base runs $candidate" c
 check "one dev up for each lane" test "$(wc -l <"$STUB/dev-up-calls")" = 2
 check "on each lane's branch" branches "$STUB/switched"
 check "with each lane's route" test -s "$STUB/deploy/3/route.env" -a -s "$STUB/deploy/4/route.env"
+for shard in 3 4; do
+  check "lane $shard recorded the settled candidate" jq -e --arg c "$candidate" '.settled and .digest == $c' "$STUB/deploy/$shard/base-before.json"
+done
+partial_deploy() {
+  local code=0
+  OVERLAP=1 cluster deploy "$candidate" "$STUB/partial" || code=$?
+  [[ $code == 7 ]]
+}
+check "both deployments start and one fails" partial_deploy
+check "the other route is ready before cleanup" test -s "$STUB/partial/4/route.env"
 check "down tears down both lanes" cluster down "$STUB/deploy"
 check "on each lane's branch" branches "$STUB/dev-down-calls"
 

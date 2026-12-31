@@ -5,17 +5,34 @@ import (
 
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
+
+func scorePreviewTags(items []*string) ([]string, error) {
+	tags := make([]string, len(items))
+	for i, item := range items {
+		if item == nil {
+			return nil, errx.NewInvalidInputError("tags must contain only strings")
+		}
+		tags[i] = *item
+	}
+	return tags, nil
+}
 
 func (s *server) ImmersionScorePreview(ctx context.Context, request openapi.ImmersionScorePreviewRequestObject) (openapi.ImmersionScorePreviewResponseObject, error) {
 	body := request.Body
+	tags, err := scorePreviewTags(body.Tags)
+	if err != nil {
+		return nil, err
+	}
+
 	parameters := api.ScorePreviewParameters{
 		UnitKey:         body.UnitKey,
 		ActivityID:      body.ActivityId,
 		LanguageCode:    body.LanguageCode,
 		Amount:          body.Amount,
 		DurationSeconds: body.DurationSeconds,
-		Tags:            body.Tags,
+		Tags:            tags,
 	}
 	if body.RegistrationIds != nil {
 		parameters.RegistrationIDs = *body.RegistrationIds

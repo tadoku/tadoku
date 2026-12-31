@@ -20,7 +20,6 @@ with filters as not materialized (
       end
     ) as description,
     contest_logs.amount,
-    contest_logs.modifier,
     contest_logs.duration_seconds,
     coalesce(contest_logs.computed_score, contest_logs.score) as score,
     contest_logs.score_rule_set_id,
@@ -54,7 +53,6 @@ with filters as not materialized (
     eligible_logs.unit_key,
     eligible_logs.description,
     eligible_logs.amount,
-    eligible_logs.modifier,
     eligible_logs.duration_seconds,
     eligible_logs.score,
     eligible_logs.score_rule_set_id,
@@ -83,7 +81,6 @@ select
   page.unit_key,
   page.description,
   page.amount,
-  page.modifier,
   page.duration_seconds,
   page.score,
   page.score_rule_set_id,

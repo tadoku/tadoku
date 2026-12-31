@@ -33,12 +33,12 @@ const learnerLogs = Array.from({ length: 51 }, (_, index) => ({
   id: `33333333-3333-4333-8333-${String(index).padStart(12, '0')}`, user_id: learner.id,
   user_display_name: learner.display_name, description: `Fixture reading ${51 - index}`,
   language: { code: 'jpn', name: 'Japanese' }, activity: { id: 1, name: 'Reading' }, unit_name: 'Page',
-  tags: index === 2 ? ['nsfw'] : [], amount: 4, modifier: 1, score: 4,
+  tags: index === 2 ? ['nsfw'] : [], amount: 4, score: 4,
   created_at: new Date(Date.parse('2024-03-01T08:00:00Z') + (51 - index) * 3_600_000).toISOString(), deleted: false,
 }))
 Object.assign(learnerLogs[0], { tags: ['manga'], amount: 20 })
 Object.assign(learnerLogs[1], {
-  language: { code: 'eng', name: 'English' }, unit_name: 'Character', amount: 600_000, modifier: 1 / 1200, score: 500,
+  language: { code: 'eng', name: 'English' }, unit_name: 'Character', amount: 600_000, score: 500,
 })
 // Twelve published posts, newest first, so the blog has two pages; the CMS page holds markup DOMPurify must remove.
 const posts = Array.from({ length: 12 }, (_, index) => ({

@@ -127,10 +127,9 @@ func logListResponse(result *api.LogList) openapi.ImmersionLogs {
 
 func logResponse(log api.Log) openapi.ImmersionLog {
 	inputType := openapi.ImmersionActivityInputType(log.Activity.InputType)
-	var amount, modifier float32
+	var amount float32
 	if log.Tracking.Amount != nil {
 		amount = log.Tracking.Amount.Value
-		modifier = log.Tracking.Amount.Modifier
 	}
 	return openapi.ImmersionLog{
 		Id: log.ID,
@@ -144,7 +143,6 @@ func logResponse(log api.Log) openapi.ImmersionLog {
 			Name: log.LanguageName,
 		},
 		Amount:          amount,
-		Modifier:        &modifier,
 		Score:           log.Tracking.Score,
 		DurationSeconds: log.Tracking.DurationSeconds,
 		Tags:            log.Tags,

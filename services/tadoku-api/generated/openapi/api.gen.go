@@ -1952,10 +1952,6 @@ type ImmersionLog struct {
 	Id              openapi_types.UUID `json:"id"`
 	Language        ImmersionLanguage  `json:"language"`
 
-	// Modifier Use the log's score field for the recorded score.
-	// Deprecated: The scoring engine calculates the score.
-	Modifier *float32 `json:"modifier,omitempty"`
-
 	// Registrations The contests this log was submitted to, including withdrawn registrations and deleted contests. ImmersionLogFindByID and the operations that create or change a log always set it, empty for viewers other than the log's owner and administrators. ImmersionProfileListLogs sets it only for the log's owner and administrators. Contest log reads leave it out.
 	Registrations *[]ImmersionContestRegistrationReference `json:"registrations,omitempty"`
 	Score         float32                                  `json:"score"`
@@ -2197,12 +2193,6 @@ type ImmersionUnit struct {
 	// LanguageCode Example: jpa
 	LanguageCode  *string `json:"language_code,omitempty"`
 	LogActivityId int     `json:"log_activity_id"`
-
-	// Modifier Use POST /immersion/logs/score-preview to preview scores before saving a log.
-	//
-	// Example: 3.14
-	// Deprecated: The scoring engine calculates the score.
-	Modifier *float32 `json:"modifier,omitempty"`
 
 	// Name Example: Page
 	Name string `json:"name"`

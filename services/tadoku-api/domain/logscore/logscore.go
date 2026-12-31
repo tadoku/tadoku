@@ -33,9 +33,8 @@ type Tracking struct {
 }
 
 type Amount struct {
-	UnitKey  string
-	Value    float32
-	Modifier float32
+	UnitKey string
+	Value   float32
 }
 
 type AppliedRule struct {

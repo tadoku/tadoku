@@ -68,7 +68,7 @@ func (r *LogsRepository) FindLog(ctx context.Context, id uuid.UUID, includeDelet
 	}
 
 	tracking := logscore.Tracking{
-		Amount:          measuredAmount(row.UnitKey, row.Amount, row.Modifier),
+		Amount:          measuredAmount(row.UnitKey, row.Amount),
 		DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
 		Score:           row.Score.Float32,
 		RuleSetID:       postgres.UUIDPointer(row.ScoreRuleSetID),
@@ -127,7 +127,7 @@ func (r *LogsRepository) ListUserLogs(ctx context.Context, parameters UserLogsPa
 			CreatedAt:    row.CreatedAt.Time,
 			Deleted:      row.DeletedAt.Valid,
 			Tracking: logscore.Tracking{
-				Amount:          measuredAmount(row.UnitKey.String, row.Amount, row.Modifier),
+				Amount:          measuredAmount(row.UnitKey.String, row.Amount),
 				DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
 				Score:           row.Score.Float32,
 			},
@@ -215,7 +215,7 @@ func contestLogList(rows []queries.ListLogsForContestRow, page paging.Page) *Log
 			Deleted:         row.DeletedAt.Valid,
 			UserDisplayName: &row.UserDisplayName.String,
 			Tracking: logscore.Tracking{
-				Amount:          measuredAmount(row.UnitKey.String, row.Amount, row.Modifier),
+				Amount:          measuredAmount(row.UnitKey.String, row.Amount),
 				DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
 				Score:           row.Score.Float32,
 			},
@@ -274,11 +274,11 @@ func (r *LogsRepository) ListActiveUserLogsAfter(
 	return result, nil
 }
 
-func measuredAmount(unitKey string, amount, modifier pgtype.Float4) *logscore.Amount {
+func measuredAmount(unitKey string, amount pgtype.Float4) *logscore.Amount {
 	if !amount.Valid {
 		return nil
 	}
-	return &logscore.Amount{UnitKey: unitKey, Value: amount.Float32, Modifier: modifier.Float32}
+	return &logscore.Amount{UnitKey: unitKey, Value: amount.Float32}
 }
 
 func appliedRules(ruleIDs []pgtype.UUID, rates []float32) []logscore.AppliedRule {

@@ -94,9 +94,8 @@ func TestLogsRepositoryFindLogMapsRows(t *testing.T) {
 
 	tracking := logscore.Tracking{
 		Amount: &logscore.Amount{
-			UnitKey:  "pages",
-			Value:    12.5,
-			Modifier: 1,
+			UnitKey: "pages",
+			Value:   12.5,
 		},
 		Score:     20,
 		RuleSetID: &ruleSetID,

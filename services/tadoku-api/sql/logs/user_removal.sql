@@ -12,7 +12,6 @@ select
   contest_logs.corrected_at,
   contest_logs.corrected_description,
   contest_logs.amount,
-  contest_logs.modifier,
   contest_logs.duration_seconds,
   coalesce(contest_logs.computed_score, contest_logs.score, 0)::real as score,
   logs.created_at,

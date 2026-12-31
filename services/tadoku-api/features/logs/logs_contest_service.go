@@ -90,5 +90,5 @@ func sameMeasuredAmount(a, b *logscore.Amount) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	return a.Value == b.Value && a.Modifier == b.Modifier
+	return a.Value == b.Value
 }

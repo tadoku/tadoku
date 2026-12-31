@@ -130,9 +130,6 @@ func (s *server) ModerationScorePreview(
 	request openapi.ModerationScorePreviewRequestObject,
 ) (openapi.ModerationScorePreviewResponseObject, error) {
 	body := request.Body
-	if body.Tags == nil {
-		return nil, errx.NewInvalidInputError("tags must be an array")
-	}
 	if len(body.Tags) > 10 {
 		return nil, errx.NewInvalidInputError("tags must contain at most 10 items")
 	}

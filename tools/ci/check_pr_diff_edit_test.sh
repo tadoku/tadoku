@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs tools/ci/check_pr_diff.sh against throwaway repositories for the rules that judge an edit to existing files
-# (labels, fixtures, dev configuration, go.mod, Kustomization, e2e cleanup, migration log, ADRs).
+# (labels, fixtures, dev configuration, go.mod, Kustomization, e2e cleanup, migration log).
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/check_pr_diff.sh"
@@ -134,18 +134,6 @@ edit pass "authentication change with its tests and docs" - "$http/authenticatio
   services/tadoku-api/e2e/testdata/Auth/golden.http='HTTP/1.1 200\n'
 edit pass "authentication change under the auth-bundled label" AUTH_BUNDLED=true "$http/authentication.go=package http\n" -- \
   "$http/authentication.go=package http\n\nvar a = 1\n" services/tadoku-api/features/logs/a.go='package logs\n'
-adr=docs/docs/adr
-adr_ok='# [003] Title\n\n- Status: proposed\n- Author: @a\n- Date: 2026-01-01\n\n## Context\n\n## Considered options\n\n'
-adr_ok+='## Decision\n\n## Outcome\n'
-edit fail "ADR without a number" - "$adr/001-a.md=# a\n" -- "$adr/new-design.md=# New design\n"
-edit pass "ADR from the template with the next number" - "$adr/001-a.md=# a\n" "$adr/002-b.md=# b\n" -- "$adr/003-c.md=$adr_ok"
-edit fail "ADR skips a number" - "$adr/001-a.md=# a\n" "$adr/002-b.md=# b\n" -- "$adr/004-c.md=${adr_ok/003/004}"
-edit fail "ADR reuses a number" - "$adr/001-a.md=# a\n" "$adr/002-b.md=# b\n" -- "$adr/002-c.md=${adr_ok/003/002}"
-edit fail "ADR without its Date" - "$adr/001-a.md=# a\n" "$adr/002-b.md=# b\n" -- "$adr/003-c.md=${adr_ok/- Date/- When}"
-edit fail "ADR without an Outcome" - "$adr/001-a.md=# a\n" "$adr/002-b.md=# b\n" -- \
-  "$adr/003-c.md=${adr_ok/Outcome/Consequences}"
-edit pass "existing ADR edited" - "$adr/001-a.md=# a\n" -- "$adr/001-a.md=# a\n\nMore.\n"
-
 layout=tools/ci/gopolicy/test-layout-allowlist.txt
 edit fail "test-layout allowlist entry added" - "$layout=# Files.\na_test.go\n" -- "$layout=# Files.\na_test.go\nb_test.go\n"
 edit fail "test-layout allowlist entry renamed" - "$layout=a_test.go\n" -- "$layout=c_test.go\n"

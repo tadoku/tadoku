@@ -32,6 +32,11 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+          # Keep serving login requests while the Service stops routing to the terminating pod.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           readinessProbe:
             httpGet:
               path: /healthz

@@ -31,6 +31,7 @@ func TestImmersionScorePreview(t *testing.T) {
 		{description: []string{"duration", "with", "unit", "without", "amount"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "duration", "with", "amount"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "tags"}, want: http.StatusBadRequest},
+		{description: []string{"null", "tag"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "tags", "before", "unknown", "registration"}, want: http.StatusBadRequest},
 		{description: []string{"invalid", "amount", "before", "unknown", "registration"}, want: http.StatusBadRequest},
 		{description: []string{"language", "code", "too", "long"}, want: http.StatusBadRequest},

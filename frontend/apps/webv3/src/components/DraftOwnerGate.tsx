@@ -20,7 +20,7 @@ export function DraftOwnerGate({ signIn, suspended = 'Activity cannot be saved f
 
   if (owner) return <Fragment key={owner.id}>{children(owner.id, owner.admin)}</Fragment>
 
-  switch (viewerQuery.data?.status) {
+  switch (viewerQuery.data?.status) { // incomplete-switches: DraftOwnerGate
     case 'anonymous':
       return (
         <EmptyState

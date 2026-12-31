@@ -239,6 +239,7 @@ test('saving the first log makes both exports available without reloading', asyn
   await page.getByLabel('Language', { exact: true }).selectOption('jpn')
   await fillDraft(page, '5', 'First reading session')
   await createLog(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Log detail' })).toBeFocused()
   await page.getByRole('button', { name: learner.name, exact: true }).click()
   await page.getByRole('menuitem', { name: 'Profile', exact: true }).click()
   await expect(downloads).toHaveCount(2)

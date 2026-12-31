@@ -94,10 +94,11 @@ The alerts and the investigation rely on these production settings; keep them:
 - The tadoku HTTPS listeners and the internal Gateway keep an incoming
   `X-Request-Id`, or Webv3's and Tadoku API's log lines will not join on
   `correlation_id`; see [Webv3 server logs](webv3-server-logs.md).
-- Webv3 runs two replicas spread across nodes, with a PodDisruptionBudget of
-  `minAvailable: 1` and a 5-second `preStop` delay, so a pod keeps serving
-  through a node drain or rollout. A rollout can still answer some 503s; the
-  homelab runbook records one.
+- Webv3 runs one replica. Its PodDisruptionBudget allows one eviction
+  (`maxUnavailable: 1`), so a node drain can interrupt service. During a
+  rollout the Deployment waits for the new pod to become available before
+  retiring the old one, which has a five-second `preStop` delay. If the new
+  pod then loses readiness, no replica can serve requests.
 
 ## Running it against a branch
 

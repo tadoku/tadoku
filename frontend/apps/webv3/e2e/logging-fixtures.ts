@@ -305,8 +305,8 @@ interface StoredLearner extends StoredAccount { logins: number[] }
  * The host's reusable learner, kept on disk so a worker restarted by a failed test registers nothing. Each login
  * spends from the account's budget; a spent account, or one whose session the API no longer accepts, is replaced.
  */
-async function storedLearner(browser: Browser, spendLogin: boolean) {
-  const file = stateFile('learner')
+export async function storedLearner(browser: Browser, spendLogin: boolean, key = 'learner') {
+  const file = stateFile(key)
   const now = Date.now()
   const stored = await readState<StoredLearner>(file)
   const logins = stored?.logins.filter(at => now - at < budgetWindow) ?? []

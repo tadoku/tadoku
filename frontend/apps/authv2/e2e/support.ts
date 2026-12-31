@@ -19,7 +19,9 @@ export function saveReaderPassword(password: string) {
 
 export function origins(testInfo: TestInfo) {
   const authv2 = new URL(testInfo.project.use.baseURL as string).origin
-  return { authv2, main: authv2.replace(/(\/\/|\.)account\./, '$1') }
+  const main = authv2.replace(/(\/\/|\.)account\./, '$1')
+  const app = authv2.includes('.account.') ? authv2.replace('.account.', '.next.') : main
+  return { authv2, main, app }
 }
 
 export async function newPage(browser: Browser, testInfo: TestInfo, options: BrowserContextOptions = {}) {

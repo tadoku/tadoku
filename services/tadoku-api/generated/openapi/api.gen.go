@@ -1954,7 +1954,7 @@ type ImmersionLog struct {
 
 	// Modifier Use the log's score field for the recorded score.
 	// Deprecated: The scoring engine calculates the score.
-	Modifier float32 `json:"modifier"`
+	Modifier *float32 `json:"modifier,omitempty"`
 
 	// Registrations The contests this log was submitted to, including withdrawn registrations and deleted contests. ImmersionLogFindByID and the operations that create or change a log always set it, empty for viewers other than the log's owner and administrators. ImmersionProfileListLogs sets it only for the log's owner and administrators. Contest log reads leave it out.
 	Registrations *[]ImmersionContestRegistrationReference `json:"registrations,omitempty"`
@@ -2202,7 +2202,7 @@ type ImmersionUnit struct {
 	//
 	// Example: 3.14
 	// Deprecated: The scoring engine calculates the score.
-	Modifier float32 `json:"modifier"`
+	Modifier *float32 `json:"modifier,omitempty"`
 
 	// Name Example: Page
 	Name string `json:"name"`
@@ -2754,10 +2754,10 @@ type ModerationParticipantLogsParams struct {
 
 // ModerationScorePreviewJSONBody defines parameters for ModerationScorePreview.
 type ModerationScorePreviewJSONBody struct {
-	Amount          *float32 `json:"amount,omitempty"`
-	DurationSeconds *int32   `json:"duration_seconds,omitempty"`
-	Tags            []string `json:"tags"`
-	UnitKey         *string  `json:"unit_key,omitempty"`
+	Amount          *float32  `json:"amount,omitempty"`
+	DurationSeconds *int32    `json:"duration_seconds,omitempty"`
+	Tags            []*string `json:"tags"`
+	UnitKey         *string   `json:"unit_key,omitempty"`
 }
 
 // ModerationRegistrationUpdateJSONBody defines parameters for ModerationRegistrationUpdate.
@@ -2985,7 +2985,7 @@ type ImmersionScorePreviewJSONBody struct {
 	// LanguageCode Example: jpn
 	LanguageCode    string                `json:"language_code"`
 	RegistrationIds *[]openapi_types.UUID `json:"registration_ids,omitempty"`
-	Tags            []string              `json:"tags"`
+	Tags            []*string             `json:"tags"`
 	UnitKey         *string               `json:"unit_key,omitempty"`
 }
 
@@ -11930,6 +11930,14 @@ func (response ModerationContestList401Response) VisitModerationContestListRespo
 	return nil
 }
 
+type ModerationContestList403Response struct {
+}
+
+func (response ModerationContestList403Response) VisitModerationContestListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
 type ModerationContestList404Response struct {
 }
 
@@ -11995,6 +12003,14 @@ func (response ModerationContestAudit401Response) VisitModerationContestAuditRes
 	return nil
 }
 
+type ModerationContestAudit403Response struct {
+}
+
+func (response ModerationContestAudit403Response) VisitModerationContestAuditResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
 type ModerationContestAudit404Response struct {
 }
 
@@ -12057,6 +12073,14 @@ type ModerationParticipantList401Response struct {
 
 func (response ModerationParticipantList401Response) VisitModerationParticipantListResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationParticipantList403Response struct {
+}
+
+func (response ModerationParticipantList403Response) VisitModerationParticipantListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 
@@ -12126,6 +12150,14 @@ func (response ModerationParticipantLogs401Response) VisitModerationParticipantL
 	return nil
 }
 
+type ModerationParticipantLogs403Response struct {
+}
+
+func (response ModerationParticipantLogs403Response) VisitModerationParticipantLogsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
 type ModerationParticipantLogs404Response struct {
 }
 
@@ -12189,6 +12221,14 @@ type ModerationOriginalLog401Response struct {
 
 func (response ModerationOriginalLog401Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationOriginalLog403Response struct {
+}
+
+func (response ModerationOriginalLog403Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 
@@ -12258,6 +12298,14 @@ type ModerationScorePreview401Response struct {
 
 func (response ModerationScorePreview401Response) VisitModerationScorePreviewResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationScorePreview403Response struct {
+}
+
+func (response ModerationScorePreview403Response) VisitModerationScorePreviewResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 
@@ -12396,6 +12444,14 @@ type ModerationRegistrationPreview401Response struct {
 
 func (response ModerationRegistrationPreview401Response) VisitModerationRegistrationPreviewResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationRegistrationPreview403Response struct {
+}
+
+func (response ModerationRegistrationPreview403Response) VisitModerationRegistrationPreviewResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 

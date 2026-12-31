@@ -33,9 +33,9 @@
       ]
     }
   },
-  "include": ["src"],
-  "exclude": [
-    "src/**/*.test.*",
-    "src/**/*.fixtures.*"
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.src.json" },
+    { "path": "./tsconfig.tests.json" }
   ]
 }

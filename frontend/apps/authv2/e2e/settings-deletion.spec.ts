@@ -45,7 +45,7 @@ async function expectDeletePage(page: Page) {
 async function expectDeleted(page: Page, testInfo: TestInfo) {
   await expect(page).toHaveURL(`${origins(testInfo).authv2}/deleted`)
   await expect(page.getByRole('heading', { level: 1, name: 'Your account is deleted' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Go to Tadoku', exact: true })).toHaveAttribute('href', origins(testInfo).main)
+  await expect(page.getByRole('link', { name: 'Go to Tadoku', exact: true })).toHaveAttribute('href', origins(testInfo).app)
   await expect(page.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(0)
 }
 
@@ -147,8 +147,7 @@ test('Settings links quietly to the delete page, and guests log in before it', a
 })
 
 test('a hydrated deletion waits for the address, ends the session and lands on /deleted', async ({ browser }, testInfo) => {
-  const { authv2, main } = origins(testInfo)
-  const app = authv2.includes('.account.') ? authv2.replace('.account.', '.next.') : main
+  const { main, app } = origins(testInfo)
   // The API lowercases one character at a time: Σ to σ even where JavaScript would write a final ς, and İ to i.
   const account = disposable('w2-delete-iοσ')
   const page = await newPage(browser, testInfo, { viewport: { width: 1280, height: 900 } })

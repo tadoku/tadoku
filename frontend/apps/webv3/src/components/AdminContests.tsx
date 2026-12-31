@@ -73,7 +73,7 @@ function ContestSelection() {
   )
   return audit
     ? <ContestAudit base={base} page={audit} picker={controls} />
-    : <Leaderboard contest={current} picker={controls} />
+    : <Leaderboard key={current.id} contest={current} picker={controls} />
 }
 
 function ContestPicker({ selected, items }: { selected: string; items: { id: string; title: string; private: boolean }[] }) {
@@ -102,13 +102,25 @@ function ContestPicker({ selected, items }: { selected: string; items: { id: str
 }
 
 function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: React.ReactNode }) {
-  const contestId = contest.id
   const { type, contests, q = '', page = 1, participant } = route.useSearch()
-  const base = { type, contests, contest: contestId }
+  const base = { type, contests, contest: contest.id }
   const filter = { ...base, q: q || undefined }
-  const result = useQuery(moderationParticipants(contestId, q, page))
+  const result = useQuery(moderationParticipants(contest.id, q, page))
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const selected = participant ? data?.participants.find(user => user.user_id === participant) : data?.participants[0]
+  const [editing, setEditing] = useState<ModerationParticipant>()
+  const { languages } = useLanguageNames()
+  const navigate = route.useNavigate()
+  const editable = data?.registration_changes_open && !!languages
+  if (editing && (!editable || editing.user_id !== (participant ?? selected?.user_id))) setEditing(undefined)
+  function startEditing(user: ModerationParticipant) {
+    if (!participant) void navigate({
+      search: previous => ({ ...previous, contest: contest.id, participant: user.user_id }),
+      replace: true,
+      resetScroll: false,
+    })
+    setEditing(user)
+  }
   const empty = participant ? 'Participant not on this page' : q ? 'No matching participants' : 'No participants'
   const list = (
     <section aria-label="Leaderboard" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
@@ -117,7 +129,7 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
         <SectionHeading level={2} title="Leaderboard" />
         {data ? <span className="text-metadata text-muted">{data.total_size} total</span> : null}
       </div>
-      <ParticipantSearch key={contestId + q} query={q} base={base} />
+      <ParticipantSearch key={q} query={q} base={base} />
       {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
@@ -147,9 +159,12 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
     </section>
   )
   return (
-    <AdminListDetail list={list} open={Boolean(participant && selected)}>
-      {selected ? <Participant key={contestId + selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
-        contest={contest} editable={data?.registration_changes_open === true} />
+    <AdminListDetail list={list} open={Boolean(participant && (selected || editing))}>
+      {editing && languages ? (
+        <AdminRegistration contest={contest} user={selected ?? editing} languages={languages}
+          close={() => setEditing(open => open === editing ? undefined : open)} />
+      ) : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
+        contestId={contest.id} edit={editable ? () => startEditing(selected) : undefined} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
     </AdminListDetail>
@@ -182,34 +197,18 @@ function useLanguageNames() {
   return { languages: languages?.ok ? languages.data : undefined, languageNames: (codes: string[]) => codes.map(name).join(', ') }
 }
 
-function Participant({ user, selection, contest, editable }: {
-  user: ModerationParticipant; selection: Selection; contest: ModerationContest; editable: boolean
+function Participant({ user, selection, contestId, edit }: {
+  user: ModerationParticipant; selection: Selection; contestId: string; edit?: () => void
 }) {
-  const contestId = contest.id
-  const [editing, setEditing] = useState(false)
-  const { history, participant } = route.useSearch()
-  const navigate = route.useNavigate()
-  const { languages, languageNames } = useLanguageNames()
-  function startEditing() {
-    if (!participant) void navigate({
-      search: previous => ({ ...previous, contest: contestId, participant: user.user_id }),
-      replace: true,
-      resetScroll: false,
-    })
-    setEditing(true)
-  }
-  if (editing && editable && languages) return (
-    <AdminDetail label="Registration">
-      <AdminRegistration contest={contest} user={user} languages={languages} close={() => setEditing(false)} />
-    </AdminDetail>
-  )
+  const { history } = route.useSearch()
+  const { languageNames } = useLanguageNames()
   const header = (
     <>
       <AppLink href={href({ ...selection, participant: undefined })} className="mb-4 inline-flex items-center gap-1 text-link lg:hidden">
         <ChevronLeftIcon className={iconClassName('compact')} />Leaderboard
       </AppLink>
       <PageHeader title={<span className="flex min-w-0 items-center gap-3"><Avatar userId={user.user_id} name={user.display_name} size="lg" /><span className="min-w-0 break-words">{user.display_name}</span></span>}
-        actions={editable && languages ? <Button variant="outline" onClick={startEditing}>Update registration</Button> : null}
+        actions={edit ? <Button variant="outline" onClick={edit}>Update registration</Button> : null}
         lead={[`#${user.rank}`, `${scoreFormat.format(user.score)} ${pointsUnit(user.score)}`, countLabel(user.log_count, 'log'), languageNames(user.language_codes)].join(' · ')} />
     </>
   )

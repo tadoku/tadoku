@@ -349,7 +349,7 @@ export const userQuery = (id: string) => queryOptions({
  */
 export const userLogsQuery = (id: string, page: number) => queryOptions({
   queryKey: [...userLogsKey(id), page],
-  queryFn: (): Promise<Read<UserLogPage>> => getUserLogs({ data: { id, page } }),
+  queryFn: ({ signal }): Promise<Read<UserLogPage>> => getUserLogs({ data: { id, page }, signal }),
   placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
   staleTime: 30_000,
   retry: false,

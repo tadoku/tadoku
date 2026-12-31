@@ -105,6 +105,8 @@ administrators get neither of those two.
   log as the participant before saving. The first save should refresh the
   preview and keep both logs. Save again and go back to **Logs** without
   reloading. The log should remain without the withdrawn contest link.
+  Repeat with the first Logs response held until after the save. Release it
+  before going back and check that the contest link still stays off the log.
   Reopen the contest and check the leaderboard and participant audit log
   after a reload. Finished contests have no edit action.
 - Users: the list and its search results put the newest account first, also on
@@ -145,6 +147,10 @@ administrators get neither of those two.
   they fall to second place. Save the stale preview. The editor should keep
   the same participant and draft, show the conflict and report no withdrawals.
   Check that both registrations still have their original languages.
+  Repeat with 21 participants and select the reader in 20th place. When
+  deleting the log moves them to page 2, the editor should still show the
+  draft and updated impact. Cancel and check their original languages on page 2.
+
 Content namespace and environment selection are different. Changing namespace
 doesn't switch branches. Accounts, application records, roles and
 named-user Flipt access use the selected branch tenant and its

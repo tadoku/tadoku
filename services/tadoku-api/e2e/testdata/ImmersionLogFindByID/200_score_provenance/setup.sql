@@ -19,7 +19,7 @@ from (values
   ('f1111111-1111-4111-8111-111111111111', 'd3333333-3333-4333-8333-333333333333', 60, 1)
 ) as v (contest_id, log_id, duration_seconds, computed_score)
 inner join logs on logs.id = v.log_id::uuid;
-update logs set created_at='2026-09-01 01:00:00', updated_at='2026-09-02', amount=10, modifier=2, computed_score=0, unit_key='pages', description='A detailed log' where id='d1111111-1111-4111-8111-111111111111';
+update logs set created_at='2026-09-01 01:00:00', updated_at='2026-09-02', amount=10, computed_score=0, unit_key='pages', description='A detailed log' where id='d1111111-1111-4111-8111-111111111111';
 update logs set created_at='2026-09-03', computed_score=null where id='d2222222-2222-4222-8222-222222222222';
 update logs set created_at='2026-09-04' where id='d3333333-3333-4333-8333-333333333333';
 update contest_logs set amount=3, modifier=4, duration_seconds=120, computed_score=null where log_id='d1111111-1111-4111-8111-111111111111';

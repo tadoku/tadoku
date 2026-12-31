@@ -36,7 +36,7 @@ function Editor({ viewerId }: { viewerId: string }) {
   const loginUrl = useLoginUrl()
   const editor = editorQuery.data
 
-  switch (editor?.kind) {
+  switch (editor?.kind) { // incomplete-switches: Editor
     case 'allowed':
       return (
         <ContestForm

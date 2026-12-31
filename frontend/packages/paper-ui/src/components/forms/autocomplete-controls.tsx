@@ -415,7 +415,7 @@ export function TagsInput({
             className={cn(slots.positioner(), "pointer-events-none flex h-popup max-h-(--available-height) flex-col data-[side=top]:justify-end")}
             sideOffset={4}
           >
-            <Combobox.Popup className={cn(popupClassName, "group/tags pointer-events-auto scroll-py-control")}>
+            <Combobox.Popup className={cn(popupClassName, "group/tags data-open:pointer-events-auto scroll-py-control")}>
               <Combobox.Empty className={slots.empty()}>{alreadySelected ? "This tag is already added." : "Type to add a tag."}</Combobox.Empty>
               <Combobox.List aria-labelledby={`${id}-label`} className="grid">
                 {items.map((value, index) => (

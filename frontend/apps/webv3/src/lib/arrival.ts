@@ -16,10 +16,11 @@ function arrive(retried: Element | undefined, heading: string) {
   const target = document.querySelector<HTMLElement>(heading) ?? document.querySelector<HTMLElement>('main')
   if (target && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   const active = document.activeElement
-  // Tapping the phone menu can leave focus on the body.
-  const moved = retried && ((active && active !== retried && active !== document.body)
-    || document.querySelector('header nav button[aria-expanded="true"]'))
-  if (!moved && !active?.closest('[data-keeps-focus]')) target?.focus({ preventScroll: true })
+  const moved = retried && active && active !== retried && active !== document.body
+  // The account menu renders outside the header. The phone menu keeps focus only on retry, so Back still closes it.
+  const menu = document.querySelector('header nav button[aria-expanded="true"]')
+  const keepMenu = menu && (retried || menu.getAttribute('aria-haspopup') === 'menu')
+  if (!moved && !keepMenu && !active?.closest('[data-keeps-focus]')) target?.focus({ preventScroll: true })
   const announcer = document.getElementById(routeAnnouncerId)
   if (announcer) announcer.textContent = document.title
 }

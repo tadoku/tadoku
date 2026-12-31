@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, hydrated } from './logging-fixtures'
+import { expect, hydrated, reader } from './logging-fixtures'
 import { apiJson } from './standings'
 
 export async function openContests(page: Page, context: BrowserContext, contestId: string) {
@@ -23,4 +23,16 @@ export async function openModeration(page: Page, context: BrowserContext, contes
     await expect(page).toHaveURL(url => url.searchParams.get('contests') === String(index + 2))
   }
   return picker
+}
+
+export async function replaceJapaneseWithSpanish(page: Page, adminContext: BrowserContext, contestId: string) {
+  const picker = await openModeration(page, adminContext, contestId)
+  await picker.selectOption(contestId)
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Update registration' }).click()
+  await page.getByRole('combobox', { name: 'Languages' }).fill('Spanish')
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove Japanese' }).click()
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText(/0 logs · Spanish/)).toBeVisible()
 }

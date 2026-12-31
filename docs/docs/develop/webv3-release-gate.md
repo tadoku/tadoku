@@ -19,8 +19,9 @@ and leaves the tags alone. That build must pass the same gate.
 Leave `rebuild` off to check the existing candidate. A dry run cannot rebuild.
 Retries reuse the image from the first attempt. Rechecks have their own queue
 so they cannot replace a waiting build. Publication and promotion share one
-lock across both queues. If the candidate changes during a recheck, the gate
-blocks promotion.
+lock across both queues. Each gate job reports its own tested digest.
+Promotion requires all four to match the published digest and `latest`,
+even when only one shard runs again.
 
 If a fetch or dispatch fails before publication, a retry has no new image to
 check. Run the workflow on main with `rebuild` on, `dry_run` off and
@@ -28,8 +29,17 @@ check. Run the workflow on main with `rebuild` on, `dry_run` off and
 
 ## Development image pin
 
-After publishing a new candidate, the first private gate shard sends a
-signed package notice to Image Updater after checkout. The optional
+While publish builds, each gate job prepares its browsers and deploys
+both lanes, including the route and Authv2 checks. Once this
+attempt lists a successful publish, the gate reads the mode and digest
+from the run's `webv3-candidate` artifact. **Re-run failed jobs** reuses
+the original artifact. After it expires in seven days, re-run all jobs.
+A failed publish blocks the gate. A handoff skips testing. Both trigger cleanup.
+
+For a new build, shard 1 fetches the manifest by digest from GHCR before
+sending the signed notice to Image Updater. It retries every five seconds
+for up to two minutes while deployment continues. If GHCR still cannot
+serve the manifest, the gate fails without sending a notice. The optional
 `/run/secrets/webv3-image-hook/ghcr` key belongs to this runner pool.
 The updater reads the current `latest` digest from GHCR. Its Git push
 fails when a Tadoku merge lands at the same moment, and only its regular
@@ -40,8 +50,9 @@ background. `notice.log` in the shard's evidence records each attempt. The
 regular poll still covers a missing key or an unreachable updater.
 
 Rechecks and dry runs do not notify. An accepted notice never passes the
-gate. Every shard still waits for the candidate on the development pods
-and verifies the same pods after the browser suite.
+gate. After deployment, `await` records the settled candidate pods for
+each lane. The 35-minute deploy timeout covers setup, publication and
+both lanes' base waits. The gate verifies the same pods after the suite.
 
 ## Production tag and rollout checks
 
@@ -100,7 +111,7 @@ to branch hostnames.
 
 ## Branch setup
 
-`deploy` runs `dev up` again when the API server reports `failed calling
+The gate runs `dev up` again when the API server reports `failed calling
 webhook`, at most twice and 30 seconds apart. The certificate admission webhook
 was restarting, and the API server stored nothing from that write. Before
 each retry, the gate saves the failed attempt's output in `dev-up-failed-<n>.log`.

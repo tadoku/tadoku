@@ -130,8 +130,8 @@ test('ops-10: Webv3 prod moves only to a digest that both checks and the gate pa
   fails('ops-10', { [heapFile]: [['      - name: Run heap check\n', "      - name: Run heap check\n        if: env.CANDIDATE == ''\n"]] })
   const journeys = "      - name: Run container journeys\n        if: github.event_name != 'pull_request' || !github.event.pull_request.draft\n"
   fails('ops-10', { [checkFile]: [[journeys, "      - name: Run container journeys\n        if: github.event_name == 'pull_request'\n"]] })
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['needs.gate.outputs.tested_digest', 'needs.publish.outputs.digest']] })
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE" || ', '']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['needs.gate.outputs.tested_3', 'needs.publish.outputs.digest']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['$TESTED != "$CANDIDATE $CANDIDATE $CANDIDATE $CANDIDATE" || ', '']] })
   // A prod tag the checker cannot see is not a pass.
   fails('ops-10', { 'build-frontend-webv3.yaml': [['--tag "$IMAGE:prod"', '--tag "$IMAGE:$RELEASE"']] })
   const promoted = "        if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}\n"
@@ -142,13 +142,14 @@ test('ops-10: Webv3 prod moves only to a digest that both checks and the gate pa
   })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', '      - name: Decide\n        continue-on-error: true\n']] })
   fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Decide\n', "      - name: Decide\n        if: env.DRY_RUN == 'true'\n"]] })
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        continue-on-error: true\n']] })
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', '      - name: Run the suite against the candidate\n        if: always()\n']] })
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['      - name: Run the suite against the candidate\n', "      - name: Run the suite against the candidate\n        if: github.event_name == 'workflow_dispatch'\n"]] })
+  const suite = "        id: test\n        if: env.MODE != 'handoff'\n"
+  for (const bypass of ['continue-on-error: true', 'if: always()', "if: github.event_name == 'workflow_dispatch'"]) {
+    fails('ops-10', { 'build-frontend-webv3.yaml': [[suite, `        id: test\n        ${bypass}\n`]] })
+  }
   fails('ops-10', { 'build-frontend-webv3.yaml': [['scripts/webv3-release-gate.sh test "$EVIDENCE"\n', 'scripts/webv3-release-gate.sh test "$EVIDENCE" || echo "::warning::suite failed"\n']] })
   // The tested digest comes only from the gate's verify step, through the gate's output.
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['      TESTED: ${{ needs.gate.outputs.tested_digest }}\n', '      TESTED: ${{ needs.gate.outputs.tested_digest || needs.publish.outputs.digest }}\n']] })
-  fails('ops-10', { 'build-frontend-webv3.yaml': [['      tested_digest: ${{ steps.verify.outputs.tested_digest }}\n', '      tested_digest: ${{ needs.publish.outputs.digest }}\n']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['needs.gate.outputs.tested_4', 'needs.gate.outputs.tested_1']] })
+  fails('ops-10', { 'build-frontend-webv3.yaml': [['matrix.shard == 2', 'matrix.shard == 3']] })
   fails('ops-10', {
     'build-frontend-webv3.yaml': [['scripts/webv3-release-gate.sh test "$EVIDENCE"\n', 'scripts/webv3-release-gate.sh test "$EVIDENCE"\n          echo "tested_digest=$CANDIDATE" >>"$GITHUB_OUTPUT"\n']],
   })
@@ -165,12 +166,14 @@ test('ops-10: Webv3 prod moves only to a digest that both checks and the gate pa
 
 test('ops-145: only the main-only Webv3 gate job uses the release-gate runner', () => {
   fails('ops-145', { 'x.yaml': workflow('  x:\n    runs-on: tadoku-release-gate\n    steps:\n      - run: "true"\n') })
-  fails('ops-145', { 'build-frontend-webv3.yaml': [['      - name: Notify', '          ref: ${{ github.head_ref }}\n      - name: Notify']] })
-  // main can move during the gate; it tests the workflow's own commit.
-  fails('ops-145', { 'build-frontend-webv3.yaml': [['      - name: Notify', '          ref: main\n      - name: Notify']] })
-  passes({ 'build-frontend-webv3.yaml': [['      - name: Notify', '          ref: ${{ github.sha }}\n      - name: Notify']] })
+  const checkout = '          persist-credentials: false\n'
+  const ref = (value) => ({ 'build-frontend-webv3.yaml': [[checkout, checkout + '          ref: ' + value + '\n']] })
+  fails('ops-145', ref('${{ github.head_ref }}'))
+  // main can move during the gate. It tests the workflow's own commit.
+  fails('ops-145', ref('main'))
+  passes(ref('${{ github.sha }}'))
   fails('ops-145', {
-    'build-frontend-webv3.yaml': [["  publish:\n    name: webv3 / publish\n    if: github.ref == 'refs/heads/main' && ", '  publish:\n    name: webv3 / publish\n    if: ']],
+    'build-frontend-webv3.yaml': [["  gate:\n    if: github.ref == 'refs/heads/main' && ", '  gate:\n    if: ']],
   })
 })
 

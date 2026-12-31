@@ -21,7 +21,7 @@ check() {
 }
 says() {
   local out
-  if out=$("${@:2}" 2>&1); then return 1; fi
+  if out=$("${@:2}" 2>&1); then echo "unexpected success: $out"; return 1; fi
   [[ $out == *"$1"* ]] || { echo "unexpected failure: $out"; return 1; }
 }
 prints() {
@@ -113,7 +113,15 @@ cp "$root/scripts/ops/testdata/webv3-release-gate/kubectl" "$STUB/deploy-bin/kub
 cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
 case "\$*" in
-  up*) touch "$STUB/dev-up"; echo up >>"$STUB/dev-up-calls" ;;
+  up*) touch "$STUB/dev-up"; echo up >>"$STUB/dev-up-calls"
+    if [[ -n \${FAIL_DEPLOY:-} ]]; then
+      for _ in {1..100}; do [[ -f "$STUB/installing" ]] && exit 7; /bin/sleep 0.02; done
+      exit 8
+    fi
+    if [[ -n \${WAIT_FOR_NOTICE:-} ]]; then
+      for _ in {1..100}; do [[ -s "$STUB/notice" ]] && exit 0; /bin/sleep 0.02; done
+      echo 'No notice during dev up' >&2; exit 1
+    fi ;;
   down*) cat "$STUB/branch" >>"$STUB/dev-down-calls" ;;
   *next.tadoku.lab*) echo https://r1.next.tadoku.lab/ ;;
   url*) echo https://r1.tadoku.lab/ ;;
@@ -123,6 +131,12 @@ cat >"$STUB/deploy-bin/curl" <<'EOF'
 #!/usr/bin/env bash
 case ${!#} in
   https://ghcr.io/token*) echo '{"token":"anonymous"}'; exit ;;
+  https://ghcr.io/v2/tadoku/tadoku/frontend-webv3/manifests/sha256:*)
+    [[ ${!#} == */"$DIGEST" ]] || exit 1
+    echo read >>"$STUB/reads"
+    if (($(wc -l <"$STUB/reads") < ${READABLE_ON:-1})); then exit 22; fi
+    cat "$STUB/manifest"
+    exit ;;
   https://ghcr.io/v2/tadoku/tadoku/frontend-webv3/manifests/latest)
     if [[ -e $STUB/waited ]]; then LATEST=${NEXT_LATEST:-$LATEST}; fi
     cat "$STUB/$LATEST"
@@ -140,6 +154,7 @@ esac
 EOF
 cat >"$STUB/deploy-bin/sleep" <<'EOF'
 #!/usr/bin/env bash
+echo "$1" >>"$STUB/sleeps"
 if [[ -e $STUB/waited ]]; then echo "$candidate" >"$STUB/settles-on"; fi
 touch "$STUB/waited"
 EOF
@@ -156,6 +171,8 @@ check "on each lane's branch" branches "$STUB/switched"
 check "with each lane's route" test -s "$STUB/deploy/3/route.env" -a -s "$STUB/deploy/4/route.env"
 check "down tears down both lanes" cluster down "$STUB/deploy"
 check "on each lane's branch" branches "$STUB/dev-down-calls"
+
+. "$root/scripts/ops/testdata/webv3-release-gate/publish.sh"
 
 # The base lags for two polls, so latest can change before the base catches up.
 echo '{"schemaVersion":2,"manifests":[]}' >"$STUB/base"

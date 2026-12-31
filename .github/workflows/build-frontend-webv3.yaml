@@ -186,36 +186,47 @@ jobs:
           fi
           echo "digest=$digest" >>"$GITHUB_OUTPUT"
       - name: Record the candidate
-        if: steps.current.outputs.mode != 'handoff'
         env:
+          MODE: ${{ steps.current.outputs.mode }}
           DIGEST: ${{ steps.image.outputs.digest || steps.published.outputs.digest }}
         run: |
+          jq -n --arg mode "$MODE" --arg digest "$DIGEST" '{mode:$mode,digest:$digest}' >"$RUNNER_TEMP/candidate.json"
+          if [[ $MODE == handoff ]]; then exit 0; fi
           {
             echo "### Tadoku Webv3 candidate"
             echo "- Source: \`${GITHUB_SHA}\`"
             echo "- Digest: \`${DIGEST}\`"
           } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: webv3-candidate
+          path: ${{ runner.temp }}/candidate.json
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: error
 
   gate:
-    if: needs.publish.outputs.mode != 'handoff'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     name: webv3 / release gate ${{ matrix.shard }}
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    needs: publish
     # This private pool admits only this workflow on main. See docs/docs/develop/webv3-release-gate.md.
     runs-on: tadoku-release-gate
     timeout-minutes: 100
     permissions:
       contents: read
+      actions: read
     outputs:
-      tested_digest: ${{ steps.verify.outputs.tested_digest }}
+      tested_1: ${{ matrix.shard == 1 && steps.verify.outputs.tested_digest || '' }}
+      tested_2: ${{ matrix.shard == 2 && steps.verify.outputs.tested_digest || '' }}
+      tested_3: ${{ matrix.shard == 3 && steps.verify.outputs.tested_digest || '' }}
+      tested_4: ${{ matrix.shard == 4 && steps.verify.outputs.tested_digest || '' }}
     env:
       BAZELISK_HOME: /home/runner/bazelisk
       GATE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       GATE_LANES: 2
-      CANDIDATE: ${{ needs.publish.outputs.digest }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       GATE_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
       NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/lab-root-ca.crt
@@ -243,13 +254,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Notify Image Updater
-        env:
-          MODE: ${{ needs.publish.outputs.mode }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$EVIDENCE"
-          timeout 120 /home/runner/externals/node24/bin/node frontend/scripts/notify-webv3-image.mjs &>"$EVIDENCE/notice.log" &
       # dev-cli derives the route from the owner and the local branch name and refuses a detached HEAD.
       - name: Name the gate's branch
         run: |
@@ -285,30 +289,13 @@ jobs:
       - name: Deploy the gate's branch while preparing the browser tests
         id: deploy
         timeout-minutes: 35
-        shell: bash
-        run: |
-          mkdir -p "$EVIDENCE"
-          set -m  # Isolate pnpm and its children.
-          (
-            cd frontend
-            pnpm install --frozen-lockfile --filter frontend --filter webv3...
-            pnpm --filter paper-ui build:no-dts
-            pnpm --filter webv3 exec playwright install chromium webkit
-          ) &
-          setup=$!
-          set +m
-          if KUBECONFIG=/run/secrets/tadoku-release-gate/kubeconfig \
-            scripts/webv3-release-gate.sh deploy "$CANDIDATE" "$EVIDENCE"; then
-            wait "$setup" || { rc=$?; echo "::error::Browser setup failed ($rc)"; exit "$rc"; }
-          else
-            rc=$?
-            echo "::error::Gate deployment failed ($rc)"
-            kill -KILL -- "-$setup" 2>/dev/null || true
-            wait "$setup" || true
-            exit "$rc"
-          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
+        run: scripts/webv3-release-gate-deploy.sh
       - name: Run the suite against the candidate
         id: test
+        if: env.MODE != 'handoff'
         timeout-minutes: 30
         run: |
           while IFS= read -r line; do
@@ -319,6 +306,7 @@ jobs:
           scripts/webv3-release-gate.sh test "$EVIDENCE"
       - name: Check that the development base served the candidate throughout
         id: verify
+        if: env.MODE != 'handoff'
         timeout-minutes: 5
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
@@ -330,7 +318,7 @@ jobs:
         timeout-minutes: 15
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
-          DEPLOYED: ${{ steps.deploy.outcome == 'success' }}
+          DEPLOYED: ${{ steps.deploy.outcome == 'success' && env.MODE != 'handoff' }}
         run: |
           if [[ $DEPLOYED == true ]]; then
             # Allow two 3s log reads per lane.
@@ -361,7 +349,7 @@ jobs:
     env:
       IMAGE: ghcr.io/tadoku/tadoku/frontend-webv3
       CANDIDATE: ${{ needs.publish.outputs.digest }}
-      TESTED: ${{ needs.gate.outputs.tested_digest }}
+      TESTED: ${{ needs.gate.outputs.tested_1 }} ${{ needs.gate.outputs.tested_2 }} ${{ needs.gate.outputs.tested_3 }} ${{ needs.gate.outputs.tested_4 }}
       CHECK: ${{ needs.check.result }}
       HEAP: ${{ needs.heap.result }}
       GATE: ${{ needs.gate.result }}
@@ -384,7 +372,7 @@ jobs:
             remedy="Follow the newer release at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/build-frontend-webv3.yaml"
           elif [[ $CHECK != success || $HEAP != success ]]; then
             decision="blocked: the container journeys' result is $CHECK and the heap check's is $HEAP; prod unchanged"
-          elif [[ $GATE != success || $TESTED != "$CANDIDATE" || $FORCED == true ]]; then
+          elif [[ $GATE != success || $TESTED != "$CANDIDATE $CANDIDATE $CANDIDATE $CANDIDATE" || $FORCED == true ]]; then
             decision="blocked: the release gate's result is $GATE and it tested '${TESTED:-nothing}'; prod unchanged"
           elif [[ $DRY_RUN == true ]]; then
             decision="would promote $CANDIDATE to prod; dry run, prod unchanged"

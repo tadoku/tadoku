@@ -5,10 +5,16 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
 trivy --version | grep -Fx 'Version: 0.77.0'
+# Production Go binaries set pure = "on" directly, so Linux x86_64 builds match --config=release
+# without switching build options and discarding the analysis cache after Build and run tests.
+release_flags=()
+if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
+  release_flags=(--config=release)
+fi
 # Scan the OCI layouts behind the same push targets that publish below.
-bazel build --lockfile_mode=error --config=release //:push_images
+bazel build --lockfile_mode=error ${release_flags[@]+"${release_flags[@]}"} //:push_images
 images="$RUNNER_TEMP/backend-images"
-bazel cquery --lockfile_mode=error --config=release --output=files \
+bazel cquery --lockfile_mode=error ${release_flags[@]+"${release_flags[@]}"} --output=files \
   'labels(image, kind("oci_push", labels(data, //:push_images)))' > "$images"
 test -s "$images"
 

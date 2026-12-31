@@ -82,7 +82,7 @@ test('ops-9: only main pushes prod or latest tags', () => {
   fails('ops-9', offMain(["        if: github.ref == 'refs/heads/main'\n", "        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/dev/')\n"]))
   fails('ops-9', { 'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main' && inputs.publish\n", '      - name: Publish validated images\n']] })
   fails('ops-9', {
-    'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main' && inputs.publish\n", '      - name: Publish validated images\n'], ['bazel run --lockfile_mode=error --config=release //:push_images', 'bazel run --lockfile_mode=error \\\n            --config=release //:push_images']],
+    'build-bazel.yaml': [["      - name: Publish validated images\n        if: github.ref == 'refs/heads/main' && inputs.publish\n", '      - name: Publish validated images\n'], ['bazel run --lockfile_mode=error ${release_flags[@]+"${release_flags[@]}"} //:push_images', 'bazel run --lockfile_mode=error \\\n            ${release_flags[@]+"${release_flags[@]}"} //:push_images']],
   })
   // pull_request_target runs main's workflow, so a main check proves nothing in a workflow it calls.
   fails('ops-9', {

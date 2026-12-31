@@ -32,7 +32,7 @@ STEPS = {
     "build-bazel.yaml build: Record test resource evidence @03a2356b": "ci-only: records runner resource use",
     "build-bazel.yaml build: Build development images when dev-image inputs changed @1376e9a5": "ci-only: image builds pull base images",
     "build-bazel.yaml build: Scan backend images @24705cad": "ci-only: not on pull requests",
-    "build-bazel.yaml build: Publish validated images @c9ec613c": "ci-only: main only",
+    "build-bazel.yaml build: Publish validated images @85af2158": "ci-only: main only",
     "build-bazel.yaml build: Notify Image Updater @233e35ed": "ci-only: main only",
     "build-bazel.yaml build: Record queue, setup and total time @a5b1e0fc": "ci-only: records runner timing",
     "build-bazel.yaml migration-safety-override: Record the approval @21293b4e": "ci-only: approval gate",

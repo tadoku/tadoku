@@ -9,9 +9,18 @@ go_library(
     visibility = ["//visibility:private"],
 )
 
+config_setting(
+    name = "race_enabled",
+    flag_values = {"@rules_go//go/config:race": "true"},
+)
+
 go_binary(
     name = "token-reflector",
     embed = [":token-reflector_lib"],
+    pure = select({
+        ":race_enabled": "off",
+        "//conditions:default": "on",
+    }),
     visibility = ["//visibility:public"],
 )
 

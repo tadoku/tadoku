@@ -37,6 +37,10 @@ for (const action of ['Tab', 'the matching sidebar button', 'Log activity']) {
     expect(untagged.status()).toBe(200)
     await expect(estimate).toHaveText(score.format((await untagged.json()).platform.score))
 
+    // While suggestions are open, Base UI hides the rest of the form from role queries.
+    const submit = page.locator('form').getByText('Log activity', { exact: true })
+    // Open suggestions below Tags so the list expands over the button on pointerdown.
+    if (action === 'Log activity') await submit.scrollIntoViewIfNeeded()
     await input.fill('manga')
     await expect(input).toHaveAttribute('aria-expanded', 'true')
     if (action !== 'Log activity') {
@@ -47,8 +51,7 @@ for (const action of ['Tab', 'the matching sidebar button', 'Log activity']) {
       await expect(estimate).toHaveText(confirmed)
     }
 
-    // While suggestions are open, Base UI hides the rest of the form from role queries.
-    await page.locator('form').getByText('Log activity', { exact: true }).click()
+    await submit.click()
     await page.waitForURL(url => savedLogUrl.test(url.href) || contestStepUrl.test(url.href))
     const id = savedLogId(page)
     const response = await page.request.get(`${api}/immersion/logs/${id}`)

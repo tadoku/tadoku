@@ -65,6 +65,8 @@ type Answer struct {
 
 // Decision is the location for the browser after an authorize request. GrantID is the grant an allowed request
 // connected; Denied is true when the user said no. Neither is set when the request was invalid.
+// GrantedLogAttribution is true only when the learner opts in to public log credit during this decision.
+// It does not indicate whether credit was already enabled.
 type Decision struct {
 	GrantedLogAttribution bool
 	Location              string

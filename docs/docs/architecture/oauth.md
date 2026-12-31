@@ -122,14 +122,23 @@ them.
   disclosure sends `allow_log_attribution`. Existing connections can opt in
   from Connected apps. Publication and automatic approvals leave the learner’s
   choice unchanged. A new grant never inherits a revoked grant’s choice.
-  Narrowing a grant to remove `logs:write` also clears credit. Both sign-in
-  flows record a new opt-in in the grant’s consent audit event.
+  Narrowing a grant to remove `logs:write` also clears credit.
 - Completing a password recovery ends every grant of the account and its
   tokens in the recovery's transaction, with `oauth-apps` on or off, and
   audits each with source `password_recovery`.
 - The token callback records a grant's `last_used_at` at most once a minute.
 - Creating, editing, regenerating the secret of and deleting an app, and
   removing a connection, each write an audit record in the same transaction.
+
+### Public log credit opt-ins
+
+Search `moderation_audit_log` for these actions. Both include
+`metadata.app_id` and `metadata.grant_id`.
+
+- Connected apps records `allow_oauth_log_attribution`.
+- Browser and device sign-in record `grant_oauth_consent` with
+  `metadata.log_attribution = true` only for a new opt-in. Ordinary sign-ins
+  omit the field even when credit is already enabled.
 
 ## Authorize and consent
 

@@ -1,7 +1,6 @@
 import { join } from 'node:path'
 import type { BrowserContext, Locator, Page } from '@playwright/test'
 import { localAdmin } from './admin-language-helpers'
-import { openModeration } from './admin-moderation-helpers'
 import { createContest, register } from './contest-profile'
 import { faultyWebv3, type Fault } from './fault-server'
 import { accountId, admin, api, branch, expect, reader, test, webv3 } from './logging-fixtures'
@@ -210,9 +209,7 @@ test('a blocked registration save ends editing without prompting another review'
   await register(readerContext, contest.id)
   const server = await faultyWebv3(join(testInfo.project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
   try {
-    const { page } = await localAdmin(server, adminContext, '/admin')
-    const picker = await openModeration(page, adminContext, contest.id)
-    await picker.selectOption(contest.id)
+    const { page } = await localAdmin(server, adminContext, `/contests/${contest.id}/moderation`)
     await page.getByRole('list', { name: 'Participants' }).getByRole('link', { name: new RegExp(reader.name) }).click()
     await page.getByRole('button', { name: 'Update registration' }).click()
     const languages = page.getByRole('combobox', { name: 'Languages' })

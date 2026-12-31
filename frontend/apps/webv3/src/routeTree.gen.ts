@@ -15,7 +15,6 @@ import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteLogoutRouteImport } from './routes/_site/logout'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAppsRouteImport } from './routes/admin/apps'
-import { Route as AdminContestsRouteImport } from './routes/admin/contests'
 import { Route as AdminLanguagesRouteImport } from './routes/admin/languages'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as SiteAppsAppIdRouteImport } from './routes/_site/apps/$appId'
@@ -39,6 +38,7 @@ import { Route as AdminPostsIndexRouteImport } from './routes/admin/posts/index'
 import { Route as AdminPostsNamespaceRouteImport } from './routes/admin/posts/$namespace'
 import { Route as AdminUsersIndexRouteImport } from './routes/admin/users/index'
 import { Route as AdminUsersIdRouteImport } from './routes/admin/users/$id'
+import { Route as ContestsIdModerationRouteImport } from './routes/contests/$id/moderation'
 import { Route as SiteBlogPostsSlugRouteImport } from './routes/_site/blog/posts/$slug'
 import { Route as SiteContestsIdRegistrationRouteImport } from './routes/_site/contests/$id/registration'
 import { Route as SiteContestsIdScoringRouteImport } from './routes/_site/contests/$id/scoring'
@@ -101,11 +101,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminAppsRoute = AdminAppsRouteImport.update({
   id: '/apps',
   path: '/apps',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
-const AdminContestsRoute = AdminContestsRouteImport.update({
-  id: '/contests',
-  path: '/contests',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminLanguagesRoute = AdminLanguagesRouteImport.update({
@@ -224,6 +219,11 @@ const AdminUsersIdRoute = AdminUsersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => AdminUsersRoute,
+} as any)
+const ContestsIdModerationRoute = ContestsIdModerationRouteImport.update({
+  id: '/contests/$id/moderation',
+  path: '/contests/$id/moderation',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SiteBlogPostsSlugRoute = SiteBlogPostsSlugRouteImport.update({
   id: '/blog/posts/$slug',
@@ -423,7 +423,6 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/logout': typeof SiteLogoutRoute
   '/admin/apps': typeof AdminAppsRouteWithChildren
-  '/admin/contests': typeof AdminContestsRoute
   '/admin/languages': typeof AdminLanguagesRouteWithChildren
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/admin/': typeof AdminIndexRoute
@@ -441,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/admin/pages/$namespace': typeof AdminPagesNamespaceRouteWithChildren
   '/admin/posts/$namespace': typeof AdminPostsNamespaceRouteWithChildren
   '/admin/users/$id': typeof AdminUsersIdRouteWithChildren
+  '/contests/$id/moderation': typeof ContestsIdModerationRoute
   '/contests/': typeof SiteContestsIndexRoute
   '/admin/announcements/': typeof AdminAnnouncementsIndexRoute
   '/admin/apps/': typeof AdminAppsIndexRoute
@@ -485,7 +485,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/logout': typeof SiteLogoutRoute
-  '/admin/contests': typeof AdminContestsRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
   '/apps/$appId': typeof SiteAppsAppIdRoute
@@ -498,6 +497,7 @@ export interface FileRoutesByTo {
   '/admin/apps/$id': typeof AdminAppsIdRoute
   '/admin/languages/$code': typeof AdminLanguagesCodeRoute
   '/admin/languages/new-language': typeof AdminLanguagesNewLanguageRoute
+  '/contests/$id/moderation': typeof ContestsIdModerationRoute
   '/contests': typeof SiteContestsIndexRoute
   '/admin/announcements': typeof AdminAnnouncementsIndexRoute
   '/admin/apps': typeof AdminAppsIndexRoute
@@ -546,7 +546,6 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/_site/logout': typeof SiteLogoutRoute
   '/admin/apps': typeof AdminAppsRouteWithChildren
-  '/admin/contests': typeof AdminContestsRoute
   '/admin/languages': typeof AdminLanguagesRouteWithChildren
   '/admin/users': typeof AdminUsersRouteWithChildren
   '/_site/': typeof SiteIndexRoute
@@ -565,6 +564,7 @@ export interface FileRoutesById {
   '/admin/pages/$namespace': typeof AdminPagesNamespaceRouteWithChildren
   '/admin/posts/$namespace': typeof AdminPostsNamespaceRouteWithChildren
   '/admin/users/$id': typeof AdminUsersIdRouteWithChildren
+  '/contests/$id/moderation': typeof ContestsIdModerationRoute
   '/_site/contests/': typeof SiteContestsIndexRoute
   '/admin/announcements/': typeof AdminAnnouncementsIndexRoute
   '/admin/apps/': typeof AdminAppsIndexRoute
@@ -614,7 +614,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/logout'
     | '/admin/apps'
-    | '/admin/contests'
     | '/admin/languages'
     | '/admin/users'
     | '/admin/'
@@ -632,6 +631,7 @@ export interface FileRouteTypes {
     | '/admin/pages/$namespace'
     | '/admin/posts/$namespace'
     | '/admin/users/$id'
+    | '/contests/$id/moderation'
     | '/contests/'
     | '/admin/announcements/'
     | '/admin/apps/'
@@ -676,7 +676,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/logout'
-    | '/admin/contests'
     | '/'
     | '/admin'
     | '/apps/$appId'
@@ -689,6 +688,7 @@ export interface FileRouteTypes {
     | '/admin/apps/$id'
     | '/admin/languages/$code'
     | '/admin/languages/new-language'
+    | '/contests/$id/moderation'
     | '/contests'
     | '/admin/announcements'
     | '/admin/apps'
@@ -736,7 +736,6 @@ export interface FileRouteTypes {
     | '/admin'
     | '/_site/logout'
     | '/admin/apps'
-    | '/admin/contests'
     | '/admin/languages'
     | '/admin/users'
     | '/_site/'
@@ -755,6 +754,7 @@ export interface FileRouteTypes {
     | '/admin/pages/$namespace'
     | '/admin/posts/$namespace'
     | '/admin/users/$id'
+    | '/contests/$id/moderation'
     | '/_site/contests/'
     | '/admin/announcements/'
     | '/admin/apps/'
@@ -801,6 +801,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SiteRouteRoute: typeof SiteRouteRouteWithChildren
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  ContestsIdModerationRoute: typeof ContestsIdModerationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -845,13 +846,6 @@ declare module '@tanstack/react-router' {
       path: '/apps'
       fullPath: '/admin/apps'
       preLoaderRoute: typeof AdminAppsRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
-    '/admin/contests': {
-      id: '/admin/contests'
-      path: '/contests'
-      fullPath: '/admin/contests'
-      preLoaderRoute: typeof AdminContestsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/languages': {
@@ -1014,6 +1008,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/users/$id'
       preLoaderRoute: typeof AdminUsersIdRouteImport
       parentRoute: typeof AdminUsersRoute
+    }
+    '/contests/$id/moderation': {
+      id: '/contests/$id/moderation'
+      path: '/contests/$id/moderation'
+      fullPath: '/contests/$id/moderation'
+      preLoaderRoute: typeof ContestsIdModerationRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_site/blog/posts/$slug': {
       id: '/_site/blog/posts/$slug'
@@ -1445,7 +1446,6 @@ const AdminPostsNamespaceRouteWithChildren =
 
 interface AdminRouteRouteChildren {
   AdminAppsRoute: typeof AdminAppsRouteWithChildren
-  AdminContestsRoute: typeof AdminContestsRoute
   AdminLanguagesRoute: typeof AdminLanguagesRouteWithChildren
   AdminUsersRoute: typeof AdminUsersRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
@@ -1459,7 +1459,6 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminAppsRoute: AdminAppsRouteWithChildren,
-  AdminContestsRoute: AdminContestsRoute,
   AdminLanguagesRoute: AdminLanguagesRouteWithChildren,
   AdminUsersRoute: AdminUsersRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
@@ -1479,6 +1478,7 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   SiteRouteRoute: SiteRouteRouteWithChildren,
   AdminRouteRoute: AdminRouteRouteWithChildren,
+  ContestsIdModerationRoute: ContestsIdModerationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

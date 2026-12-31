@@ -2552,10 +2552,6 @@ export type ModerationContestListErrors = {
      */
     401: unknown;
     /**
-     * Administrator role required
-     */
-    403: unknown;
-    /**
      * Contest moderation is disabled for the caller
      */
     404: unknown;
@@ -2599,10 +2595,6 @@ export type ModerationParticipantListErrors = {
      * Sign-in required
      */
     401: unknown;
-    /**
-     * Administrator role required
-     */
-    403: unknown;
     /**
      * Contest not found or contest moderation is disabled for the caller
      */
@@ -2648,7 +2640,7 @@ export type ModerationRegistrationUpdateErrors = {
      */
     401: unknown;
     /**
-     * Administrator role required or contest finished
+     * Contest finished
      */
     403: unknown;
     /**
@@ -2699,10 +2691,6 @@ export type ModerationRegistrationPreviewErrors = {
      */
     401: unknown;
     /**
-     * Administrator role required
-     */
-    403: unknown;
-    /**
      * Contest or registration not found, or contest moderation is disabled for the caller
      */
     404: unknown;
@@ -2751,10 +2739,6 @@ export type ModerationParticipantLogsErrors = {
      */
     401: unknown;
     /**
-     * Administrator role required
-     */
-    403: unknown;
-    /**
      * Contest or registration not found, or contest moderation is disabled for the caller
      */
     404: unknown;
@@ -2793,10 +2777,6 @@ export type ModerationOriginalLogErrors = {
      * Sign-in required
      */
     401: unknown;
-    /**
-     * Administrator role required
-     */
-    403: unknown;
     /**
      * Contest, registration or entry not found, or contest moderation is disabled for the caller
      */
@@ -2841,10 +2821,6 @@ export type ModerationScorePreviewErrors = {
      * Sign-in required
      */
     401: unknown;
-    /**
-     * Administrator role required
-     */
-    403: unknown;
     /**
      * Contest, registration or entry not found, or contest moderation is disabled for the caller
      */
@@ -2895,10 +2871,6 @@ export type ModerationContestAuditErrors = {
      * Sign-in required
      */
     401: unknown;
-    /**
-     * Administrator role required
-     */
-    403: unknown;
     /**
      * Contest not found, or contest moderation is disabled for the caller
      */

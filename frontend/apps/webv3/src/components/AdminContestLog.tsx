@@ -10,7 +10,7 @@ import { LogDescription } from './LogDescription'
 import { PendingView } from './StatusViews'
 import { AppLink } from './router-link'
 
-const route = getRouteApi('/admin/contests')
+const route = getRouteApi('/contests/$id/moderation')
 
 function focusDetails(node: HTMLDivElement | null) {
   node?.focus({ preventScroll: true })

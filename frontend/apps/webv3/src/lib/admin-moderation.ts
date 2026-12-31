@@ -1,6 +1,5 @@
 import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
-import { adminKeys, adminOnly } from './admin-access'
 import { userContestsKey, userLogsKey } from './admin-users'
 import { settleMutation } from './mutation'
 import { registrationChanges } from './registration'
@@ -11,16 +10,7 @@ import { z } from './zod'
 export const moderationPageSize = 20
 const page = z.number().int().positive()
 
-const getContests = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
-  .inputValidator(z.object({ official: z.boolean(), page }))
-  .handler(async ({ data }) => {
-    const { readContests } = await import('./admin-moderation.server')
-    return readContests(data)
-  })
-
 const getParticipants = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), query: z.string().max(255), page }))
   .handler(async ({ data }) => {
     const { readParticipants } = await import('./admin-moderation.server')
@@ -28,7 +18,6 @@ const getParticipants = createServerFn({ method: 'GET' })
   })
 
 const getLogs = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid(), page }))
   .handler(async ({ data }) => {
     const { readLogs } = await import('./admin-moderation.server')
@@ -36,7 +25,6 @@ const getLogs = createServerFn({ method: 'GET' })
   })
 
 const getOriginalLog = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid(), logId: z.guid() }))
   .handler(async ({ data }) => {
     const { readOriginalLog } = await import('./admin-moderation.server')
@@ -44,7 +32,6 @@ const getOriginalLog = createServerFn({ method: 'GET' })
   })
 
 const getAudit = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid().optional(), page }))
   .handler(async ({ data }) => {
     const { readAudit } = await import('./admin-moderation.server')
@@ -55,7 +42,6 @@ const registration = z.object({ contestId: z.guid(), userId: z.guid(), languageC
 export type RegistrationChange = z.infer<typeof registration>
 
 const previewRegistration = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(registration)
   .handler(async ({ data }) => {
     const { readRegistrationImpact } = await import('./admin-moderation.server')
@@ -63,7 +49,6 @@ const previewRegistration = createServerFn({ method: 'GET' })
   })
 
 const saveRegistration = createServerFn({ method: 'POST' })
-  .middleware([adminOnly])
   .inputValidator(registration.extend({ revision: z.string().min(1) }))
   .handler(async ({ data }) => {
     const { writeRegistration } = await import('./admin-moderation.server')
@@ -72,24 +57,11 @@ const saveRegistration = createServerFn({ method: 'POST' })
 
 // Each tenant has its own origin and QueryClient. Drop private pages as soon as their view closes.
 const moderation = { ...perViewer, retry: false, gcTime: 0 }
-const key = [...adminKeys.all, 'moderation']
+const key = ['moderation']
 
-/** The sidebar and the workspace share the first official page as their access check. */
-export const moderationContests = (official = true, page = 1) => queryOptions({
-  ...moderation,
-  // A background refresh could restore private titles after a newer denial. Refresh on entry only.
-  staleTime: Infinity,
-  queryKey: [...key, 'contests', official, page],
-  queryFn: ({ client }) => checked(client, getContests({ data: { official, page } })),
-})
-
-// adminOnly returns a raw 403. The API hides flag denials behind a 404. Either closes the whole workspace.
+// A session change can first surface on any moderation request. Close every pane on denial.
 async function checked<T>(client: QueryClient, request: Promise<Content<T>>): Promise<Content<T>> {
-  const answer: Content<T> | Response = await request
-  if (answer instanceof Response && answer.status === 403) void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
-  const result: Content<T> = answer instanceof Response
-    ? { kind: [403, 404].includes(answer.status) ? 'not-found' : 'unavailable' }
-    : answer
+  const result = await request
   if (result.kind === 'not-found') client.setQueriesData({ queryKey: key }, result)
   return result
 }

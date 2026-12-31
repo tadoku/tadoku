@@ -375,8 +375,7 @@ func TestModerationRegistrationUpdate(t *testing.T) {
 		t.Helper()
 		s := newFixtureScenario(t)
 		s.seed(t, primaryRole, tenantSeed{
-			setup:         []string{journey + "/setup.sql"},
-			relationships: []string{"testdata/ModerationContestList/relationships.json"},
+			setup: []string{journey + "/setup.sql"},
 		})
 		return s
 	}

@@ -20,10 +20,11 @@ union member. Use a type annotation, narrow the value or handle the missing
 case. Const assertions are allowed. In a `withPaperForm` field group,
 `defaultValues: {} as Draft` can be the first property for type inference.
 
-When you fix an existing finding, remove its matching line from
-`frontend/packages/lint/type-escapes.txt`. Each cast, non-null assertion and
-missing switch case has its own line. Handling one case removes just that
-line. CI rejects additions.
+When you fix a cast or non-null assertion, remove its line from
+`frontend/packages/lint/type-escapes.txt`. When you handle a missing case,
+remove just that case from `frontend/packages/lint/incomplete-switches.txt`.
+Each line names the file, enclosing function, switch expression and missing
+case. CI rejects additions to either file.
 
 ## Forms
 

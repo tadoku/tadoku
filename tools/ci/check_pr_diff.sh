@@ -12,7 +12,7 @@
 #   the auth-bundled label (AUTH_BUNDLED=true) allows it;
 # - removing a key from the fixture JWKS, which signed tokens in the e2e test data still name;
 # - a path added to tools/ci/gopolicy/test-layout-allowlist.txt, a type escape added to
-#   frontend/packages/lint/type-escapes.txt, or a field added to
+#   frontend/packages/lint/{type-escapes,incomplete-switches}.txt, or a field added to
 #   services/tadoku-api/spec/unbounded-request-fields.txt: these lists only shrink;
 # - new Kratos references in services/ or k8s/: Kratos is offline, and nothing may start it or call its APIs;
 # - fixture credentials (TADOKU_DEV_{ADMIN,READER}_{EMAIL,PASSWORD}) set to a literal: override them outside Git;
@@ -170,12 +170,12 @@ through the exported API, or in the service's e2e/."
 fi
 
 # Repeated assertions have one entry per occurrence, so keep duplicates on both sides.
-escapes=frontend/packages/lint/type-escapes.txt
-if [[ -f $escapes ]] && git cat-file -e "$base:$escapes" 2>/dev/null; then
+for escapes in frontend/packages/lint/{type-escapes,incomplete-switches}.txt; do
+  [[ -f $escapes ]] && git cat-file -e "$base:$escapes" 2>/dev/null || continue
   while IFS= read -r entry; do
     fail "$escapes" "adds $entry; the allowlist only shrinks. Fix the type error instead."
   done < <(comm -13 <(git show "$base:$escapes" | sort) <(sort "$escapes"))
-fi
+done
 
 sizes=services/tadoku-api/spec/unbounded-request-fields.txt
 if [[ -f $sizes ]] && git cat-file -e "$base:$sizes" 2>/dev/null; then

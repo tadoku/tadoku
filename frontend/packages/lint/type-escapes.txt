@@ -18,98 +18,9 @@ apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { app: 
 apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { app: { id: string }; client_secret?: string }
 apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { client_secret: string }
 apps/authv2/src/lib/actions.server.ts consistent-type-assertions data as { location: string }
-apps/authv2/src/lib/identity.ts case code "admin_account"
-apps/authv2/src/lib/identity.ts case code "app_full"
-apps/authv2/src/lib/identity.ts case code "app_full"
-apps/authv2/src/lib/identity.ts case code "app_limit_reached"
-apps/authv2/src/lib/identity.ts case code "app_name_format"
-apps/authv2/src/lib/identity.ts case code "app_name_required"
-apps/authv2/src/lib/identity.ts case code "app_not_active"
-apps/authv2/src/lib/identity.ts case code "app_not_active"
-apps/authv2/src/lib/identity.ts case code "confirmation_mismatch"
-apps/authv2/src/lib/identity.ts case code "device_code_expired"
-apps/authv2/src/lib/identity.ts case code "device_code_expired"
-apps/authv2/src/lib/identity.ts case code "device_code_invalid"
-apps/authv2/src/lib/identity.ts case code "device_code_invalid"
-apps/authv2/src/lib/identity.ts case code "device_code_used"
-apps/authv2/src/lib/identity.ts case code "device_code_used"
-apps/authv2/src/lib/identity.ts case code "email_taken"
-apps/authv2/src/lib/identity.ts case code "invalid_app_name"
-apps/authv2/src/lib/identity.ts case code "invalid_display_name"
-apps/authv2/src/lib/identity.ts case code "invalid_email"
-apps/authv2/src/lib/identity.ts case code "invalid_password"
-apps/authv2/src/lib/identity.ts case code "invalid_recovery_token"
-apps/authv2/src/lib/identity.ts case code "invalid_redirect_uri"
-apps/authv2/src/lib/identity.ts case code "invalid_return_to"
-apps/authv2/src/lib/identity.ts case code "not_implemented"
-apps/authv2/src/lib/identity.ts case code "scopes_required"
-apps/authv2/src/lib/identity.ts case code "stale_session"
-apps/authv2/src/lib/identity.ts case code "throttled"
-apps/authv2/src/lib/identity.ts case code "unchanged_email"
-apps/authv2/src/lib/identity.ts case code "unknown_client"
-apps/authv2/src/lib/identity.ts case code "unknown_client"
-apps/authv2/src/lib/identity.ts case code "wildcard_redirect_uri"
-apps/authv2/src/lib/identity.ts case code "wrong_password"
 apps/authv2/src/lib/oauth.server.ts consistent-type-assertions error as { code?: unknown } | undefined
 apps/authv2/src/lib/oauth.server.ts consistent-type-assertions error as { code?: unknown } | undefined
 apps/authv2/src/lib/oauth.server.ts consistent-type-assertions result.data as { location: string }
-apps/authv2/src/lib/oauth.ts case code "admin_account"
-apps/authv2/src/lib/oauth.ts case code "app_limit_reached"
-apps/authv2/src/lib/oauth.ts case code "app_name_format"
-apps/authv2/src/lib/oauth.ts case code "app_name_required"
-apps/authv2/src/lib/oauth.ts case code "app_not_active"
-apps/authv2/src/lib/oauth.ts case code "confirmation_mismatch"
-apps/authv2/src/lib/oauth.ts case code "device_code_expired"
-apps/authv2/src/lib/oauth.ts case code "device_code_invalid"
-apps/authv2/src/lib/oauth.ts case code "device_code_used"
-apps/authv2/src/lib/oauth.ts case code "email_taken"
-apps/authv2/src/lib/oauth.ts case code "invalid_app_name"
-apps/authv2/src/lib/oauth.ts case code "invalid_display_name"
-apps/authv2/src/lib/oauth.ts case code "invalid_email"
-apps/authv2/src/lib/oauth.ts case code "invalid_origin"
-apps/authv2/src/lib/oauth.ts case code "invalid_password"
-apps/authv2/src/lib/oauth.ts case code "invalid_recovery_token"
-apps/authv2/src/lib/oauth.ts case code "invalid_redirect_uri"
-apps/authv2/src/lib/oauth.ts case code "invalid_return_to"
-apps/authv2/src/lib/oauth.ts case code "not_implemented"
-apps/authv2/src/lib/oauth.ts case code "scopes_required"
-apps/authv2/src/lib/oauth.ts case code "stale_session"
-apps/authv2/src/lib/oauth.ts case code "throttled"
-apps/authv2/src/lib/oauth.ts case code "unauthorized"
-apps/authv2/src/lib/oauth.ts case code "unavailable"
-apps/authv2/src/lib/oauth.ts case code "unchanged_email"
-apps/authv2/src/lib/oauth.ts case code "unconfirmed"
-apps/authv2/src/lib/oauth.ts case code "unknown_client"
-apps/authv2/src/lib/oauth.ts case code "wildcard_redirect_uri"
-apps/authv2/src/lib/oauth.ts case code "wrong_password"
-apps/authv2/src/lib/oauth.ts case code undefined
-apps/authv2/src/lib/oauth.ts case problem "admin_account"
-apps/authv2/src/lib/oauth.ts case problem "app_full"
-apps/authv2/src/lib/oauth.ts case problem "app_limit_reached"
-apps/authv2/src/lib/oauth.ts case problem "app_name_format"
-apps/authv2/src/lib/oauth.ts case problem "app_name_required"
-apps/authv2/src/lib/oauth.ts case problem "app_not_active"
-apps/authv2/src/lib/oauth.ts case problem "banned_account"
-apps/authv2/src/lib/oauth.ts case problem "confirmation_mismatch"
-apps/authv2/src/lib/oauth.ts case problem "email_taken"
-apps/authv2/src/lib/oauth.ts case problem "invalid_app_name"
-apps/authv2/src/lib/oauth.ts case problem "invalid_display_name"
-apps/authv2/src/lib/oauth.ts case problem "invalid_email"
-apps/authv2/src/lib/oauth.ts case problem "invalid_origin"
-apps/authv2/src/lib/oauth.ts case problem "invalid_password"
-apps/authv2/src/lib/oauth.ts case problem "invalid_recovery_token"
-apps/authv2/src/lib/oauth.ts case problem "invalid_redirect_uri"
-apps/authv2/src/lib/oauth.ts case problem "invalid_return_to"
-apps/authv2/src/lib/oauth.ts case problem "not_implemented"
-apps/authv2/src/lib/oauth.ts case problem "scopes_required"
-apps/authv2/src/lib/oauth.ts case problem "stale_session"
-apps/authv2/src/lib/oauth.ts case problem "unauthorized"
-apps/authv2/src/lib/oauth.ts case problem "unavailable"
-apps/authv2/src/lib/oauth.ts case problem "unchanged_email"
-apps/authv2/src/lib/oauth.ts case problem "unconfirmed"
-apps/authv2/src/lib/oauth.ts case problem "unknown_client"
-apps/authv2/src/lib/oauth.ts case problem "wildcard_redirect_uri"
-apps/authv2/src/lib/oauth.ts case problem "wrong_password"
 apps/authv2/src/lib/oauth.ts consistent-type-assertions Object.keys(scopeAccess) as IdentityOAuthScope[]
 apps/authv2/src/lib/oauth.ts consistent-type-assertions code as keyof typeof requestCodes
 apps/authv2/src/lib/oauth.ts consistent-type-assertions value as never
@@ -137,25 +48,7 @@ apps/webv3/src/components/AnnouncementEditor.tsx no-non-null-assertion fromField
 apps/webv3/src/components/CodeEditor.tsx no-non-null-assertion container.current!
 apps/webv3/src/components/CodeEditor.tsx no-non-null-assertion current!
 apps/webv3/src/components/ContestProfileFilters.tsx consistent-type-assertions value as ActivitySlug
-apps/webv3/src/components/ContestRegistration.tsx case failure "unavailable"
-apps/webv3/src/components/ContestRegistration.tsx case viewer?.status "unavailable"
-apps/webv3/src/components/ContestRegistration.tsx case viewer?.status undefined
 apps/webv3/src/components/ContestRegistration.tsx no-non-null-assertion contest.allowed_languages!
-apps/webv3/src/components/ContestScoring.tsx case result?.reason "account-unavailable"
-apps/webv3/src/components/ContestScoring.tsx case result?.reason "deleting"
-apps/webv3/src/components/ContestScoring.tsx case result?.reason "forbidden"
-apps/webv3/src/components/ContestScoring.tsx case result?.reason "invalid"
-apps/webv3/src/components/ContestScoring.tsx case result?.reason "switched"
-apps/webv3/src/components/ContestScoring.tsx case result?.reason "unavailable"
-apps/webv3/src/components/ContestScoring.tsx case result?.reason undefined
-apps/webv3/src/components/DraftOwnerGate.tsx case viewerQuery.data?.status "signed-in"
-apps/webv3/src/components/DraftOwnerGate.tsx case viewerQuery.data?.status "unavailable"
-apps/webv3/src/components/DraftOwnerGate.tsx case viewerQuery.data?.status undefined
-apps/webv3/src/components/LogForm.tsx case failure "account-unavailable"
-apps/webv3/src/components/LogForm.tsx case failure "deleting"
-apps/webv3/src/components/LogForm.tsx case failure "forbidden"
-apps/webv3/src/components/LogForm.tsx case failure "invalid"
-apps/webv3/src/components/LogForm.tsx case failure "not-found"
 apps/webv3/src/components/LogForm.tsx consistent-type-assertions (() => {}) as (timeCleared: boolean) => void
 apps/webv3/src/components/LogForm.tsx consistent-type-assertions [] as Option[]
 apps/webv3/src/components/LogForm.tsx consistent-type-assertions {} as LogOptions
@@ -171,23 +64,15 @@ apps/webv3/src/lib/contest-filters.ts consistent-type-assertions Object.fromEntr
 apps/webv3/src/lib/contest-filters.ts consistent-type-assertions Object.keys(filterLimits) as (keyof ProfileFilters)[]
 apps/webv3/src/lib/contest-filters.ts consistent-type-assertions distinct(values(search.activity).filter(name => activityId(name) !== undefined)) as ActivitySlug[]
 apps/webv3/src/lib/contest-filters.ts no-non-null-assertion activityId(name)!
-apps/webv3/src/lib/contests.server.ts case permission.response?.status undefined
 apps/webv3/src/lib/log-draft.ts no-non-null-assertion character.toLowerCase().codePointAt(0)!
 apps/webv3/src/lib/log.server.ts consistent-type-assertions globalThis as { webv3RequestLog?: AsyncLocalStorage<RequestLog> webv3UpstreamTimeoutScope?: AsyncResource }
 apps/webv3/src/lib/log.server.ts consistent-type-assertions globalThis as { webv3SlowUpstream?: typeof recordSlowUpstream }
 apps/webv3/src/lib/log.server.ts consistent-type-assertions options as { meta?: UpstreamCall }
 apps/webv3/src/lib/log.server.ts consistent-type-assertions options as { meta?: UpstreamCall }
-apps/webv3/src/lib/logs.server.ts case viewer.status "account"
-apps/webv3/src/lib/logs.server.ts case viewer.status "signed-in"
 apps/webv3/src/lib/mutation.ts consistent-type-assertions result as Extract<T, { ok: true }>
 apps/webv3/src/lib/recent-activity.ts no-non-null-assertion scores.get(date)!
-apps/webv3/src/lib/registration.server.ts case account.status "account"
 apps/webv3/src/lib/session.server.ts no-non-null-assertion publicReads.keys().next().value!
 apps/webv3/src/patterns/StandingsParts.tsx consistent-type-assertions rank as 1 | 2 | 3
-apps/webv3/src/routes/_site/contests/$id/scoring.tsx case viewer?.status "unavailable"
-apps/webv3/src/routes/_site/contests/$id/scoring.tsx case viewer?.status undefined
-apps/webv3/src/routes/_site/contests/new.tsx case editor?.kind "unavailable"
-apps/webv3/src/routes/_site/contests/new.tsx case editor?.kind undefined
 packages/paper-ui/src/catalog/document-validation.ts consistent-type-assertions COMPONENT_CATEGORIES as readonly string[]
 packages/paper-ui/src/catalog/document-validation.ts consistent-type-assertions COMPONENT_PAGE_SECTION_KEYS as readonly string[]
 packages/paper-ui/src/catalog/document-validation.ts consistent-type-assertions REQUIRED_COMPONENT_SECTION_KEYS as readonly string[]
@@ -197,7 +82,6 @@ packages/paper-ui/src/catalog/examples/pattern.filter-bar.tsx no-non-null-assert
 packages/paper-ui/src/catalog/examples/toggle-select.modifiers.empty.tsx consistent-type-assertions [] as string[]
 packages/paper-ui/src/catalog/fixture-validation.ts consistent-type-assertions FIXTURE_DENSITIES as readonly unknown[]
 packages/paper-ui/src/catalog/fixture-validation.ts consistent-type-assertions FIXTURE_THEMES as readonly unknown[]
-packages/paper-ui/src/catalog/link-validation.ts case block.kind "code"
 packages/paper-ui/src/catalog/link-validation.ts no-non-null-assertion sections.get(section)!
 packages/paper-ui/src/catalog/validation.ts consistent-type-assertions CATALOG_CATEGORIES as readonly unknown[]
 packages/paper-ui/src/catalog/validation.ts consistent-type-assertions CATALOG_DOCUMENT_KINDS as readonly unknown[]

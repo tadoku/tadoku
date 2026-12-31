@@ -35,7 +35,8 @@ test('at 20 tags the menu stops further tags, and removing one makes them availa
   const path = profilePath(profile.contest.id, profile.userId)
   await page.goto(`${path}?${query(tags.slice(0, 19))}`)
   await hydrated(page)
-  await page.getByRole('button', { name: /^Filters/ }).filter({ visible: true }).click()
+  // Enter skips the opening animation so scrolling to Show all cannot flip the menu mid-click.
+  await page.getByRole('button', { name: /^Filters/ }).filter({ visible: true }).press('Enter')
   const tag = (name: string) => page.getByRole('menuitemcheckbox', { name: new RegExp(`^${name}`) })
   await page.getByRole('menuitem', { name: 'Show all 21' }).click()
 

@@ -31,13 +31,13 @@ webv3_index() {
 }
 
 # A different base alone can just mean Image Updater is behind.
-check_superseded() {
+superseding_digest() {
   local base latest
   base=$(jq -er .digest <<<"$2") || return 0
   [[ $base != "$1" ]] || return 0
   latest=$(webv3_index latest | sha256sum | cut -d' ' -f1) || return 0
   if [[ $base == "sha256:$latest" ]]; then
-    fail "Candidate $1 was superseded. The development base and latest both name $base."
+    echo "$base"
   fi
 }
 

@@ -133,7 +133,7 @@ deploy() {
   use_cluster
   deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
   local tag_wait=${GATE_TAG_WAIT_SECONDS:-120}
-  local check_latest=$((SECONDS + tag_wait))
+  local check_latest=$((SECONDS + tag_wait)) replacement='' previous
   # dev up can resume after an unreachable admission webhook.
   for attempt in 1 2 3; do
     code=0
@@ -157,10 +157,15 @@ deploy() {
     if ((SECONDS >= deadline)); then
       fail "The development base never settled on $candidate: ${state:-unreadable}"
     fi
-    # Give GHCR the same propagation window as the prod tag check.
+    # Confirm a possible replacement on the next base poll. A single latest read can be stale.
     if ((${GITHUB_RUN_ATTEMPT:-1} > 1 && SECONDS >= check_latest)); then
-      check_superseded "$candidate" "$state"
-      check_latest=$((SECONDS + tag_wait))
+      previous=$replacement
+      replacement=$(superseding_digest "$candidate" "$state")
+      if [[ -z $replacement ]]; then
+        check_latest=$((SECONDS + tag_wait))
+      elif [[ $replacement == "$previous" ]]; then
+        fail "Candidate $candidate was superseded. The development base and latest both name $replacement."
+      fi
     fi
     echo "Waiting for the development base to run $candidate: $(jq -c '{digest, settled}' <<<"${state:-null}")"
     if [[ -n $state ]]; then

@@ -2754,10 +2754,10 @@ type ModerationParticipantLogsParams struct {
 
 // ModerationScorePreviewJSONBody defines parameters for ModerationScorePreview.
 type ModerationScorePreviewJSONBody struct {
-	Amount          *float32 `json:"amount,omitempty"`
-	DurationSeconds *int32   `json:"duration_seconds,omitempty"`
-	Tags            []string `json:"tags"`
-	UnitKey         *string  `json:"unit_key,omitempty"`
+	Amount          *float32  `json:"amount,omitempty"`
+	DurationSeconds *int32    `json:"duration_seconds,omitempty"`
+	Tags            []*string `json:"tags"`
+	UnitKey         *string   `json:"unit_key,omitempty"`
 }
 
 // ModerationRegistrationUpdateJSONBody defines parameters for ModerationRegistrationUpdate.
@@ -2985,7 +2985,7 @@ type ImmersionScorePreviewJSONBody struct {
 	// LanguageCode Example: jpn
 	LanguageCode    string                `json:"language_code"`
 	RegistrationIds *[]openapi_types.UUID `json:"registration_ids,omitempty"`
-	Tags            []string              `json:"tags"`
+	Tags            []*string             `json:"tags"`
 	UnitKey         *string               `json:"unit_key,omitempty"`
 }
 

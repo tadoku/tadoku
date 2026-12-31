@@ -381,6 +381,7 @@ paths:
                   maxItems: 10
                   items:
                     type: string
+                    x-go-type: "*string"
                     maxLength: 50
       responses:
         "200":

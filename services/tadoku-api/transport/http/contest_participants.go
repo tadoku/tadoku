@@ -136,7 +136,11 @@ func (s *server) ModerationScorePreview(
 	if len(body.Tags) > 10 {
 		return nil, errx.NewInvalidInputError("tags must contain at most 10 items")
 	}
-	for _, tag := range body.Tags {
+	tags, err := scorePreviewTags(body.Tags)
+	if err != nil {
+		return nil, err
+	}
+	for _, tag := range tags {
 		if utf8.RuneCountInString(tag) > 50 {
 			return nil, errx.NewInvalidInputError("tags must contain at most 50 characters per item")
 		}
@@ -145,7 +149,7 @@ func (s *server) ModerationScorePreview(
 		UnitKey:         body.UnitKey,
 		Amount:          body.Amount,
 		DurationSeconds: body.DurationSeconds,
-		Tags:            body.Tags,
+		Tags:            tags,
 	}
 	score, err := s.application.ModerationScorePreview(ctx, request.ContestId, request.UserId, request.LogId, params)
 	if err != nil {

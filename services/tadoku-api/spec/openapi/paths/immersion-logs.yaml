@@ -168,6 +168,7 @@ paths:
                   type: array
                   items:
                     type: string
+                    x-go-type: "*string"
       responses:
         "200":
           description: successful operation

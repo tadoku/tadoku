@@ -236,6 +236,7 @@ func TestModerationContestList(t *testing.T) {
 	for _, body := range []string{
 		`{"duration_seconds":150}`,
 		`{"duration_seconds":150,"tags":null}`,
+		`{"duration_seconds":150,"tags":["x",null]}`,
 		`{"duration_seconds":150,"tags":["x","x","x","x","x","x","x","x","x","x","x"]}`,
 		`{"duration_seconds":150,"tags":[" ` + strings.Repeat("x", 50) + `"]}`,
 	} {

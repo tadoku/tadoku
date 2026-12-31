@@ -124,6 +124,7 @@ cat >"$STUB/deploy-bin/curl" <<'EOF'
 case ${!#} in
   https://ghcr.io/token*) echo '{"token":"anonymous"}'; exit ;;
   https://ghcr.io/v2/tadoku/tadoku/frontend-webv3/manifests/latest)
+    if [[ -e $STUB/waited ]]; then LATEST=${NEXT_LATEST:-$LATEST}; fi
     cat "$STUB/$LATEST"
     exit "${REGISTRY_STATUS:-0}" ;;
 esac
@@ -139,11 +140,12 @@ esac
 EOF
 cat >"$STUB/deploy-bin/sleep" <<'EOF'
 #!/usr/bin/env bash
-echo "$candidate" >"$STUB/settles-on"
+if [[ -e $STUB/waited ]]; then echo "$candidate" >"$STUB/settles-on"; fi
+touch "$STUB/waited"
 EOF
 chmod +x "$STUB/deploy-bin"/*
 cluster() {
-  rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/switched" "$STUB/dev-down-calls"
+  rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/switched" "$STUB/dev-down-calls" "$STUB/waited"
   echo "${base_digest:-$candidate}" >"$STUB/settles-on"
   PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=5 lanes "$tool" "$@"
 }
@@ -155,7 +157,7 @@ check "with each lane's route" test -s "$STUB/deploy/3/route.env" -a -s "$STUB/d
 check "down tears down both lanes" cluster down "$STUB/deploy"
 check "on each lane's branch" branches "$STUB/dev-down-calls"
 
-# The first poll sees another image. If the gate waits, the next one sees the candidate.
+# The base lags for two polls, so latest can change before the base catches up.
 echo '{"schemaVersion":2,"manifests":[]}' >"$STUB/base"
 echo '{"schemaVersion":2,"manifests":[],"annotations":{}}' >"$STUB/current"
 base_digest="sha256:$(sha256sum "$STUB/base" | cut -d' ' -f1)"
@@ -167,6 +169,7 @@ check "the obsolete retry never starts the second lane" test "$(wc -l <"$STUB/de
 ATTEMPT=2 check "cleanup after supersession" cluster down "$STUB/retry"
 check "cleanup targets both retry branches" diff -u <(printf 'webv3-gate-3-7-2\nwebv3-gate-4-7-2\n') "$STUB/dev-down-calls"
 LATEST=current check "a retry waits for the base to catch up to latest" prints "Waiting for the development base" retry
+NEXT_LATEST=current check "a stale first read of latest does not stop a current retry" prints "The development base runs $candidate" retry
 REGISTRY_STATUS=1 check "a failed registry read cannot supersede a retry" prints "Waiting for the development base" retry
 GATE_TAG_WAIT_SECONDS=120 check "a retry allows time for latest to propagate" prints "Waiting for the development base" retry
 check "a first attempt waits out a stale tag" prints "Waiting for the development base" cluster deploy "$candidate" "$STUB/first"

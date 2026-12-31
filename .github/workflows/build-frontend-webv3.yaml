@@ -368,17 +368,24 @@ jobs:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       FORCED: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
     steps:
-      # latest names the newest published candidate, so an older run, or a re-run after a newer push, cannot move prod.
       - name: Decide
+        shell: bash
         run: |
           latest="$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Manifest.Digest}}' | jq -r .)" ||
             latest=""
-          if [[ $CHECK != success || $HEAP != success ]]; then
-            decision="blocked: the container journeys' result is $CHECK and the heap check's is $HEAP; prod unchanged"
-          elif [[ $GATE != success || ! $CANDIDATE =~ ^sha256:[0-9a-f]{64}$ || $TESTED != "$CANDIDATE" || $FORCED == true ]]; then
-            decision="blocked: the release gate's result is $GATE and it tested '${TESTED:-nothing}'; prod unchanged"
+          remedy="Fix the cause and use Re-run failed jobs to retest the same digest, or merge a fix."
+          if [[ ! $CANDIDATE =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            decision="blocked: invalid candidate digest; prod unchanged"
+          elif [[ ! $latest =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            latest=""
+            decision="blocked: latest is unreadable; prod unchanged"
           elif [[ $latest != "$CANDIDATE" ]]; then
-            decision="blocked: latest is now '${latest:-unreadable}', so $CANDIDATE is no longer the newest candidate; prod unchanged"
+            decision="blocked: $latest superseded $CANDIDATE; prod unchanged"
+            remedy="Follow the newer release at $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/build-frontend-webv3.yaml"
+          elif [[ $CHECK != success || $HEAP != success ]]; then
+            decision="blocked: the container journeys' result is $CHECK and the heap check's is $HEAP; prod unchanged"
+          elif [[ $GATE != success || $TESTED != "$CANDIDATE" || $FORCED == true ]]; then
+            decision="blocked: the release gate's result is $GATE and it tested '${TESTED:-nothing}'; prod unchanged"
           elif [[ $DRY_RUN == true ]]; then
             decision="would promote $CANDIDATE to prod; dry run, prod unchanged"
           else
@@ -395,9 +402,6 @@ jobs:
           } >>"$GITHUB_STEP_SUMMARY"
           echo "Decision: $decision"
           if [[ $decision == blocked* ]]; then
-            remedy="To release this commit, fix the cause and use Re-run failed jobs on this run, which re-tests the same"
-            remedy+=" digest, or merge a fix. A re-run re-gates only an image its commit already published: when the push"
-            remedy+=" failed before publishing, push a fix to main that touches one of this workflow's paths."
             echo "$remedy" >>"$GITHUB_STEP_SUMMARY"
             echo "::error::Webv3 release $decision. $remedy"
             exit 1

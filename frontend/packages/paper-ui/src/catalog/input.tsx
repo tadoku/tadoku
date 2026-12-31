@@ -4,11 +4,12 @@ import InputRecommended from "./examples/input.recommended";
 import InputRecommendedSource from "./examples/input.recommended.tsx?raw";
 import InputStates from "./examples/input.states";
 import InputStatesSource from "./examples/input.states.tsx?raw";
-import { defineCatalogDocument, defineCatalogFixture } from "./schema";
+import { defineCatalogDocument } from "./schema";
+import { fixture } from "./page-composition-document";
 import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
 export const inputFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "input.recommended",
   "name": "Reading-log title",
   "description": "Label, hint, required rule, value, and submission in one field.",
@@ -18,38 +19,9 @@ export const inputFixtures = [
     "required",
     "hint"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: InputRecommendedSource, render: () => <InputRecommended />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "input.states",
   "name": "Read-only and disabled",
   "description": "Two non-editable states with distinct native semantics.",
@@ -58,38 +30,9 @@ export const inputFixtures = [
     "readonly",
     "disabled"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: InputStatesSource, render: () => <InputStates />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "input.error",
   "name": "Validation error",
   "description": "Hint and error remain associated with the invalid input.",
@@ -98,35 +41,6 @@ export const inputFixtures = [
     "error",
     "accessibility"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: InputErrorSource, render: () => <InputError />
   }),
 ] as const;

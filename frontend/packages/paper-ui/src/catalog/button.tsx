@@ -9,11 +9,12 @@ import ButtonNarrowSource from "./examples/button.narrow.tsx?raw";
 import ButtonVariants from "./examples/button.variants";
 import ButtonVariantsSource from "./examples/button.variants.tsx?raw";
 import { BUTTON_VARIANTS } from "../components/actions/Button/Button";
-import { defineCatalogDocument, defineCatalogFixture } from "./schema";
+import { defineCatalogDocument } from "./schema";
+import { fixture } from "./page-composition-document";
 import { PACKAGE_VERSION, REVIEW_DATE } from "./guidance-document";
 
 export const buttonFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "button.variants",
   "name": "Button variants",
   "description": "Each variant beside the job it does, and a link that uses `buttonClassName()`.",
@@ -22,38 +23,9 @@ export const buttonFixtures = [
     "variants",
     "anchor"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: ButtonVariantsSource, render: () => <ButtonVariants />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "button.loading",
   "name": "Loading action",
   "description": "A busy action keeps its visible and accessible name stable.",
@@ -62,38 +34,9 @@ export const buttonFixtures = [
     "loading",
     "disabled"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: ButtonLoadingSource, render: () => <ButtonLoading />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "button.narrow",
   "name": "Long, full-width action",
   "description": "Long localized content at a narrow viewport.",
@@ -103,38 +46,9 @@ export const buttonFixtures = [
     "long content",
     "narrow"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: ButtonNarrowSource, render: () => <ButtonNarrow />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "button.icons-disabled",
   "name": "Icons and unavailable actions",
   "description": "A labelled action with a decorative icon, an explicitly named icon-only control, and an unavailable action with its reason.",
@@ -143,38 +57,9 @@ export const buttonFixtures = [
     "icons",
     "disabled"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: ButtonIconsDisabledSource, render: () => <ButtonIconsDisabled />
   }),
-  defineCatalogFixture({
+  fixture({
   "id": "button.classes",
   "name": "Native elements with public classes",
   "description": "Use the public CSS recipe directly when a React wrapper is unnecessary. Native roles, disabled state and busy semantics stay explicit.",
@@ -183,35 +68,6 @@ export const buttonFixtures = [
     "classes",
     "native"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
     code: ButtonClassesSource, render: () => <ButtonClasses />
   }),
 ] as const;

@@ -2,7 +2,7 @@ import ButtonGroupEntryActions from "./examples/button-group.entry-actions";
 import ButtonGroupEntryActionsSource from "./examples/button-group.entry-actions.tsx?raw";
 import SurfaceSummary from "./examples/surface.summary";
 import SurfaceSummarySource from "./examples/surface.summary.tsx?raw";
-import { defineCatalogFixture } from "./schema";
+import { fixture } from "./page-composition-document";
 import type { ComponentDetails, DocSpec } from "./forms-feedback-spec";
 
 export const buttonGroupAndSurfaceDetails: ComponentDetails = {
@@ -32,7 +32,7 @@ export const buttonGroupAndSurfaceCommonMistakes: Record<string, string> = {
 };
 
 export const buttonGroupFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "button-group.entry-actions",
   "name": "Entry actions",
   "description": "Run the actions and inspect their visible result.",
@@ -42,42 +42,13 @@ export const buttonGroupFixtures = [
     "entry",
     "actions"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: ButtonGroupEntryActionsSource, render: () => <ButtonGroupEntryActions /> }),
 ] as const;
 
 export const buttonGroupSpec: DocSpec = { id: "component.button-group", route: "/components/actions/button-group", name: "ButtonGroup", category: "actions", summary: "Keeps related visible actions together without changing link or button semantics.", fixtureId: "button-group.entry-actions", sourcePath: "src/components/feedback/feedback.tsx", react: ["ButtonGroup"], types: ["ButtonGroupProps", "ButtonGroupAction"], when: "Use for a small, stable set of related actions that should remain visible.", avoid: "Use [ActionMenu](component.action-menu) when the set is contextual or too large for the available width.", choose: "ButtonGroup prioritizes visibility; ActionMenu prioritizes compact contextual access.", behavior: "Each entry remains a real anchor or button and the wrapper contributes only a labelled group.", accessibility: "Preserve native roles, express disabled links with `aria-disabled` plus blocked activation, and label the group." };
 
 export const surfaceFixtures = [
-  defineCatalogFixture({
+  fixture({
   "id": "surface.summary",
   "name": "Elevation and accent comparison",
   "description": "Compare the supported presentations with consistent reading-log content.",
@@ -85,35 +56,6 @@ export const surfaceFixtures = [
     "surface",
     "summary"
   ],
-  "themes": [
-    "light",
-    "dark"
-  ],
-  "densities": [
-    "comfortable",
-    "compact"
-  ],
-  "viewports": [
-    {
-      "id": "phone",
-      "label": "Phone",
-      "width": 360,
-      "height": 720
-    },
-    {
-      "id": "tablet",
-      "label": "Tablet",
-      "width": 768,
-      "height": 800
-    },
-    {
-      "id": "desktop",
-      "label": "Desktop",
-      "width": 1280,
-      "height": 800
-    }
-  ],
-  "deterministic": true,
   code: SurfaceSummarySource, render: () => <SurfaceSummary /> })
 ] as const;
 

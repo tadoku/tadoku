@@ -3,21 +3,21 @@ import { getRouteApi } from '@tanstack/react-router'
 import type { ImmersionLog } from 'api-client'
 import { Modal } from 'paper-ui'
 import { XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { moderationOriginal } from '../lib/admin-moderation'
+import { moderationOriginal } from '../lib/contest-moderation'
 import { formatTracking, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
-import { InspectorAction, InspectorRow } from './AdminListDetail'
+import { InspectorAction, InspectorRow } from './ListDetail'
 import { LogDescription } from './LogDescription'
 import { PendingView } from './StatusViews'
 import { AppLink } from './router-link'
 
-const route = getRouteApi('/admin/contests')
+const route = getRouteApi('/contests/$id/moderation')
 
 function focusDetails(node: HTMLDivElement | null) {
   node?.focus({ preventScroll: true })
   node?.scrollIntoView({ block: 'nearest' })
 }
 
-export function AdminContestLog({ contestId, log, close }: { contestId: string; log: ImmersionLog; close: string }) {
+export function ModerationLog({ contestId, log, close }: { contestId: string; log: ImmersionLog; close: string }) {
   const navigate = route.useNavigate()
   const restoreFocus = () => document.getElementById(log.id)?.focus()
   return (

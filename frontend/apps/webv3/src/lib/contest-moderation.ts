@@ -1,8 +1,8 @@
-import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { CancelledError, queryOptions, useQueryClient, type QueryClient, type QueryFunctionContext, type QueryKey } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
-import { adminKeys, adminOnly } from './admin-access'
-import { userContestsKey, userLogsKey } from './admin-users'
+import { userContestsKey, userLogsKey } from './management-keys'
 import { settleMutation } from './mutation'
+import { pageUnavailable } from './page-status'
 import { registrationChanges } from './registration'
 import type { Content } from './result'
 import { perViewer, viewerQueryOptions } from './session'
@@ -11,43 +11,31 @@ import { z } from './zod'
 export const moderationPageSize = 20
 const page = z.number().int().positive()
 
-const getContests = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
-  .inputValidator(z.object({ official: z.boolean(), page }))
-  .handler(async ({ data }) => {
-    const { readContests } = await import('./admin-moderation.server')
-    return readContests(data)
-  })
-
 const getParticipants = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), query: z.string().max(255), page }))
   .handler(async ({ data }) => {
-    const { readParticipants } = await import('./admin-moderation.server')
+    const { readParticipants } = await import('./contest-moderation.server')
     return readParticipants(data)
   })
 
 const getLogs = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid(), page }))
   .handler(async ({ data }) => {
-    const { readLogs } = await import('./admin-moderation.server')
+    const { readLogs } = await import('./contest-moderation.server')
     return readLogs(data)
   })
 
 const getOriginalLog = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid(), logId: z.guid() }))
   .handler(async ({ data }) => {
-    const { readOriginalLog } = await import('./admin-moderation.server')
+    const { readOriginalLog } = await import('./contest-moderation.server')
     return readOriginalLog(data)
   })
 
 const getAudit = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid().optional(), page }))
   .handler(async ({ data }) => {
-    const { readAudit } = await import('./admin-moderation.server')
+    const { readAudit } = await import('./contest-moderation.server')
     return readAudit(data)
   })
 
@@ -55,67 +43,79 @@ const registration = z.object({ contestId: z.guid(), userId: z.guid(), languageC
 export type RegistrationChange = z.infer<typeof registration>
 
 const previewRegistration = createServerFn({ method: 'GET' })
-  .middleware([adminOnly])
   .inputValidator(registration)
   .handler(async ({ data }) => {
-    const { readRegistrationImpact } = await import('./admin-moderation.server')
+    const { readRegistrationImpact } = await import('./contest-moderation.server')
     return readRegistrationImpact(data)
   })
 
 const saveRegistration = createServerFn({ method: 'POST' })
-  .middleware([adminOnly])
   .inputValidator(registration.extend({ revision: z.string().min(1) }))
   .handler(async ({ data }) => {
-    const { writeRegistration } = await import('./admin-moderation.server')
+    const { writeRegistration } = await import('./contest-moderation.server')
     return writeRegistration(data)
   })
 
 // Each tenant has its own origin and QueryClient. Drop private pages as soon as their view closes.
 const moderation = { ...perViewer, retry: false, gcTime: 0 }
-const key = [...adminKeys.all, 'moderation']
+const key = ['moderation']
 
-/** The sidebar and the workspace share the first official page as their access check. */
-export const moderationContests = (official = true, page = 1) => queryOptions({
-  ...moderation,
-  // A background refresh could restore private titles after a newer denial. Refresh on entry only.
-  staleTime: Infinity,
-  queryKey: [...key, 'contests', official, page],
-  queryFn: ({ client }) => checked(client, getContests({ data: { official, page } })),
-})
+// A late refresh must not reopen the workspace. Let the denying request finish for any loader awaiting it.
+function closeWorkspace(client: QueryClient, denied?: QueryKey) {
+  void client.cancelQueries({ queryKey: key, predicate: query => query.queryKey !== denied })
+  client.setQueriesData({ queryKey: key }, { kind: 'not-found' })
+  void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+}
 
-// adminOnly returns a raw 403. The API hides flag denials behind a 404. Either closes the whole workspace.
-async function checked<T>(client: QueryClient, request: Promise<Content<T>>): Promise<Content<T>> {
-  const answer: Content<T> | Response = await request
-  if (answer instanceof Response && answer.status === 403) void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
-  const result: Content<T> = answer instanceof Response
-    ? { kind: [403, 404].includes(answer.status) ? 'not-found' : 'unavailable' }
-    : answer
-  if (result.kind === 'not-found') client.setQueriesData({ queryKey: key }, result)
+async function checked<T>({ client, queryKey }: QueryFunctionContext, request: Promise<Content<T>>): Promise<Content<T>> {
+  const result = await request
+  if (result.kind === 'not-found') closeWorkspace(client, queryKey)
   return result
 }
 
 export const moderationParticipants = (contestId: string, query: string, page: number) => queryOptions({
   ...moderation,
   queryKey: [...key, 'participants', contestId, query, page],
-  queryFn: ({ client }) => checked(client, getParticipants({ data: { contestId, query, page } })),
+  queryFn: context => checked(context, getParticipants({ data: { contestId, query, page } })),
 })
+
+export async function checkModerationAccess(client: QueryClient, contestId: string, cause: 'preload' | 'enter' | 'stay') {
+  const session = viewerQueryOptions()
+  const first = moderationParticipants(contestId, '', 1)
+  const staleTime = cause === 'preload' ? Infinity : 0
+  // A focus refresh can still be answering for the previous account. A stale time of zero would join it.
+  if (cause !== 'preload') {
+    await Promise.all([session, first].map(({ queryKey }) => client.cancelQueries({ queryKey, exact: true })))
+  }
+  const viewer = await client.fetchQuery({ ...session, staleTime })
+  if (viewer.status === 'unavailable') pageUnavailable(client, session)
+  if (viewer.status !== 'signed-in') return viewer.status
+  const access = await client.fetchQuery({ ...first, staleTime }).catch(error => {
+    // A sibling read can close the workspace and cancel this read before it answers.
+    const current = client.getQueryData(first.queryKey)
+    if (error instanceof CancelledError && current?.kind === 'not-found') return current
+    throw error
+  })
+  if (access.kind === 'unavailable') pageUnavailable(client, first)
+  return access.kind
+}
 
 export const moderationLogs = (contestId: string, userId: string, page: number) => queryOptions({
   ...moderation,
   queryKey: [...key, 'logs', contestId, userId, page],
-  queryFn: ({ client }) => checked(client, getLogs({ data: { contestId, userId, page } })),
+  queryFn: context => checked(context, getLogs({ data: { contestId, userId, page } })),
 })
 
 export const moderationOriginal = (contestId: string, userId: string, logId: string) => queryOptions({
   ...moderation,
   queryKey: [...key, 'original', contestId, userId, logId],
-  queryFn: ({ client, signal }) => checked(client, getOriginalLog({ data: { contestId, userId, logId }, signal })),
+  queryFn: context => checked(context, getOriginalLog({ data: { contestId, userId, logId }, signal: context.signal })),
 })
 
 export const moderationAudit = (contestId: string, page: number, userId?: string) => queryOptions({
   ...moderation,
   queryKey: [...key, 'audit', contestId, userId, page],
-  queryFn: ({ client }) => checked(client, getAudit({ data: { contestId, userId, page } })),
+  queryFn: context => checked(context, getAudit({ data: { contestId, userId, page } })),
 })
 
 export const registrationImpact = (data: RegistrationChange) => queryOptions({
@@ -123,7 +123,7 @@ export const registrationImpact = (data: RegistrationChange) => queryOptions({
   // Keep the revision the admin reviewed until they change the selection or the API rejects it.
   staleTime: Infinity,
   queryKey: [...key, 'registration', data],
-  queryFn: ({ client, signal }) => checked(client, previewRegistration({ data, signal })),
+  queryFn: context => checked(context, previewRegistration({ data, signal: context.signal })),
 })
 
 export function useUpdateRegistration() {
@@ -141,8 +141,7 @@ export function useUpdateRegistration() {
     if (!result.ok && result.reason === 'conflict') {
       await client.invalidateQueries({ queryKey: participants })
     } else if (!result.ok && result.reason === 'forbidden') {
-      client.setQueriesData({ queryKey: key }, { kind: 'not-found' })
-      void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+      closeWorkspace(client)
     }
     return result
   }

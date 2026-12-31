@@ -1,6 +1,7 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
+import { userContestsKey, userLogsKey } from './management-keys'
 import { settleMutation } from './mutation'
 import type { Content, Read, Result } from './result'
 import { viewerQueryOptions } from './session'
@@ -316,8 +317,6 @@ const usersKey = [...adminKeys.all, 'users']
 const userKey = [...adminKeys.all, 'user']
 const userCountKey = [...adminKeys.all, 'user-count']
 const userAuditKey = [...adminKeys.all, 'user-audit-events']
-export const userContestsKey = [...adminKeys.all, 'user-contests']
-export const userLogsKey = (id: string) => [...adminKeys.all, 'user-logs', id]
 
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({

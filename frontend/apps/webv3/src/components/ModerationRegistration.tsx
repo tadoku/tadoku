@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import type { ImmersionLanguage, ModerationParticipant, ModerationRegistrationPreviewResponse } from 'api-client'
 import { Button, Flash, formFooter, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
 import { useId, useState } from 'react'
-import { registrationImpact, useUpdateRegistration } from '../lib/admin-moderation'
+import { registrationImpact, useUpdateRegistration } from '../lib/contest-moderation'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
-import { AdminDetail } from './AdminListDetail'
+import { Detail } from './ListDetail'
 import { RegistrationLanguages } from './RegistrationLanguages'
 
 export type ModerationContest = { id: string; title: string; languages: string[] | null; minLanguages: number; maxLanguages?: number }
 
-export function AdminRegistration({ contest, user, languages, close }: {
+export function ModerationRegistration({ contest, user, languages, close }: {
   contest: ModerationContest; user: ModerationParticipant; languages: ImmersionLanguage[]; close: () => void
 }) {
   const update = useUpdateRegistration()
@@ -51,7 +51,7 @@ export function AdminRegistration({ contest, user, languages, close }: {
     enabled && !preview.isError && !preview.isFetching && preview.data?.kind === 'found' ? preview.data.data : undefined
 
   return (
-    <AdminDetail label="Registration">
+    <Detail label="Registration">
       <PageHeader title="Update registration" lead={`${user.display_name} · ${contest.title}`} />
       <form.AppForm>
         <form.Form className="grid max-w-form gap-5" aria-busy={pending}>
@@ -77,6 +77,6 @@ export function AdminRegistration({ contest, user, languages, close }: {
           </div>
         </form.Form>
       </form.AppForm>
-    </AdminDetail>
+    </Detail>
   )
 }

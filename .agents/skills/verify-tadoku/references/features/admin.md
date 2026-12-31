@@ -101,9 +101,11 @@ administrators get neither of those two.
   input, show the message beside the field and clear it on correction.
   For a stale tab, replace the rename refusal reason with an unknown one.
   Check that the save error appears and the typed name stays in the field.
-- With contest moderation enabled, open **Users → Logs** and find a log
-  submitted to an unfinished contest. Open **Moderation** at `/admin/contests`,
-  select that contest and participant, then choose **Update registration**.
+- With contest moderation enabled, open `/contests/<id>/moderation` for an
+  unfinished contest. **Back to site** returns to its public leaderboard.
+  Check that an unflagged account gets a 404 and that `/admin/contests` is gone.
+  As Dev Admin, open **Users → Logs** for a participant, then use browser
+  history to return to moderation. Choose **Update registration**.
   Drop a language with a log and check the withdrawal preview. Add a matching
   log as the participant before saving. The first save should refresh the
   preview and keep both logs. Save again and go back to **Logs** without

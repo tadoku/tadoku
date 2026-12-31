@@ -1,26 +1,32 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
-import { Button, EmptyState, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, cn, usePaperForm } from 'paper-ui'
+import { Button, EmptyState, Navbar, SkipLink, adminFrame, buttonClassName, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, ToastProvider, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
-import { languagesQuery } from '../lib/admin-languages'
-import { moderationAudit, moderationContests, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/admin-moderation'
+import { routeAnnouncerId } from '../lib/arrival'
+import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/contest-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
+import { contestBoardQuery } from '../lib/leaderboard'
+import { useLinks } from '../lib/links'
+import { contestLanguagesQuery } from '../lib/registration'
 import { stringifySearch } from '../lib/search'
-import { AdminContestLog } from './AdminContestLog'
-import { AdminDetail, AdminListDetail } from './AdminListDetail'
-import { AdminRegistration, type ModerationContest } from './AdminRegistration'
+import { viewerQueryOptions } from '../lib/session'
+import { AccountMenu, LogoutForm } from './AccountMenu'
+import { HeaderBrand, MobileAccount } from './AppShell'
 import { Avatar } from './Avatar'
+import { Detail, ListDetail } from './ListDetail'
+import { ModerationLog } from './ModerationLog'
+import { ModerationRegistration, type ModerationContest } from './ModerationRegistration'
 import { NotFoundView, PendingView } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
-const route = getRouteApi('/admin/contests')
-type Selection = ReturnType<typeof route.useSearch>
-const href = (selection: Selection) => `/admin/contests${stringifySearch(selection)}`
+const route = getRouteApi('/contests/$id/moderation')
+type Target = ReturnType<typeof route.useSearch> & { contest: string }
+const href = ({ contest, ...search }: Target) => `/contests/${contest}/moderation${stringifySearch(search)}`
 
 function Pages({ label, page, total, to }: {
-  label: string; page: number; total: number; to: (page: number) => Selection
+  label: string; page: number; total: number; to: (page: number) => Target
 }) {
   const pages = Math.ceil(total / moderationPageSize)
   if (page > Math.max(1, pages)) return <AppLink href={href(to(1))}>Back to first page</AppLink>
@@ -33,77 +39,62 @@ function Failed({ retry }: { retry: () => void }) {
   return <EmptyState headingLevel={2} title="Couldn’t load contest data" actions={<Button onClick={retry}>Try again</Button>} />
 }
 
-export function AdminContests() {
-  const access = useQuery(moderationContests())
-  if (access.isError || access.data?.kind === 'not-found') return <NotFoundView />
-  if (access.data?.kind === 'unavailable') return <Failed retry={() => void access.refetch()} />
-  return access.data ? <ContestSelection /> : <PendingView />
-}
-
-function ContestSelection() {
-  const { type, contests, contest, q, page, participant, audit } = route.useSearch()
-  const choices = useQuery(moderationContests(!type, contests))
-  if (choices.data?.kind === 'not-found') return <NotFoundView />
-  if (choices.isError || choices.data?.kind === 'unavailable') return <Failed retry={() => void choices.refetch()} />
-  if (!choices.data) return <PendingView />
-
-  const { contests: items, total } = choices.data.data
-  const current = contest ? items.find(item => item.id === contest) : items[0]
-  const picker = (
-    <>
-      <ContestPicker key={current?.id ?? type} selected={current?.id ?? ''} items={items} />
-      <Pages label="Contest pages" page={contests ?? 1} total={total} to={contests => ({ type, contests })} />
-    </>
-  )
-  if (!current) return (
-    <div className="grid gap-5 px-gutter py-frame-top">
-      {picker}
-      <EmptyState headingLevel={1} title={contest ? 'Contest not on this page' : 'No contests on this page'} />
-    </div>
-  )
-  const base = { type, contests, contest: current.id, q, page, participant }
+export function ContestModeration() {
+  const { id } = route.useParams()
+  const { q, page, participant, audit } = route.useSearch()
+  const links = useLinks()
+  const viewer = useQuery({ ...viewerQueryOptions(), refetchOnWindowFocus: 'always' })
+  const access = useQuery(moderationParticipants(id, '', 1))
+  const board = useQuery(contestBoardQuery(id))
+  const navigating = useRouterState({ select: state => state.status === 'pending' })
+  if (viewer.isError || viewer.data?.status !== 'signed-in' || access.data?.kind === 'not-found' || board.data?.kind === 'none') return <NotFoundView />
+  if (access.isError || access.data?.kind === 'unavailable') return <Failed retry={() => void access.refetch()} />
+  if (board.isError || board.data?.kind === 'unavailable') return <Failed retry={() => void board.refetch()} />
+  if (!access.data || !board.data) return <PendingView />
+  const { title, allowed_languages: allowed } = board.data.board.contest
+  const languages = allowed?.map(language => language.code) ?? null
+  const { minLanguages, maxLanguages } = access.data.data
+  const base = { contest: id, q, page, participant }
+  const frame = adminFrame()
   const controls = (
     <>
-      {picker}
+      <PageHeader title={title} />
       <Tabbar label="Contest sections" renderLink={renderLink} links={[
         { id: 'rank', label: 'Leaderboard', href: href(base), current: !audit },
         { id: 'audit', label: 'Audit log', href: href({ ...base, audit: 1 }), current: Boolean(audit) },
       ]} />
     </>
   )
-  return audit
-    ? <ContestAudit base={base} page={audit} picker={controls} />
-    : <Leaderboard key={current.id} contest={current} picker={controls} />
-}
-
-function ContestPicker({ selected, items }: { selected: string; items: { id: string; title: string; private: boolean }[] }) {
-  const { type, contests } = route.useSearch()
-  const navigate = route.useNavigate()
-  const form = usePaperForm({ defaultValues: { type: type ?? 'official', contest: selected } })
+  const account = viewer.data
   return (
-    <form.AppForm>
-      <form.Form aria-label="Contest selection" className="grid min-w-0 gap-2">
-        <form.AppField name="type" listeners={{ onChange: ({ value }) =>
-          void navigate({ search: value === 'community' ? { type: 'community' } : {} }) }}>
-          {field => <field.Select label="Contest type" labelVisibility="screen-reader" options={[
-            { value: 'official', label: 'Official contests' }, { value: 'community', label: 'Community contests' },
-          ]} />}
-        </form.AppField>
-        {items.length ? (
-          <form.AppField name="contest" listeners={{ onChange: ({ value }) =>
-            void navigate({ search: { type, contests, contest: value } }) }}>
-            {field => <field.Select label="Switch contest" labelVisibility="screen-reader" placeholder={selected ? undefined : 'Choose a contest'}
-              options={items.map(item => ({ value: item.id, label: item.title + (item.private ? ' · Private' : '') }))} />}
-          </form.AppField>
-        ) : null}
-      </form.Form>
-    </form.AppForm>
+    <div className={frame.root({ class: 'isolate' })}>
+      <SkipLink href="#main-content">Skip to content</SkipLink>
+      <header className={frame.header()}>
+        <Navbar contained label="Contest moderation" brand={<HeaderBrand />} brandHref="/" navigation={[]}
+          isLoading={navigating} currentPath={href({ contest: id })} renderLink={renderLink}
+          classNames={{ root: 'max-w-none', actions: 'min-w-0' }}
+          actions={<div className="flex items-center gap-3">
+            <AppLink href={links.contest(id)} className={buttonClassName({ variant: 'outline' })}>Back to site</AppLink>
+            <AccountMenu viewer={account} className="max-lg:hidden" />
+          </div>}
+          mobileFooter={closeMenu => <MobileAccount viewer={account} closeMenu={closeMenu} />} />
+        <LogoutForm viewer={account} />
+      </header>
+      <p id={routeAnnouncerId} role="status" className="sr-only" />
+      <main id="main-content" className={frame.content({ class: 'p-0' })} tabIndex={-1} aria-busy={navigating}>
+        <ToastProvider key={account.userId}>
+          {audit
+            ? <ContestAudit base={base} page={audit} controls={controls} />
+            : <Leaderboard key={id} contest={{ id, title, languages, minLanguages, maxLanguages }} controls={controls} />}
+        </ToastProvider>
+      </main>
+    </div>
   )
 }
 
-function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: React.ReactNode }) {
-  const { type, contests, q = '', page = 1, participant } = route.useSearch()
-  const base = { type, contests, contest: contest.id }
+function Leaderboard({ contest, controls }: { contest: ModerationContest; controls: React.ReactNode }) {
+  const { q = '', page = 1, participant } = route.useSearch()
+  const base = { contest: contest.id }
   const filter = { ...base, q: q || undefined }
   const result = useQuery(moderationParticipants(contest.id, q, page))
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
@@ -115,7 +106,7 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
   if (editing && ((!result.isPending && !editable) || editing.user_id !== (participant ?? selected?.user_id))) setEditing(undefined)
   function edit(user: ModerationParticipant) {
     if (!participant) void navigate({
-      search: previous => ({ ...previous, ...base, participant: user.user_id }),
+      search: previous => ({ ...previous, participant: user.user_id }),
       replace: true,
       resetScroll: false,
     })
@@ -124,12 +115,12 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
   const empty = participant ? 'Participant not on this page' : q ? 'No matching participants' : 'No participants'
   const list = (
     <section aria-label="Leaderboard" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
-      {picker}
+      {controls}
       <div className="flex items-center justify-between gap-2">
         <SectionHeading level={2} title="Leaderboard" />
         {data ? <span className="text-metadata text-muted">{data.total_size} total</span> : null}
       </div>
-      <ParticipantSearch key={q} query={q} base={base} />
+      <ParticipantSearch key={q} query={q} />
       {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
@@ -159,21 +150,21 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
     </section>
   )
   return (
-    <AdminListDetail list={list} open={Boolean(participant && (selected || editing))}>
+    <ListDetail list={list} open={Boolean(participant && (selected || editing))}>
       {editing && languages ? (
-        <AdminRegistration contest={contest} user={selected ?? editing} languages={languages}
+        <ModerationRegistration contest={contest} user={selected ?? editing} languages={languages}
           close={() => setEditing(open => open === editing ? undefined : open)} />
       ) : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
         contestId={contest.id} edit={editable ? () => edit(selected) : undefined} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
-    </AdminListDetail>
+    </ListDetail>
   )
 }
 
-function ParticipantSearch({ query, base }: { query: string; base: Selection }) {
+function ParticipantSearch({ query }: { query: string }) {
   const navigate = route.useNavigate()
-  const search = (q: string) => navigate({ search: { ...base, q: q.trim() || undefined } })
+  const search = (q: string) => navigate({ search: { q: q.trim() || undefined } })
   const form = usePaperForm({ defaultValues: { q: query }, onSubmit: ({ value }) => search(value.q) })
   return (
     <form.AppForm>
@@ -192,15 +183,16 @@ function ParticipantSearch({ query, base }: { query: string; base: Selection }) 
 }
 
 function useLanguageNames() {
-  const languages = useQuery(languagesQuery()).data
+  const languages = useQuery(contestLanguagesQuery()).data
   const name = (code: string) => languages?.ok ? languages.data.find(item => item.code === code)?.name ?? code : code
   return { languages: languages?.ok ? languages.data : undefined, languageNames: (codes: string[]) => codes.map(name).join(', ') }
 }
 
 function Participant({ user, selection, contestId, edit }: {
-  user: ModerationParticipant; selection: Selection; contestId: string; edit?: () => void
+  user: ModerationParticipant; selection: Target; contestId: string; edit?: () => void
 }) {
   const { history } = route.useSearch()
+  const navigating = useRouterState({ select: state => state.status === 'pending' })
   const { languageNames } = useLanguageNames()
   const header = (
     <>
@@ -208,7 +200,7 @@ function Participant({ user, selection, contestId, edit }: {
         <ChevronLeftIcon className={iconClassName('compact')} />Leaderboard
       </AppLink>
       <PageHeader title={<span className="flex min-w-0 items-center gap-3"><Avatar userId={user.user_id} name={user.display_name} size="lg" /><span className="min-w-0 break-words">{user.display_name}</span></span>}
-        actions={edit ? <Button variant="outline" onClick={edit}>Update registration</Button> : null}
+        actions={edit ? <Button variant="outline" disabled={navigating} onClick={edit}>Update registration</Button> : null}
         lead={[`#${user.rank}`, `${scoreFormat.format(user.score)} ${pointsUnit(user.score)}`, countLabel(user.log_count, 'log'), languageNames(user.language_codes)].join(' · ')} />
     </>
   )
@@ -217,14 +209,14 @@ function Participant({ user, selection, contestId, edit }: {
     { id: 'audit', label: 'Audit log', href: href({ ...selection, history: 1 }), current: Boolean(history) },
   ]
   return history ? (
-    <AdminDetail label="Participant" header={header} tabs={tabs}>
+    <Detail label="Participant" header={header} tabs={tabs}>
       <ParticipantHistory contestId={contestId} userId={user.user_id} page={history} selection={selection} />
-    </AdminDetail>
+    </Detail>
   ) : <ParticipantLogs contestId={contestId} userId={user.user_id} selection={selection} header={header} tabs={tabs} />
 }
 
 function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
-  contestId: string; userId: string; selection: Selection; header: React.ReactNode; tabs: TabbarItem[]
+  contestId: string; userId: string; selection: Target; header: React.ReactNode; tabs: TabbarItem[]
 }) {
   const { logs = 1, log } = route.useSearch()
   const result = useQuery(moderationLogs(contestId, userId, logs))
@@ -232,9 +224,9 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
   const selected = data?.logs.find(item => item.id === log)
   const close = href({ ...selection, logs })
   return (
-    <AdminDetail label="Participant" header={header} tabs={tabs} inspector={selected ? {
+    <Detail label="Participant" header={header} tabs={tabs} inspector={selected ? {
       label: 'Log details',
-      rows: <AdminContestLog key={contestId + selected.id} contestId={contestId} log={selected} close={close} />,
+      rows: <ModerationLog key={contestId + selected.id} contestId={contestId} log={selected} close={close} />,
     } : undefined}>
       {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
@@ -258,7 +250,7 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
           <Pages label="Log pages" page={logs} total={data.total_size} to={logs => ({ ...selection, logs })} />
         </>
       )}
-    </AdminDetail>
+    </Detail>
   )
 }
 
@@ -268,7 +260,7 @@ function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
 
-function ContestAudit({ base, page, picker }: { base: Selection & { contest: string }; page: number; picker: React.ReactNode }) {
+function ContestAudit({ base, page, controls }: { base: Target; page: number; controls: React.ReactNode }) {
   const { event, history } = route.useSearch()
   const contestId = base.contest
   const result = useQuery(moderationAudit(contestId, page))
@@ -278,7 +270,7 @@ function ContestAudit({ base, page, picker }: { base: Selection & { contest: str
   const empty = data?.total_size ? 'Event not on this page' : 'No changes in this contest.'
   const list = (
     <section aria-label="Contest history" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
-      {picker}
+      {controls}
       {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />
@@ -303,9 +295,9 @@ function ContestAudit({ base, page, picker }: { base: Selection & { contest: str
     </section>
   )
   return (
-    <AdminListDetail list={list} open={Boolean(event && selected)}>
+    <ListDetail list={list} open={Boolean(event && selected)}>
       {selected ? (
-        <AdminDetail label="Audit event" header={
+        <Detail label="Audit event" header={
           <PageHeader title={subjectName(selected)} backLink={{ href: href({ ...base, audit: page }), label: 'Contest audit log' }}
             renderLink={renderLink} classNames={{ back: 'lg:hidden' }} />
         } tabs={selected.subject ? [
@@ -315,14 +307,14 @@ function ContestAudit({ base, page, picker }: { base: Selection & { contest: str
           {history && selected.subject
             ? <ParticipantHistory contestId={contestId} userId={selected.subject.id} page={history} selection={selection} />
             : <section aria-label="Audit details"><AuditEntry event={selected} /></section>}
-        </AdminDetail>
+        </Detail>
       ) : data ? <EmptyState headingLevel={1} title={empty} /> : null}
-    </AdminListDetail>
+    </ListDetail>
   )
 }
 
 function ParticipantHistory({ contestId, userId, page, selection }: {
-  contestId: string; userId: string; page: number; selection: Selection
+  contestId: string; userId: string; page: number; selection: Target
 }) {
   const result = useQuery(moderationAudit(contestId, page, userId))
   if (result.isPending) return <PendingView />

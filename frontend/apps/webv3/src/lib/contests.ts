@@ -1,4 +1,4 @@
-import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, skipToken, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import type { ImmersionContest, ImmersionContestConfigurationOptions } from 'api-client'
 import { z } from './zod'
@@ -72,10 +72,10 @@ const getCanCreateContest = createServerFn({ method: 'GET' }).handler(async () =
 })
 
 const getCanModerateContest = createServerFn({ method: 'GET' })
-  .inputValidator(z.guid())
+  .inputValidator(z.object({ contestId: z.guid(), ownerId: z.guid() }))
   .handler(async ({ data }) => {
     const { readCanModerateContest } = await import('./contests.server')
-    return readCanModerateContest(data)
+    return readCanModerateContest(data.contestId, data.ownerId)
   })
 
 /** Key prefixes of contest lists and the creation permission, for the changes that alter them. */
@@ -108,10 +108,9 @@ export const canCreateContestQuery = () => queryOptions({
   retry: false,
 })
 
-export const canModerateContestQuery = (contestId: string) => queryOptions({
-  ...perViewer,
-  queryKey: ['can-moderate-contest', contestId],
-  queryFn: () => getCanModerateContest({ data: contestId }),
+export const canModerateContestQuery = (contestId: string, ownerId: string | undefined) => queryOptions({
+  queryKey: ['can-moderate-contest', contestId, ownerId],
+  queryFn: ownerId ? () => getCanModerateContest({ data: { contestId, ownerId } }) : skipToken,
   gcTime: 0,
   retry: false,
 })

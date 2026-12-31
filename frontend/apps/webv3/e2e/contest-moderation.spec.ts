@@ -1,8 +1,9 @@
 import { createContest, readerOwnContest } from './contest-profile'
 import { admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { serverFunctionIds } from './server-function-ids'
+import { sessionChange } from './session-change'
 
-test('only a contest owner with moderation enabled gets the Moderation action', async ({ adminContext, readerContext, page }) => {
+test('only a contest owner with moderation enabled gets the Moderation action', async ({ adminContext, readerContext, browser }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
   const contest = await createContest(adminContext)
   const board = `/contests/${contest.id}/leaderboard/1`
@@ -32,15 +33,37 @@ test('only a contest owner with moderation enabled gets the Moderation action', 
   await expect(owner.getByRole('link', { name: 'Scoring rules' })).toBeVisible()
   await expect(action).toHaveCount(0)
 
+  const guest = await browser.newPage({ baseURL: webv3 })
+  await guest.goto(board)
+  await hydrated(guest)
+  await expect(guest.getByRole('link', { name: 'Log in', exact: true })).toBeVisible()
+  await expect(guest.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
+  await guest.close()
+})
+
+test('an account switch cannot give the cached owner another viewer’s moderation access', async ({ readerContext, adminCookies }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await readerOwnContest(readerContext)
   const unflagged = await readerContext.newPage()
   const ids = serverFunctionIds('src/lib/contests.ts', 'getCanModerateContest')
-  const decision = unflagged.waitForResponse(response => ids.some(id => response.url().includes(`/_serverFn/${id}`)))
-  await unflagged.goto(otherBoard)
+  const decision = async () => {
+    const response = await unflagged.waitForResponse(response => ids.some(id => response.url().includes(`/_serverFn/${id}`)))
+    expect(response.ok()).toBe(true)
+    await response.finished()
+  }
+  const initial = decision()
+  await unflagged.goto(`/contests/${contest.id}/leaderboard/1`)
   await hydrated(unflagged)
-  expect((await decision).ok()).toBe(true)
+  await initial
   await expect(unflagged.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
 
-  await page.goto(board)
-  await hydrated(page)
-  await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
+  // Refocus while the viewer still names the owner but the cookie belongs to a flagged non-owner.
+  await sessionChange(unflagged).switchTo(adminCookies)
+  const refreshed = decision()
+  await unflagged.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await refreshed
+  await unflagged.setViewportSize({ width: 390, height: 844 })
+  await unflagged.getByRole('button', { name: 'Contest options' }).click()
+  await expect(unflagged.getByRole('menu')).toBeVisible()
+  await expect(unflagged.getByRole('menuitem', { name: 'Moderation' })).toHaveCount(0)
 })

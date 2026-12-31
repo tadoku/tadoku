@@ -88,9 +88,11 @@ export async function readCanCreateContest(): Promise<boolean> {
 }
 
 /** Use the workspace's access check. Only the decision leaves the server. */
-export async function readCanModerateContest(contestId: string) {
+export async function readCanModerateContest(contestId: string, ownerId: string) {
+  const session = await draftOwnerCookie(ownerId)
+  if (!session.ok) return false
   const { data } = await moderationParticipantList({
-    ...sessionRequest('moderationParticipantList', sessionCookie()),
+    ...sessionRequest('moderationParticipantList', session.data),
     path: { contestId },
     query: { page: 0, page_size: 1 },
   }).catch(() => failed)

@@ -18,6 +18,7 @@ go_library(
 go_binary(
     name = "shiori",
     embed = [":shiori_lib"],
+    pure = "on",
     visibility = ["//visibility:public"],
 )
 

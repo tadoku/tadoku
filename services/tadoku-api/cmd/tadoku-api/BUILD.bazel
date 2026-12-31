@@ -50,6 +50,7 @@ go_library(
 go_binary(
     name = "tadoku-api",
     embed = [":tadoku-api_lib"],
+    pure = "on",
     visibility = ["//visibility:public"],
 )
 

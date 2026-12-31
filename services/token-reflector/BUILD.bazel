@@ -12,6 +12,7 @@ go_library(
 go_binary(
     name = "token-reflector",
     embed = [":token-reflector_lib"],
+    pure = "on",
     visibility = ["//visibility:public"],
 )
 

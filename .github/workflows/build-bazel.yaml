@@ -369,7 +369,11 @@ jobs:
             fi
           fi
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_REPOSITORY_OWNER" --password-stdin
-          bazel run --lockfile_mode=error --config=release //:push_images
+          release_flags=()
+          if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
+            release_flags=(--config=release)
+          fi
+          bazel run --lockfile_mode=error "${release_flags[@]}" //:push_images
 
       - name: Notify Image Updater
         if: github.ref == 'refs/heads/main' && inputs.publish

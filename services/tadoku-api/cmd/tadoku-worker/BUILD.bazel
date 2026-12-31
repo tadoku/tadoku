@@ -47,6 +47,7 @@ go_library(
 go_binary(
     name = "tadoku-worker",
     embed = [":tadoku-worker_lib"],
+    pure = "on",
     visibility = ["//visibility:public"],
 )
 

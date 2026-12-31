@@ -10,6 +10,8 @@ filegroup(
 pkg_tar(
     name = "tar",
     srcs = glob(["*.sql"]),
+    compression_level = 1,
+    extension = "tar.gz",
     mode = "0644",
     package_dir = "/migrations",
 )

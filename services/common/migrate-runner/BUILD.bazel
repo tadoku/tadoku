@@ -32,6 +32,8 @@ go_test(
 pkg_tar(
     name = "layer",
     srcs = [":migrate"],
+    compression_level = 1,
+    extension = "tar.gz",
     mode = "0755",
     package_dir = "/",
     visibility = [

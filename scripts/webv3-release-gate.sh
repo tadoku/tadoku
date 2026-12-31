@@ -61,12 +61,10 @@ use_cluster() {
 }
 
 amd64_manifest() (
-  local repo=tadoku/tadoku/frontend-webv3 token file
+  local file
   file=$(mktemp) || return 1
   trap 'rm -f "$file"' EXIT
-  token=$(curl -fsS --max-time 10 "https://ghcr.io/token?service=ghcr.io&scope=repository:$repo:pull" | jq -er .token) || return 1
-  curl -fsS --max-time 10 -H "Authorization: Bearer $token" -H 'Accept: application/vnd.oci.image.index.v1+json' \
-    "https://ghcr.io/v2/$repo/manifests/$1" >"$file" || return 1
+  webv3_index "$1" >"$file" || return 1
   printf '%s  %s\n' "${1#sha256:}" "$file" | sha256sum -c --status || return 1
   jq -er '
     select(.schemaVersion == 2 and .mediaType == "application/vnd.oci.image.index.v1+json")
@@ -133,6 +131,8 @@ deploy() {
   require_digest "$candidate"
   use_cluster
   deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
+  local tag_wait=${GATE_TAG_WAIT_SECONDS:-120}
+  local check_latest=$((SECONDS + tag_wait))
   # dev up can resume after an unreachable admission webhook.
   for attempt in 1 2 3; do
     code=0
@@ -155,6 +155,11 @@ deploy() {
   until state="$(base_state "$candidate")" && jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null; do
     if ((SECONDS >= deadline)); then
       fail "The development base never settled on $candidate: ${state:-unreadable}"
+    fi
+    # Give GHCR the same propagation window as the prod tag check.
+    if ((${GITHUB_RUN_ATTEMPT:-1} > 1 && SECONDS >= check_latest)); then
+      check_superseded "$candidate" "$state"
+      check_latest=$((SECONDS + tag_wait))
     fi
     echo "Waiting for the development base to run $candidate: $(jq -c '{digest, settled}' <<<"${state:-null}")"
     if [[ -n $state ]]; then

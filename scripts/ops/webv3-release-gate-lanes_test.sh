@@ -58,7 +58,7 @@ jq -n '{suites: [{specs: [(("e", "a", "d", "b", "c") as $id |
 route='ROUTE=r1\nWEBV3_BASE_URL=https://r1.next.tadoku.lab\nTADOKU_API_URL=https://r1.tadoku.lab/api/internal\n'
 fixtures=(E2E_READER_EMAIL=reader@tadoku.app E2E_READER_PASSWORD=p E2E_SECOND_EMAIL=dev@tadoku.app E2E_SECOND_PASSWORD=p)
 gate() { env -u TADOKU_DEV_READER_EMAIL -u TADOKU_DEV_ADMIN_EMAIL "${fixtures[@]}" "$@"; }
-lanes() { gate GATE_LANES=2 GATE_SHARD=2/2 GITHUB_RUN_ID=7 GITHUB_RUN_ATTEMPT=1 "$@"; }
+lanes() { gate GATE_LANES=2 GATE_SHARD=2/2 GITHUB_RUN_ID=7 GITHUB_RUN_ATTEMPT="${ATTEMPT:-1}" "$@"; }
 # runs <count> <command...>: run with the stand-in suite expecting <count> runs at once.
 runs() {
   rm -f "$STUB"/started.*
@@ -121,6 +121,12 @@ esac
 EOF
 cat >"$STUB/deploy-bin/curl" <<'EOF'
 #!/usr/bin/env bash
+case ${!#} in
+  https://ghcr.io/token*) echo '{"token":"anonymous"}'; exit ;;
+  https://ghcr.io/v2/tadoku/tadoku/frontend-webv3/manifests/latest)
+    cat "$STUB/$LATEST"
+    exit "${REGISTRY_STATUS:-0}" ;;
+esac
 printf 'x-dev-backend: frontend-webv3.tdk-dev-frontend-webv3.svc.cluster.local\r\nx-dev-selected: r1\r\n'
 EOF
 cat >"$STUB/deploy-bin/git" <<EOF
@@ -131,12 +137,15 @@ case "\$*" in
   *) exec "$real_git" "\$@" ;;
 esac
 EOF
+cat >"$STUB/deploy-bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+echo "$candidate" >"$STUB/settles-on"
+EOF
 chmod +x "$STUB/deploy-bin"/*
-ln -s "$(type -P true)" "$STUB/deploy-bin/sleep"
 cluster() {
   rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/switched" "$STUB/dev-down-calls"
-  echo "$candidate" >"$STUB/settles-on"
-  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=0 lanes "$tool" "$@"
+  echo "${base_digest:-$candidate}" >"$STUB/settles-on"
+  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=5 lanes "$tool" "$@"
 }
 branches() { diff -u <(printf 'webv3-gate-3-7-1\nwebv3-gate-4-7-1\n') "$1"; }
 check "deploy starts both lanes" prints "The development base runs $candidate" cluster deploy "$candidate" "$STUB/deploy"
@@ -145,6 +154,22 @@ check "on each lane's branch" branches "$STUB/switched"
 check "with each lane's route" test -s "$STUB/deploy/3/route.env" -a -s "$STUB/deploy/4/route.env"
 check "down tears down both lanes" cluster down "$STUB/deploy"
 check "on each lane's branch" branches "$STUB/dev-down-calls"
+
+# The first poll sees another image. If the gate waits, the next one sees the candidate.
+echo '{"schemaVersion":2,"manifests":[]}' >"$STUB/base"
+echo '{"schemaVersion":2,"manifests":[],"annotations":{}}' >"$STUB/current"
+base_digest="sha256:$(sha256sum "$STUB/base" | cut -d' ' -f1)"
+candidate="sha256:$(sha256sum "$STUB/current" | cut -d' ' -f1)"
+export LATEST=base GATE_TAG_WAIT_SECONDS=0
+retry() { ATTEMPT=2 cluster deploy "$candidate" "$STUB/retry"; }
+check "a retry stops when latest has replaced its candidate on the base" says "superseded" retry
+check "the obsolete retry never starts the second lane" test "$(wc -l <"$STUB/dev-up-calls")" = 1
+ATTEMPT=2 check "cleanup after supersession" cluster down "$STUB/retry"
+check "cleanup targets both retry branches" diff -u <(printf 'webv3-gate-3-7-2\nwebv3-gate-4-7-2\n') "$STUB/dev-down-calls"
+LATEST=current check "a retry waits for the base to catch up to latest" prints "Waiting for the development base" retry
+REGISTRY_STATUS=1 check "a failed registry read cannot supersede a retry" prints "Waiting for the development base" retry
+GATE_TAG_WAIT_SECONDS=120 check "a retry allows time for latest to propagate" prints "Waiting for the development base" retry
+check "a first attempt waits out a stale tag" prints "Waiting for the development base" cluster deploy "$candidate" "$STUB/first"
 
 if ((failures)); then
   echo "$failures webv3-release-gate lane checks failed" >&2

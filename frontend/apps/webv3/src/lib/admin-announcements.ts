@@ -1,5 +1,6 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { adminKeys, adminOnly } from './admin-access'
 import { namespacePattern, type ContentWriteResult } from './admin-content'
 import { announcementsQuery } from './content'
@@ -38,6 +39,38 @@ export const announcementWindowLabels: Record<AnnouncementWindow, string> = { ac
 export function announcementWindow({ startsAt, endsAt }: Pick<AdminAnnouncement, 'startsAt' | 'endsAt'>, now: number): AnnouncementWindow {
   if (Date.parse(startsAt) > now) return 'scheduled'
   return Date.parse(endsAt) > now ? 'active' : 'ended'
+}
+
+/** A fresh server read can advance the time shown after a suspended tab resumes. */
+export function useAnnouncementClock(serverTime: number) {
+  const [now, setNow] = useState(serverTime)
+  if (serverTime > now) setNow(serverTime)
+  const offsetRef = useRef(-Infinity)
+  return { now, setNow, offsetRef }
+}
+
+export const WindowClock = createContext<ReturnType<typeof useAnnouncementClock> | null>(null)
+
+/** The open announcement can be on a different page, so both the list and editor wake the shared clock. */
+export function useWindowClock(announcements: AdminAnnouncement[]) {
+  const clock = useContext(WindowClock)
+  if (!clock) throw new Error('Announcement windows need a clock')
+  const { now, offsetRef, setNow } = clock
+  const boundaries = announcements.flatMap(item => [Date.parse(item.startsAt), Date.parse(item.endsAt)])
+  const next = Math.min(...boundaries.filter(time => time > now))
+
+  // oxlint-disable-next-line paper/no-effect -- Wake at the next saved start or end, even without input.
+  useEffect(() => {
+    // Keep elapsed time even when a delayed server response is newer than the last render.
+    const at = performance.now()
+    offsetRef.current = Math.max(offsetRef.current, now - at)
+    if (!Number.isFinite(next)) return
+    const delay = Math.min(next - (offsetRef.current + at), 2 ** 31 - 1)
+    // oxlint-disable-next-line paper/no-effect -- Clear the timer when the saved window changes or the view unmounts.
+    const timer = setTimeout(() => setNow(offsetRef.current + performance.now()), delay)
+    return () => clearTimeout(timer)
+  }, [next, now, offsetRef, setNow])
+  return now
 }
 
 export const announcementPageSize = 20

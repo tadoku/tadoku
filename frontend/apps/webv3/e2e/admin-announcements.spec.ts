@@ -14,6 +14,7 @@ import {
   unique,
 } from './admin-content-helpers'
 import { admin, api, expect, reader, test, webv3 } from './logging-fixtures'
+import { serverFunctionIds } from './server-function-ids'
 
 const hour = 3_600_000
 /** A `datetime-local` value, read as UTC, `offset` from now. */
@@ -105,6 +106,81 @@ test('an announcement shows to members while it runs, keeps its edits and stops 
   await expect(announcementLink(page, title)).toHaveCount(0)
   await reading.reload()
   await expect(reading.getByRole('main').getByRole('status').filter({ hasText: `Banner ${run}` })).toHaveCount(0)
+})
+
+test('the list and editor keep time through a delayed refresh and an unsaved edit', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  await proveBranch(adminContext)
+  const title = `Webv3 window ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const page = await adminContext.newPage()
+  const status = async (name: string) => {
+    await expect(statusRow(page).getByText(name, { exact: true })).toBeVisible()
+    await expect(announcementLink(page, title)).toHaveAccessibleName(new RegExp(`, ${name}$`))
+  }
+  try {
+    // The browser's wall clock is already past the end. Only elapsed time should advance the server clock.
+    await page.clock.install({ time: new Date(Date.now() + 800 * hour) })
+    await page.goto(item)
+    await adminHydrated(page)
+    await status('Scheduled')
+    // Hold the real list response across most of the wait. Applying its read time on arrival would restart the wait.
+    const ids = serverFunctionIds('src/lib/admin-announcements.ts', 'getAnnouncements')
+    await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), async route => {
+      const response = await route.fetch()
+      await page.clock.fastForward(400 * hour)
+      await route.fulfill({ response })
+    }, { times: 1 })
+    await page.clock.fastForward(100 * hour)
+    await publishing(page).getByLabel('Style').selectOption('warning')
+    await publishing(page).getByRole('button', { name: 'Save changes' }).click()
+    await expect(toasted(page, 'Saved.')).toBeVisible()
+    await status('Scheduled')
+    await page.clock.fastForward(221 * hour)
+    await titleBox(page).fill(`${title} edited`)
+    await status('Active')
+    await page.clock.fastForward(24 * hour)
+    await status('Ended')
+    await expect(titleBox(page)).toHaveValue(`${title} edited`)
+  } finally {
+    await adminContext.request.delete(`${api}/content/announcements/tadoku/${item.split('/').pop()}`)
+  }
+})
+
+test('a fresh list read advances both statuses after a suspended tab resumes', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  await proveBranch(adminContext)
+  const title = `Webv3 suspended ${unique()}`
+  const item = await futureAnnouncement(adminContext, title)
+  const url = `${api}/content/announcements/tadoku/${item.split('/').pop()}`
+  const page = await adminContext.newPage()
+  try {
+    // Freeze elapsed time while the server continues running.
+    await page.clock.install({ time: new Date(Date.now() - hour) })
+    await page.clock.pauseAt(Date.now())
+    await page.goto(item)
+    await adminHydrated(page)
+    await expect(statusRow(page).getByText('Scheduled', { exact: true })).toBeVisible()
+    await titleBox(page).fill(`${title} edited`)
+    const current = await (await adminContext.request.get(url)).json() as Record<string, unknown>
+    const changed = await adminContext.request.put(url, {
+      data: { ...current, title: `${title} live`, content: 'Now live', starts_at: new Date().toISOString() },
+    })
+    expect(changed.ok()).toBe(true)
+    // Make the reads stale without advancing the tab's monotonic clock.
+    await page.clock.setSystemTime(Date.now() + 60_000)
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    // Let both reads render before checking the window, whichever comes back first.
+    await expect.poll(async () => {
+      await page.clock.runFor(1)
+      return await announcementLink(page, `${title} live`).isVisible() && await preview(page).getByText('Now live').isVisible()
+    }).toBe(true)
+    await expect(announcementLink(page, `${title} live`)).toHaveAccessibleName(/, Active$/)
+    await expect(statusRow(page).getByText('Active', { exact: true })).toBeVisible()
+    await expect(titleBox(page)).toHaveValue(`${title} edited`)
+  } finally {
+    await adminContext.request.delete(url)
+  }
 })
 
 test('leaving an announcement with unsaved changes asks first', async ({ adminContext }) => {

@@ -35,7 +35,7 @@ function guideProse(blocks: NonNullable<CatalogDocument["guide"]>["blocks"], pat
   let section = `${path}#0`;
   return blocks.flatMap((block, index): Prose => {
     const blockPath = `${path}.blocks[${index}]`;
-    switch (block.kind) {
+    switch (block.kind) { // incomplete-switches: guideProse
       case "heading":
         section = `${path}#${index}`;
         return [];

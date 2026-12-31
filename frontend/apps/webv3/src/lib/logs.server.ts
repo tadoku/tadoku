@@ -118,7 +118,7 @@ export async function draftOwnerCookie(viewerId: string, { admin = false } = {})
 
   // Only administrator access needs the role: the API itself refuses every write from a banned account.
   const viewer = admin ? await readViewer() : await readAccount(cookie)
-  switch (viewer.status) {
+  switch (viewer.status) { // incomplete-switches: draftOwnerCookie
     case 'anonymous': return { ok: false, reason: 'signed-out' }
     case 'unavailable': return { ok: false, reason: 'account-unavailable' }
     case 'banned': return { ok: false, reason: 'forbidden' }

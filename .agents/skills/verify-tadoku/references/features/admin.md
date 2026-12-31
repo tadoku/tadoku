@@ -124,7 +124,7 @@ administrators get neither of those two.
   does; Approve… has no field, so Cancel has focus and says it.
   Replace a failed suspension's reason with an unknown one. Check that the
   dialog advises reloading and keeps the typed reason.
-- In Moderation, use the fault proxy in `admin-moderation.spec.ts` to return
+- In Moderation, use the fault proxy in `admin-write-failures.spec.ts` to return
   HTTP 409 with `account_deletion_in_progress` when saving a registration.
   Check that the editor reports nothing was saved, hides the preview and
   disables Languages and Save changes. Cancel should return to the original

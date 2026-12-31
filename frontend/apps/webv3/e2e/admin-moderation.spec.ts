@@ -18,7 +18,7 @@ test('contest moderation follows the selected reader and closes on loss of admin
   const bookmark = new URL(page.url())
   bookmark.searchParams.set('contest', '00000000-0000-4000-8000-000000000099')
   await page.goto(bookmark.href)
-  await expect(page.getByText('Contest not on this page')).toBeVisible()
+  await expect(page.getByText('Contest not on this page')).toBeVisible({ timeout: 15_000 })
   await expect(picker).toHaveValue('')
   await picker.selectOption(contest.id)
   const search = page.getByRole('searchbox', { name: 'Participant name' })

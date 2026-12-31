@@ -204,8 +204,8 @@ if has '^frontend/|^\.github/actions/webv3-dev-cli/action\.yml$|^scripts/(webv3-
     paper+=' && pnpm --filter paper-ui consumer:typecheck && pnpm --filter paper-ui pack:check'
   fi
   run "cd frontend && pnpm install --frozen-lockfile && pnpm check:paper-boundaries && node scripts/check-config.mjs" \
-    "&& pnpm lint && pnpm lint:types $lint_rules" \
-    "&& node --test apps/webv3/admin-server-functions.test.mjs && pnpm build && node --test scripts/check-client-bundle.test.mjs" \
+    "&& pnpm --filter paper-ui build && pnpm lint:ci && pnpm lint:types $lint_rules" \
+    "&& node --test apps/webv3/admin-server-functions.test.mjs && pnpm --filter './apps/*' build && node --test scripts/check-client-bundle.test.mjs" \
     "&& node scripts/check-client-bundle.mjs apps/webv3/.output/public apps/authv2/.output/public" \
     "&& apps/authv2/e2e/malformed-path-dev.sh" \
     "&& pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide" \

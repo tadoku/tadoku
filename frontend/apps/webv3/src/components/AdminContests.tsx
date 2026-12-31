@@ -112,10 +112,10 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
   const { languages } = useLanguageNames()
   const navigate = route.useNavigate()
   const editable = data?.registration_changes_open && !!languages
-  if (editing && (!editable || editing.user_id !== (participant ?? selected?.user_id))) setEditing(undefined)
-  function startEditing(user: ModerationParticipant) {
+  if (editing && ((!result.isPending && !editable) || editing.user_id !== (participant ?? selected?.user_id))) setEditing(undefined)
+  function edit(user: ModerationParticipant) {
     if (!participant) void navigate({
-      search: previous => ({ ...previous, contest: contest.id, participant: user.user_id }),
+      search: previous => ({ ...previous, ...base, participant: user.user_id }),
       replace: true,
       resetScroll: false,
     })
@@ -153,7 +153,7 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
               </li>
             ))}
           </ul>
-          <Pages label="Participant pages" page={page} total={data.total_size} to={page => ({ ...filter, page })} />
+          <Pages label="Participant pages" page={page} total={data.total_size} to={page => ({ ...filter, page, participant: editing?.user_id })} />
         </>
       )}
     </section>
@@ -164,7 +164,7 @@ function Leaderboard({ contest, picker }: { contest: ModerationContest; picker: 
         <AdminRegistration contest={contest} user={selected ?? editing} languages={languages}
           close={() => setEditing(open => open === editing ? undefined : open)} />
       ) : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
-        contestId={contest.id} edit={editable ? () => startEditing(selected) : undefined} />
+        contestId={contest.id} edit={editable ? () => edit(selected) : undefined} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
     </AdminListDetail>

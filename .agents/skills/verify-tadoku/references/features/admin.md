@@ -150,6 +150,10 @@ administrators get neither of those two.
   Repeat with 21 participants and select the reader in 20th place. When
   deleting the log moves them to page 2, the editor should still show the
   draft and updated impact. Cancel and check their original languages on page 2.
+- With 21 participants, edit a reader on page 1 and remove a language with
+  one counted log. Click **Next page**, then **Previous page**. Both pages
+  should keep the reader, proposed languages and withdrawal preview in the
+  editor. Cancel and reload. The original languages and log should remain.
 
 Content namespace and environment selection are different. Changing namespace
 doesn't switch branches. Accounts, application records, roles and

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { watchToast } from './contest-announcement'
 import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, readerOwnContest, register, submitLog, type Contest, type Logs, type NewLog } from './contest-profile'
-import { accountId, activityEntries, admin, api, expect, hydrated, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
+import { accountId, activityEntries, admin, api, expect, hydrated, isSaveRequest, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score, standingRows } from './standings'
 
 interface Profile { scores: { language_code: string; score: number }[] }
@@ -294,7 +294,11 @@ test('a community contest\'s organizer removes logs from its Activity tab and a 
     await trigger.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Remove log from contest' })
     await dialog.getByLabel('Reason').fill('Organizer moderation check')
-    await dialog.getByRole('button', { name: 'Yes, remove it' }).press('Enter')
+    const [removal] = await Promise.all([
+      page.waitForResponse(response => isSaveRequest(response.request())),
+      dialog.getByRole('button', { name: 'Yes, remove it' }).press('Enter'),
+    ])
+    expect(removal.ok()).toBe(true)
     await expect(dialog).toHaveCount(0)
     await expect(entry).toHaveCount(0)
     await expect(page.getByText('Log removed from contest.')).toBeVisible()

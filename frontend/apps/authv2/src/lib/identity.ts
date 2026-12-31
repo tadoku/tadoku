@@ -63,18 +63,23 @@ const appPage = (v: Values, view: string) => `/apps/${encodeURIComponent(v.id ??
 export const operations = {
   login: {
     page: '/login',
-    send: (request, v) => identityLoginCreate({ ...request, body: { email: v.email, password: v.password } }),
+    send: (request, v) => identityLoginCreate({ ...request, body: { email: v.email ?? '', password: v.password ?? '' } }),
   },
   register: {
     page: '/register',
     send: (request, v) => identityRegistrationCreate({
       ...request,
-      body: { display_name: v.display_name, email: v.email, password: v.password, ...(v.favorite_book ? { favorite_book: v.favorite_book } : {}) },
+      body: {
+        display_name: v.display_name ?? '',
+        email: v.email ?? '',
+        password: v.password ?? '',
+        ...(v.favorite_book ? { favorite_book: v.favorite_book } : {}),
+      },
     }),
   },
   recover: {
     page: '/recovery',
-    send: (request, v) => identityRecoveryCreate({ ...request, body: { email: v.email, return_to: v.return_to } }),
+    send: (request, v) => identityRecoveryCreate({ ...request, body: { email: v.email ?? '', return_to: v.return_to ?? '' } }),
   },
   'display-name': {
     page: '/',
@@ -86,7 +91,7 @@ export const operations = {
   },
   password: {
     page: '/',
-    send: (request, v) => identityPasswordUpdate({ ...request, body: { password: v.password } }),
+    send: (request, v) => identityPasswordUpdate({ ...request, body: { password: v.password ?? '' } }),
   },
   avatar: {
     page: '/',
@@ -98,7 +103,7 @@ export const operations = {
   },
   'delete-account': {
     page: '/delete-account',
-    send: (request, v) => identityAccountDelete({ ...request, body: { email: v.email } }),
+    send: (request, v) => identityAccountDelete({ ...request, body: { email: v.email ?? '' } }),
   },
   'app-create': {
     page: '/apps/new',

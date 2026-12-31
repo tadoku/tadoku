@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "start": "node .output/server/index.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "test:e2e": "playwright test",
     "lint": "tadoku-lint",
     "prelint": "pnpm --filter paper-ui build"

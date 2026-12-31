@@ -26,6 +26,10 @@ remove just that case from `frontend/packages/lint/incomplete-switches.txt`.
 Each line names the file, enclosing function, switch expression and missing
 case. CI rejects additions to either file.
 
+Webv3, Authv2 and Paper UI enable `noUncheckedIndexedAccess` in application
+and library code. Check for a missing array element or record entry before
+using it.
+
 ## Forms
 
 Paper forms are described in [Paper composition](paper-composition.md#form-composition).

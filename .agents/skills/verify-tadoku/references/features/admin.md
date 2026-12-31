@@ -104,11 +104,6 @@ administrators get neither of those two.
   log as the participant before saving. The first save should refresh the
   preview and keep both logs. Save again, reload and check the leaderboard
   and participant audit log. Finished contests have no edit action.
-  For the separate blocked-save case, use the fault proxy in
-  `admin-moderation.spec.ts` to return 409 with `account_deletion_in_progress`
-  on save. The editor should say the registration cannot change and nothing
-  was saved, hide the preview and disable Languages and Save changes.
-  Cancel should return to the original registration. Do not file a deletion.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
   user from the list and check the inspector's details, and below `lg` the way back. The Logs
@@ -129,6 +124,11 @@ administrators get neither of those two.
   does; Approve… has no field, so Cancel has focus and says it.
   Replace a failed suspension's reason with an unknown one. Check that the
   dialog advises reloading and keeps the typed reason.
+- In Moderation, use the fault proxy in `admin-moderation.spec.ts` to return
+  HTTP 409 with `account_deletion_in_progress` when saving a registration.
+  Check that the editor reports nothing was saved, hides the preview and
+  disables Languages and Save changes. Cancel should return to the original
+  registration. Do not file a deletion.
 - Delete only accounts you registered in the branch tenant, never fixture
   users. The worker deletes a filed account within seconds; the next list load
   no longer shows it, and filing again answers that it no longer exists. Its

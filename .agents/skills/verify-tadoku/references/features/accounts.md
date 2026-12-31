@@ -92,6 +92,8 @@ run by hand. Disclose which upstreams used fixtures.
   foreign one must never be rendered, carried or followed.
 - From Settings → Security, open Delete account with Enter, then use Cancel.
   Each destination's main heading should have focus. Leave the address blank.
+- On a branch, follow the account logo to Webv3 home and "Export your logs first"
+  on Delete account to your Activity page. Both should stay on the branch's Webv3 host.
 - With Apps enabled, open Create app with Enter. Name should keep autofocus.
   Create a disposable public app using "Runs on users’ devices". The new app's
   heading should receive focus without a navigation.

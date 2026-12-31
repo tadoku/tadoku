@@ -33,5 +33,5 @@ func (a *Application) admitFlaggedUser(ctx context.Context, flag featureflags.Bo
 	if !a.featureFlags.Boolean(ctx, flag, identity.FromContext(ctx).Actor) {
 		return errx.NewNotFoundError("not found")
 	}
-	return nil
+	return a.permissions.RequireAuthenticated(ctx)
 }

@@ -3,6 +3,7 @@ package e2e_test
 import (
 	"bytes"
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -425,6 +426,24 @@ func TestModerationRegistrationUpdate(t *testing.T) {
 		save(t, s, http.StatusConflict)
 		if after != state(t, s) {
 			t.Fatal("retry changed contest state")
+		}
+	})
+
+	t.Run("ban check unavailable", func(t *testing.T) {
+		s := setup(t)
+		grantAdminModeration(t, s)
+		before := state(t, s)
+		pool := api.db.AppPool
+		handler, _, err := newTestRouterWithLogger(t.Context(), pool, pool, slog.New(slog.DiscardHandler),
+			withPermissionsPool(openClosedPool(t, pool.Config().ConnString())))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := readHTTPRequest(t, stepDir)
+		defer req.Body.Close()
+		requireBody(t, s.serveWith(t, handler, primaryRole, admin, req), http.StatusServiceUnavailable, "")
+		if before != state(t, s) {
+			t.Fatal("changed contest state without a ban decision")
 		}
 	})
 

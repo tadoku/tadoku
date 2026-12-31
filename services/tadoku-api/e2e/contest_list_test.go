@@ -1,7 +1,6 @@
 package e2e_test
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 )
 
@@ -87,7 +85,6 @@ func TestModerationRegistrationUpdateAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.runCase(t, filepath.Join(dir, "401_guest"), http.StatusUnauthorized, fixtureInstant, impl)
-	s.runCase(t, filepath.Join(dir, "403_non_admin"), http.StatusForbidden, fixtureInstant, impl)
 }
 
 func TestModerationContestList(t *testing.T) {
@@ -102,7 +99,7 @@ func TestModerationContestList(t *testing.T) {
 	accounts := moderationAccounts(t, dir)
 
 	primary, other := newFixtureScenario(t), newFixtureScenario(t)
-	seed := tenantSeed{relationships: []string{filepath.Join(dir, "relationships.json")}}
+	seed := tenantSeed{}
 	other.seed(t, primaryRole, seed)
 	seed.finalize = []string{
 		filepath.Join(dir, "finalize.sql"),
@@ -149,12 +146,10 @@ func TestModerationContestList(t *testing.T) {
 		status    int
 	}{
 		{dir, "401_guest", http.StatusUnauthorized},
-		{dir, "403_non_admin", http.StatusForbidden},
 		{dir, "400_negative_page", http.StatusBadRequest},
 		{dir, "200_private", http.StatusOK},
 		{dir, "200_next_page", http.StatusOK},
 		{participants, "401_guest", http.StatusUnauthorized},
-		{participants, "403_non_admin", http.StatusForbidden},
 		{participants, "400_query_too_long", http.StatusBadRequest},
 		{participants, "200_tied", http.StatusOK},
 		{participants, "200_zero_logs", http.StatusOK},
@@ -163,16 +158,13 @@ func TestModerationContestList(t *testing.T) {
 		{participants, "404_deleted", http.StatusNotFound},
 		{participants, "404_missing_owner", http.StatusNotFound},
 		{registration, "401_guest", http.StatusUnauthorized},
-		{registration, "403_non_admin", http.StatusForbidden},
 		{registration, "200_drop_english", http.StatusOK},
 		{registration, "200_add_japanese", http.StatusOK},
 		{registration, "404_removed", http.StatusNotFound},
 		{preview, "401_guest", http.StatusUnauthorized},
-		{preview, "403_non_admin", http.StatusForbidden},
 		{preview, "200_contest", http.StatusOK},
 		{preview, "200_duration", http.StatusOK},
 		{logs, "401_guest", http.StatusUnauthorized},
-		{logs, "403_non_admin", http.StatusForbidden},
 		{logs, "400_negative_page", http.StatusBadRequest},
 		{logs, "200_first_page", http.StatusOK},
 		{logs, "200_next_page", http.StatusOK},
@@ -180,12 +172,10 @@ func TestModerationContestList(t *testing.T) {
 		{logs, "404_removed", http.StatusNotFound},
 		{logs, "404_deleted_contest", http.StatusNotFound},
 		{original, "401_guest", http.StatusUnauthorized},
-		{original, "403_non_admin", http.StatusForbidden},
 		{original, "200_profile", http.StatusOK},
 		{original, "404_wrong_participant", http.StatusNotFound},
 		{original, "404_detached", http.StatusNotFound},
 		{audit, "401_guest", http.StatusUnauthorized},
-		{audit, "403_non_admin", http.StatusForbidden},
 		{audit, "200_first_page", http.StatusOK},
 		{audit, "200_with_registrations", http.StatusOK},
 		{audit, "200_registration_history", http.StatusOK},
@@ -265,13 +255,4 @@ func TestModerationContestList(t *testing.T) {
 
 	primary.clock.Set(fixtureInstant.AddDate(0, 1, 0))
 	primary.checkCase(t, filepath.Join(preview, "200_contest"), http.StatusOK, impl)
-
-	err := api.db.SeedTenant(t.Context(), key, func(ctx context.Context, tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, "delete from permission_relationships where relation = 'admins'")
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	denied(primary, http.StatusForbidden)
 }

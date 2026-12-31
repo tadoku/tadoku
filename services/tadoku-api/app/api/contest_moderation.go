@@ -17,7 +17,7 @@ import (
 type ContestList = contests.ContestList
 
 func (a *Application) AdmitContestModeration(ctx context.Context) error {
-	return a.admitFlaggedAdmin(ctx, featureflags.ContestModeration)
+	return a.admitFlaggedUser(ctx, featureflags.ContestModeration)
 }
 
 func (a *Application) ModerationContestList(

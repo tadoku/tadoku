@@ -1,7 +1,10 @@
 import { join } from 'node:path'
 import type { BrowserContext, Locator, Page } from '@playwright/test'
+import { localAdmin } from './admin-language-helpers'
+import { openModeration } from './admin-moderation-helpers'
+import { createContest, register } from './contest-profile'
 import { faultyWebv3, type Fault } from './fault-server'
-import { admin, api, branch, expect, test, webv3 } from './logging-fixtures'
+import { accountId, admin, api, branch, expect, reader, test, webv3 } from './logging-fixtures'
 
 const refused =
   'Nothing changed: this session no longer has admin access. Log in as an administrator in a new tab, return here and try again.'
@@ -195,6 +198,41 @@ test('a ban the API refuses for a filed deletion says so, and one it refuses for
     refusal.status = 401
     await ban.getByRole('button', { name: 'Ban user' }).click()
     await expect(ban.getByRole('alert')).toHaveText(refused)
+  } finally {
+    await server.close()
+  }
+})
+
+test('a blocked registration save ends editing without prompting another review', async ({ adminContext, readerContext }, testInfo) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  test.setTimeout(240_000)
+  const contest = await createContest(adminContext)
+  await register(readerContext, contest.id)
+  const server = await faultyWebv3(join(testInfo.project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
+  try {
+    const { page } = await localAdmin(server, adminContext, '/admin')
+    const picker = await openModeration(page, adminContext, contest.id)
+    await picker.selectOption(contest.id)
+    await page.getByRole('list', { name: 'Participants' }).getByRole('link', { name: new RegExp(reader.name) }).click()
+    await page.getByRole('button', { name: 'Update registration' }).click()
+    const languages = page.getByRole('combobox', { name: 'Languages' })
+    await languages.fill('Spanish')
+    await page.getByRole('option', { name: 'Spanish', exact: true }).click()
+    const save = page.getByRole('button', { name: 'Save changes' })
+    await expect(save).toHaveAccessibleDescription('No logs will be withdrawn.')
+
+    // Return the lock refusal on save without filing a deletion for the reader.
+    server.faults.push({
+      path: new RegExp(`^/immersion/admin/contests/${contest.id}/moderation/participants/${await accountId(readerContext)}/registration$`),
+      kind: 'json', status: 409, body: { error: 'account_deletion_in_progress' },
+    })
+    await save.click()
+    await expect(page.getByRole('alert')).toHaveText('This registration can’t be changed. Nothing was saved.')
+    await expect(save).toBeDisabled()
+    await expect(languages).toBeDisabled()
+    await expect(page.getByText('No logs will be withdrawn.')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByText(/0 logs · Japanese$/)).toBeVisible()
   } finally {
     await server.close()
   }

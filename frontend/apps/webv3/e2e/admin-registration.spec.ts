@@ -1,8 +1,7 @@
-import type { ModerationParticipants } from 'api-client'
 import { openContests } from './admin-moderation-helpers'
 import { createContest, createLog, register, submitLog } from './contest-profile'
 import { admin, api, expect, reader, test, webv3 } from './logging-fixtures'
-import { apiJson, score } from './standings'
+import { score } from './standings'
 
 test('a stale preview keeps the default participant’s draft when the lead changes', async ({ adminContext, readerContext }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
@@ -35,10 +34,10 @@ test('a stale preview keeps the default participant’s draft when the lead chan
   await expect(save).toHaveAccessibleDescription('No logs will be withdrawn.')
   await expect(save).toBeEnabled()
 
-  const { participants } = await apiJson<ModerationParticipants>(adminContext.request,
-    `/immersion/admin/contests/${contest.id}/moderation/participants`)
-  expect(participants).toMatchObject([
-    { display_name: admin.name, language_codes: ['jpn'] },
-    { display_name: reader.name, language_codes: ['jpn', 'spa'] },
-  ])
+  await page.reload()
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
+  await expect(page.getByText(/0 logs · Japanese, Spanish$/)).toBeVisible()
+  await rows.first().click()
+  await expect(page.getByRole('heading', { name: admin.name, exact: true })).toBeVisible()
+  await expect(page.getByText(/1 log · Japanese$/)).toBeVisible()
 })

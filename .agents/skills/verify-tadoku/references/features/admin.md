@@ -98,12 +98,15 @@ administrators get neither of those two.
   input, show the message beside the field and clear it on correction.
   For a stale tab, replace the rename refusal reason with an unknown one.
   Check that the save error appears and the typed name stays in the field.
-- With contest moderation enabled, open **Moderation** at `/admin/contests`.
-  Select a participant in an unfinished contest and choose **Update registration**.
+- With contest moderation enabled, open **Users → Logs** and find a log
+  submitted to an unfinished contest. Open **Moderation** at `/admin/contests`,
+  select that contest and participant, then choose **Update registration**.
   Drop a language with a log and check the withdrawal preview. Add a matching
   log as the participant before saving. The first save should refresh the
-  preview and keep both logs. Save again, reload and check the leaderboard
-  and participant audit log. Finished contests have no edit action.
+  preview and keep both logs. Save again and go back to **Logs** without
+  reloading. The log should remain without the withdrawn contest link.
+  Reopen the contest and check the leaderboard and participant audit log
+  after a reload. Finished contests have no edit action.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
   user from the list and check the inspector's details, and below `lg` the way back. The Logs

@@ -1,7 +1,7 @@
 import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { adminKeys, adminOnly } from './admin-access'
-import { userContestsKey } from './admin-users'
+import { userContestsKey, userLogsKey } from './admin-users'
 import { settleMutation } from './mutation'
 import { registrationChanges } from './registration'
 import type { Content } from './result'
@@ -133,7 +133,10 @@ export function useUpdateRegistration() {
     const participants = [...key, 'participants', data.contestId]
     const result = await settleMutation(client, saveRegistration({ data }), {
       ...changes,
-      refetch: [...changes.refetch, userContestsKey, participants, [...key, 'logs', data.contestId], [...key, 'audit', data.contestId]],
+      refetch: [
+        ...changes.refetch, userContestsKey, userLogsKey(data.userId),
+        participants, [...key, 'logs', data.contestId], [...key, 'audit', data.contestId],
+      ],
     })
     if (!result.ok && result.reason === 'conflict') {
       await client.invalidateQueries({ queryKey: participants })

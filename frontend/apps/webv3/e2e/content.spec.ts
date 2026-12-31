@@ -216,23 +216,28 @@ test('a CMS page shows the API content after sanitizing it, and unknown or missi
 
 test('the blog lists the API posts, pages through them and opens a post', async ({ page, request }, testInfo) => {
   const first = await posts(request)
-  await page.goto('/blog')
-  await expect(page).toHaveTitle('Blog · page 1 · Tadoku')
-  if (first.total_size === 0) {
-    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText('No blog posts yet')
-    return
-  }
-  await expectBlogPage(page, first, 1)
-  await captureFullPage(page, testInfo.outputPath('blog-1280.png'))
-  await hydrated(page)
+  const second = first.total_size > pageSize ? await posts(request, 2) : undefined
 
-  let opened = first.posts[0]
-  if (first.total_size > pageSize) {
+  // Signed-out pages can still include a deleted post. Repeat the navigation against the same API lists.
+  await expect(async () => {
+    await page.goto('/blog')
+    await expect(page).toHaveTitle('Blog · page 1 · Tadoku')
+    if (first.total_size === 0) {
+      await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText('No blog posts yet')
+      return
+    }
+    await expectBlogPage(page, first, 1)
+    await captureFullPage(page, testInfo.outputPath('blog-1280.png'))
+    await hydrated(page)
+    if (!second) return
     await page.getByRole('navigation', { name: 'Blog pages' }).getByRole('link', { name: 'Next page' }).click()
     await expect(page).toHaveURL(/\/blog\/2$/)
-    const second = await posts(request, 2)
     await expectBlogPage(page, second, 2)
-    opened = second.posts[0]
+  }).toPass({ timeout: 25_000 })
+  if (first.total_size === 0) return
+
+  const opened = (second ?? first).posts[0]
+  if (second) {
     await olderPosts(page).getByRole('link', { name: opened.title, exact: true }).first().click()
   } else {
     await page.getByRole('region', { name: opened.title, exact: true }).getByRole('heading', { level: 2 }).getByRole('link').click()

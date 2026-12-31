@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(github.event_name == 'pull_request' && !github.event.pull_request.draft && '["runtime","browsers","array"]' || '["all"]') }}
+        part: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.draft && '["all"]' || '["runtime","browsers","array"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -155,7 +155,7 @@ jobs:
           tags: webv3:ci
           cache-from: type=gha,scope=webv3
       - name: Keep server configuration out of the browser bundle
-        if: matrix.part == 'runtime' || (matrix.part == 'all' && (github.event_name != 'pull_request' || !github.event.pull_request.draft))
+        if: matrix.part == 'runtime'
         run: |
           node --test scripts/check-client-bundle.test.mjs
           docker run --rm -v "$PWD/scripts:/check:ro" --entrypoint node webv3:ci /check/check-client-bundle.mjs /app/public
@@ -169,7 +169,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
         with:
-          name: ${{ (matrix.part == 'all' || matrix.part == 'runtime') && 'webv3-container-journeys' || format('webv3-container-journeys-{0}', matrix.part) }}
+          name: ${{ matrix.part == 'runtime' && 'webv3-container-journeys' || format('webv3-container-journeys-{0}', matrix.part) }}
           path: ${{ runner.temp }}/webv3-evidence
 
   result:

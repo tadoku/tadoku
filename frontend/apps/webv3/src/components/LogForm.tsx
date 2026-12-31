@@ -403,7 +403,7 @@ function FailureAction({ failure, viewerId }: { failure: SaveLogFailure; viewerI
   const loginUrl = useLoginUrl()
   const links = useLinks()
 
-  switch (failure) {
+  switch (failure) { // incomplete-switches: FailureAction
     case 'switched':
       return <a className="text-link hover:text-link-hover" href="/logs/new">Start a new activity for this account</a>
     case 'signed-out':

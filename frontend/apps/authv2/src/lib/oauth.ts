@@ -70,7 +70,7 @@ const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`
 
 /** Why the device page refused a code, with the wait Tadoku answered for too many attempts. */
 export function deviceProblem(problem: Code | 'required', wait = 900) {
-  switch (problem) {
+  switch (problem) { // incomplete-switches: deviceProblem
     case 'required':
       return 'Enter a code.'
     case 'device_code_invalid':
@@ -226,7 +226,7 @@ const requestCodes = {
 export function oauthProblem(code: Code | undefined, decided: boolean, app = 'This app') {
   if (code && code in requestCodes) return { message: requestCodes[code as keyof typeof requestCodes] }
   if (!decided) return { message: 'This link doesn’t work. Open a new one from the app.' }
-  switch (code) {
+  switch (code) { // incomplete-switches: oauthProblem
     case 'banned_account':
       return { message: 'Your account is banned, so you can’t connect or create apps. Nothing changed.' }
     case 'app_full':

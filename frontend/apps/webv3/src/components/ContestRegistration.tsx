@@ -25,7 +25,7 @@ export function ContestRegistrationPage({ contestId }: { contestId: string }) {
   const board = useQuery(contestBoardQuery(contestId))
   const loginUrl = useLoginUrl()
 
-  switch (viewer?.status) {
+  switch (viewer?.status) { // incomplete-switches: ContestRegistrationPage
     case 'signed-in':
       break
     case 'anonymous':
@@ -199,7 +199,7 @@ function RegistrationForm({ contest, viewerId, previous, options }: {
 }
 
 function failureMessage(failure: RegistrationFailure, registered: boolean) {
-  switch (failure) {
+  switch (failure) { // incomplete-switches: failureMessage
     case 'closed': return registered ? 'This registration can no longer be changed.' : 'Registration for this contest has closed.'
     case 'signed-out': return 'Your session ended, so nothing was saved. Log in and try again.'
     case 'switched': return 'You are now signed in as a different account, so nothing was saved. Reload the page to register that account.'

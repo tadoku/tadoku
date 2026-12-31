@@ -25,7 +25,7 @@ export function ContestScoring({ contestId, viewerId, today }: { contestId: stri
   const result = scoringQuery.data
 
   if (!result?.ok) {
-    switch (result?.reason) {
+    switch (result?.reason) { // incomplete-switches: ContestScoring
       case 'not-found':
         return (
           <EmptyState

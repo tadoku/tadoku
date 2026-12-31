@@ -232,7 +232,7 @@ const appMessages: Partial<Record<Operation, (app: string) => { refused: string;
 function describeApp(code: Code, operation: Operation, values: Record<string, string>): Omit<Problem, 'code'> | undefined {
   const messages = appMessages[operation]?.(values.app_name ?? 'the app')
   if (!messages) return
-  switch (code) {
+  switch (code) { // incomplete-switches: describeApp
     case 'app_name_required':
       return { field: 'name', message: 'Enter an app name.' }
     case 'invalid_app_name':
@@ -261,7 +261,7 @@ function describeApp(code: Code, operation: Operation, values: Record<string, st
 }
 
 function describe(code: Code, operation: Operation, values?: Record<string, string>): Omit<Problem, 'code'> {
-  switch (code) {
+  switch (code) { // incomplete-switches: describe
     case 'wrong_password':
       return { message: 'That email and password don’t match. Try again, or reset your password.' }
     case 'throttled':

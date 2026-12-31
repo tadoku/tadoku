@@ -96,7 +96,7 @@ export async function readContestEditor(accountId: string): Promise<ContestEdito
     immersionContestCreatePermissionCheck(sessionRequest('immersionContestCreatePermissionCheck', cookie)).catch(() => failed),
     immersionContestGetConfigurations(sessionRequest('immersionContestGetConfigurations', cookie)).catch(() => failed),
   ])
-  switch (permission.response?.status) {
+  switch (permission.response?.status) { // incomplete-switches: readContestEditor
     case 200: return options.data?.activities.length ? { kind: 'allowed', options: options.data } : { kind: 'unavailable' }
     case 401: return { kind: 'signed-out' }
     case 403: return { kind: 'forbidden' }

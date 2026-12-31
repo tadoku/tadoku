@@ -7,28 +7,24 @@ const assertions = 'packages/lint/type-escapes.txt'
 const switches = 'packages/lint/incomplete-switches.txt'
 const remaining = new Map([assertions, switches].map(path => [path, readFileSync(path, 'utf8').split('\n').filter(Boolean)]))
 
-// Count complete switches too, so fixing one never renumbers another.
-function switchOwner(filename, file, offset, expression) {
+// An ID belongs to the switch itself. Include complete switches when checking for copies.
+function switchId(filename, file, offset) {
   const source = file.toString()
   // Oxlint reports byte offsets and the parser uses UTF-16 offsets.
   const position = file.subarray(0, offset).toString().length
-  const functions = []
-  const matches = new Map()
+  const seen = new Set()
+  let id
   new Visitor({
-    FunctionDeclaration(node) { functions.push(node.id?.name) },
-    'FunctionDeclaration:exit'() { functions.pop() },
-    SwitchStatement({ discriminant: { start, end } }) {
-      if (source.slice(start, end).replace(/\s+/g, ' ') !== expression) return
-      const name = functions.at(-1) ?? '<module>'
-      if (!matches.has(name)) matches.set(name, [])
-      matches.get(name).push(start)
+    SwitchStatement({ discriminant, end }) {
+      const marker = source.slice(discriminant.end, end).match(/^\s*\)\s*\{\s*\/\/ incomplete-switches: (\S+)/)
+      if (!marker) return
+      const name = marker[1]
+      if (seen.has(name)) throw new Error(`Duplicate switch ID in ${filename}: ${name}`)
+      seen.add(name)
+      if (discriminant.start === position) id = name
     },
   }).visit(parseSync(filename, source).program)
-  for (const [name, starts] of matches) {
-    const index = starts.indexOf(position)
-    if (index !== -1) return starts.length === 1 ? name : `${name}#${index + 1}`
-  }
-  throw new Error(`Cannot locate switch in ${filename} at byte ${offset}`)
+  return id
 }
 
 const run = spawnSync('oxlint', [
@@ -53,9 +49,9 @@ for (const { filename, labels, code, message } of diagnostics) {
   const baseline = remaining.get(isSwitch ? switches : assertions)
   let entries
   if (isSwitch) {
-    const owner = switchOwner(filename, file, offset, expression)
+    const id = switchId(filename, file, offset)
     entries = message.replace(/^Switch is not exhaustive\. Cases not matched: /, '').split(' | ')
-      .map(member => `${filename} ${owner} ${expression} ${member}`)
+      .map(member => `${filename} ${id} ${expression} ${member}`)
   } else {
     entries = [`${filename} ${rule} ${expression}`]
   }

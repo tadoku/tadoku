@@ -23,8 +23,10 @@ case. Const assertions are allowed. In a `withPaperForm` field group,
 When you fix a cast or non-null assertion, remove its line from
 `frontend/packages/lint/type-escapes.txt`. When you handle a missing case,
 remove just that case from `frontend/packages/lint/incomplete-switches.txt`.
-Each line names the file, enclosing function, switch expression and missing
-case. CI rejects additions to either file.
+Each line names the file, switch ID, expression and missing case. Keep the
+`// incomplete-switches: <id>` comment on the original switch even if you
+rename the function. Remove it when you handle the last missing case.
+CI rejects additions to either file.
 
 ## Forms
 

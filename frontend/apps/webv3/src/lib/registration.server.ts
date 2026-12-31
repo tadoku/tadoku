@@ -40,7 +40,7 @@ export async function saveRegistration(save: RegistrationSave): Promise<Registra
   if (!cookie) return { ok: false, reason: 'signed-out' }
 
   const account = await readAccount(cookie).catch(() => ({ status: 'unavailable' as const }))
-  switch (account.status) {
+  switch (account.status) { // incomplete-switches: saveRegistration
     case 'anonymous': return { ok: false, reason: 'signed-out' }
     case 'unavailable': return { ok: false, reason: 'account-unavailable' }
   }

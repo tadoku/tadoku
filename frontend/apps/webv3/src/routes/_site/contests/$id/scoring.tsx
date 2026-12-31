@@ -44,7 +44,7 @@ function Scoring() {
   if (viewer?.status === 'signed-in' && viewer.role === 'admin') {
     return <ContestScoring key={viewer.userId} contestId={id} viewerId={viewer.userId} today={today} />
   }
-  switch (viewer?.status) {
+  switch (viewer?.status) { // incomplete-switches: Scoring
     case 'signed-in':
     case 'banned':
       return <EmptyState headingLevel={1} title="This feature is not yet available." />

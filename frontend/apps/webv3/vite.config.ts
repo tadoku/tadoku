@@ -46,6 +46,7 @@ const restartVite: Plugin = {
 // alongside dependency optimization can exceed the dev gateway's timeout.
 function warmRouter(): Plugin {
   let ssr: DevEnvironment
+  let cancel: (() => void) | undefined
   return {
     name: 'webv3:warm-router',
     apply: 'serve',
@@ -55,9 +56,16 @@ function warmRouter(): Plugin {
     configureServer(server) {
       ssr = server.environments.ssr
     },
-    async buildStart() {
-      await ssr.warmupRequest('/src/router.tsx')
-      await ssr.waitForRequestsIdle()
+    buildStart() {
+      const cancelled = new Promise<never>((_, reject) => {
+        cancel = () => reject(new Error('Vite closed during router warmup'))
+      })
+      const ready = ssr.warmupRequest('/src/router.tsx').then(() => ssr.waitForRequestsIdle())
+      return Promise.race([ready, cancelled])
+    },
+    closeBundle() {
+      // Closing SSR stops idle detection. Client shutdown waits for buildStart to settle.
+      if (this.environment === ssr) cancel?.()
     },
   }
 }

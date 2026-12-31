@@ -16,14 +16,18 @@ import { effectCases } from './lint-cases-effects.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const fixture = mkdtempSync(resolve(tmpdir(), 'tadoku-lint-'))
-const config = JSON.parse(readFileSync(resolve(root, '.oxlintrc.json'), 'utf8'))
-for (const extended of config.extends ?? []) {
-  writeFileSync(resolve(fixture, extended), readFileSync(resolve(root, extended)))
-}
+const { options, ...config } = JSON.parse(readFileSync(resolve(root, '.oxlintrc.json'), 'utf8'))
 config.jsPlugins = config.jsPlugins.map(plugin => typeof plugin === 'string'
   ? (plugin.startsWith('.') ? resolve(root, plugin) : require.resolve(plugin))
   : {...plugin, specifier: require.resolve(plugin.specifier)})
-writeFileSync(resolve(fixture, '.oxlintrc.json'), JSON.stringify(config))
+// Oxlint only accepts options in the root config. Each nested workspace owns its path overrides.
+writeFileSync(resolve(fixture, '.oxlintrc.json'), JSON.stringify({ options }))
+function writeConfig(directory) {
+  for (const extended of config.extends ?? []) {
+    writeFileSync(resolve(directory, extended), readFileSync(resolve(root, extended)))
+  }
+  writeFileSync(resolve(directory, '.oxlintrc.json'), JSON.stringify(config))
+}
 const cases = process.argv.includes('--effects')
   ? effectCases.map(([name, source, rule = 'paper/no-effect']) => ['apps/authv2/src', name, source, rule])
   : [
@@ -144,7 +148,7 @@ if (!process.argv.includes('--effects')) cases.push(
   ...tadokuMoreCases,
 )
 try {
-  runLintCases({ cases, fixture, root })
+  runLintCases({ cases, fixture, root, writeConfig })
 } finally {
   rmSync(fixture, {recursive: true})
 }

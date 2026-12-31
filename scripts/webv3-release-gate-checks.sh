@@ -1,6 +1,5 @@
 # shellcheck shell=bash
-# The release gate's checks of the runner (preflight) and the registry (tagged). scripts/webv3-release-gate.sh sources
-# this file and documents both commands.
+# Runner, registry and rollout checks for scripts/webv3-release-gate.sh.
 
 preflight() {
   local want nickname ssl found=false
@@ -38,4 +37,39 @@ tagged() {
   [[ -z ${GITHUB_STEP_SUMMARY:-} ]] || echo "- ${ref##*:}: \`${got:-unreadable}\`" >>"$GITHUB_STEP_SUMMARY"
   [[ $got == "$want" ]] || fail "$ref names ${got:-nothing readable}, not the tested $want, after ${wait}s."
   echo "$ref names $want."
+}
+
+# An old pod can still serve during rollout. Read the build's unique run ID from the tested image, including on
+# rechecks where neither the workflow run nor its source commit necessarily identifies the published build.
+serving() {
+  local image=$1 base=${GATE_PROD_URL:-https://tadoku.app} marker attempt consecutive=0
+  local response guest='/admin/contests?log=00000000-0000-4000-8000-000000003643'
+  require_digest "${image##*@}"
+  if ! marker=$(docker run --rm --network none --entrypoint cat "$image" /app/public/webv3-release.txt) ||
+    [[ ! $marker =~ ^[0-9]+$ ]]; then
+    fail "Cannot read the release marker from $image."
+  fi
+
+  # The first render stalled for 33 seconds after readiness passed (#3643). Require 40 seconds of good samples.
+  for ((attempt = 1; attempt <= 60; attempt++)); do
+    if response=$(curl -sS --max-time 2 -H 'Cache-Control: no-cache' -w '%{http_code}' "$base/webv3-release.txt") &&
+      [[ $response == "$marker"$'\n200' ]] &&
+      response=$(curl -sS --max-time 2 -w '%{http_code}' "$base/healthz") && [[ $response == $'ok\n200' ]] &&
+      response=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "$base$guest") &&
+      [[ $response == '307 https://account.tadoku.app/login?'* ]]; then
+      consecutive=$((consecutive + 1))
+      if ((consecutive == 9)); then
+        echo "$base is serving $image (build $marker)."
+        return
+      fi
+    else
+      echo "Attempt $attempt: waiting for $base to serve build $marker, pass health checks and redirect guests to login."
+      if ((consecutive > 0)); then
+        echo "::warning::Webv3 failed a rollout check after $consecutive good samples. Restarting the check."
+      fi
+      consecutive=0
+    fi
+    sleep 5
+  done
+  fail "$base did not serve $image consistently after promotion. The prod tag has already moved."
 }

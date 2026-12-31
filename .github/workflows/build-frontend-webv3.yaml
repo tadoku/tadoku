@@ -153,7 +153,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # The development base tracks latest.
+      - name: Mark the build
+        if: steps.current.outputs.mode == 'build'
+        run: echo "$GITHUB_RUN_ID" > frontend/apps/webv3/public/webv3-release.txt
       - name: Build and publish the candidate image
         id: image
         if: steps.current.outputs.mode == 'build'
@@ -346,9 +348,7 @@ jobs:
   promote:
     name: webv3 / promote to prod
     needs: [publish, check, heap, gate]
-    # Runs after every result so a dry run reports a blocked release too, but never in a cancelled run. Only container
-    # journeys, a heap check and a gate that all passed on the published digest move prod, only while that digest is
-    # still latest, and they move it to that digest without rebuilding.
+    # Run even on failure so a dry run reports a blocked release.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.publish.result == 'success' && needs.publish.outputs.mode != 'handoff' }}
     concurrency: webv3-release-tags
     runs-on: ubuntu-latest
@@ -414,6 +414,8 @@ jobs:
       - name: Tag the tested digest prod
         if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}
         run: docker buildx imagetools create --tag "$IMAGE:prod" "$IMAGE@$CANDIDATE"
-      - name: Check that prod names the tested digest
+      - name: Verify the prod tag and wait for Webv3 to serve the tested image
         if: ${{ success() && !cancelled() && env.DRY_RUN != 'true' }}
-        run: scripts/webv3-release-gate.sh tagged "$IMAGE:prod" "$CANDIDATE"
+        run: |
+          scripts/webv3-release-gate.sh tagged "$IMAGE:prod" "$CANDIDATE"
+          scripts/webv3-release-gate.sh serving "$IMAGE@$CANDIDATE"

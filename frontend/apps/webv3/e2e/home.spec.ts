@@ -31,13 +31,19 @@ test.describe('home with dates the tenant cannot supply on demand', () => {
   let server: Awaited<ReturnType<typeof faultyWebv3>>
   let origin: string
 
-  test.beforeAll(async () => {
+  test.beforeAll(async ({ browser }) => {
     test.setTimeout(150_000)
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!)
-    // Compile home before either scenario so the first render doesn't outlast the deadline for its API reads.
-    await fetch(server.url)
     // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
     origin = server.url.replace('127.0.0.1', 'localhost')
+    // Warm the server render and the client modules before the scenarios start.
+    const warmup = await browser.newPage()
+    try {
+      await warmup.goto(origin)
+      await hydrated(warmup, 60_000)
+    } finally {
+      await warmup.close()
+    }
   })
   test.afterAll(async () => server?.close())
 

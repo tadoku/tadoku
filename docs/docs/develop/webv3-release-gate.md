@@ -43,6 +43,12 @@ Rechecks and dry runs do not notify. An accepted notice never passes the
 gate. Every shard still waits for the candidate on the development pods
 and verifies the same pods after the browser suite.
 
+A new push can replace the development base while a recheck runs.
+During a recheck each lane reads the deployment every five seconds.
+If it requests a different image digest, the lane stops its browser suite
+and reports the candidate as superseded. A failed read leaves the suite
+running. The final pod check still decides whether the candidate passed.
+
 ## Production tag and rollout checks
 
 After tagging `prod`, the promote job reads the tag back with

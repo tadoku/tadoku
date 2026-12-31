@@ -11,8 +11,8 @@
 #   webv3-release-gate.sh tagged <image:tag> <sha256:digest>  (reads the registry, never writes)
 #
 # Run from the repository root, on a local branch (not a detached HEAD) at the candidate's commit, with dev-cli
-# installed, the frontend dependencies installed and paper-ui built. deploy, verify, handoff and down use the
-# homelab-talos-prod context of KUBECONFIG or your default kubeconfig. test never uses the cluster and needs
+# installed, the frontend dependencies installed and paper-ui built. Cluster commands use homelab-talos-prod.
+# Only CI rechecks monitor the base during test. The suite needs
 # E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD. The report records typed values
 # and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
 # dev@tadoku.app, or TADOKU_DEV_READER_EMAIL and TADOKU_DEV_ADMIN_EMAIL as scripts/dev/seed-db.sh takes them).
@@ -224,6 +224,8 @@ force_failure() {
 test_suite() {
   local evidence e2e=$root/frontend/apps/webv3/e2e code=0 summary
   local -a args=()
+  local config=${KUBECONFIG:-}
+  unset KUBECONFIG
   evidence=$(realpath "$1")
   if [[ -v GATE_SHARD ]]; then
     if ! [[ $GATE_SHARD =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || ((BASH_REMATCH[1] > BASH_REMATCH[2])); then
@@ -254,8 +256,7 @@ test_suite() {
     args=("--test-list=$evidence/files.txt")
   fi
   date -u +%Y-%m-%dT%H:%M:%SZ >"$evidence/suite-start"
-  (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" timeout --kill-after=60 "${GATE_SUITE_TIMEOUT:-1800}" \
-    pnpm --filter webv3 test:e2e "${args[@]}") || code=$?
+  run_browser_tests "$config" "$evidence" "${args[@]}" || code=$?
 
   [[ -s $evidence/playwright/results.json ]] || fail "The suite exited $code and wrote no results."
   if [[ -v GATE_SHARD ]] && ((code == 0)); then

@@ -270,11 +270,11 @@ jobs:
           common --remote_retries=1
           common --remote_upload_local_results=false
           EOF
-      # Uploading the 136 MB pnpm store over the homelab uplink would delay promote by 5+ min.
+      # Uploading the pnpm store delays promotion by 5+ min.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      # Installs itself with npm, which this runner's image has only once setup-node ran.
+      # pnpm needs npm from setup-node.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 10.34.10
@@ -309,6 +309,9 @@ jobs:
       - name: Run the suite against the candidate
         id: test
         timeout-minutes: 30
+        env:
+          MODE: ${{ needs.publish.outputs.mode }}
+          KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
         run: |
           while IFS= read -r line; do
             if [[ $line =~ ^(E2E_READER_EMAIL|E2E_READER_PASSWORD|E2E_SECOND_EMAIL|E2E_SECOND_PASSWORD)=(.*)$ ]]; then

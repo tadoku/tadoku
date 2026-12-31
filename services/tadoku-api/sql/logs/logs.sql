@@ -118,7 +118,6 @@ with filters as not materialized (
       end
     ) as description,
     contest_logs.amount,
-    contest_logs.modifier,
     contest_logs.duration_seconds,
     coalesce(contest_logs.computed_score, contest_logs.score) as score,
     contest_logs.score_rule_set_id,
@@ -152,7 +151,6 @@ with filters as not materialized (
     eligible_logs.unit_key,
     eligible_logs.description,
     eligible_logs.amount,
-    eligible_logs.modifier,
     eligible_logs.duration_seconds,
     eligible_logs.score,
     eligible_logs.score_rule_set_id,
@@ -181,7 +179,6 @@ select
   page.unit_key,
   page.description,
   page.amount,
-  page.modifier,
   page.duration_seconds,
   page.score,
   page.score_rule_set_id,
@@ -209,7 +206,6 @@ with eligible_logs as (
     coalesce(logs.unit_key, '') as unit_key,
     logs.description,
     logs.amount,
-    logs.modifier,
     logs.duration_seconds,
     coalesce(logs.computed_score, logs.score) as score,
     logs.score_rule_set_id,
@@ -235,7 +231,6 @@ with eligible_logs as (
     eligible_logs.unit_key,
     eligible_logs.description,
     eligible_logs.amount,
-    eligible_logs.modifier,
     eligible_logs.duration_seconds,
     eligible_logs.score,
     eligible_logs.score_rule_set_id,
@@ -262,7 +257,6 @@ select
   page.unit_key,
   page.description,
   page.amount,
-  page.modifier,
   page.duration_seconds,
   page.score,
   page.score_rule_set_id,
@@ -295,7 +289,6 @@ select
   coalesce(logs.unit_key, '') as unit_key,
   logs.description,
   logs.amount,
-  logs.modifier,
   logs.duration_seconds,
   coalesce(logs.computed_score, logs.score) as score,
   logs.score_rule_set_id,
@@ -364,13 +357,13 @@ where id = sqlc.arg('id');
 
 -- name: CreateLog :exec
 insert into logs (
-  id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
+  id, user_id, language_code, log_activity_id, unit_key, amount,
   duration_seconds, computed_score, score_rule_set_id, score_rule_ids, score_rates,
   score_source, eligible_official_leaderboard, description, created_at, updated_at,
   idempotency_key, idempotency_fingerprint, app_id, tags
 ) values (
   sqlc.arg('id'), sqlc.arg('user_id'), sqlc.arg('language_code'), sqlc.arg('activity_id'),
-  sqlc.arg('unit_key'), sqlc.arg('amount'), sqlc.arg('modifier'),
+  sqlc.arg('unit_key'), sqlc.arg('amount'),
   sqlc.arg('duration_seconds'), sqlc.arg('computed_score'), sqlc.arg('score_rule_set_id'),
   sqlc.arg('score_rule_ids'), sqlc.arg('score_rates'), sqlc.arg('score_source'),
   sqlc.arg('eligible_official_leaderboard'), sqlc.arg('description'), sqlc.arg('created_at'),
@@ -380,7 +373,7 @@ insert into logs (
 
 -- name: CreateContestLog :execrows
 insert into contest_logs (
-  contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
+  contest_id, log_id, unit_key, amount, duration_seconds, computed_score,
   score_rule_set_id, score_rule_ids, score_rates, score_source,
   user_id, language_code, log_activity_id, tags
 )
@@ -391,7 +384,7 @@ select
     where contest_registrations.id = sqlc.arg('registration_id')
   ),
   logs.id, sqlc.arg('unit_key'), sqlc.arg('amount'),
-  sqlc.arg('modifier'), sqlc.arg('duration_seconds'), sqlc.arg('computed_score'),
+  sqlc.arg('duration_seconds'), sqlc.arg('computed_score'),
   sqlc.arg('score_rule_set_id'), sqlc.arg('score_rule_ids'), sqlc.arg('score_rates'),
   sqlc.arg('score_source'),
   logs.user_id, logs.language_code, logs.log_activity_id, logs.tags
@@ -407,7 +400,7 @@ update logs
 set
   language_code = sqlc.arg('language_code'),
   unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'),
-  modifier = sqlc.arg('modifier'), duration_seconds = sqlc.arg('duration_seconds'),
+  duration_seconds = sqlc.arg('duration_seconds'),
   computed_score = sqlc.arg('computed_score'), score_rule_set_id = sqlc.arg('score_rule_set_id'),
   score_rule_ids = sqlc.arg('score_rule_ids'), score_rates = sqlc.arg('score_rates'),
   score_source = sqlc.arg('score_source'), description = sqlc.arg('description'),
@@ -419,7 +412,7 @@ where id = sqlc.arg('log_id')
 -- name: UpdateOngoingContestLog :exec
 update contest_logs
 set
-  unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'), modifier = sqlc.arg('modifier'),
+  unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'),
   duration_seconds = sqlc.arg('duration_seconds'), computed_score = sqlc.arg('computed_score'),
   score_rule_set_id = sqlc.arg('score_rule_set_id'), score_rule_ids = sqlc.arg('score_rule_ids'),
   score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source'),
@@ -437,7 +430,7 @@ where contest_logs.log_id = sqlc.arg('log_id')
 -- name: UpdateOngoingContestLogs :exec
 update contest_logs
 set
-  unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'), modifier = sqlc.arg('modifier'),
+  unit_key = sqlc.arg('unit_key'), amount = sqlc.arg('amount'),
   duration_seconds = sqlc.arg('duration_seconds'), computed_score = sqlc.arg('computed_score'),
   score_rule_set_id = sqlc.arg('score_rule_set_id'), score_rule_ids = sqlc.arg('score_rule_ids'),
   score_rates = sqlc.arg('score_rates'), score_source = sqlc.arg('score_source'),

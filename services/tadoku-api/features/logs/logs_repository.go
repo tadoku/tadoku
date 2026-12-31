@@ -49,7 +49,6 @@ func (r *LogsRepository) CreateLog(ctx context.Context, mutation logMutation) er
 		ActivityID:                  int16(mutation.ActivityID),
 		UnitKey:                     p.unitKey,
 		Amount:                      p.amount,
-		Modifier:                    p.modifier,
 		DurationSeconds:             p.duration,
 		ComputedScore:               pgtype.Float4{Float32: mutation.Tracking.Score, Valid: true},
 		ScoreRuleSetID:              p.ruleSetID,
@@ -121,7 +120,6 @@ func (r *LogsRepository) CreateContestLog(ctx context.Context, logID uuid.UUID, 
 		LogID:           postgres.UUID(logID),
 		UnitKey:         p.unitKey,
 		Amount:          p.amount,
-		Modifier:        p.modifier,
 		DurationSeconds: p.duration,
 		ComputedScore:   pgtype.Float4{Float32: tracking.Tracking.Score, Valid: true},
 		ScoreRuleSetID:  p.ruleSetID,
@@ -167,7 +165,6 @@ func (r *LogsRepository) UpdateLog(ctx context.Context, mutation logMutation) er
 		LanguageCode:    mutation.LanguageCode,
 		UnitKey:         p.unitKey,
 		Amount:          p.amount,
-		Modifier:        p.modifier,
 		DurationSeconds: p.duration,
 		ComputedScore:   pgtype.Float4{Float32: mutation.Tracking.Score, Valid: true},
 		ScoreRuleSetID:  p.ruleSetID,
@@ -203,7 +200,6 @@ func (r *LogsRepository) UpdateContestLog(
 	return queries.New(executor).UpdateOngoingContestLog(ctx, queries.UpdateOngoingContestLogParams{
 		UnitKey:                      p.unitKey,
 		Amount:                       p.amount,
-		Modifier:                     p.modifier,
 		DurationSeconds:              p.duration,
 		ComputedScore:                pgtype.Float4{Float32: tracking.Tracking.Score, Valid: true},
 		ScoreRuleSetID:               p.ruleSetID,
@@ -230,7 +226,6 @@ func (r *LogsRepository) UpdateOngoingContestLogs(
 	return queries.New(executor).UpdateOngoingContestLogs(ctx, queries.UpdateOngoingContestLogsParams{
 		UnitKey:                      p.unitKey,
 		Amount:                       p.amount,
-		Modifier:                     p.modifier,
 		DurationSeconds:              p.duration,
 		ComputedScore:                pgtype.Float4{Float32: tracking.Score, Valid: true},
 		ScoreRuleSetID:               p.ruleSetID,
@@ -245,7 +240,6 @@ func (r *LogsRepository) UpdateOngoingContestLogs(
 type logTrackingParams struct {
 	unitKey   pgtype.Text
 	amount    pgtype.Float4
-	modifier  pgtype.Float4
 	duration  pgtype.Int4
 	ruleSetID pgtype.UUID
 	ruleIDs   []pgtype.UUID
@@ -262,7 +256,6 @@ func trackingParams(t logscore.Tracking) logTrackingParams {
 	if t.Amount != nil {
 		p.unitKey = postgres.NullableNonEmptyText(&t.Amount.UnitKey)
 		p.amount = pgtype.Float4{Float32: t.Amount.Value, Valid: true}
-		p.modifier = pgtype.Float4{Float32: t.Amount.Modifier, Valid: true}
 	}
 	for _, rule := range t.Rules {
 		p.ruleIDs = append(p.ruleIDs, postgres.UUID(rule.RuleID))

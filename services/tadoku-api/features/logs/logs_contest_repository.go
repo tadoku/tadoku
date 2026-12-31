@@ -49,7 +49,7 @@ func contestLogViewFromRow(row queries.ReadContestLogViewsRow) contestLogView {
 			CreatedAt:       row.CreatedAt.Time,
 			Tags:            row.Tags,
 			Tracking: logscore.Tracking{
-				Amount:          measuredAmount(row.UnitKey, row.Amount, row.Modifier),
+				Amount:          measuredAmount(row.UnitKey, row.Amount),
 				DurationSeconds: postgres.Int4Pointer(row.DurationSeconds),
 				Score:           row.Score,
 			},

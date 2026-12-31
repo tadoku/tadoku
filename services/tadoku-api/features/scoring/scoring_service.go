@@ -105,9 +105,8 @@ func baseTracking(parameters PreviewParameters, unit *activities.Unit) logscore.
 	tracking := logscore.Tracking{DurationSeconds: parameters.DurationSeconds}
 	if unit != nil {
 		tracking.Amount = &logscore.Amount{
-			UnitKey:  unit.Key,
-			Value:    *parameters.Amount,
-			Modifier: unit.Modifier,
+			UnitKey: unit.Key,
+			Value:   *parameters.Amount,
 		}
 	}
 	return tracking

@@ -184,12 +184,6 @@ export type ImmersionUnit = {
     unit_key: string;
     log_activity_id: number;
     name: string;
-    /**
-     * Use POST /immersion/logs/score-preview to preview scores before saving a log.
-     *
-     * @deprecated
-     */
-    modifier?: number;
     language_code?: string;
 };
 
@@ -621,12 +615,6 @@ export type ImmersionLog = {
     unit_name: string;
     tags: Array<string>;
     amount: number;
-    /**
-     * Use the log's score field for the recorded score.
-     *
-     * @deprecated
-     */
-    modifier?: number;
     score: number;
     duration_seconds?: number;
     /**

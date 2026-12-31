@@ -14,18 +14,18 @@ func TestResolveUnit(t *testing.T) {
 		key          string
 		languageCode string
 		wantName     string
-		wantModifier float32
+		wantLanguage string
 		wantErr      error
 	}{
-		{name: "reading pages", activityID: 1, key: "pages", languageCode: "eng", wantName: "Page", wantModifier: 1},
-		{name: "writing pages", activityID: 3, key: "pages", languageCode: "eng", wantName: "Page", wantModifier: 10},
+		{name: "reading pages", activityID: 1, key: "pages", languageCode: "eng", wantName: "Page"},
+		{name: "writing pages", activityID: 3, key: "pages", languageCode: "eng", wantName: "Page"},
 		{
 			name:         "reading characters in Japanese",
 			activityID:   1,
 			key:          "characters",
 			languageCode: "jpn",
 			wantName:     "Character",
-			wantModifier: 0.0025,
+			wantLanguage: "jpn",
 		},
 		{
 			name:         "reading characters in another language",
@@ -33,7 +33,6 @@ func TestResolveUnit(t *testing.T) {
 			key:          "characters",
 			languageCode: "eng",
 			wantName:     "Character",
-			wantModifier: 0.000833333,
 		},
 		{
 			name:         "writing characters in Cantonese",
@@ -41,7 +40,7 @@ func TestResolveUnit(t *testing.T) {
 			key:          "characters",
 			languageCode: "yue",
 			wantName:     "Character",
-			wantModifier: 0.025,
+			wantLanguage: "yue",
 		},
 		{name: "activity-prefixed key", activityID: 1, key: "reading_page", languageCode: "eng", wantErr: errUnknownUnit},
 		{name: "retired key", activityID: 1, key: "reading_comic_page", languageCode: "eng", wantErr: errUnknownUnit},
@@ -57,14 +56,15 @@ func TestResolveUnit(t *testing.T) {
 			if !errors.Is(err, test.wantErr) {
 				t.Fatalf("ResolveUnit() error = %v, want %v", err, test.wantErr)
 			}
-			if unit.Name != test.wantName || unit.Modifier != test.wantModifier {
-				t.Errorf(
-					"ResolveUnit() = %q with modifier %v, want %q with modifier %v",
-					unit.Name,
-					unit.Modifier,
-					test.wantName,
-					test.wantModifier,
-				)
+			var language string
+			if unit.LanguageCode != nil {
+				language = *unit.LanguageCode
+			}
+			if unit.Name != test.wantName {
+				t.Errorf("unit name = %q, want %q", unit.Name, test.wantName)
+			}
+			if language != test.wantLanguage {
+				t.Errorf("unit language = %q, want %q", language, test.wantLanguage)
 			}
 		})
 	}

@@ -142,12 +142,6 @@ components:
         name:
           type: string
           example: Page
-        modifier:
-          deprecated: true
-          x-deprecated-reason: The scoring engine calculates the score.
-          description: Use POST /immersion/logs/score-preview to preview scores before saving a log.
-          type: number
-          example: 3.14
         language_code:
           type: string
           example: jpa

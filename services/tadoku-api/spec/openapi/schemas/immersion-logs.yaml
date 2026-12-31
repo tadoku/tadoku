@@ -44,12 +44,6 @@ components:
         amount:
           type: number
           format: float
-        modifier:
-          deprecated: true
-          x-deprecated-reason: The scoring engine calculates the score.
-          description: Use the log's score field for the recorded score.
-          type: number
-          format: float
         score:
           type: number
           format: float

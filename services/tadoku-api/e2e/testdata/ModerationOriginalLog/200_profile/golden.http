@@ -1,7 +1,7 @@
 >>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/participants/11111111-1111-4111-8111-111111111111/logs/d0000000-0000-4000-8000-000000000002/original
 HTTP/1.1 200 OK
-Content-Length: 409
+Content-Length: 396
 Cache-Control: private, no-store
 Content-Type: application/json; charset=UTF-8
 
-{"activity":{"id":1,"input_type":"amount_primary","name":"Reading"},"amount":0,"created_at":"2026-09-02T00:00:00Z","deleted":false,"description":"Current profile note","duration_seconds":600,"id":"d0000000-0000-4000-8000-000000000002","language":{"code":"eng","name":"English"},"modifier":0,"score":4,"tags":[],"unit_name":"","user_display_name":"Reader One","user_id":"11111111-1111-4111-8111-111111111111"}
+{"activity":{"id":1,"input_type":"amount_primary","name":"Reading"},"amount":0,"created_at":"2026-09-02T00:00:00Z","deleted":false,"description":"Current profile note","duration_seconds":600,"id":"d0000000-0000-4000-8000-000000000002","language":{"code":"eng","name":"English"},"score":4,"tags":[],"unit_name":"","user_display_name":"Reader One","user_id":"11111111-1111-4111-8111-111111111111"}

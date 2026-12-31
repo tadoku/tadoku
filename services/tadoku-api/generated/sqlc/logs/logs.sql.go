@@ -87,7 +87,7 @@ func (q *Queries) CountAppLogsSince(ctx context.Context, arg CountAppLogsSincePa
 
 const createContestLog = `-- name: CreateContestLog :execrows
 insert into contest_logs (
-  contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
+  contest_id, log_id, unit_key, amount, duration_seconds, computed_score,
   score_rule_set_id, score_rule_ids, score_rates, score_source,
   user_id, language_code, log_activity_id, tags
 )
@@ -98,19 +98,18 @@ select
     where contest_registrations.id = $1
   ),
   logs.id, $2, $3,
-  $4, $5, $6,
-  $7, $8, $9,
-  $10,
+  $4, $5,
+  $6, $7, $8,
+  $9,
   logs.user_id, logs.language_code, logs.log_activity_id, logs.tags
 from logs
-where logs.id = $11
+where logs.id = $10
 `
 
 type CreateContestLogParams struct {
 	RegistrationID  pgtype.UUID
 	UnitKey         pgtype.Text
 	Amount          pgtype.Float4
-	Modifier        pgtype.Float4
 	DurationSeconds pgtype.Int4
 	ComputedScore   pgtype.Float4
 	ScoreRuleSetID  pgtype.UUID
@@ -125,7 +124,6 @@ func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogPara
 		arg.RegistrationID,
 		arg.UnitKey,
 		arg.Amount,
-		arg.Modifier,
 		arg.DurationSeconds,
 		arg.ComputedScore,
 		arg.ScoreRuleSetID,
@@ -142,18 +140,18 @@ func (q *Queries) CreateContestLog(ctx context.Context, arg CreateContestLogPara
 
 const createLog = `-- name: CreateLog :exec
 insert into logs (
-  id, user_id, language_code, log_activity_id, unit_key, amount, modifier,
+  id, user_id, language_code, log_activity_id, unit_key, amount,
   duration_seconds, computed_score, score_rule_set_id, score_rule_ids, score_rates,
   score_source, eligible_official_leaderboard, description, created_at, updated_at,
   idempotency_key, idempotency_fingerprint, app_id, tags
 ) values (
   $1, $2, $3, $4,
-  $5, $6, $7,
-  $8, $9, $10,
-  $11, $12, $13,
-  $14, $15, $16,
-  $17, $18, $19,
-  $20, $21::text[]
+  $5, $6,
+  $7, $8, $9,
+  $10, $11, $12,
+  $13, $14, $15,
+  $16, $17, $18,
+  $19, $20::text[]
 )
 `
 
@@ -164,7 +162,6 @@ type CreateLogParams struct {
 	ActivityID                  int16
 	UnitKey                     pgtype.Text
 	Amount                      pgtype.Float4
-	Modifier                    pgtype.Float4
 	DurationSeconds             pgtype.Int4
 	ComputedScore               pgtype.Float4
 	ScoreRuleSetID              pgtype.UUID
@@ -189,7 +186,6 @@ func (q *Queries) CreateLog(ctx context.Context, arg CreateLogParams) error {
 		arg.ActivityID,
 		arg.UnitKey,
 		arg.Amount,
-		arg.Modifier,
 		arg.DurationSeconds,
 		arg.ComputedScore,
 		arg.ScoreRuleSetID,
@@ -411,7 +407,6 @@ select
   coalesce(logs.unit_key, '') as unit_key,
   logs.description,
   logs.amount,
-  logs.modifier,
   logs.duration_seconds,
   coalesce(logs.computed_score, logs.score) as score,
   logs.score_rule_set_id,
@@ -451,7 +446,6 @@ type FindLogByIDRow struct {
 	UnitKey                     string
 	Description                 pgtype.Text
 	Amount                      pgtype.Float4
-	Modifier                    pgtype.Float4
 	DurationSeconds             pgtype.Int4
 	Score                       pgtype.Float4
 	ScoreRuleSetID              pgtype.UUID
@@ -478,7 +472,6 @@ func (q *Queries) FindLogByID(ctx context.Context, arg FindLogByIDParams) (FindL
 		&i.UnitKey,
 		&i.Description,
 		&i.Amount,
-		&i.Modifier,
 		&i.DurationSeconds,
 		&i.Score,
 		&i.ScoreRuleSetID,
@@ -741,7 +734,6 @@ with filters as not materialized (
       end
     ) as description,
     contest_logs.amount,
-    contest_logs.modifier,
     contest_logs.duration_seconds,
     coalesce(contest_logs.computed_score, contest_logs.score) as score,
     contest_logs.score_rule_set_id,
@@ -775,7 +767,6 @@ with filters as not materialized (
     eligible_logs.unit_key,
     eligible_logs.description,
     eligible_logs.amount,
-    eligible_logs.modifier,
     eligible_logs.duration_seconds,
     eligible_logs.score,
     eligible_logs.score_rule_set_id,
@@ -804,7 +795,6 @@ select
   page.unit_key,
   page.description,
   page.amount,
-  page.modifier,
   page.duration_seconds,
   page.score,
   page.score_rule_set_id,
@@ -842,7 +832,6 @@ type ListLogsForContestRow struct {
 	UnitKey         pgtype.Text
 	Description     pgtype.Text
 	Amount          pgtype.Float4
-	Modifier        pgtype.Float4
 	DurationSeconds pgtype.Int4
 	Score           pgtype.Float4
 	ScoreRuleSetID  pgtype.UUID
@@ -884,7 +873,6 @@ func (q *Queries) ListLogsForContest(ctx context.Context, arg ListLogsForContest
 			&i.UnitKey,
 			&i.Description,
 			&i.Amount,
-			&i.Modifier,
 			&i.DurationSeconds,
 			&i.Score,
 			&i.ScoreRuleSetID,
@@ -919,7 +907,6 @@ with eligible_logs as (
     coalesce(logs.unit_key, '') as unit_key,
     logs.description,
     logs.amount,
-    logs.modifier,
     logs.duration_seconds,
     coalesce(logs.computed_score, logs.score) as score,
     logs.score_rule_set_id,
@@ -945,7 +932,6 @@ with eligible_logs as (
     eligible_logs.unit_key,
     eligible_logs.description,
     eligible_logs.amount,
-    eligible_logs.modifier,
     eligible_logs.duration_seconds,
     eligible_logs.score,
     eligible_logs.score_rule_set_id,
@@ -972,7 +958,6 @@ select
   page.unit_key,
   page.description,
   page.amount,
-  page.modifier,
   page.duration_seconds,
   page.score,
   page.score_rule_set_id,
@@ -1012,7 +997,6 @@ type ListLogsForUserRow struct {
 	UnitKey         pgtype.Text
 	Description     pgtype.Text
 	Amount          pgtype.Float4
-	Modifier        pgtype.Float4
 	DurationSeconds pgtype.Int4
 	Score           pgtype.Float4
 	ScoreRuleSetID  pgtype.UUID
@@ -1050,7 +1034,6 @@ func (q *Queries) ListLogsForUser(ctx context.Context, arg ListLogsForUserParams
 			&i.UnitKey,
 			&i.Description,
 			&i.Amount,
-			&i.Modifier,
 			&i.DurationSeconds,
 			&i.Score,
 			&i.ScoreRuleSetID,
@@ -1210,12 +1193,12 @@ update logs
 set
   language_code = $1,
   unit_key = $2, amount = $3,
-  modifier = $4, duration_seconds = $5,
-  computed_score = $6, score_rule_set_id = $7,
-  score_rule_ids = $8, score_rates = $9,
-  score_source = $10, description = $11,
-  tags = $12::text[], updated_at = $13
-where id = $14
+  duration_seconds = $4,
+  computed_score = $5, score_rule_set_id = $6,
+  score_rule_ids = $7, score_rates = $8,
+  score_source = $9, description = $10,
+  tags = $11::text[], updated_at = $12
+where id = $13
   and deleted_at is null
   and frozen_at is null
 `
@@ -1224,7 +1207,6 @@ type UpdateLogParams struct {
 	LanguageCode    string
 	UnitKey         pgtype.Text
 	Amount          pgtype.Float4
-	Modifier        pgtype.Float4
 	DurationSeconds pgtype.Int4
 	ComputedScore   pgtype.Float4
 	ScoreRuleSetID  pgtype.UUID
@@ -1242,7 +1224,6 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) error {
 		arg.LanguageCode,
 		arg.UnitKey,
 		arg.Amount,
-		arg.Modifier,
 		arg.DurationSeconds,
 		arg.ComputedScore,
 		arg.ScoreRuleSetID,
@@ -1260,26 +1241,25 @@ func (q *Queries) UpdateLog(ctx context.Context, arg UpdateLogParams) error {
 const updateOngoingContestLog = `-- name: UpdateOngoingContestLog :exec
 update contest_logs
 set
-  unit_key = $1, amount = $2, modifier = $3,
-  duration_seconds = $4, computed_score = $5,
-  score_rule_set_id = $6, score_rule_ids = $7,
-  score_rates = $8, score_source = $9,
+  unit_key = $1, amount = $2,
+  duration_seconds = $3, computed_score = $4,
+  score_rule_set_id = $5, score_rule_ids = $6,
+  score_rates = $7, score_source = $8,
   user_id = logs.user_id, language_code = logs.language_code, log_activity_id = logs.log_activity_id,
   tags = logs.tags
 from contests, logs
-where contest_logs.log_id = $10
+where contest_logs.log_id = $9
   and logs.id = contest_logs.log_id
   and logs.frozen_at is null
   and contest_logs.corrected_at is null
-  and contest_logs.contest_id = $11
+  and contest_logs.contest_id = $10
   and contest_logs.contest_id = contests.id
-  and contests.contest_end >= $12
+  and contests.contest_end >= $11
 `
 
 type UpdateOngoingContestLogParams struct {
 	UnitKey                      pgtype.Text
 	Amount                       pgtype.Float4
-	Modifier                     pgtype.Float4
 	DurationSeconds              pgtype.Int4
 	ComputedScore                pgtype.Float4
 	ScoreRuleSetID               pgtype.UUID
@@ -1295,7 +1275,6 @@ func (q *Queries) UpdateOngoingContestLog(ctx context.Context, arg UpdateOngoing
 	_, err := q.db.Exec(ctx, updateOngoingContestLog,
 		arg.UnitKey,
 		arg.Amount,
-		arg.Modifier,
 		arg.DurationSeconds,
 		arg.ComputedScore,
 		arg.ScoreRuleSetID,
@@ -1312,25 +1291,24 @@ func (q *Queries) UpdateOngoingContestLog(ctx context.Context, arg UpdateOngoing
 const updateOngoingContestLogs = `-- name: UpdateOngoingContestLogs :exec
 update contest_logs
 set
-  unit_key = $1, amount = $2, modifier = $3,
-  duration_seconds = $4, computed_score = $5,
-  score_rule_set_id = $6, score_rule_ids = $7,
-  score_rates = $8, score_source = $9,
+  unit_key = $1, amount = $2,
+  duration_seconds = $3, computed_score = $4,
+  score_rule_set_id = $5, score_rule_ids = $6,
+  score_rates = $7, score_source = $8,
   user_id = logs.user_id, language_code = logs.language_code, log_activity_id = logs.log_activity_id,
   tags = logs.tags
 from contests, logs
-where contest_logs.log_id = $10
+where contest_logs.log_id = $9
   and logs.id = contest_logs.log_id
   and logs.frozen_at is null
   and contest_logs.corrected_at is null
   and contest_logs.contest_id = contests.id
-  and contests.contest_end >= $11
+  and contests.contest_end >= $10
 `
 
 type UpdateOngoingContestLogsParams struct {
 	UnitKey                      pgtype.Text
 	Amount                       pgtype.Float4
-	Modifier                     pgtype.Float4
 	DurationSeconds              pgtype.Int4
 	ComputedScore                pgtype.Float4
 	ScoreRuleSetID               pgtype.UUID
@@ -1345,7 +1323,6 @@ func (q *Queries) UpdateOngoingContestLogs(ctx context.Context, arg UpdateOngoin
 	_, err := q.db.Exec(ctx, updateOngoingContestLogs,
 		arg.UnitKey,
 		arg.Amount,
-		arg.Modifier,
 		arg.DurationSeconds,
 		arg.ComputedScore,
 		arg.ScoreRuleSetID,

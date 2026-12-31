@@ -104,6 +104,11 @@ administrators get neither of those two.
   log as the participant before saving. The first save should refresh the
   preview and keep both logs. Save again, reload and check the leaderboard
   and participant audit log. Finished contests have no edit action.
+  For the separate blocked-save case, use the fault proxy in
+  `admin-moderation.spec.ts` to return 409 with `account_deletion_in_progress`
+  on save. The editor should say the registration cannot change and nothing
+  was saved, hide the preview and disable Languages and Save changes.
+  Cancel should return to the original registration. Do not file a deletion.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
   user from the list and check the inspector's details, and below `lg` the way back. The Logs

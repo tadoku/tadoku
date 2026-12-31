@@ -105,6 +105,8 @@ administrators get neither of those two.
   log as the participant before saving. The first save should refresh the
   preview and keep both logs. Save again and go back to **Logs** without
   reloading. The log should remain without the withdrawn contest link.
+  Repeat with the first Logs response held until after the save. Release it
+  before going back and check that the contest link still stays off the log.
   Reopen the contest and check the leaderboard and participant audit log
   after a reload. Finished contests have no edit action.
 - Users: the list and its search results put the newest account first, also on

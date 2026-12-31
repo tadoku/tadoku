@@ -28,14 +28,14 @@ export function NotFound() {
 
 /** Shown after a deletion request, whoever is signed in now and whether or not the session API answers. */
 export function Deleted() {
-  const webUrl = useRouteContext({ from: '__root__', select: context => context.identity.webUrl })
+  const appUrl = useRouteContext({ from: '__root__', select: context => context.identity.appUrl })
   return (
     <CardPage title="Your account is deleted" lead="You’ve been logged out, and you can’t log in to this account again.">
       <div className="grid gap-4 *:m-0 *:leading-170 mb-7">
         <p>Its data will be removed shortly.</p>
         <p>We’ve sent a notice to your old email address.</p>
       </div>
-      <a className={buttonClassName({ variant: 'outline', fullWidth: true })} href={webUrl}>Go to Tadoku</a>
+      <a className={buttonClassName({ variant: 'outline', fullWidth: true })} href={appUrl}>Go to Tadoku</a>
     </CardPage>
   )
 }

@@ -2,7 +2,7 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type DevEnvironment, type Plugin } from 'vite'
 import { serverFunctionId } from './server-function-id.mjs'
 
 const rejectUndecodablePath: Plugin = {
@@ -42,9 +42,27 @@ const restartVite: Plugin = {
   },
 }
 
+// Transform the route tree before Vite accepts page requests. On a cold cache doing this
+// alongside dependency optimization can exceed the dev gateway's timeout.
+function warmRouter(): Plugin {
+  let ssr: DevEnvironment
+  return {
+    name: 'webv3:warm-router',
+    apply: 'serve',
+    configureServer(server) {
+      ssr = server.environments.ssr
+    },
+    async buildStart() {
+      await ssr.warmupRequest('/src/router.tsx')
+      await ssr.waitForRequestsIdle()
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     restartVite,
+    warmRouter(),
     rejectUndecodablePath,
     tanstackStart({
       serverFns: {
@@ -72,6 +90,7 @@ export default defineConfig({
       'seroval',
     ],
   },
+  environments: { ssr: { dev: { preTransformRequests: true } } },
   ssr: {
     external: ['react', 'react-dom', 'react-dom/server', 'react/jsx-runtime'],
     // Keep generated validators bundled with api-client's pinned Zod runtime.

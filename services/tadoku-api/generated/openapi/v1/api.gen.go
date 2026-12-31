@@ -222,8 +222,8 @@ type ScorePreviewRequest struct {
 	RegistrationIds *RegistrationIDs `json:"registration_ids,omitempty"`
 
 	// Tags Tags are trimmed, lower-cased and deduplicated.
-	Tags    Tags    `json:"tags"`
-	UnitKey *string `json:"unit_key,omitempty"`
+	Tags    []*string `json:"tags"`
+	UnitKey *string   `json:"unit_key,omitempty"`
 }
 
 // Tags Tags are trimmed, lower-cased and deduplicated.

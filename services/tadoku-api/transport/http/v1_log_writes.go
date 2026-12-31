@@ -86,13 +86,18 @@ func (s v1Server) LogScorePreview(
 	request v1.LogScorePreviewRequestObject,
 ) (v1.LogScorePreviewResponseObject, error) {
 	body := request.Body
+	tags, err := scorePreviewTags(body.Tags)
+	if err != nil {
+		return nil, err
+	}
+
 	parameters := api.ScorePreviewParameters{
 		UnitKey:         body.UnitKey,
 		ActivityID:      body.ActivityId,
 		LanguageCode:    body.LanguageCode,
 		Amount:          body.Amount,
 		DurationSeconds: body.DurationSeconds,
-		Tags:            body.Tags,
+		Tags:            tags,
 	}
 	if body.RegistrationIds != nil {
 		parameters.RegistrationIDs = *body.RegistrationIds

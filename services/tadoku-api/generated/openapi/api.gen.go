@@ -11930,6 +11930,14 @@ func (response ModerationContestList401Response) VisitModerationContestListRespo
 	return nil
 }
 
+type ModerationContestList403Response struct {
+}
+
+func (response ModerationContestList403Response) VisitModerationContestListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
 type ModerationContestList404Response struct {
 }
 
@@ -11995,6 +12003,14 @@ func (response ModerationContestAudit401Response) VisitModerationContestAuditRes
 	return nil
 }
 
+type ModerationContestAudit403Response struct {
+}
+
+func (response ModerationContestAudit403Response) VisitModerationContestAuditResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
 type ModerationContestAudit404Response struct {
 }
 
@@ -12057,6 +12073,14 @@ type ModerationParticipantList401Response struct {
 
 func (response ModerationParticipantList401Response) VisitModerationParticipantListResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationParticipantList403Response struct {
+}
+
+func (response ModerationParticipantList403Response) VisitModerationParticipantListResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 
@@ -12126,6 +12150,14 @@ func (response ModerationParticipantLogs401Response) VisitModerationParticipantL
 	return nil
 }
 
+type ModerationParticipantLogs403Response struct {
+}
+
+func (response ModerationParticipantLogs403Response) VisitModerationParticipantLogsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
 type ModerationParticipantLogs404Response struct {
 }
 
@@ -12189,6 +12221,14 @@ type ModerationOriginalLog401Response struct {
 
 func (response ModerationOriginalLog401Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationOriginalLog403Response struct {
+}
+
+func (response ModerationOriginalLog403Response) VisitModerationOriginalLogResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 
@@ -12258,6 +12298,14 @@ type ModerationScorePreview401Response struct {
 
 func (response ModerationScorePreview401Response) VisitModerationScorePreviewResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationScorePreview403Response struct {
+}
+
+func (response ModerationScorePreview403Response) VisitModerationScorePreviewResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 
@@ -12396,6 +12444,14 @@ type ModerationRegistrationPreview401Response struct {
 
 func (response ModerationRegistrationPreview401Response) VisitModerationRegistrationPreviewResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type ModerationRegistrationPreview403Response struct {
+}
+
+func (response ModerationRegistrationPreview403Response) VisitModerationRegistrationPreviewResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
 	return nil
 }
 

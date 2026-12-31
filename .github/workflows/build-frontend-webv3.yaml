@@ -288,6 +288,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p "$EVIDENCE"
+          set -m  # Isolate pnpm and its children.
           (
             cd frontend
             pnpm install --frozen-lockfile --filter frontend --filter webv3...
@@ -295,16 +296,17 @@ jobs:
             pnpm --filter webv3 exec playwright install chromium webkit
           ) &
           setup=$!
-          # Only the deploy command receives the kubeconfig.
-          KUBECONFIG=/run/secrets/tadoku-release-gate/kubeconfig \
-            scripts/webv3-release-gate.sh deploy "$CANDIDATE" "$EVIDENCE" &
-          deploy=$!
-
-          # Wait for both even on failure. Teardown must not race dev up.
-          status=0
-          wait "$setup" || { status=$?; echo "::error::Browser setup failed ($status)"; }
-          wait "$deploy" || { status=$?; echo "::error::Gate deployment failed ($status)"; }
-          exit "$status"
+          set +m
+          if KUBECONFIG=/run/secrets/tadoku-release-gate/kubeconfig \
+            scripts/webv3-release-gate.sh deploy "$CANDIDATE" "$EVIDENCE"; then
+            wait "$setup" || { rc=$?; echo "::error::Browser setup failed ($rc)"; exit "$rc"; }
+          else
+            rc=$?
+            echo "::error::Gate deployment failed ($rc)"
+            kill -KILL -- "-$setup" 2>/dev/null || true
+            wait "$setup" || true
+            exit "$rc"
+          fi
       - name: Run the suite against the candidate
         id: test
         timeout-minutes: 30

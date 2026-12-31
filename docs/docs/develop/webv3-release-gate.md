@@ -43,7 +43,7 @@ Rechecks and dry runs do not notify. An accepted notice never passes the
 gate. Every shard still waits for the candidate on the development pods
 and verifies the same pods after the browser suite.
 
-## Production tag check
+## Production tag and rollout checks
 
 After tagging `prod`, the promote job reads the tag back with
 `scripts/webv3-release-gate.sh tagged` until it names the tested digest. GHCR
@@ -53,6 +53,21 @@ up to two minutes. A different or unreadable digest after that fails the job.
 GitHub notifies Image Updater when the tag is pushed, so the updater can read
 the previous digest in the same window. This job cannot notify it again; the
 updater's periodic reconciliation picks up the new digest.
+
+The promote job then runs `scripts/webv3-release-gate.sh serving`. Each new
+image includes its unique build run ID in `/webv3-release.txt`. The check
+reads that file from the tested digest, so a rebuild of the same commit
+cannot pass on the previous image. A recheck uses the original build ID.
+
+The production Service routes to ready pods. Through `https://tadoku.app`,
+the job checks the build ID, the `/healthz` response and a guest redirect
+from the admin contest page to login. It has no Kubernetes credentials.
+It requires nine consecutive passes five seconds apart because the first
+render once stalled for 33 seconds after readiness passed.
+
+A miss restarts the count. After 60 attempts or the job timeout, check
+the production image pin and pod readiness. The tag has already moved.
+A failed check does not roll it back.
 
 ## API revision
 

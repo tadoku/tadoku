@@ -7,6 +7,7 @@
 #   webv3-release-gate.sh handoff <evidence-dir>  (CI only)
 #   webv3-release-gate.sh down <evidence-dir>
 #   webv3-release-gate.sh preflight
+#   webv3-release-gate.sh serving <image@sha256:digest>  (checks the public production site)
 #   webv3-release-gate.sh tagged <image:tag> <sha256:digest>  (reads the registry, never writes)
 #
 # Run from the repository root, on a local branch (not a detached HEAD) at the candidate's commit, with dev-cli
@@ -369,10 +370,11 @@ case ${1:-} in
   test) test_suite "$2" ;;
   verify) verify "$2" "$3" ;;
   handoff) handoff "$2" ;;
+  serving) serving "$2" ;;
   tagged) tagged "$2" "$3" ;;
   down)
     use_cluster
     dev down --owner "$owner" 2>&1 | tee "$2/dev-down.log"
     ;;
-  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|handoff|down <evidence-dir>, tagged <image:tag> <sha256:digest>, or preflight; see --help" ;;
+  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|handoff|down <evidence-dir>, tagged <image:tag> <sha256:digest>, serving <image@digest>, or preflight; see --help" ;;
 esac

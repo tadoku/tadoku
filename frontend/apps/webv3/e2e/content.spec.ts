@@ -49,7 +49,6 @@ async function expectContained(page: Page) {
 
 const olderPosts = (page: Page) => page.getByRole('region', { name: 'Older posts', exact: true })
 
-/** One page of the blog: page 1 leads with the newest post, the rest are listed with their titles. */
 async function expectBlogPage(page: Page, data: Posts, number: number) {
   const listed = number === 1 ? data.posts.slice(1) : data.posts
   await expect(page.getByRole('region', { name: data.posts[0].title, exact: true })).toHaveCount(number === 1 ? 1 : 0)
@@ -57,7 +56,7 @@ async function expectBlogPage(page: Page, data: Posts, number: number) {
   await expect(page.getByRole('navigation', { name: 'Blog pages' })).toHaveCount(data.total_size > pageSize ? 1 : 0)
 }
 
-/** Gives the admin's branch tenant more than one page of published posts, a draft post and page, and the hostile page. */
+/** Seed posts, drafts and unsafe HTML. */
 async function ensureContent(context: BrowserContext) {
   const created = (response: { status(): number }) => [201, 409].includes(response.status())
   const { total_size: total } = await posts(context.request)
@@ -218,7 +217,7 @@ test('the blog lists the API posts, pages through them and opens a post', async 
   const first = await posts(request)
   const second = first.total_size > pageSize ? await posts(request, 2) : undefined
 
-  // Signed-out pages can still include a deleted post. Repeat the navigation against the same API lists.
+  // Signed-out pages can lag behind the API.
   await expect(async () => {
     await page.goto('/blog')
     await expect(page).toHaveTitle('Blog · page 1 · Tadoku')

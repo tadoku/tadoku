@@ -142,6 +142,12 @@ test('an admin sees changed languages on the user and log forms without a reload
   }
   await expect(row).toContainText('Japanese')
   const userStep = await page.evaluate(() => history.length)
+  await page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Logs', exact: true }).click()
+  const entry = page.getByRole('list', { name: 'Log entries' }).getByRole('listitem').filter({
+    has: page.locator(`a[href="/logs/${log.id}"]`),
+  })
+  await expect(entry).toContainText(`Submitted to ${contest.title}`)
+  const logsStep = await page.evaluate(() => history.length)
 
   const picker = await openModeration(page, adminContext, contest.id)
   await picker.selectOption(contest.id)
@@ -153,7 +159,10 @@ test('an admin sees changed languages on the user and log forms without a reload
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText(/0 logs · Spanish/)).toBeVisible()
 
-  await page.evaluate(step => history.go(step - history.length), userStep)
+  await page.evaluate(step => history.go(step - history.length), logsStep)
+  await expect(entry).toBeVisible()
+  await expect(entry).not.toContainText(contest.title)
+  await page.evaluate(steps => history.go(steps), userStep - logsStep)
   await expect.soft(row).toContainText('Spanish')
   await page.evaluate(steps => history.go(steps), logStep - userStep)
   await expect(choice).toBeDisabled()

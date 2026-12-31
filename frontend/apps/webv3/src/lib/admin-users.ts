@@ -317,6 +317,7 @@ const userKey = [...adminKeys.all, 'user']
 const userCountKey = [...adminKeys.all, 'user-count']
 const userAuditKey = [...adminKeys.all, 'user-audit-events']
 export const userContestsKey = [...adminKeys.all, 'user-contests']
+export const userLogsKey = (id: string) => [...adminKeys.all, 'user-logs', id]
 
 /** How many accounts Tadoku has. */
 export const userCountQuery = () => queryOptions({
@@ -347,7 +348,7 @@ export const userQuery = (id: string) => queryOptions({
  * user loads, the page before stays, so the pager keeps focus.
  */
 export const userLogsQuery = (id: string, page: number) => queryOptions({
-  queryKey: [...adminKeys.all, 'user-logs', id, page],
+  queryKey: [...userLogsKey(id), page],
   queryFn: (): Promise<Read<UserLogPage>> => getUserLogs({ data: { id, page } }),
   placeholderData: (previous, query) => (query?.queryKey[2] === id ? previous : undefined),
   staleTime: 30_000,

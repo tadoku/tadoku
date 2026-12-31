@@ -18,6 +18,7 @@ import {
   logFormAlert,
   saveButton,
   sessionCookie,
+  statValue,
   test,
   webv3,
 } from './logging-fixtures'
@@ -104,8 +105,9 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
   await testInfo.attach('edited-record', { body: JSON.stringify({ before, after }, null, 2), contentType: 'application/json' })
 })
 
-test('the log form refuses amounts that would change on save', async ({ page, readerContext }) => {
+test('the log form refuses amounts that would change on save', async ({ readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  const page = await readerContext.newPage()
   await openForm(page)
   await page.getByLabel('Language', { exact: true }).selectOption('jpn')
   await page.getByLabel('Activity', { exact: true }).selectOption({ label: 'Reading' })
@@ -118,17 +120,19 @@ test('the log form refuses amounts that would change on save', async ({ page, re
 
   await amount.fill('17.1')
   const id = await createLog(page)
+  await expect(statValue(page, 'Amount')).toContainText('17.1 ')
   await chooseLogAction(page, 'Edit log')
   await expect(amount).toHaveValue('17.1')
   await amount.fill('16777217')
   await saveChanges(page).click()
   await expect(amount).toHaveAccessibleDescription('This amount would round to 16777216.')
-  expect((await (await readRecord(readerContext, id)).json()).amount).toBe(17.1)
+  await page.reload()
+  await expect(amount).toHaveValue('17.1')
 
   await amount.fill('16777218')
   await saveChanges(page).click()
   await expect(page).toHaveURL(`${webv3}/logs/${id}`)
-  expect((await (await readRecord(readerContext, id)).json()).amount).toBe(16777218)
+  await expect(statValue(page, 'Amount')).toContainText('16,777,218 ')
 })
 
 test('a new Reading log still requires an amount when time is filled in', async ({ readerContext }) => {

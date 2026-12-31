@@ -1,8 +1,24 @@
 import type { BrowserContext, Page } from '@playwright/test'
+import { openModeration, replaceJapaneseWithSpanish } from './admin-moderation-helpers'
 import { createContest, createLog, fitsViewport, register, submitLog, type Contest, type Log } from './contest-profile'
 import { accountId, admin, api, expect, hydrated, reader, storedLearner, test, webv3 } from './logging-fixtures'
 import { sessionChange } from './session-change'
 import { apiJson, score } from './standings'
+
+test('a registration confirmation disappears when the viewer loses access', async ({ adminContext, readerContext, readerCookies }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  await submitLog(readerContext, contest.id, 'Morning radio')
+  const page = await adminContext.newPage()
+  await openModeration(page, contest.id)
+  await replaceJapaneseWithSpanish(page)
+  const confirmation = page.getByText(`Registration updated for ${reader.name}`)
+  await confirmation.hover()
+  await sessionChange(page).switchTo(readerCookies)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  expect(await confirmation.count()).toBe(0)
+})
 
 test('a stale preview keeps the default participant’s draft when the lead changes', async ({ adminContext, readerContext }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')

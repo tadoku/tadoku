@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
-import { Button, EmptyState, Navbar, SkipLink, adminFrame, buttonClassName, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, cn, usePaperForm } from 'paper-ui'
+import { Button, EmptyState, Navbar, SkipLink, adminFrame, buttonClassName, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, ToastProvider, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
 import { routeAnnouncerId } from '../lib/arrival'
@@ -82,9 +82,11 @@ export function ContestModeration() {
       </header>
       <p id={routeAnnouncerId} role="status" className="sr-only" />
       <main id="main-content" className={frame.content({ class: 'p-0' })} tabIndex={-1} aria-busy={navigating}>
-        {audit
-          ? <ContestAudit base={base} page={audit} controls={controls} />
-          : <Leaderboard key={id} contest={{ id, title, languages, minLanguages, maxLanguages }} controls={controls} />}
+        <ToastProvider key={account.userId}>
+          {audit
+            ? <ContestAudit base={base} page={audit} controls={controls} />
+            : <Leaderboard key={id} contest={{ id, title, languages, minLanguages, maxLanguages }} controls={controls} />}
+        </ToastProvider>
       </main>
     </div>
   )

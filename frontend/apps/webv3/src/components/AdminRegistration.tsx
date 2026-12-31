@@ -4,6 +4,7 @@ import { Button, Flash, formFooter, PageHeader, usePaperForm, useStore, useToast
 import { useId, useState } from 'react'
 import { registrationImpact, useUpdateRegistration } from '../lib/admin-moderation'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
+import { AdminDetail } from './AdminListDetail'
 import { RegistrationLanguages } from './RegistrationLanguages'
 
 export type ModerationContest = { id: string; title: string; languages: string[] | null; minLanguages: number; maxLanguages?: number }
@@ -50,7 +51,7 @@ export function AdminRegistration({ contest, user, languages, close }: {
     enabled && !preview.isError && !preview.isFetching && preview.data?.kind === 'found' ? preview.data.data : undefined
 
   return (
-    <>
+    <AdminDetail label="Registration">
       <PageHeader title="Update registration" lead={`${user.display_name} · ${contest.title}`} />
       <form.AppForm>
         <form.Form className="grid max-w-form gap-5" aria-busy={pending}>
@@ -76,6 +77,6 @@ export function AdminRegistration({ contest, user, languages, close }: {
           </div>
         </form.Form>
       </form.AppForm>
-    </>
+    </AdminDetail>
   )
 }

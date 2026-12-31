@@ -246,6 +246,8 @@ test('entering the admin from the site shows the admin frame while it loads', as
   await page.getByRole('button', { name: 'Dev Admin', exact: true }).click()
   const menu = page.getByRole('menu')
   await menu.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
+  // Keep the exit transition running when the admin loading frame replaces the site.
+  await menu.evaluate(element => element.style.setProperty('transition-duration', '1s', 'important'))
   await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
   await expect(menu, 'the account menu has closed').toHaveCount(0)
   await expect(page.getByRole('main').getByText('Loading admin…'), 'the content column says what is loading').toBeVisible()

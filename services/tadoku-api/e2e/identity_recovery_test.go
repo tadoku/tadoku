@@ -225,6 +225,9 @@ func TestIdentityRecoveryConcurrentConsumption(t *testing.T) {
 				if response.Header().Get("Set-Cookie") != "" {
 					signedIn++
 					requireIdentityStatus(t, response, http.StatusSeeOther)
+					if response.Header().Get("Location") != recoveryLocation(t, s, "identity-a") {
+						t.Fatal("winning request did not open the tenant's Settings Password editor")
+					}
 					continue
 				}
 				requireInvalidRecoveryLink(t, s, "identity-a", response, "")

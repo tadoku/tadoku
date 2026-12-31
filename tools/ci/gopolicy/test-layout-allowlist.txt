@@ -68,7 +68,6 @@ services/tadoku-api/features/email/email_service_test.go
 services/tadoku-api/features/email/templates_test.go
 services/tadoku-api/features/identity/identity_device_test.go
 services/tadoku-api/features/identity/identity_read_service_test.go
-services/tadoku-api/features/identity/identity_recovery_service_test.go
 services/tadoku-api/features/identity/identity_repository_test.go
 services/tadoku-api/features/identity/identity_service_test.go
 services/tadoku-api/features/identity/identity_usability_repository_test.go

@@ -105,7 +105,7 @@ STEPS = {
     "build-frontend-webv3.yaml gate: Deploy the gate's branch while preparing the browser tests @f6685f48": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Run the suite against the candidate @54ed27ad": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Check that the development base served the candidate throughout @9c6d8241": "ci-only: main only",
-    "build-frontend-webv3.yaml gate: Request cleanup of the gate's branch @e03e4379": "ci-only: main only",
+    "build-frontend-webv3.yaml gate: Request cleanup of the gate's branch @c693634c": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Decide @b57ccb7d": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Tag the tested digest prod @f7dc04e9": "ci-only: main only",
     "build-frontend-webv3.yaml promote: Verify the prod tag and wait for Webv3 to serve the tested image @9f99d2e9": "ci-only: main only",

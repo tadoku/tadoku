@@ -335,8 +335,8 @@ jobs:
           DEPLOYED: ${{ steps.deploy.outcome == 'success' }}
         run: |
           if [[ $DEPLOYED == true ]]; then
-            # Allow two 3s log reads per lane.
-            timeout "$((30 + 6 * GATE_LANES))" scripts/webv3-release-gate.sh handoff "$EVIDENCE"
+            # 3s each for deployment and two logs.
+            timeout "$((30 + 9 * GATE_LANES))" scripts/webv3-release-gate.sh handoff "$EVIDENCE"
           else
             scripts/webv3-release-gate.sh down "$EVIDENCE"
           fi

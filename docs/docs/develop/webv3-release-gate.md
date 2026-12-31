@@ -140,6 +140,10 @@ pod's UID, readiness and restart count. If the suite starts but fails or
 writes no verdict, the gate also requests timings since the start of that
 lane's suite, before asking Devboard to remove the branch.
 
+- `base-at-failure.json` records the Webv3 deployment generation and image
+  digest at cleanup. `changed` says whether either differs from
+  `base-before.json`. A failed read writes `null`. This snapshot cannot
+  identify which image answered a particular request.
 - `api-timings.json` records completion times and durations in nanoseconds
   for branch API requests.
 - `webv3-timings.json` records the same fields for the development base's

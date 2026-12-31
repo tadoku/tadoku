@@ -21,7 +21,7 @@ function matches(typed: string, email: string) {
 }
 
 export function DeleteAccount({ search }: { readonly search: AccountSearch }) {
-  const { origin, webUrl, session } = useIdentity()
+  const { origin, appUrl, session } = useIdentity()
   const next = continuation(search.return_to, origin)
   const { form, formProps, fieldId, pending, problem } = useAccountForm({
     operation: 'delete-account',
@@ -44,7 +44,7 @@ export function DeleteAccount({ search }: { readonly search: AccountSearch }) {
       <div className="grid gap-4 *:m-0 *:leading-170 mb-7">
         <p>Deleting your account removes your sign-in, your logs outside finished contests and your registrations in running contests.</p>
         <p>Finished contests keep your scores as “Deleted participant”. Contests you organize continue under “Deleted organizer”.</p>
-        <p><a href={`${webUrl}/profile/${account.id}/updates`}>Export your logs first</a> if you want to keep a copy.</p>
+        <p><a href={`${appUrl}/profile/${account.id}/updates`}>Export your logs first</a> if you want to keep a copy.</p>
       </div>
       <form.AppForm>
         <form.Form {...formProps} className="grid min-w-0 gap-5">

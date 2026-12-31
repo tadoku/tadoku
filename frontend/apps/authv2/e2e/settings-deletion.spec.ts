@@ -147,7 +147,8 @@ test('Settings links quietly to the delete page, and guests log in before it', a
 })
 
 test('a hydrated deletion waits for the address, ends the session and lands on /deleted', async ({ browser }, testInfo) => {
-  const { main } = origins(testInfo)
+  const { authv2, main } = origins(testInfo)
+  const app = authv2.includes('.account.') ? authv2.replace('.account.', '.next.') : main
   // The API lowercases one character at a time: Σ to σ even where JavaScript would write a final ς, and İ to i.
   const account = disposable('w2-delete-iοσ')
   const page = await newPage(browser, testInfo, { viewport: { width: 1280, height: 900 } })
@@ -165,8 +166,9 @@ test('a hydrated deletion waits for the address, ends the session and lands on /
   await expect(field).toHaveAttribute('spellcheck', 'false')
   const signedIn = await sessionAccount(page, testInfo)
   expect(signedIn).not.toBeNull()
+  await expect(page.getByRole('banner').getByRole('link', { name: /Tadoku/ })).toHaveAttribute('href', app)
   await expect(page.getByRole('link', { name: /export your logs/i }))
-    .toHaveAttribute('href', `${main}/profile/${signedIn?.id}/updates`)
+    .toHaveAttribute('href', `${app}/profile/${signedIn?.id}/updates`)
 
   // Before hydration the native form must stay usable; once hydrated it waits for a matching address.
   const scripts = await holdScripts(page)

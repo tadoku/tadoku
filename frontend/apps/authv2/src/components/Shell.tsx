@@ -24,7 +24,7 @@ export function Shell({ identity, children }: { readonly identity: Identity; rea
               Account
             </span>
           </>}
-          brandHref={identity.webUrl}
+          brandHref={identity.appUrl}
           navigation={[]}
           mobileNavigation={false}
           actions={account ? (

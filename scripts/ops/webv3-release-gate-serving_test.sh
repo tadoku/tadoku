@@ -27,7 +27,7 @@ class Site(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             if case == 'binary' and checks <= 2:
-                self.wfile.write(b'\x1f\x8b\x08\x00' if checks == 1 else b'1\x0023\n')
+                self.wfile.write(b'\x00' * 300_000 if checks == 1 else b'1\x0023\n')
                 return
             self.wfile.write(b'122\n' if case == 'stale' or (case == 'gap' and checks == 1) else b'123\n')
         elif self.path == '/healthz':

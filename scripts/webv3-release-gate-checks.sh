@@ -70,8 +70,9 @@ serving() {
 
   # The first render stalled for 33 seconds after readiness passed (#3643). Require 40 seconds of good samples.
   for ((attempt = 1; attempt <= 60; attempt++)); do
-    if curl -sS --max-time 2 -H 'Cache-Control: no-cache' -w '%{http_code}' "$base/webv3-release.txt" |
-      cmp -s - <(printf '%s\n200' "$marker") &&
+    # Bash drops NULs in command substitution. Replace each with a byte that cannot match a numeric marker.
+    if response=$(curl -sS --max-time 2 -H 'Cache-Control: no-cache' -w '%{http_code}' "$base/webv3-release.txt" | tr '\000' '?') &&
+      [[ $response == "$marker"$'\n200' ]] &&
       response=$(curl -sS --max-time 2 -w '%{http_code}' "$base/healthz") && [[ $response == $'ok\n200' ]] &&
       response=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "$base$guest") &&
       [[ $response == '307 https://account.tadoku.app/login?'* ]]; then

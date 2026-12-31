@@ -58,7 +58,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           isLoading={navigating}
           currentPath={currentPath}
           renderLink={renderLink}
-          actions={<div className="flex min-w-0 items-center justify-end gap-3 sm:ms-4 max-md:flex-wrap max-md:max-w-account-label max-md:gap-1.5 max-md:text-fine"><AccountActions viewer={viewer} /></div>}
+          actions={
+            <div className="flex min-w-0 items-center justify-end gap-3 sm:ms-4 max-md:flex-wrap max-md:max-w-account-label max-md:gap-1.5 max-md:text-fine">
+              {/* Unmount the menu portal before the admin loading frame can suspend its exit animation. */}
+              <AccountActions key={currentPath === links.admin ? 'admin' : 'site'} viewer={viewer} />
+            </div>
+          }
           // A long account name truncates further rather than squeezing the fixed-width brand.
           classNames={{ brand: 'shrink-0', actions: 'min-w-0' }}
           mobileFooter={viewer?.status === 'signed-in' ? closeMenu => <MobileAccount viewer={viewer} closeMenu={closeMenu} /> : undefined}

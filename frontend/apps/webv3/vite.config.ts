@@ -49,6 +49,9 @@ function warmRouter(): Plugin {
   return {
     name: 'webv3:warm-router',
     apply: 'serve',
+    configEnvironment(name) {
+      if (name === 'ssr') return { dev: { preTransformRequests: true } }
+    },
     configureServer(server) {
       ssr = server.environments.ssr
     },
@@ -90,7 +93,6 @@ export default defineConfig({
       'seroval',
     ],
   },
-  environments: { ssr: { dev: { preTransformRequests: true } } },
   ssr: {
     external: ['react', 'react-dom', 'react-dom/server', 'react/jsx-runtime'],
     // Keep generated validators bundled with api-client's pinned Zod runtime.

@@ -9,6 +9,9 @@ import (
 )
 
 func scorePreviewTags(items []*string) ([]string, error) {
+	if items == nil {
+		return nil, errx.NewInvalidInputError("tags must be an array")
+	}
 	tags := make([]string, len(items))
 	for i, item := range items {
 		if item == nil {

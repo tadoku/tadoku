@@ -94,6 +94,7 @@ STEPS = {
     "build-frontend-webv3.yaml heap: Run heap check @210ec60d": "ci-only: image build",
     "build-frontend-webv3.yaml publish: Check the release inputs on main @7c51180b": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Mark the build @9abb99a1": "ci-only: main only",
+    "build-frontend-webv3.yaml publish: Push the candidate image @b2d66ebc": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Resolve the published image @2d646e34": "ci-only: main only",
     "build-frontend-webv3.yaml publish: Record the candidate @e8789e4e": "ci-only: main only",
     "build-frontend-webv3.yaml gate: Require the gate's configuration @8086e9d1": "ci-only: main only",

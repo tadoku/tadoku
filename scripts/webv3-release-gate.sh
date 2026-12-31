@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The Webv3 release gate, run by .github/workflows/build-frontend-webv3.yaml and by hand.
 #
-#   webv3-release-gate.sh deploy <sha256:digest> <evidence-dir>
+#   webv3-release-gate.sh deploy <evidence-dir>
+#   webv3-release-gate.sh await <sha256:digest> <evidence-dir>
 #   webv3-release-gate.sh test <evidence-dir>
 #   webv3-release-gate.sh verify <sha256:digest> <evidence-dir>
 #   webv3-release-gate.sh handoff <evidence-dir>  (CI only)
@@ -11,7 +12,7 @@
 #   webv3-release-gate.sh tagged <image:tag> <sha256:digest>  (reads the registry, never writes)
 #
 # Run from the repository root, on a local branch (not a detached HEAD) at the candidate's commit, with dev-cli
-# installed, the frontend dependencies installed and paper-ui built. deploy, verify, handoff and down use the
+# installed, the frontend dependencies installed and paper-ui built. deploy, await, verify, handoff and down use the
 # homelab-talos-prod context of KUBECONFIG or your default kubeconfig. test never uses the cluster and needs
 # E2E_READER_EMAIL, E2E_READER_PASSWORD, E2E_SECOND_EMAIL and E2E_SECOND_PASSWORD. The report records typed values
 # and the repository is public, so test refuses any email but the development fixtures' (reader@tadoku.app and
@@ -128,12 +129,8 @@ tenant_status() {
 # The branch runs the candidate API and worker. Webv3 comes from the base
 # because the gate cannot use kubectl exec to copy a frontend overlay.
 deploy() {
-  local candidate=$1 evidence=$2 deadline webv3 app headers route state attempt code
-  require_digest "$candidate"
+  local evidence=$1 deadline webv3 app headers route state attempt code
   use_cluster
-  deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
-  local tag_wait=${GATE_TAG_WAIT_SECONDS:-120}
-  local check_latest=$((SECONDS + tag_wait)) replacement='' previous
   # dev up can resume after an unreachable admission webhook.
   for attempt in 1 2 3; do
     code=0
@@ -153,6 +150,36 @@ deploy() {
     echo "::warning::dev up could not reach an admission webhook (attempt $attempt of 3); retrying in 30 seconds."
     sleep 30
   done
+
+  webv3="$(dev url --owner "$owner" --host next.tadoku.lab / | tail -n 1)"
+  app="$(dev url --owner "$owner" / | tail -n 1)"
+  [[ $webv3 =~ ^https://([a-z0-9-]+)\.next\.tadoku\.lab/$ ]] || fail "dev url printed '$webv3'."
+  route=${BASH_REMATCH[1]}
+  [[ $app == "https://$route.tadoku.lab/" ]] || fail "dev url printed '$app' for route $route."
+
+  deadline=$((SECONDS + 120))
+  until headers="$(curl --silent --show-error --max-time 15 --output /dev/null --dump-header - "$webv3")" &&
+    grep -qixF "x-dev-backend: $base_backend"$'\r' <<<"$headers" &&
+    grep -qixF "x-dev-selected: $route"$'\r' <<<"$headers"; do
+    if ((SECONDS >= deadline)); then
+      fail "$webv3 is not served by the development base for route $route."
+    fi
+    sleep 5
+  done
+  printf 'ROUTE=%s\nWEBV3_BASE_URL=%s\nTADOKU_API_URL=%sapi/internal\n' "$route" "${webv3%/}" "$app" >"$evidence/route.env"
+  cat "$evidence/route.env"
+
+  kubectl --context "$context" -n tdk-dev-frontend-auth rollout status deployment/frontend-authv2 --timeout=120s
+}
+
+await_base() {
+  local candidate=$1 evidence=$2 deadline route state
+  require_digest "$candidate"
+  use_cluster
+  route=$(sed -n 's/^ROUTE=//p' "$evidence/route.env")
+  deadline=$((SECONDS + ${GATE_BASE_WAIT_SECONDS:-1200}))
+  local tag_wait=${GATE_TAG_WAIT_SECONDS:-120}
+  local check_latest=$((SECONDS + tag_wait)) replacement='' previous
   until state="$(base_state "$candidate")" && jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null; do
     if ((SECONDS >= deadline)); then
       fail "The development base never settled on $candidate: ${state:-unreadable}"
@@ -176,30 +203,7 @@ deploy() {
   done
   echo "The development base runs $candidate."
 
-  webv3="$(dev url --owner "$owner" --host next.tadoku.lab / | tail -n 1)"
-  app="$(dev url --owner "$owner" / | tail -n 1)"
-  [[ $webv3 =~ ^https://([a-z0-9-]+)\.next\.tadoku\.lab/$ ]] || fail "dev url printed '$webv3'."
-  route=${BASH_REMATCH[1]}
-  [[ $app == "https://$route.tadoku.lab/" ]] || fail "dev url printed '$app' for route $route."
-
-  deadline=$((SECONDS + 120))
-  until headers="$(curl --silent --show-error --max-time 15 --output /dev/null --dump-header - "$webv3")" &&
-    grep -qixF "x-dev-backend: $base_backend"$'\r' <<<"$headers" &&
-    grep -qixF "x-dev-selected: $route"$'\r' <<<"$headers"; do
-    if ((SECONDS >= deadline)); then
-      fail "$webv3 is not served by the development base for route $route."
-    fi
-    sleep 5
-  done
-  printf 'ROUTE=%s\nWEBV3_BASE_URL=%s\nTADOKU_API_URL=%sapi/internal\n' "$route" "${webv3%/}" "$app" >"$evidence/route.env"
-  cat "$evidence/route.env"
-
-  kubectl --context "$context" -n tdk-dev-frontend-auth rollout status deployment/frontend-authv2 --timeout=120s
-
-  # verify requires these exact pods after the suite, so no rollout can come and go unseen.
-  state="$(base_state "$candidate")"
-  jq -e --arg c "$candidate" '.settled and .digest == $c' <<<"$state" >/dev/null ||
-    fail "The development base moved off $candidate while the route was checked: $state"
+  # verify requires these exact pods after the suite.
   jq . <<<"$state" | tee "$evidence/base-before.json"
   api_snapshot "$route" "$evidence/api-before.json"
 }
@@ -333,7 +337,7 @@ handoff() {
 # once; verify writes tested_digest only after every lane passed.
 lanes=${GATE_LANES:-1}
 [[ $lanes =~ ^[1-9]$ ]] || fail "Invalid GATE_LANES: expected 1 to 9."
-if ((lanes > 1)) && [[ ${1:-} =~ ^(deploy|test|verify|handoff|down)$ ]]; then
+if ((lanes > 1)) && [[ ${1:-} =~ ^(deploy|await|test|verify|handoff|down)$ ]]; then
   [[ ${GATE_SHARD:-} =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] && ((BASH_REMATCH[1] <= BASH_REMATCH[2])) ||
     fail "Invalid GATE_SHARD: expected i/n with 1 <= i <= n."
   shards=()
@@ -361,12 +365,12 @@ if ((lanes > 1)) && [[ ${1:-} =~ ^(deploy|test|verify|handoff|down)$ ]]; then
       [[ -z ${GITHUB_OUTPUT:-} ]] || echo "tested_digest=$2" >>"$GITHUB_OUTPUT"
       ;;
     *)
-      # deploy stops at the first failed lane; handoff and down still clean up the others.
+      # deploy and await stop at the first failed lane; handoff and down still clean up the others.
       for shard in "${shards[@]}"; do
         git switch -q -C "webv3-gate-${shard%/*}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
         mkdir -p "$dir/${shard%/*}"
         GATE_LANES=1 GATE_SHARD=$shard "$self" "${@:1:$#-1}" "$dir/${shard%/*}" || status=$?
-        [[ $1 != deploy ]] || ((status == 0)) || exit "$status"
+        [[ $1 != deploy && $1 != await ]] || ((status == 0)) || exit "$status"
       done
       ;;
   esac
@@ -376,7 +380,8 @@ fi
 case ${1:-} in
   -h | --help) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0" ;;
   preflight) preflight ;;
-  deploy) deploy "$2" "$3" ;;
+  deploy) deploy "$2" ;;
+  await) await_base "$2" "$3" ;;
   test) test_suite "$2" ;;
   verify) verify "$2" "$3" ;;
   handoff) handoff "$2" ;;
@@ -386,5 +391,5 @@ case ${1:-} in
     use_cluster
     dev down --owner "$owner" 2>&1 | tee "$2/dev-down.log"
     ;;
-  *) fail "Usage: webv3-release-gate.sh deploy|verify <sha256:digest> <evidence-dir>, test|handoff|down <evidence-dir>, tagged <image:tag> <sha256:digest>, serving <image@digest>, or preflight; see --help" ;;
+  *) fail "Usage: webv3-release-gate.sh await|verify <sha256:digest> <evidence-dir>, deploy|test|handoff|down <evidence-dir>, tagged <image:tag> <sha256:digest>, serving <image@digest>, or preflight; see --help" ;;
 esac

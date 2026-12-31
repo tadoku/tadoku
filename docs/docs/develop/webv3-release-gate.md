@@ -28,8 +28,16 @@ check. Run the workflow on main with `rebuild` on, `dry_run` off and
 
 ## Development image pin
 
-After publishing a new candidate, the first private gate shard sends a
-signed package notice to Image Updater after checkout. The optional
+While publish builds, each gate job prepares its browsers and runs
+`deploy` for both lanes, including the route and Authv2 checks. Once this
+attempt lists a successful publish, the gate reads the mode and digest
+from the run's `webv3-candidate` artifact. **Re-run failed jobs** reuses
+the successful publish and its artifact. After seven days the artifact
+expires. Re-run all jobs to replace it.
+A failed publish blocks the gate. A handoff skips testing. Both trigger cleanup.
+
+For a new build, the first shard immediately sends a signed package notice
+to Image Updater, even if deployment is still running. The optional
 `/run/secrets/webv3-image-hook/ghcr` key belongs to this runner pool.
 The updater reads the current `latest` digest from GHCR. Its Git push
 fails when a Tadoku merge lands at the same moment, and only its regular
@@ -40,8 +48,8 @@ background. `notice.log` in the shard's evidence records each attempt. The
 regular poll still covers a missing key or an unreachable updater.
 
 Rechecks and dry runs do not notify. An accepted notice never passes the
-gate. Every shard still waits for the candidate on the development pods
-and verifies the same pods after the browser suite.
+gate. After deployment, `await` records the settled candidate pods for
+each lane. The gate verifies the same pods after the browser suite.
 
 ## Production tag and rollout checks
 

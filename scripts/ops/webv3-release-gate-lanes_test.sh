@@ -113,7 +113,15 @@ cp "$root/scripts/ops/testdata/webv3-release-gate/kubectl" "$STUB/deploy-bin/kub
 cat >"$STUB/deploy-bin/dev" <<EOF
 #!/usr/bin/env bash
 case "\$*" in
-  up*) touch "$STUB/dev-up"; echo up >>"$STUB/dev-up-calls" ;;
+  up*) touch "$STUB/dev-up"; echo up >>"$STUB/dev-up-calls"
+    if [[ -n \${FAIL_DEPLOY:-} ]]; then
+      for _ in {1..100}; do [[ -f "$STUB/installing" ]] && exit 7; /bin/sleep 0.02; done
+      exit 8
+    fi
+    if [[ -n \${WAIT_FOR_NOTICE:-} ]]; then
+      for _ in {1..100}; do [[ -s "$STUB/notice" ]] && exit 0; /bin/sleep 0.02; done
+      echo 'No notice during dev up' >&2; exit 1
+    fi ;;
   down*) cat "$STUB/branch" >>"$STUB/dev-down-calls" ;;
   *next.tadoku.lab*) echo https://r1.next.tadoku.lab/ ;;
   url*) echo https://r1.tadoku.lab/ ;;
@@ -145,17 +153,26 @@ touch "$STUB/waited"
 EOF
 chmod +x "$STUB/deploy-bin"/*
 cluster() {
-  rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/switched" "$STUB/dev-down-calls" "$STUB/waited"
+  rm -f "$STUB/switched" "$STUB/dev-down-calls" "$STUB/waited"
+  if [[ $1 == deploy ]]; then rm -f "$STUB/dev-up" "$STUB/dev-up-calls"; fi
   echo "${base_digest:-$candidate}" >"$STUB/settles-on"
-  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=5 lanes "$tool" "$@"
+  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=${GATE_BASE_WAIT_SECONDS:-5} lanes "$tool" "$@"
 }
 branches() { diff -u <(printf 'webv3-gate-3-7-1\nwebv3-gate-4-7-1\n') "$1"; }
-check "deploy starts both lanes" prints "The development base runs $candidate" cluster deploy "$candidate" "$STUB/deploy"
+base_digest=sha256:$(printf '%064d' 2) GATE_BASE_WAIT_SECONDS=0 \
+  check "deploy starts both lanes while the old image is still running" cluster deploy "$STUB/deploy"
+check "deploy leaves the initial snapshot for await" test ! -f "$STUB/deploy/3/base-before.json"
 check "one dev up for each lane" test "$(wc -l <"$STUB/dev-up-calls")" = 2
 check "on each lane's branch" branches "$STUB/switched"
 check "with each lane's route" test -s "$STUB/deploy/3/route.env" -a -s "$STUB/deploy/4/route.env"
+check "await records both lanes" prints "The development base runs $candidate" cluster await "$candidate" "$STUB/deploy"
+for shard in 3 4; do
+  check "lane $shard recorded the settled candidate" jq -e --arg c "$candidate" '.settled and .digest == $c' "$STUB/deploy/$shard/base-before.json"
+done
 check "down tears down both lanes" cluster down "$STUB/deploy"
 check "on each lane's branch" branches "$STUB/dev-down-calls"
+
+. "$root/scripts/ops/testdata/webv3-release-gate/publish.sh"
 
 # The base lags for two polls, so latest can change before the base catches up.
 echo '{"schemaVersion":2,"manifests":[]}' >"$STUB/base"
@@ -163,16 +180,17 @@ echo '{"schemaVersion":2,"manifests":[],"annotations":{}}' >"$STUB/current"
 base_digest="sha256:$(sha256sum "$STUB/base" | cut -d' ' -f1)"
 candidate="sha256:$(sha256sum "$STUB/current" | cut -d' ' -f1)"
 export LATEST=base GATE_TAG_WAIT_SECONDS=0
-retry() { ATTEMPT=2 cluster deploy "$candidate" "$STUB/retry"; }
+ATTEMPT=2 check "deploy the retry" cluster deploy "$STUB/retry"
+retry() { ATTEMPT=2 cluster await "$candidate" "$STUB/retry"; }
 check "a retry stops when latest has replaced its candidate on the base" says "superseded" retry
-check "the obsolete retry never starts the second lane" test "$(wc -l <"$STUB/dev-up-calls")" = 1
+check "the obsolete retry stops on its first lane" test "$(wc -l <"$STUB/switched")" = 1
 ATTEMPT=2 check "cleanup after supersession" cluster down "$STUB/retry"
 check "cleanup targets both retry branches" diff -u <(printf 'webv3-gate-3-7-2\nwebv3-gate-4-7-2\n') "$STUB/dev-down-calls"
 LATEST=current check "a retry waits for the base to catch up to latest" prints "Waiting for the development base" retry
 NEXT_LATEST=current check "a stale first read of latest does not stop a current retry" prints "The development base runs $candidate" retry
 REGISTRY_STATUS=1 check "a failed registry read cannot supersede a retry" prints "Waiting for the development base" retry
 GATE_TAG_WAIT_SECONDS=120 check "a retry allows time for latest to propagate" prints "Waiting for the development base" retry
-check "a first attempt waits out a stale tag" prints "Waiting for the development base" cluster deploy "$candidate" "$STUB/first"
+check "a first attempt waits out a stale tag" prints "Waiting for the development base" cluster await "$candidate" "$STUB/deploy"
 
 if ((failures)); then
   echo "$failures webv3-release-gate lane checks failed" >&2

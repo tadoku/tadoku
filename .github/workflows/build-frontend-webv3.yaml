@@ -40,6 +40,7 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate*"
       - ".github/actions/webv3-dev-cli/action.yml"
+      - ".github/actions/webv3-candidate/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
@@ -68,6 +69,7 @@ on:
       - "frontend/.dockerignore"
       - "scripts/webv3-release-gate*"
       - ".github/actions/webv3-dev-cli/action.yml"
+      - ".github/actions/webv3-candidate/action.yml"
       - ".github/workflows/build-frontend-webv3.yaml"
       - ".github/workflows/build-frontend-webv3-called-check.yaml"
       - ".github/workflows/build-frontend-webv3-called-heap.yaml"
@@ -195,27 +197,30 @@ jobs:
             echo "- Source: \`${GITHUB_SHA}\`"
             echo "- Digest: \`${DIGEST}\`"
           } >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/webv3-candidate
+        env:
+          MODE: ${{ steps.current.outputs.mode }}
+          DIGEST: ${{ steps.image.outputs.digest || steps.published.outputs.digest }}
 
   gate:
-    if: needs.publish.outputs.mode != 'handoff'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     name: webv3 / release gate ${{ matrix.shard }}
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    needs: publish
     # This private pool admits only this workflow on main. See docs/docs/develop/webv3-release-gate.md.
     runs-on: tadoku-release-gate
     timeout-minutes: 100
     permissions:
       contents: read
+      actions: read
     outputs:
       tested_digest: ${{ steps.verify.outputs.tested_digest }}
     env:
       BAZELISK_HOME: /home/runner/bazelisk
       GATE_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       GATE_LANES: 2
-      CANDIDATE: ${{ needs.publish.outputs.digest }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
       GATE_FORCE_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_failure }}
       NODE_EXTRA_CA_CERTS: /usr/local/share/ca-certificates/lab-root-ca.crt
@@ -243,13 +248,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Notify Image Updater
-        env:
-          MODE: ${{ needs.publish.outputs.mode }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$EVIDENCE"
-          timeout 120 /home/runner/externals/node24/bin/node frontend/scripts/notify-webv3-image.mjs &>"$EVIDENCE/notice.log" &
       # dev-cli derives the route from the owner and the local branch name and refuses a detached HEAD.
       - name: Name the gate's branch
         run: |
@@ -285,30 +283,19 @@ jobs:
       - name: Deploy the gate's branch while preparing the browser tests
         id: deploy
         timeout-minutes: 35
-        shell: bash
-        run: |
-          mkdir -p "$EVIDENCE"
-          set -m  # Isolate pnpm and its children.
-          (
-            cd frontend
-            pnpm install --frozen-lockfile --filter frontend --filter webv3...
-            pnpm --filter paper-ui build:no-dts
-            pnpm --filter webv3 exec playwright install chromium webkit
-          ) &
-          setup=$!
-          set +m
-          if KUBECONFIG=/run/secrets/tadoku-release-gate/kubeconfig \
-            scripts/webv3-release-gate.sh deploy "$CANDIDATE" "$EVIDENCE"; then
-            wait "$setup" || { rc=$?; echo "::error::Browser setup failed ($rc)"; exit "$rc"; }
-          else
-            rc=$?
-            echo "::error::Gate deployment failed ($rc)"
-            kill -KILL -- "-$setup" 2>/dev/null || true
-            wait "$setup" || true
-            exit "$rc"
-          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
+        run: scripts/webv3-release-gate-prepare.sh
+      - name: Wait for the development base to serve the candidate
+        id: await
+        if: env.MODE != 'handoff'
+        env:
+          KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
+        run: scripts/webv3-release-gate.sh await "$CANDIDATE" "$EVIDENCE"
       - name: Run the suite against the candidate
         id: test
+        if: env.MODE != 'handoff'
         timeout-minutes: 30
         run: |
           while IFS= read -r line; do
@@ -319,6 +306,7 @@ jobs:
           scripts/webv3-release-gate.sh test "$EVIDENCE"
       - name: Check that the development base served the candidate throughout
         id: verify
+        if: env.MODE != 'handoff'
         timeout-minutes: 5
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
@@ -330,7 +318,7 @@ jobs:
         timeout-minutes: 15
         env:
           KUBECONFIG: /run/secrets/tadoku-release-gate/kubeconfig
-          DEPLOYED: ${{ steps.deploy.outcome == 'success' }}
+          DEPLOYED: ${{ steps.deploy.outcome == 'success' && env.MODE != 'handoff' }}
         run: |
           if [[ $DEPLOYED == true ]]; then
             # Allow two 3s log reads per lane.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E test for scripts/webv3-release-gate.sh's deploy, test, preflight, verify and tagged commands. pnpm is a stand-in that writes a
+# E2E test for scripts/webv3-release-gate.sh's deploy, await, test, preflight, verify and tagged commands. pnpm is a stand-in that writes a
 # Playwright report; certutil, openssl and curl are real, against a throwaway NSS database and a loopback TLS server.
 set -euo pipefail
 
@@ -216,18 +216,22 @@ chmod +x "$STUB/deploy-bin/kubectl" "$STUB/deploy-bin/dev" "$STUB/deploy-bin/cur
 ln -s "$(type -P true)" "$STUB/deploy-bin/sleep"
 deploy() {
   rm -f "$STUB/dev-up" "$STUB/dev-up-calls" "$STUB/fail-read" "$STUB/deploy"/dev-up*.log
+  PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' "$tool" deploy "$STUB/deploy"
+}
+await_base() {
   if [[ -n ${2:-} ]]; then echo "$2" >"$STUB/fail-read"; fi
   echo "$1" >"$STUB/settles-on"
   PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GATE_BASE_WAIT_SECONDS=${3:-0} \
-    "$tool" deploy "$candidate" "$STUB/deploy"
+    "$tool" await "$candidate" "$STUB/deploy"
 }
 touch "$STUB/auth-rolling"
-check "deploy refuses an unfinished account rollout" says "account rollout timed out" deploy "$candidate"
+check "deploy refuses an unfinished account rollout" says "account rollout timed out" deploy
 rm "$STUB/auth-rolling"
 echo '{"items":[{"metadata":{"uid":"first"},"status":{"conditions":[{"type":"Ready","status":"True"}],
   "containerStatuses":[{"name":"sidecar","restartCount":9},{"name":"tadoku-api","restartCount":0,"message":"private"}]}}]}' >"$STUB/api"
-check "deploy starts the branch before the base settles" prints "The development base runs $candidate" deploy "$candidate"
-check "deploy saves only branch API pod evidence" jq -e '. == [{"uid":"first","ready":true,"restarts":0}]' "$STUB/deploy/api-before.json"
+check "deploy starts the branch before the base settles" deploy
+check "await records the candidate" prints "The development base runs $candidate" await_base "$candidate"
+check "await saves only branch API pod evidence" jq -e '. == [{"uid":"first","ready":true,"restarts":0}]' "$STUB/deploy/api-before.json"
 mkdir "$STUB/handoff"
 echo 'ROUTE=gha-webv3-gate-1-2-abcdef01' >"$STUB/handoff/route.env"
 printf '#!/bin/sh\necho webv3-gate-1-2-3\n' >"$STUB/deploy-bin/git"
@@ -256,7 +260,7 @@ rm "$STUB/deploy-bin/git"
 tenant_failure() {
   local out code=0
   echo "$1" >"$STUB/jobs"
-  out=$(deploy "$candidate" 2>&1) || code=$?
+  out=$(deploy 2>&1) || code=$?
   rm "$STUB/jobs"
   [[ $code == 7 && $out == *'task tenant did not complete'* && $out == *"$2"* && $out != *private* ]] &&
     dev_up_ran 1
@@ -265,7 +269,7 @@ dev_up_ran() { [[ $(wc -l <"$STUB/dev-up-calls") == "$1" ]]; }
 webhook_outage() {
   local out code=0
   echo "$1" >"$STUB/webhook-outage"
-  out=$(deploy "$candidate" 2>&1) || code=$?
+  out=$(deploy 2>&1) || code=$?
   rm "$STUB/webhook-outage"
   [[ $code == "$2" && $out == *'failed calling webhook'* && $out == *"$3"* ]] && dev_up_ran "$4" ||
     { echo "exit $code after $(wc -l <"$STUB/dev-up-calls") dev up calls: $out"; return 1; }
@@ -276,19 +280,19 @@ check "pending setup reports active jobs without a failure" tenant_failure \
 check "a failed tenant reports only safe reasons" tenant_failure \
   '{"items":[{"status":{"failed":1,"conditions":[{"type":"Failed","status":"True","reason":"DeadlineExceeded","message":"private"},{"type":"FailureTarget","status":"True","reason":"private"}]}}]}' \
   'DeadlineExceeded'
-check "deploy rides out an admission webhook outage that ends" webhook_outage 1 0 "The development base runs $candidate" 2
+check "deploy rides out an admission webhook outage that ends" webhook_outage 1 0 "ROUTE=r1" 2
 check "deploy keeps the failed attempt after recovery" grep -q 'failed calling webhook' "$STUB/deploy/dev-up-failed-1.log"
 check "deploy retries after a warning and gives up after three webhook failures" webhook_outage 99 1 'Gave up' 3
 check "deploy keeps the warning from the second attempt" grep -q 'Warning:' "$STUB/deploy/dev-up-failed-2.log"
 check "the last failure stays in dev-up.log" grep -q 'failed calling webhook' "$STUB/deploy/dev-up.log"
-check "deploy refuses a base that settles on another image" says "never settled on $candidate" \
-  deploy "sha256:$(printf '%064d' 3)"
+check "await refuses a base that settles on another image" says "never settled on $candidate" \
+  await_base "sha256:$(printf '%064d' 3)"
 
 for resource in deployment pods; do
-  check "deploy rejects valid JSON from a failed $resource read" says "never settled on $candidate: unreadable" \
-    deploy "$candidate" "$resource"
-  check "deploy retries a failed $resource read" prints "Waiting for the development base" \
-    deploy "$candidate" "$resource" 30
+  check "await rejects valid JSON from a failed $resource read" says "never settled on $candidate: unreadable" \
+    await_base "$candidate" "$resource"
+  check "await retries a failed $resource read" prints "Waiting for the development base" \
+    await_base "$candidate" "$resource" 30
 done
 
 . "$root/scripts/ops/testdata/webv3-release-gate/rebuild.sh"

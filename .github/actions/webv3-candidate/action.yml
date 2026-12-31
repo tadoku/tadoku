@@ -1,0 +1,14 @@
+name: Share the Webv3 candidate
+description: Give concurrent gate jobs the publisher's mode and digest, including an empty digest on handoff.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: jq -n --arg mode "$MODE" --arg digest "$DIGEST" '{mode:$mode,digest:$digest}' >"$RUNNER_TEMP/candidate.json"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: webv3-candidate
+        path: ${{ runner.temp }}/candidate.json
+        overwrite: true
+        retention-days: 7
+        if-no-files-found: error

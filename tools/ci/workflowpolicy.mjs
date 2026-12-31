@@ -223,7 +223,7 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
   const decided = steps(promote).findIndex(
     (s) => !s.if && !s['continue-on-error'] && text(s.run).includes('if [[ $CHECK != success || $HEAP != success ]]; then') && /\$GATE != success\b/.test(text(s.run)) && /\$TESTED != "\$CANDIDATE"/.test(text(s.run)) && /^\s*exit 1\b/m.test(text(s.run)),
   )
-  // Every gate step up to the one that outputs tested_digest must fail the job when it fails.
+  // Only a handoff skips the suite.
   const gate = wf.jobs.gate ?? {}
   const last = steps(gate).findIndex((s) => s.id === 'verify')
   // tested_digest comes only from the verify step, which only webv3-release-gate.sh verify writes, through the gate's
@@ -239,9 +239,9 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
     fail('build-frontend-webv3.yaml gate', 'ops-10', 'wire tested_digest only from step verify (scripts/webv3-release-gate.sh verify) through the gate output into TESTED')
   }
   const lenient = (x) => x['continue-on-error'] || /\b(always|failure|cancelled)\(/.test(condition(x.if))
-  const swallowed = (st) => st.if || st['continue-on-error'] || /webv3-release-gate\.sh.*\|\|/.test(script(st))
+  const swallowed = (st) => (st.if && !(['await', 'test', 'verify'].includes(st.id) && st.if === "env.MODE != 'handoff'")) || st['continue-on-error'] || /webv3-release-gate\.sh.*\|\|/.test(script(st))
   if (last < 0 || lenient(gate) || steps(gate).slice(0, last + 1).some(swallowed)) {
-    fail('build-frontend-webv3.yaml gate', 'ops-10', 'output tested_digest from a step, and let no step up to it be skipped or continue after a failure')
+    fail('build-frontend-webv3.yaml gate', 'ops-10', 'require every gate step through verify unless handing off')
   }
   if (!steps(promote).some((st) => pushes(st) && PROD_TAG.test(script(st) + text(st.with)))) {
     fail('build-frontend-webv3.yaml promote', 'ops-10', 'tag prod in promote with a literal :prod, so this check can see it')
@@ -271,7 +271,7 @@ checkBuildPaths({ workflows, fail, jobs, steps, script, requires, mainOnlyIf })
 {
   const wf = workflows['build-frontend-webv3.yaml']
   if (wf?.jobs?.gate && (!mainOnly(wf, 'gate') || triggers(wf).includes('pull_request_target'))) {
-    fail('build-frontend-webv3.yaml gate', 'ops-145', `run only on main: needs a job whose if has ${MAIN}, with no status function`)
+    fail('build-frontend-webv3.yaml gate', 'ops-145', `run only on main: require ${MAIN}`)
   }
   const own = (ref) => ref === undefined || /^\$\{\{\s*github\.sha\s*\}\}$/.test(ref)
   if (steps(wf?.jobs?.gate ?? {}).some((st) => /^actions\/checkout@/.test(st.uses ?? '') && !own(st.with?.ref))) {

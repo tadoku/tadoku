@@ -26,8 +26,8 @@ case "$*" in
 esac
 CURL
   local -x RUNNING=$old
-  REQUESTED=$old check "an outdated pod spec fails" says "never settled" deploy "$candidate"
-  check "deploy accepts an attestation-only rebuild" prints "The development base runs $candidate" deploy "$candidate"
+  REQUESTED=$old check "an outdated pod spec fails" says "never settled" await_base "$candidate"
+  check "await accepts an attestation-only rebuild" prints "The development base runs $candidate" await_base "$candidate"
   echo '{"passed":true}' >"$STUB/deploy/suite.json"
   verify_rebuild() {
     PATH="$STUB/deploy-bin:$PATH" KUBECONFIG='' GITHUB_OUTPUT="$STUB/promote" "$tool" verify "$candidate" "$STUB/deploy"
@@ -37,10 +37,10 @@ CURL
   RUNNING=$candidate check "a changed image ID still fails" says "base changed" verify_rebuild
   POD_UID=b check "replacing the pod still fails" says "base changed" verify_rebuild
   RUNNING=$different
-  check "a different executable image fails" says "never settled" deploy "$candidate"
+  check "a different executable image fails" says "never settled" await_base "$candidate"
   rm "$STUB/$different"
-  check "an unavailable index fails" says "never settled" deploy "$candidate"
+  check "an unavailable index fails" says "never settled" await_base "$candidate"
   cp "$STUB/$old" "$STUB/$different"
-  check "an index with the wrong checksum fails" says "never settled" deploy "$candidate"
+  check "an index with the wrong checksum fails" says "never settled" await_base "$candidate"
 }
 rebuild_cases

@@ -39,7 +39,7 @@ STEPS = {
     "build-bazel.yaml migration-safety: Require approval for migration safety findings @8368d8b2": "ci-only: approval gate",
     "build-frontend-authv2.yaml check: pnpm install --frozen-lockfile --filter frontend --filter authv2... @cb9530cd": [
         "pnpm install --frozen-lockfile"],
-    "build-frontend-authv2.yaml check: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],
+    "build-frontend-authv2.yaml check: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build"],
     "build-frontend-authv2.yaml check: Verify lint and Paper boundaries before publication @4b75044c": "ci-only: not on pull requests",
     "build-frontend-authv2.yaml check: pnpm --filter authv2 typecheck @baa280e5": [
         "pnpm --filter authv2 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
@@ -55,7 +55,7 @@ STEPS = {
         "pnpm --filter paper-ui typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui test @2471045a": [
         "pnpm --filter paper-ui test => pnpm --filter paper-ui --filter paper-styleguide test"],
-    "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build => pnpm build"],
+    "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui build @21db411c": ["pnpm --filter paper-ui build"],
     "build-frontend-paper-styleguide.yaml quality: Verify lint and Paper boundaries before publication @2e16add0": "ci-only: not on pull requests",
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-ui examples:check @5467e93a": [
         "pnpm --filter paper-ui examples:check"],
@@ -67,7 +67,7 @@ STEPS = {
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-styleguide test @630354a0": [
         "pnpm --filter paper-styleguide test => pnpm --filter paper-ui --filter paper-styleguide test"],
     "build-frontend-paper-styleguide.yaml quality: pnpm --filter paper-styleguide build @d12d9d1e": [
-        "pnpm --filter paper-styleguide build => pnpm build"],
+        "pnpm --filter paper-styleguide build => pnpm --filter './apps/*' build"],
     "build-frontend-paper-styleguide.yaml static-image: Smoke production image @bff45deb": "ci-only: image build",
     "build-frontend-authv2.yaml current: Hand changed inputs to a fresh release on main @aa37a1e8": "ci-only: main only",
     "build-frontend-authv2.yaml publish: Hand changed inputs to a fresh release on main @aa37a1e8": "ci-only: main only",
@@ -80,7 +80,7 @@ STEPS = {
         "pnpm install --frozen-lockfile"],
     "build-frontend-webv3.yaml check: Resolve Playwright version @e149bc65": "ci-only: computes browser cache key",
     "build-frontend-webv3.yaml check: Check Webv3 and prepare browsers for journeys @6ca513b4": [
-        "pnpm --filter paper-ui build => pnpm build",
+        "pnpm --filter paper-ui build",
         "pnpm --filter webv3 typecheck => pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck"],
     "build-frontend-webv3.yaml check: Load the PR image from the heap job @e21d4430": "ci-only: share the PR image between runners",
     "build-frontend-webv3.yaml check: Pull the published image @72a50df1": "ci-only: main only",
@@ -153,8 +153,8 @@ STEPS = {
     "verify-frontend-lint.yaml lint: pnpm install --frozen-lockfile @f733afb2": ["pnpm install --frozen-lockfile"],
     "verify-frontend-lint.yaml lint: Record lint environment @d63d9e22": "ci-only: records tool versions",
     "verify-frontend-lint.yaml lint: Build paper-ui once for lint and boundary checks @21db411c": [
-        "pnpm --filter paper-ui build => pnpm build"],
-    "verify-frontend-lint.yaml lint: pnpm lint:ci | tee lint-fast.log @af22bee7": ["pnpm lint:ci => pnpm lint"],
+        "pnpm --filter paper-ui build"],
+    "verify-frontend-lint.yaml lint: pnpm lint:ci | tee lint-fast.log @af22bee7": ["pnpm lint:ci"],
     "verify-frontend-lint.yaml lint: pnpm lint:types | tee lint-types.log @e6af9319": ["pnpm lint:types"],
     "verify-frontend-lint.yaml lint: pnpm check:paper-boundaries && node scripts/check-config.mjs && node --test apps/webv3/admin-server-functions.test.mjs @e01d0b00": [
         "pnpm check:paper-boundaries", "node scripts/check-config.mjs",

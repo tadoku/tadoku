@@ -38,7 +38,7 @@ case_ "down migration" services/tadoku-api/migrations/0001_x.down.sql "check_mig
 case_ "query" services/tadoku-api/sql/logs/logs.sql "generate-sqlc,sqlstyle" "pnpm lint,pnpm typecheck"
 case_ "dev seed" .dev/seed.sql "sqlstyle,bazel test" "generate-sqlc,pnpm lint"
 case_ "openapi fragment" services/tadoku-api/spec/openapi/paths/x.yaml "generate-openapi,api:check,api-client" "generate-sqlc"
-case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm lint,pnpm build,pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck,pnpm lint:types,pnpm check:paper-boundaries,node scripts/check-config.mjs,admin-server-functions.test.mjs" "bazel test,pnpm -r,pnpm check:lint,paper-styleguide test,examples:check,pack:check"
+case_ "frontend" frontend/apps/webv3/src/x.tsx "pnpm --filter paper-ui build,pnpm lint:ci,pnpm --filter './apps/*' build,pnpm --filter authv2 --filter webv3 --filter api-client --filter paper-ui --filter paper-styleguide typecheck,pnpm lint:types,pnpm check:paper-boundaries,node scripts/check-config.mjs,admin-server-functions.test.mjs" "bazel test,pnpm build,pnpm lint &&,pnpm -r,pnpm check:lint,paper-styleguide test,examples:check,pack:check"
 case_ "Paper component" frontend/packages/paper-ui/src/x.tsx "pnpm check:lint:rules,pnpm --filter paper-ui --filter paper-styleguide test,examples:check,consumer:typecheck,pack:check" "bazel test"
 case_ "Paper styleguide" frontend/apps/paper-styleguide/src/x.tsx "pnpm --filter paper-ui --filter paper-styleguide test,pack:check" "pnpm check:lint"
 case_ "linter rule" frontend/packages/lint/index.mjs "pnpm check:lint:rules" "paper-styleguide test,pack:check"

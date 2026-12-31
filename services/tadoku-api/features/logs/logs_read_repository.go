@@ -275,7 +275,7 @@ func (r *LogsRepository) ListActiveUserLogsAfter(
 }
 
 func measuredAmount(unitKey string, amount, modifier pgtype.Float4) *logscore.Amount {
-	if !amount.Valid || !modifier.Valid {
+	if !amount.Valid {
 		return nil
 	}
 	return &logscore.Amount{UnitKey: unitKey, Value: amount.Float32, Modifier: modifier.Float32}

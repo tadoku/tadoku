@@ -189,7 +189,7 @@ export type ImmersionUnit = {
      *
      * @deprecated
      */
-    modifier: number;
+    modifier?: number;
     language_code?: string;
 };
 
@@ -626,7 +626,7 @@ export type ImmersionLog = {
      *
      * @deprecated
      */
-    modifier: number;
+    modifier?: number;
     score: number;
     duration_seconds?: number;
     /**

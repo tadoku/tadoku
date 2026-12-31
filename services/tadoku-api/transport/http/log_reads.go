@@ -144,7 +144,7 @@ func logResponse(log api.Log) openapi.ImmersionLog {
 			Name: log.LanguageName,
 		},
 		Amount:          amount,
-		Modifier:        modifier,
+		Modifier:        &modifier,
 		Score:           log.Tracking.Score,
 		DurationSeconds: log.Tracking.DurationSeconds,
 		Tags:            log.Tags,

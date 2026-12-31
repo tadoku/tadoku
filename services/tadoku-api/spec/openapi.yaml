@@ -6023,7 +6023,6 @@ components:
         - unit_key
         - log_activity_id
         - name
-        - modifier
       properties:
         unit_key:
           type: string
@@ -7017,7 +7016,6 @@ components:
         - unit_name
         - tags
         - amount
-        - modifier
         - score
         - created_at
         - deleted

@@ -19,7 +19,7 @@ func TestOAuthV1Reads(t *testing.T) {
 			unit_key, amount, modifier, duration_seconds, computed_score, description, eligible_official_leaderboard,
 			created_at, updated_at, deleted_at)
 		values
-			($1, $2, $6, 'jpn', 1, 'pages', 4, 1, 120, 4, 'newer', false, now(), now(), null),
+			($1, $2, $6, 'jpn', 1, 'pages', 4, null, 120, 4, 'newer', false, now(), now(), null),
 			($1, $3, $6, 'jpn', 1, null, null, null, 600, 10, null, false, now() - interval '1 day', now(), null),
 			($1, $4, $6, 'jpn', 1, 'pages', 2, 1, null, 2, 'deleted', false, now(), now(), now()),
 			($1, $5, $7, 'jpn', 1, 'pages', 2, 1, null, 2, 'not mine', false, now(), now(), null)`,
@@ -37,7 +37,8 @@ func TestOAuthV1Reads(t *testing.T) {
 	}
 
 	page := get("first page", "/api/v1/logs?page_size=1", bearer(read), 200, `"next_page_token":"1"`)
-	if !strings.Contains(page, newer.String()) || !strings.Contains(page, `"unit":{"key":"pages","name":"Page"}`) {
+	if !strings.Contains(page, newer.String()) || !strings.Contains(page, `"amount":4`) ||
+		!strings.Contains(page, `"unit":{"key":"pages","name":"Page"}`) {
 		t.Errorf("first page %s, want the newer log with its unit", page)
 	}
 	last := get("second page", "/api/v1/logs?page_size=1&page_token=1", bearer(read), 200, `"next_page_token":""`)
@@ -50,7 +51,10 @@ func TestOAuthV1Reads(t *testing.T) {
 	}
 	get("malformed page token", "/api/v1/logs?page_token=next", bearer(read), 400, `"invalid_request"`)
 
-	get("own log", "/api/v1/logs/"+newer.String(), bearer(read), 200, `"registrations":[]`)
+	detail := get("own log", "/api/v1/logs/"+newer.String(), bearer(read), 200, `"registrations":[]`)
+	if !strings.Contains(detail, `"amount":4`) || !strings.Contains(detail, `"unit":{"key":"pages","name":"Page"}`) {
+		t.Errorf("own log %s, want 4 pages", detail)
+	}
 	get("deleted log", "/api/v1/logs/"+deleted.String(), bearer(read), 404, `"not_found"`)
 	get("another user's log", "/api/v1/logs/"+others.String(), bearer(read), 404, `"not_found"`)
 	get("an administrator's token reads only its own logs", "/api/v1/logs/"+others.String(), bearer(adminRead), 404,

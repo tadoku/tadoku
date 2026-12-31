@@ -133,7 +133,6 @@ components:
         - unit_key
         - log_activity_id
         - name
-        - modifier
       properties:
         unit_key:
           type: string

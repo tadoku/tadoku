@@ -61,8 +61,9 @@ jobs:
           CACHE_HIT: ${{ steps.playwright_cache.outputs.cache-hit }}
         run: |
           (
+            [[ $WEBV3_IMAGE_CHECK == array ]] && exit 0
             pnpm --filter paper-ui build
-            [[ $WEBV3_IMAGE_CHECK == array || $WEBV3_IMAGE_CHECK == browsers ]] && exit 0
+            [[ $WEBV3_IMAGE_CHECK == browsers ]] && exit 0
             if [[ $GITHUB_EVENT_NAME != pull_request ]]; then
               pnpm check:paper-boundaries
               pnpm --filter webv3 lint

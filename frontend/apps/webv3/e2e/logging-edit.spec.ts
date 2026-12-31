@@ -104,6 +104,33 @@ test('owner edits a saved log, sees the estimate and the persisted change after 
   await testInfo.attach('edited-record', { body: JSON.stringify({ before, after }, null, 2), contentType: 'application/json' })
 })
 
+test('the log form refuses amounts that would change on save', async ({ page, readerContext }) => {
+  test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
+  await openForm(page)
+  await page.getByLabel('Language', { exact: true }).selectOption('jpn')
+  await page.getByLabel('Activity', { exact: true }).selectOption({ label: 'Reading' })
+  const amount = amountInput(page)
+  await amount.fill('12345678.9')
+  await saveButton(page).click()
+  await expect(amount).toBeFocused()
+  await expect(amount).toHaveAccessibleDescription('This amount would round to 12345679.')
+  await expect(estimate(page)).toHaveText('—')
+
+  await amount.fill('17.1')
+  const id = await createLog(page)
+  await chooseLogAction(page, 'Edit log')
+  await expect(amount).toHaveValue('17.1')
+  await amount.fill('16777217')
+  await saveChanges(page).click()
+  await expect(amount).toHaveAccessibleDescription('This amount would round to 16777216.')
+  expect((await (await readRecord(readerContext, id)).json()).amount).toBe(17.1)
+
+  await amount.fill('16777218')
+  await saveChanges(page).click()
+  await expect(page).toHaveURL(`${webv3}/logs/${id}`)
+  expect((await (await readRecord(readerContext, id)).json()).amount).toBe(16777218)
+})
+
 test('a new Reading log still requires an amount when time is filled in', async ({ readerContext }) => {
   test.skip(!webv3 || !api || !reader.email, 'Set development URLs and fixture credentials')
   const page = await readerContext.newPage()

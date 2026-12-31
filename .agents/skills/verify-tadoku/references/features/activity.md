@@ -15,6 +15,9 @@ leaderboard values; don't edit seed logs or another run's records.
 1. Create an owned log with a unique description, language and activity. Exercise
    the applicable amount/unit or time fields, tags and contest selection. Check
    invalid or missing input before a successful submission.
+   Enter 12345678.9 for Reading and submit. Amount should show that it would
+   round to 12345679. Save 17.1, then edit it to 16777217. Check that the
+   form refuses the edit and that 16777218 saves unchanged.
    Enter an amount and 30 minutes for Reading, then choose Writing: the amount
    clears and the time stays. Choose Listening, which requires a time: it clears.
    After a save refused for 0 minutes, choose Writing: the time keeps its error.

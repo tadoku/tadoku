@@ -120,39 +120,200 @@ cat "$bundle" >"$SPEC/openapi.yaml"
   cat "$SPEC/v1/root.yaml" "$SPEC/v1/paths.yaml" "$SPEC/v1/components.yaml"
 } >"$SPEC/v1/openapi.yaml"
 
-oapi_runner="$(mktemp)"
-trap 'rm -f "$bundle" "$oapi_runner"' EXIT
+bep="$(mktemp)"
+trap 'rm -f "$bundle" "$bep"' EXIT
+
+oapi_target="@com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen"
+
+resolve_oapi_cache_dir() {
+  if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == self-hosted ]]; then
+    local rc="${TADOKU_BAZEL_SYSTEM_RC:-/etc/bazel.bazelrc}"
+    if [[ -s $rc ]]; then
+      python3 - "$rc" <<'PY'
+import os, shlex, sys
+root = ""
+try:
+    for raw in open(sys.argv[1], encoding="utf-8"):
+        parts = shlex.split(raw, comments=True)
+        if len(parts) < 2 or parts[0] != "startup":
+            continue
+        i = 1
+        while i < len(parts):
+            tok = parts[i]
+            if tok.startswith("--output_user_root="):
+                root = tok.split("=", 1)[1]
+            elif tok == "--output_user_root" and i + 1 < len(parts):
+                root = parts[i + 1]
+                i += 1
+            i += 1
+except (OSError, UnicodeDecodeError, ValueError):
+    sys.exit(0)
+if root and os.path.isdir(root) and not os.path.islink(root) and os.access(root, os.W_OK):
+    print(os.path.join(root, "_tadoku_oapi_codegen_cache"))
+PY
+    fi
+  fi
+}
+
+compute_oapi_cache_key() {
+  python3 - "$API_ROOT" "$API_ROOT/tools/oapi-codegen" "$oapi_target" <<'PY'
+import hashlib, os, platform, stat, sys
+
+api_root = os.path.realpath(sys.argv[1])
+ws, target = sys.argv[2], sys.argv[3]
+h = hashlib.sha256()
+h.update(f"{platform.system()}\0{platform.machine()}\0{'-'.join(platform.libc_ver())}\0{target}\0".encode())
+
+entries = []
+for dirpath, dirnames, filenames in os.walk(ws, topdown=True, followlinks=False):
+    rel_dir = os.path.relpath(dirpath, ws)
+    dirnames.sort()
+    filenames.sort()
+    kept = []
+    for d in dirnames:
+        full = os.path.join(dirpath, d)
+        if rel_dir == "." and d.startswith("bazel-") and os.path.islink(full):
+            continue
+        if os.path.islink(full):
+            sys.exit(0)
+        kept.append(d)
+    dirnames[:] = kept
+    for f in filenames:
+        full = os.path.join(dirpath, f)
+        if rel_dir == "." and f.startswith("bazel-") and os.path.islink(full):
+            continue
+        st = os.lstat(full)
+        rel = f if rel_dir == "." else os.path.join(rel_dir, f)
+        if stat.S_ISLNK(st.st_mode):
+            real = os.path.realpath(full)
+            try:
+                inside = os.path.commonpath([api_root, real]) == api_root
+            except ValueError:
+                inside = False
+            if not inside or not os.path.isfile(real):
+                sys.exit(0)
+            target_st = os.stat(real)
+            entries.append((rel, os.readlink(full), real, target_st.st_size))
+        elif stat.S_ISREG(st.st_mode):
+            entries.append((rel, "", full, st.st_size))
+        else:
+            sys.exit(0)
+
+if not entries:
+    sys.exit(0)
+for rel, link_target, real_path, size in sorted(entries):
+    h.update(f"{rel}\0{link_target}\0{size}\0".encode())
+    with open(real_path, "rb") as fh:
+        while chunk := fh.read(65536):
+            h.update(chunk)
+print(h.hexdigest())
+PY
+}
+
+extract_bep_binary() {
+  python3 - "$1" <<'PY'
+import json, os, sys
+from urllib.parse import unquote, urlsplit
+
+filesets = {}
+completed_sets = []
+with open(sys.argv[1], encoding="utf-8") as fh:
+    for line in fh:
+        ev = json.loads(line)
+        if "namedSetOfFiles" in ev:
+            filesets[ev["id"]["namedSet"]["id"]] = ev["namedSetOfFiles"]
+        if "completed" in ev and ev["completed"].get("success"):
+            for group in ev["completed"].get("outputGroup", []):
+                if group.get("name") == "default":
+                    for fs in group.get("fileSets", []):
+                        completed_sets.append(fs["id"])
+
+paths = []
+seen = set()
+def walk(fid):
+    if fid in seen:
+        return
+    seen.add(fid)
+    fs = filesets.get(fid, {})
+    for f in fs.get("files", []):
+        uri = f.get("uri", "")
+        if uri.startswith("file://"):
+            paths.append(unquote(urlsplit(uri).path))
+    for sub in fs.get("fileSets", []):
+        walk(sub["id"])
+
+for cid in completed_sets:
+    walk(cid)
+if len(paths) != 1 or not os.path.isfile(paths[0]) or not os.access(paths[0], os.X_OK):
+    sys.exit(f"expected one executable output from Bazel BEP, got: {paths!r}")
+print(paths[0])
+PY
+}
 
 (
   cd "$API_ROOT/tools/oapi-codegen"
-  # This workspace runs one command per CI job. Release its JVM before the main workspace runs the tests.
-  startup=()
-  if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == self-hosted ]]; then
-    startup+=(--batch)
+  cache_dir="$(resolve_oapi_cache_dir)"
+  cache_key=""
+  oapi_bin=""
+  if [[ -n $cache_dir ]]; then
+    cache_key="$(compute_oapi_cache_key)"
+    if [[ $cache_key =~ ^[0-9a-f]{64}$ && ! -L $cache_dir && ! -L "$cache_dir/$cache_key" ]]; then
+      cached_bin="$cache_dir/$cache_key/oapi-codegen"
+      if [[ -f $cached_bin && -x $cached_bin && ! -L $cached_bin ]]; then
+        oapi_bin="$cached_bin"
+      fi
+    fi
   fi
-  bazel ${startup[@]+"${startup[@]}"} run --lockfile_mode=error --script_path="$oapi_runner" \
-    @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen
-  "$oapi_runner" \
+
+  if [[ -z $oapi_bin ]]; then
+    # This workspace runs one command per CI job. Release its JVM before the main workspace runs the tests.
+    startup=()
+    if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == self-hosted ]]; then
+      startup+=(--batch)
+    fi
+    bazel ${startup[@]+"${startup[@]}"} build --lockfile_mode=error --remote_download_toplevel \
+      --build_event_json_file="$bep" "$oapi_target"
+    oapi_bin="$(extract_bep_binary "$bep")"
+    if [[ -n $cache_dir && $cache_key =~ ^[0-9a-f]{64}$ && ! -L $cache_dir ]]; then
+      cache_entry="$cache_dir/$cache_key"
+      if mkdir -p "$cache_entry" && [[ ! -L $cache_entry ]]; then
+        tmp_bin="$cache_entry/.oapi-codegen.$$.tmp"
+        if cp "$oapi_bin" "$tmp_bin" && chmod 0755 "$tmp_bin" && mv -f "$tmp_bin" "$cache_entry/oapi-codegen"; then
+          oapi_bin="$cache_entry/oapi-codegen"
+          for entry in "$cache_dir"/*; do
+            base="$(basename "$entry")"
+            if [[ $base != "$cache_key" && $base =~ ^[0-9a-f]{64}$ ]]; then
+              rm -rf "$entry"
+            fi
+          done
+        else
+          rm -f "$tmp_bin"
+        fi
+      fi
+    fi
+  fi
+
+  "$oapi_bin" \
     -config "$SPEC/server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/api.gen.go" \
     "$SPEC/openapi.yaml" &
   pid1=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/callback-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/callback/api.gen.go" \
     "$SPEC/openapi.yaml" &
   pid2=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/emailrender-client-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/emailrender/api.gen.go" \
     "$API_ROOT/services/tadoku-email/spec/openapi.yaml" &
   pid3=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/v1-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/v1/api.gen.go" \
     "$SPEC/v1/openapi.yaml" &
   pid4=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/oauth-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/oauth/api.gen.go" \
     "$SPEC/oauth/openapi.yaml" &

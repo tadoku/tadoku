@@ -1,5 +1,5 @@
-import type { BrowserContext, Page, Route } from '@playwright/test'
-import { openContests, openModeration } from './admin-moderation-helpers'
+import type { BrowserContext, Route } from '@playwright/test'
+import { openContests, replaceJapaneseWithSpanish } from './admin-moderation-helpers'
 import { createContest, createLog, fitsViewport, register, submitLog } from './contest-profile'
 import { accountId, admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score } from './standings'
@@ -168,18 +168,6 @@ test('a late Logs response cannot restore a withdrawn submission after a registr
   await expect(entry).not.toContainText(contest.title)
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(start)
 })
-
-async function replaceJapaneseWithSpanish(page: Page, adminContext: BrowserContext, contestId: string) {
-  const picker = await openModeration(page, adminContext, contestId)
-  await picker.selectOption(contestId)
-  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Update registration' }).click()
-  await page.getByRole('combobox', { name: 'Languages' }).fill('Spanish')
-  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
-  await page.getByRole('button', { name: 'Remove Japanese' }).click()
-  await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(page.getByText(/0 logs · Spanish/)).toBeVisible()
-}
 
 test('reopening an original log after changing sessions discards the pending admin response', async ({ adminContext, readerCookies }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')

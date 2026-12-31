@@ -1,3 +1,4 @@
+import { url as inspectorUrl } from 'node:inspector'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -37,8 +38,8 @@ for (const name in previousEnvs) previousEnvs[name] = undefined
 const restartVite: Plugin = {
   name: 'webv3:restart-vite',
   configureServer(server) {
-    // A fresh CLI would reopen the browser or discard the running CPU profile.
-    if (server.config.server.open || '__vite_profile_session' in globalThis) return
+    // A fresh CLI would reopen the browser, discard the CPU profile or disconnect the debugger.
+    if (server.config.server.open || '__vite_profile_session' in globalThis || inspectorUrl()) return
     if (previousEnvs && process.argv[1]?.endsWith('/vite/bin/vite.js')) {
       process.execve?.(process.execPath, [process.execPath, ...process.execArgv, ...process.argv.slice(1)])
     }

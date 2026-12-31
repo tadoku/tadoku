@@ -2,14 +2,13 @@
 """Determine whether `go mod tidy` must run for the diff between <base> and HEAD.
 
 Prints `false` only when it proves that no Go module metadata, toolchain pin,
-workflow/classifier file, Go file set, build constraint, package declaration,
-or import specification changed. Fails closed (`true`) on any ambiguity, parse
-error, or git error.
+workflow/classifier file, Go file set, symlink, or Go file header (build
+constraints, package clause, and leading import declarations) changed. Fails
+closed (`true`) on any ambiguity, header parse error, or git error.
 """
 
 from __future__ import annotations
 
-import re
 import subprocess
 import sys
 
@@ -31,19 +30,15 @@ ALWAYS_PATHS = (
 )
 
 REGULAR_MODES = frozenset(("100644", "100755"))
-PLUS_BUILD_RE = re.compile(r"^//[ \t]*\+build(?:[ \t].*)?$")
+TOP_LEVEL_DECL_KEYWORDS = frozenset(("func", "type", "var", "const"))
+HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
+OCTAL_DIGITS = frozenset("01234567")
+SIMPLE_ESCAPES = frozenset('abfnrtv\\"')
+CAT_FILE_BATCH_SIZE = 256
 
 
 class ParseError(Exception):
     """Raised when a Go file header cannot be parsed unambiguously."""
-
-
-def _is_go_build_comment(line: str) -> bool:
-    return line == "//go:build" or line.startswith(("//go:build ", "//go:build\t"))
-
-
-def _is_build_constraint_comment(line: str) -> bool:
-    return _is_go_build_comment(line) or bool(PLUS_BUILD_RE.match(line))
 
 
 def _is_ident_start(ch: str) -> bool:
@@ -54,121 +49,97 @@ def _is_ident_part(ch: str) -> bool:
     return ch == "_" or ch.isalnum()
 
 
-def _unescape_go_string(raw: str) -> str:
-    """Decode a Go interpreted string literal (without surrounding quotes)."""
-    out: list[str] = []
+def _validate_go_string(raw: str) -> None:
+    """Validate escape sequences inside a Go interpreted string literal."""
     i = 0
     n = len(raw)
-    simple = {
-        "a": "\a",
-        "b": "\b",
-        "f": "\f",
-        "n": "\n",
-        "r": "\r",
-        "t": "\t",
-        "v": "\v",
-        "\\": "\\",
-        '"': '"',
-    }
     while i < n:
         ch = raw[i]
+        if ch == "\x00":
+            raise ParseError("NUL byte in string")
         if ch != "\\":
-            out.append(ch)
             i += 1
             continue
         i += 1
         if i >= n:
             raise ParseError("trailing backslash in string")
         esc = raw[i]
-        if esc in simple:
-            out.append(simple[esc])
+        if esc in SIMPLE_ESCAPES:
             i += 1
-        elif esc == "x" and i + 2 < n:
-            out.append(chr(int(raw[i + 1 : i + 3], 16)))
+        elif esc == "x" and i + 2 < n and all(c in HEX_DIGITS for c in raw[i + 1 : i + 3]):
             i += 3
-        elif esc == "u" and i + 4 < n:
-            out.append(chr(int(raw[i + 1 : i + 5], 16)))
+        elif esc == "u" and i + 4 < n and all(c in HEX_DIGITS for c in raw[i + 1 : i + 5]):
+            code = int(raw[i + 1 : i + 5], 16)
+            if 0xD800 <= code <= 0xDFFF:
+                raise ParseError("surrogate escape in string")
             i += 5
-        elif esc == "U" and i + 8 < n:
-            out.append(chr(int(raw[i + 1 : i + 9], 16)))
+        elif esc == "U" and i + 8 < n and all(c in HEX_DIGITS for c in raw[i + 1 : i + 9]):
+            code = int(raw[i + 1 : i + 9], 16)
+            if code > 0x10FFFF or 0xD800 <= code <= 0xDFFF:
+                raise ParseError("invalid unicode escape in string")
             i += 9
-        elif "0" <= esc <= "7" and i + 2 < n and all("0" <= c <= "7" for c in raw[i : i + 3]):
-            val = int(raw[i : i + 3], 8)
-            if val > 255:
+        elif esc in OCTAL_DIGITS and i + 2 < n and all(c in OCTAL_DIGITS for c in raw[i : i + 3]):
+            if int(raw[i : i + 3], 8) > 255:
                 raise ParseError("octal escape out of range")
-            out.append(chr(val))
             i += 3
         else:
             raise ParseError(f"invalid string escape: \\{esc}")
-    return "".join(out)
 
 
-def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, tuple[tuple[str, str], ...]]:
-    """Extract (build_tags, package_name, sorted_imports) from a Go source file.
+def _header_bytes(data: bytes) -> bytes:
+    """Validate and return the raw header bytes of a Go source file.
 
-    Raises ParseError on any malformed UTF-8, unclosed comment/string, missing
-    package declaration, or malformed import clause.
+    Returns the exact bytes from byte 0 through the end of the last leading
+    `import` declaration (or through the `package <name>` clause when the file
+    has no imports), while also scanning any intervening comments/whitespace up
+    to the first top-level `func`/`type`/`var`/`const` declaration (or EOF) to
+    reject NUL bytes, unclosed block comments, missing statement separators, or
+    unexpected tokens. Raises ParseError on any malformed header.
     """
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ParseError("non-utf8 source") from exc
 
-    if text.startswith("\ufeff"):
-        text = text[1:]
-
     n = len(text)
-    i = 0
-    in_preamble = True
-    blank_epoch = 0
-    saw_newline_since_content = False
-    raw_build_tags: list[tuple[str, int]] = []
-    tokens: list[tuple[str, str]] = []
+    i = 1 if text.startswith("\ufeff") else 0
+
+    tokens: list[tuple[str, str, int]] = []  # (kind, value, end_char_offset)
     last_tok_kind = ""
-
-    def maybe_insert_semi() -> None:
-        nonlocal last_tok_kind, in_import
-        if last_tok_kind in ("IDENT", "STRING", ")"):
-            tokens.append((";", ";"))
-            last_tok_kind = ";"
-            if paren_depth == 0:
-                in_import = False
-
-    # Lex only through the package clause and leading import declarations.
-    # We stop once we have lexed past `package <name>` and hit the first
-    # top-level token that cannot start or continue an import declaration.
     paren_depth = 0
     seen_package_kw = False
     seen_package_name = False
     in_import = False
 
+    def maybe_insert_semi(pos: int) -> None:
+        nonlocal last_tok_kind, in_import
+        if last_tok_kind in ("IDENT", "STRING", ")"):
+            tokens.append((";", ";", pos))
+            last_tok_kind = ";"
+            if paren_depth == 0:
+                in_import = False
+
     while i < n:
         ch = text[i]
+
+        if ch == "\x00":
+            raise ParseError("NUL byte in header")
 
         if ch in (" ", "\t", "\r"):
             i += 1
             continue
 
         if ch == "\n":
-            maybe_insert_semi()
-            if in_preamble:
-                if saw_newline_since_content:
-                    blank_epoch += 1
-                else:
-                    saw_newline_since_content = True
+            maybe_insert_semi(i)
             i += 1
             continue
 
         if ch == "/" and i + 1 < n and text[i + 1] == "/":
-            start = i
             end = text.find("\n", i + 2)
             if end == -1:
                 end = n
-            line = text[start:end].rstrip("\r")
-            if in_preamble:
-                saw_newline_since_content = False
-                if _is_build_constraint_comment(line):
-                    raw_build_tags.append((line.rstrip(" \t"), blank_epoch))
+            if "\x00" in text[i:end]:
+                raise ParseError("NUL byte in line comment")
             i = end
             continue
 
@@ -176,24 +147,21 @@ def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, t
             end = text.find("*/", i + 2)
             if end == -1:
                 raise ParseError("unclosed block comment")
-            comment_body = text[i + 2 : end]
-            if "\n" in comment_body:
-                maybe_insert_semi()
-            if in_preamble:
-                saw_newline_since_content = False
+            body = text[i + 2 : end]
+            if "\x00" in body:
+                raise ParseError("NUL byte in block comment")
+            if "\n" in body:
+                maybe_insert_semi(end + 2)
             i = end + 2
             continue
-
-        # Any non-comment token ends the pre-package preamble if not already ended.
-        if in_preamble:
-            in_preamble = False
-            package_epoch = blank_epoch
 
         if ch == '"':
             i += 1
             start = i
             while i < n:
                 c = text[i]
+                if c == "\x00":
+                    raise ParseError("NUL byte in string")
                 if c == "\\":
                     i += 2
                     if i > n:
@@ -206,10 +174,11 @@ def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, t
                 i += 1
             else:
                 raise ParseError("unclosed interpreted string")
-            val = _unescape_go_string(text[start:i])
-            tokens.append(("STRING", val))
-            last_tok_kind = "STRING"
+            raw_str = text[start:i]
+            _validate_go_string(raw_str)
             i += 1
+            tokens.append(("STRING", raw_str, i))
+            last_tok_kind = "STRING"
             continue
 
         if ch == "`":
@@ -218,10 +187,12 @@ def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, t
             end = text.find("`", start)
             if end == -1:
                 raise ParseError("unclosed raw string")
-            val = text[start:end].replace("\r", "")
-            tokens.append(("STRING", val))
-            last_tok_kind = "STRING"
+            raw_str = text[start:end]
+            if "\x00" in raw_str:
+                raise ParseError("NUL byte in raw string")
             i = end + 1
+            tokens.append(("STRING", raw_str, i))
+            last_tok_kind = "STRING"
             continue
 
         if ch in ("(", ")", ";", "."):
@@ -231,11 +202,11 @@ def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, t
                 paren_depth -= 1
                 if paren_depth < 0:
                     raise ParseError("unmatched )")
-            tokens.append((ch, ch))
+            i += 1
+            tokens.append((ch, ch, i))
             last_tok_kind = ch
             if ch == ";" and paren_depth == 0:
                 in_import = False
-            i += 1
             continue
 
         if _is_ident_start(ch):
@@ -250,33 +221,30 @@ def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, t
                 seen_package_kw = True
             elif not seen_package_name:
                 seen_package_name = True
-            elif paren_depth == 0 and not in_import:
+            elif paren_depth == 0 and not in_import and last_tok_kind == ";":
                 if ident == "import":
                     in_import = True
-                else:
-                    # First non-import top-level declaration reached; imports are complete.
+                elif ident in TOP_LEVEL_DECL_KEYWORDS:
                     break
-            tokens.append(("IDENT", ident))
+                else:
+                    raise ParseError(f"unexpected top-level token {ident!r}")
+            tokens.append(("IDENT", ident, i))
             last_tok_kind = "IDENT"
             continue
 
-        # Unexpected punctuation before finishing package/imports fails closed;
-        # once at top level after package + imports, stop only on valid decl starts.
         raise ParseError(f"unexpected character {ch!r} in header")
 
     if not seen_package_name:
         raise ParseError("missing package declaration")
 
-    build_tags = tuple((line, epoch < package_epoch) for line, epoch in raw_build_tags)
-
-    # Parse tokens: `package` IDENT `;`? ( `import` ( spec | `(` (spec `;`?)* `)` ) `;`? )*
+    # Parse `package` IDENT `;`? ( `import` ( spec | `(` (spec `;`?)* `)` ) `;`? )*
     pos = 0
     ntok = len(tokens)
 
-    def peek() -> tuple[str, str] | None:
+    def peek() -> tuple[str, str, int] | None:
         return tokens[pos] if pos < ntok else None
 
-    def consume() -> tuple[str, str]:
+    def consume() -> tuple[str, str, int]:
         nonlocal pos
         if pos >= ntok:
             raise ParseError("unexpected EOF")
@@ -290,38 +258,35 @@ def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, t
             pos += 1
 
     kw = consume()
-    if kw != ("IDENT", "package"):
+    if kw[:2] != ("IDENT", "package"):
         raise ParseError("missing package keyword")
     pkg_tok = consume()
     if pkg_tok[0] != "IDENT":
         raise ParseError("invalid package name")
-    package_name = pkg_tok[1]
+    header_end = pkg_tok[2]
 
     if peek() is not None and peek()[0] != ";":
         raise ParseError("expected separator after package name")
     skip_semis()
 
-    imports: list[tuple[str, str]] = []
-
-    def parse_spec() -> tuple[str, str]:
+    def parse_spec() -> int:
         tok = consume()
         if tok[0] == "STRING":
-            return ("", tok[1])
+            return tok[2]
         if tok[0] in ("IDENT", "."):
-            alias = tok[1]
             path_tok = consume()
             if path_tok[0] != "STRING":
                 raise ParseError("expected import path string after alias")
-            return (alias, path_tok[1])
-        raise ParseError(f"unexpected token in import spec: {tok!r}")
+            return path_tok[2]
+        raise ParseError(f"unexpected token in import spec: {tok[:2]!r}")
 
     while True:
         skip_semis()
         nxt = peek()
         if nxt is None:
             break
-        if nxt != ("IDENT", "import"):
-            raise ParseError(f"unexpected token after imports: {nxt!r}")
+        if nxt[:2] != ("IDENT", "import"):
+            raise ParseError(f"unexpected token after imports: {nxt[:2]!r}")
         consume()
         nxt = peek()
         if nxt is None:
@@ -334,66 +299,83 @@ def _header_signature(data: bytes) -> tuple[tuple[tuple[str, bool], ...], str, t
                 if cur is None:
                     raise ParseError("unclosed import block")
                 if cur[0] == ")":
-                    consume()
+                    header_end = consume()[2]
                     break
-                imports.append(parse_spec())
+                parse_spec()
                 after = peek()
                 if after is not None and after[0] not in (";", ")"):
-                    raise ParseError(f"expected separator after import spec, got {after!r}")
+                    raise ParseError(f"expected separator after import spec, got {after[:2]!r}")
             after_block = peek()
             if after_block is not None and after_block[0] != ";":
                 raise ParseError("expected separator after import block")
         else:
-            imports.append(parse_spec())
+            header_end = parse_spec()
             after_single = peek()
             if after_single is not None and after_single[0] != ";":
                 raise ParseError("expected separator after import")
 
-    return (build_tags, package_name, tuple(sorted(imports)))
+    return text[:header_end].encode("utf-8")
 
 
-def _run_git(root: str, args: list[str]) -> subprocess.CompletedProcess[bytes]:
+def _run_git(root: str, args: list[str], input_bytes: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(
         ["git", "-C", root, *args],
+        input=input_bytes,
         capture_output=True,
         check=False,
     )
+
+
+def _has_non_regular_go_files(root: str, rev: str) -> bool:
+    """Return True if any tracked `.go` file at `rev` is a symlink or non-regular entry."""
+    res = _run_git(root, ["ls-tree", "-r", "-z", rev])
+    if res.returncode != 0:
+        return True
+    for entry in res.stdout.split(b"\0"):
+        if not entry:
+            continue
+        meta, sep, path = entry.partition(b"\t")
+        if not sep:
+            return True
+        if not path.endswith(b".go"):
+            continue
+        mode = meta.split(b" ", 1)[0].decode("ascii", errors="replace")
+        if mode not in REGULAR_MODES:
+            return True
+    return False
 
 
 def _read_blobs(root: str, shas: list[str]) -> dict[str, bytes]:
     if not shas:
         return {}
     unique = list(dict.fromkeys(shas))
-    proc = subprocess.Popen(
-        ["git", "-C", root, "cat-file", "--batch"],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
-    proc.stdin.write(("\n".join(unique) + "\n").encode("ascii"))
-    proc.stdin.close()
-
     blobs: dict[str, bytes] = {}
-    for sha in unique:
-        header = proc.stdout.readline()
-        if not header:
-            raise RuntimeError(f"missing cat-file header for {sha}")
-        parts = header.decode("ascii").strip().split()
-        if len(parts) != 3 or parts[1] != "blob":
-            raise RuntimeError(f"unexpected cat-file header for {sha}: {header!r}")
-        size = int(parts[2])
-        content = proc.stdout.read(size)
-        if len(content) != size:
-            raise RuntimeError(f"short read for {sha}")
-        trailing = proc.stdout.read(1)
-        if trailing != b"\n":
-            raise RuntimeError(f"missing trailing newline for {sha}")
-        blobs[sha] = content
-
-    rc = proc.wait()
-    if rc != 0:
-        raise RuntimeError(f"git cat-file --batch exited {rc}: {proc.stderr.read().decode(errors='replace')}")
+    for start in range(0, len(unique), CAT_FILE_BATCH_SIZE):
+        batch = unique[start : start + CAT_FILE_BATCH_SIZE]
+        payload = ("\n".join(batch) + "\n").encode("ascii")
+        res = _run_git(root, ["cat-file", "--batch"], input_bytes=payload)
+        if res.returncode != 0:
+            raise RuntimeError(
+                f"git cat-file --batch exited {res.returncode}: {res.stderr.decode(errors='replace')}"
+            )
+        out = res.stdout
+        pos = 0
+        out_len = len(out)
+        for sha in batch:
+            nl = out.find(b"\n", pos)
+            if nl == -1:
+                raise RuntimeError(f"missing cat-file header for {sha}")
+            header = out[pos:nl].decode("ascii", errors="replace").strip()
+            parts = header.split()
+            if len(parts) != 3 or parts[0] != sha or parts[1] != "blob":
+                raise RuntimeError(f"unexpected cat-file header for {sha}: {header!r}")
+            size = int(parts[2])
+            body_start = nl + 1
+            body_end = body_start + size
+            if body_end >= out_len or out[body_end : body_end + 1] != b"\n":
+                raise RuntimeError(f"truncated blob for {sha}")
+            blobs[sha] = out[body_start:body_end]
+            pos = body_end + 1
     return blobs
 
 
@@ -401,7 +383,7 @@ def go_tidy_needed(root: str, base: str) -> bool:
     if not base or base.startswith("-"):
         return True
 
-    # Resolve both base and HEAD to concrete commit SHAs before diffing.
+    # Resolve both base and HEAD to concrete 40-character commit SHAs before diffing.
     base_res = _run_git(root, ["rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"])
     head_res = _run_git(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
     if base_res.returncode != 0 or head_res.returncode != 0:
@@ -416,8 +398,12 @@ def go_tidy_needed(root: str, base: str) -> bool:
     if always.returncode != 0:
         return True
 
-    # Inspect all changed .go files using raw git diff output.
-    raw = _run_git(root, ["diff", "--raw", "-z", base_sha, head_sha, "--", ":(glob)**/*.go"])
+    # An unchanged `.go` symlink can still change imports when its non-Go target changes.
+    if _has_non_regular_go_files(root, base_sha) or _has_non_regular_go_files(root, head_sha):
+        return True
+
+    # Inspect all changed .go files using full, unambiguous blob SHAs.
+    raw = _run_git(root, ["diff", "--raw", "--no-abbrev", "-z", base_sha, head_sha, "--", ":(glob)**/*.go"])
     if raw.returncode != 0:
         return True
     if not raw.stdout:
@@ -439,7 +425,6 @@ def go_tidy_needed(root: str, base: str) -> bool:
             return True
         old_mode, new_mode, old_sha, new_sha, status = fields
         if status.startswith(("R", "C")):
-            # Rename or copy of a .go file can change package membership or file-level build tags.
             return True
         if idx >= len(parts):
             return True
@@ -447,6 +432,8 @@ def go_tidy_needed(root: str, base: str) -> bool:
         if status != "M":
             return True
         if old_mode not in REGULAR_MODES or new_mode not in REGULAR_MODES:
+            return True
+        if len(old_sha) != 40 or len(new_sha) != 40:
             return True
         if old_sha == new_sha:
             continue
@@ -459,7 +446,7 @@ def go_tidy_needed(root: str, base: str) -> bool:
     blobs = _read_blobs(root, shas)
 
     for old_sha, new_sha in modified_pairs:
-        if _header_signature(blobs[old_sha]) != _header_signature(blobs[new_sha]):
+        if _header_bytes(blobs[old_sha]) != _header_bytes(blobs[new_sha]):
             return True
 
     return False

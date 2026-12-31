@@ -9,6 +9,7 @@ import {
   expectTagList,
   filterQuery,
   fitsViewport,
+  openPreviousInNewTab,
   profilePath,
   profileSummary,
   register,
@@ -189,9 +190,7 @@ test('two tags match either, and an activity narrows them further', async ({ pag
 test('clearing filters keeps the scroll position after opening Previous in another tab', async ({ page, request, profile }) => {
   await page.goto(path(profile, 2))
   await hydrated(page)
-  const tab = page.context().waitForEvent('page')
-  await page.getByRole('link', { name: 'Previous page' }).click({ modifiers: ['ControlOrMeta'] })
-  await (await tab).close()
+  await openPreviousInNewTab(page, path(profile))
 
   await choose(page, ['Listening'])
   await expectFiltered(page, request, profile, { activity: [2] })

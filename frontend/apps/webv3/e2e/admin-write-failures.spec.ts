@@ -171,14 +171,22 @@ test('a ban, a rename and an account deletion name an outage and a lost admin se
   await expect(account.getByText('Deletion filed. The account is locked.')).toBeVisible()
 })
 
-test('a ban the API refuses for a filed deletion says so, and one it refuses for an ended session reads as a lost admin session', async ({ adminContext, learner }, testInfo) => {
+test.describe(() => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
-  test.setTimeout(240_000)
-  await proveBranch(adminContext)
-  // The worker deletes a filed account within seconds, so a local Webv3 gets the API's answer for one in its place.
-  // The page is served over plain HTTP, so its writes come from an `http:` origin.
-  const server = await faultyWebv3(join(testInfo.project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
-  try {
+  test.describe.configure({ timeout: 240_000 })
+  let server: Awaited<ReturnType<typeof faultyWebv3>>
+
+  test.beforeAll(async () => {
+    test.setTimeout(150_000)
+    // The page is served over plain HTTP, so its writes come from an `http:` origin.
+    server = await faultyWebv3(join(test.info().project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
+  })
+  test.afterAll(async () => server?.close())
+  test.beforeEach(() => { server.faults.length = 0 })
+
+  test('a ban the API refuses for a filed deletion says so, and one it refuses for an ended session reads as a lost admin session', async ({ adminContext, learner }) => {
+    await proveBranch(adminContext)
+    // The worker deletes a filed account within seconds, so a local Webv3 gets the API's answer for one in its place.
     // Browsers keep a Secure cookie from plain-HTTP `localhost` as they would over HTTPS, but not from an IP address.
     const origin = server.url.replace('127.0.0.1', 'localhost')
     await adminContext.addCookies((await adminContext.cookies()).filter(cookie => cookie.name.startsWith('tadoku_session'))
@@ -197,18 +205,12 @@ test('a ban the API refuses for a filed deletion says so, and one it refuses for
     refusal.status = 401
     await ban.getByRole('button', { name: 'Ban user' }).click()
     await expect(ban.getByRole('alert')).toHaveText(refused)
-  } finally {
-    await server.close()
-  }
-})
+  })
 
-test('a blocked registration save ends editing without prompting another review', async ({ adminContext, readerContext }, testInfo) => {
-  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
-  test.setTimeout(240_000)
-  const contest = await createContest(adminContext)
-  await register(readerContext, contest.id)
-  const server = await faultyWebv3(join(testInfo.project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
-  try {
+  test('a blocked registration save ends editing without prompting another review', async ({ adminContext, readerContext }) => {
+    test.skip(!reader.email, 'Set development fixture credentials')
+    const contest = await createContest(adminContext)
+    await register(readerContext, contest.id)
     const { page } = await localAdmin(server, adminContext, `/contests/${contest.id}/moderation`)
     await page.getByRole('list', { name: 'Participants' }).getByRole('link', { name: new RegExp(reader.name) }).click()
     await page.getByRole('button', { name: 'Update registration' }).click()
@@ -230,7 +232,5 @@ test('a blocked registration save ends editing without prompting another review'
     await expect(page.getByText('No logs will be withdrawn.')).toHaveCount(0)
     await page.getByRole('button', { name: 'Cancel' }).click()
     await expect(page.getByText(/0 logs · Japanese$/)).toBeVisible()
-  } finally {
-    await server.close()
-  }
+  })
 })

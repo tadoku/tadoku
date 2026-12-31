@@ -1,7 +1,7 @@
-import { join } from 'node:path'
 import type { BrowserContext, Route } from '@playwright/test'
 import { openContests, openModeration } from './admin-moderation-helpers'
 import { createContest, createLog, fitsViewport, register, submitLog } from './contest-profile'
+import { join } from 'node:path'
 import { localAdmin } from './admin-language-helpers'
 import { faultyWebv3 } from './fault-server'
 import { accountId, admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'

@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMatch, useRouterState } from '@tanstack/react-router'
 import { Loading, Navbar, Sidebar, SkipLink, ToastProvider, adminFrame, type SidebarRail, type SidebarSection } from 'paper-ui'
-import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, ShieldCheckIcon, TrophyIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
+import { DocumentTextIcon, HomeIcon, LanguageIcon, MegaphoneIcon, NewspaperIcon, ShieldCheckIcon, UsersIcon, iconClassName } from 'paper-ui/icons'
 import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { appsQuery } from '../lib/admin-apps'
 import { announcementHref } from '../lib/admin-announcements'
 import { contentHref, contentKinds, defaultNamespace } from '../lib/admin-content'
-import { moderationContests } from '../lib/admin-moderation'
 import { initialSidebarCollapsed, storeSidebarCollapsed } from '../lib/admin-sidebar'
 import { routeAnnouncerId } from '../lib/arrival'
 import { useDebouncedValue } from '../lib/debounced-value'
@@ -19,7 +18,7 @@ import { renderLink } from './router-link'
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`)
 
 /** Sections laid out edge to edge as a list beside the selected item; see `AdminListDetail`. */
-const listDetailSections = ['/admin/contests', '/admin/users', '/admin/apps', '/admin/posts', '/admin/pages', '/admin/announcements', '/admin/languages']
+const listDetailSections = ['/admin/users', '/admin/apps', '/admin/posts', '/admin/pages', '/admin/announcements', '/admin/languages']
 
 /** An admin area: the first path segment under `/admin/` of the route tree's pages, such as `users`. */
 type AdminArea = Exclude<AreaOf<keyof FileRoutesByFullPath>, ''>
@@ -30,7 +29,7 @@ type AreaOf<Path> = Path extends `/admin/${infer Area}/${string}` ? Area : Path 
  * each CMS namespace. `loading` replaces its icon with a spinner while the page loads. Applications shows only
  * with `apps`, while the oauth-apps flag is on for the administrator.
  */
-function adminSections(currentPath: string, loading: boolean, apps: boolean, moderation: boolean): SidebarSection[] {
+function adminSections(currentPath: string, loading: boolean, apps: boolean): SidebarSection[] {
   const link = (id: string, label: string, Icon: ComponentType<SVGProps<SVGSVGElement>>, href: string, section = href) => {
     const current = section === '/admin' ? currentPath === section : inSection(currentPath, section)
     return {
@@ -50,11 +49,10 @@ function adminSections(currentPath: string, loading: boolean, apps: boolean, mod
     announcements: area('content', 'announcements', 'Announcements', MegaphoneIcon, announcementHref.list(defaultNamespace)),
     languages: area('platform', 'languages', 'Languages', LanguageIcon),
     users: area('platform', 'users', 'Users', UsersIcon),
-    contests: area('platform', 'contests', 'Moderation', TrophyIcon),
     apps: area('platform', 'apps', 'Applications', ShieldCheckIcon),
   } satisfies Record<AdminArea, unknown>
   const linksIn = (section: 'content' | 'platform') =>
-    Object.values(areas).filter(entry => entry.section === section && (apps || entry !== areas.apps) && (moderation || entry !== areas.contests)).map(entry => entry.link)
+    Object.values(areas).filter(entry => entry.section === section && (apps || entry !== areas.apps)).map(entry => entry.link)
   return [
     { id: 'overview', title: 'Overview', links: [link('dashboard', 'Dashboard', HomeIcon, '/admin')] },
     { id: 'content', title: 'Content', links: linksIn('content') },
@@ -139,10 +137,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
 /** The admin sections; the desktop sidebar passes a `rail`, and the phone menu shows them in full. */
 function AdminNavigation({ currentPath, loading, rail }: { currentPath: string; loading: boolean; rail?: SidebarRail }) {
   const apps = useQuery(appsQuery())
-  const contests = useQuery(moderationContests())
   return (
     <Sidebar
-      sections={adminSections(currentPath, loading, apps.data?.kind === 'found', !contests.isError && contests.data?.kind === 'found')}
+      sections={adminSections(currentPath, loading, apps.data?.kind === 'found')}
       renderLink={renderLink}
       label="Admin sections"
       rail={rail}

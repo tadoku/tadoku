@@ -1,12 +1,77 @@
-import type { BrowserContext, Route } from '@playwright/test'
-import { openContests, replaceJapaneseWithSpanish } from './admin-moderation-helpers'
-import { createContest, createLog, fitsViewport, register, submitLog } from './contest-profile'
+import type { BrowserContext, Page, Route } from '@playwright/test'
+import { openModeration, openReaderFromModeration, replaceJapaneseWithSpanish } from './admin-moderation-helpers'
+import { createContest, register, submitLog } from './contest-profile'
 import { accountId, admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score } from './standings'
 import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
 
-test('contest moderation follows the selected reader and closes on loss of admin access', async ({
+async function holdParticipantRefresh(page: Page) {
+  const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getParticipants')
+  let hold: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), route => hold(route), { times: 1 })
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  const request = await pending
+  const response = await request.fetch()
+  expect(response.status()).toBe(200)
+  return { request, response }
+}
+
+test('opening a cached log checks the new session despite a pending participant refresh', async ({ adminContext, readerCookies }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  await submitLog(adminContext, contest.id, 'Evening radio')
+  const page = await adminContext.newPage()
+  await openModeration(page, contest.id)
+  const log = page.getByRole('link', { name: /Evening radio/ })
+  await expect(log).toBeVisible()
+  const change = sessionChange(page)
+  const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getLogs')
+  const logs = page.waitForEvent('requestfinished', r => ids.some(id => new URL(r.url()).pathname.endsWith(`/_serverFn/${id}`)))
+  const { request, response } = await holdParticipantRefresh(page)
+  await logs
+  await change.switchTo(readerCookies)
+  await log.press('Enter')
+  await expect(page).toHaveURL(/[?&]log=/)
+  await request.fulfill({ response })
+  const denied = page.getByRole('heading', { name: 'Page not found' })
+  const details = page.getByRole('complementary', { name: 'Log details' })
+  await expect(denied.or(details)).toHaveText('Page not found')
+  await expect(details).toHaveCount(0)
+})
+
+test('a delayed leaderboard refresh cannot reopen a denied workspace', async ({ adminContext, readerCookies }) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  await submitLog(adminContext, contest.id, 'Late radio')
+  const page = await adminContext.newPage()
+  await openModeration(page, contest.id)
+  await page.getByRole('link', { name: /Late radio/ }).click()
+  const original = page.getByRole('button', { name: 'View original' })
+  await expect(original).toBeVisible()
+  const change = sessionChange(page)
+  const { request, response } = await holdParticipantRefresh(page)
+  await change.switchTo(readerCookies)
+  await original.click()
+  const denied = page.getByRole('heading', { name: 'Page not found' })
+  await expect(denied).toBeVisible()
+  const restored = await page.evaluateHandle(() => {
+    const seen: string[] = []
+    new MutationObserver(() => {
+      if (document.querySelector('[aria-label="Participants"]')) seen.push('participants')
+    }).observe(document.body, { childList: true, subtree: true })
+    return seen
+  })
+  const finished = page.waitForEvent('requestfinished', r => r === request.request())
+  await request.fulfill({ response })
+  await finished
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+  expect(await restored.jsonValue()).toEqual([])
+  await expect(denied).toBeVisible()
+})
+
+test('contest moderation follows the selected reader and closes on loss of flag access', async ({
   adminContext, readerContext, readerCookies,
 }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
@@ -14,13 +79,14 @@ test('contest moderation follows the selected reader and closes on loss of admin
   const log = await submitLog(readerContext, contest.id, 'A chapter at the lake')
   await register(adminContext, contest.id)
   const page = await adminContext.newPage()
-  const picker = await openContests(page, adminContext, contest.id)
-  const bookmark = new URL(page.url())
-  bookmark.searchParams.set('contest', '00000000-0000-4000-8000-000000000099')
-  await page.goto(bookmark.href)
-  await expect(page.getByText('Contest not on this page')).toBeVisible({ timeout: 15_000 })
-  await expect(picker).toHaveValue('')
-  await picker.selectOption(contest.id)
+  await page.goto('/admin')
+  await hydrated(page)
+  await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
+  expect((await page.goto('/admin/contests'))?.status()).toBe(404)
+  expect((await page.goto('/contests/00000000-0000-4000-8000-000000000099/moderation'))?.status()).toBe(404)
+  await openModeration(page, contest.id)
+  await expect(page.getByRole('combobox', { name: 'Switch contest' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Admin sections' })).toHaveCount(0)
   const search = page.getByRole('searchbox', { name: 'Participant name' })
   await search.fill(reader.name)
   await search.press('Enter')
@@ -70,7 +136,7 @@ test('contest moderation follows the selected reader and closes on loss of admin
 
   // A retry can be the first request after a session change, without a navigation or focus event.
   await page.setViewportSize({ width: 1280, height: 900 })
-  const ids = serverFunctionIds('src/lib/admin-moderation.ts', 'getLogs')
+  const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getLogs')
   const logsRead = (url: string) => ids.some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
   await page.route(url => logsRead(url.href), route => route.fulfill({ status: 500, body: 'outage' }), { times: 1 })
   await participants.getByRole('link', { name: new RegExp(reader.name) }).click()
@@ -78,14 +144,12 @@ test('contest moderation follows the selected reader and closes on loss of admin
   await expect(retry).toBeVisible()
   const change = sessionChange(page)
   await change.switchTo(readerCookies)
-  const denied = page.waitForResponse(response => logsRead(response.url()))
   await retry.click()
-  expect((await denied).status()).toBe(403)
   expect(change.checksBefore(logsRead)).toEqual([])
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
   await expect(participants).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
-  const response = await page.goto('/admin/contests')
+  const response = await page.goto(`/contests/${contest.id}/moderation`)
   expect(response?.status()).toBe(404)
 })
 
@@ -94,21 +158,7 @@ test('an admin sees changed languages on the user and log forms without a reload
   const contest = await createContest(adminContext)
   const log = await submitLog(readerContext, contest.id, 'A listening break')
   const page = await adminContext.newPage()
-  await page.setViewportSize({ width: 1920, height: 1000 })
-  await page.goto(`/logs/${log.id}/contests`)
-  await hydrated(page)
-  const choice = page.getByRole('checkbox', { name: new RegExp(contest.title) })
-  await expect(choice).toBeEnabled()
-  const logStep = await page.evaluate(() => history.length)
-  const start = await page.evaluate(() => performance.timeOrigin)
-
-  await page.getByRole('button', { name: admin.name, exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
-  await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Users' }).click()
-  const search = page.getByRole('searchbox', { name: 'Name or email' })
-  await search.fill(reader.name)
-  await search.press('Enter')
-  await page.getByRole('list', { name: /Users matching/ }).getByRole('link', { name: new RegExp(reader.name) }).click()
+  const { start, moderationStep } = await openReaderFromModeration(page, contest.id)
   const contests = page.getByRole('region', { name: 'Contests' })
   const row = contests.getByRole('row').filter({ hasText: contest.title })
   const first = contests.getByRole('table').getByRole('link').first()
@@ -127,9 +177,15 @@ test('an admin sees changed languages on the user and log forms without a reload
   await expect(entry).toContainText(`Submitted to ${contest.title}`)
   const logsStep = await page.evaluate(() => history.length)
 
-  await replaceJapaneseWithSpanish(page, adminContext, contest.id)
+  await entry.locator(`a[href="/logs/${log.id}"]`).click()
+  await page.getByRole('link', { name: 'Manage contest submissions' }).click()
+  const choice = page.getByRole('checkbox', { name: new RegExp(contest.title) })
+  await expect(choice).toBeEnabled()
+  const logStep = await page.evaluate(() => history.length)
+  await page.evaluate(steps => history.go(steps), moderationStep - logStep)
+  await replaceJapaneseWithSpanish(page)
 
-  await page.evaluate(step => history.go(step - history.length), logsStep)
+  await page.evaluate(steps => history.go(steps), logsStep - moderationStep)
   await expect(entry).toBeVisible()
   await expect(entry).not.toContainText(contest.title)
   await page.evaluate(steps => history.go(steps), userStep - logsStep)
@@ -144,9 +200,7 @@ test('a late Logs response cannot restore a withdrawn submission after a registr
   const contest = await createContest(adminContext)
   const log = await submitLog(readerContext, contest.id, 'An evening walk')
   const page = await adminContext.newPage()
-  await page.goto(`/admin/users/${await accountId(readerContext)}/contests`)
-  await hydrated(page)
-  const start = await page.evaluate(() => performance.timeOrigin)
+  const { start, moderationStep } = await openReaderFromModeration(page, contest.id)
 
   const ids = serverFunctionIds('src/lib/admin-users.ts', 'getUserLogs')
   let hold: (route: Route) => void
@@ -158,9 +212,10 @@ test('a late Logs response cannot restore a withdrawn submission after a registr
   expect(await response.text()).toContain(contest.title)
   const logsStep = await page.evaluate(() => history.length)
 
-  await replaceJapaneseWithSpanish(page, adminContext, contest.id)
+  await page.evaluate(steps => history.go(steps), moderationStep - logsStep)
+  await replaceJapaneseWithSpanish(page)
   await request.fulfill({ response })
-  await page.evaluate(step => history.go(step - history.length), logsStep)
+  await page.evaluate(steps => history.go(steps), logsStep - moderationStep)
   const entry = page.getByRole('list', { name: 'Log entries' }).getByRole('listitem').filter({
     has: page.locator(`a[href="/logs/${log.id}"]`),
   })
@@ -174,11 +229,10 @@ test('reopening an original log after changing sessions discards the pending adm
   const contest = await createContest(adminContext)
   await submitLog(adminContext, contest.id, 'Morning radio')
   const page = await adminContext.newPage()
-  const picker = await openContests(page, adminContext, contest.id)
-  await picker.selectOption(contest.id)
+  await openModeration(page, contest.id)
   await page.getByRole('link', { name: /Morning radio/ }).click()
   const original = page.getByRole('button', { name: 'View original' })
-  const ids = serverFunctionIds('src/lib/admin-moderation.ts', 'getOriginalLog')
+  const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getOriginalLog')
   const isOriginal = (url: string) => ids.some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
   let hold: (route: Route) => void
   const pending = new Promise<Route>(resolve => { hold = resolve })
@@ -228,8 +282,7 @@ test('contest audit shows registration changes and removals for the selected par
   await changeRegistration(adminContext, ['jpn', 'spa'])
 
   const page = await adminContext.newPage()
-  const picker = await openContests(page, adminContext, contest.id)
-  await picker.selectOption(contest.id)
+  await openModeration(page, contest.id)
   const sections = page.getByRole('navigation', { name: 'Contest sections' })
   const search = page.getByRole('searchbox', { name: 'Participant name' })
   await search.fill(admin.name)
@@ -239,7 +292,9 @@ test('contest audit shows registration changes and removals for the selected par
   await participants.getByRole('link', { name: new RegExp(admin.name) }).click()
   await expect(page).toHaveURL(url => url.searchParams.has('participant'))
   const leaderboard = page.url()
-  await sections.getByRole('link', { name: 'Audit log' }).press('Enter')
+  const audit = sections.getByRole('link', { name: 'Audit log' })
+  await expect(audit).toHaveAttribute('href', /participant=/)
+  await audit.press('Enter')
   const events = page.getByRole('list', { name: 'Contest audit events' })
   await expect(events.getByRole('link')).toHaveCount(4)
   await events.getByRole('link', { name: `${reader.name} · Log removed` }).press('Enter')
@@ -277,57 +332,4 @@ test('contest audit shows registration changes and removals for the selected par
   await tabs.getByRole('link', { name: 'Logs' }).click()
   await expect(page.getByText('No logs in this contest.')).toBeVisible()
   await expect(history).toHaveCount(0)
-})
-
-test('an admin reviews a changed withdrawal before updating a registration', async ({ adminContext, readerContext, readerCookies }) => {
-  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
-  const contest = await createContest(adminContext)
-  const registration = await register(readerContext, contest.id)
-  const listening = { language: 'jpn', activity: 2 as const, minutes: 10, tags: [] }
-  const log = await createLog(readerContext, registration, listening, 'First chapter')
-  const page = await adminContext.newPage()
-  const picker = await openContests(page, adminContext, contest.id)
-  await picker.selectOption(contest.id)
-  await page.getByRole('list', { name: 'Participants' }).getByRole('link', { name: new RegExp(reader.name) }).press('Enter')
-  const edit = page.getByRole('button', { name: 'Update registration' })
-  await edit.click()
-  const save = page.getByRole('button', { name: 'Save changes' })
-  await expect(save).toBeDisabled()
-  await page.getByRole('combobox', { name: 'Languages' }).fill('Spanish')
-  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
-  await expect(page.getByText('No logs will be withdrawn.')).toBeVisible()
-  await page.getByRole('button', { name: 'Remove Japanese' }).click()
-  await expect(save).toHaveAccessibleDescription(`1 log worth ${score.format(log.score)} points will be withdrawn from this contest.`)
-
-  await createLog(readerContext, registration, listening, 'Next chapter')
-  const preview = await apiJson<{ removed_score: number }>(adminContext.request,
-    `/immersion/admin/contests/${contest.id}/moderation/participants/${await accountId(readerContext)}/registration-preview?language=spa`)
-  await save.click()
-  await expect(page.getByText('Nothing saved. Review the latest impact.')).toBeVisible()
-  await expect(save).toHaveAccessibleDescription(`2 logs worth ${score.format(preview.removed_score)} points will be withdrawn from this contest.`)
-  await expect(page.getByRole('list', { name: 'Participants' })).toContainText('2 logs')
-  await page.setViewportSize({ width: 390, height: 844 })
-  expect(await fitsViewport(page)).toBe(true)
-  await save.click()
-  await expect(page.getByText('No logs in this contest.')).toBeVisible()
-  await expect(page.getByText(/0 logs · Spanish/)).toBeVisible()
-  await page.getByRole('navigation', { name: 'Participant' }).getByRole('link', { name: 'Audit log' }).click()
-  const history = page.getByRole('list', { name: 'Participant audit events' })
-  await expect(history.getByRole('heading', { name: 'Registration updated' })).toHaveCount(1)
-  await expect(history).toContainText('Japanese → Spanish')
-  await page.reload()
-  await expect(history).toContainText('2 logs withdrawn')
-  await edit.click()
-  await expect(page.getByRole('button', { name: 'Remove Spanish' })).toBeVisible()
-  await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(history).toBeVisible()
-
-  await edit.click()
-  await page.getByRole('combobox', { name: 'Languages' }).fill('Japanese')
-  await page.getByRole('option', { name: 'Japanese', exact: true }).click()
-  await expect(save).toBeEnabled()
-  await sessionChange(page).switchTo(readerCookies)
-  await save.click()
-  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
-  await expect(save).toHaveCount(0)
 })

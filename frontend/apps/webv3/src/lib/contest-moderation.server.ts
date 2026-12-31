@@ -1,8 +1,8 @@
 import {
-  moderationContestAudit, moderationContestList, moderationOriginalLog, moderationParticipantList, moderationParticipantLogs,
+  moderationContestAudit, moderationOriginalLog, moderationParticipantList, moderationParticipantLogs,
   moderationRegistrationPreview, moderationRegistrationUpdate, zImmersionErrorResponse, zModerationRegistrationPreviewQuery,
 } from 'api-client'
-import { moderationPageSize, type RegistrationChange } from './admin-moderation'
+import { moderationPageSize, type RegistrationChange } from './contest-moderation'
 import type { Content } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
@@ -15,23 +15,14 @@ async function read<T>(request: Promise<{ data?: T; response?: Response }>): Pro
 const paging = (page: number) => ({ page: page - 1, page_size: moderationPageSize })
 const { minItems: minLanguages = 0, maxItems: maxLanguages } = zModerationRegistrationPreviewQuery.shape.language.toJSONSchema()
 
-export async function readContests({ official, page }: { official: boolean; page: number }) {
-  const result = await read(moderationContestList({
-    ...sessionRequest('moderationContestList', sessionCookie()),
-    query: { official, ...paging(page) },
-  }))
-  if (result.kind !== 'found') return result
-  const contests = result.data.contests.flatMap(({ id, title, private: hidden, language_code_allow_list: languages }) =>
-    id ? [{ id, title, private: hidden, languages, minLanguages, maxLanguages }] : [])
-  return { kind: 'found' as const, data: { contests, total: result.data.total_size } }
-}
-
-export function readParticipants({ contestId, query, page }: { contestId: string; query: string; page: number }) {
-  return read(moderationParticipantList({
+export async function readParticipants({ contestId, query, page }: { contestId: string; query: string; page: number }) {
+  const result = await read(moderationParticipantList({
     ...sessionRequest('moderationParticipantList', sessionCookie()),
     path: { contestId },
     query: { query, ...paging(page) },
   }))
+  if (result.kind !== 'found') return result
+  return { kind: 'found' as const, data: { ...result.data, minLanguages, maxLanguages } }
 }
 
 export function readLogs({ contestId, userId, page }: { contestId: string; userId: string; page: number }) {

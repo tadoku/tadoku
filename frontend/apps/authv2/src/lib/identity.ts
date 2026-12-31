@@ -172,6 +172,10 @@ export type Result = { ok: true; response: Response; data?: unknown } | { ok: fa
 
 /** Sends a form's values through its identity operation and reads the answer, failing closed on anything unexpected. */
 export async function sendIdentity(operation: Operation, transport: Transport, values: Values): Promise<Result> {
+  // The API reports invalid_email for a missing address but rejects an empty string before it can return a code.
+  if (values.email === undefined && (operation === 'login' || operation === 'register' || operation === 'recover')) {
+    return { ok: false, code: 'invalid_email' }
+  }
   // The email form also carries the stored address, which its input can't always hold unchanged. Sending the shown
   // address would ask the API to change an address the visitor never edited.
   if (operation === 'email' && values.current_email !== undefined && values.email === shownEmail(values.current_email)) {

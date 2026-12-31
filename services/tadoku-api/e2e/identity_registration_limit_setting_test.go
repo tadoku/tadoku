@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os/exec"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -152,30 +153,32 @@ func TestRegistrationLimitSettingLiftsOnlyTheRegistrationLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	requireStatus := func(base, path, body string, want int) {
-		t.Helper()
+	post := func(base, path, body string, want int) error {
 		request, err := http.NewRequestWithContext(t.Context(), "POST", base+path, strings.NewReader(body))
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
 		request.Header.Set("Authorization", "Bearer "+signed)
 		request.Header.Set("Content-Type", "application/json")
 		request.Header.Set("Origin", "https://tadoku.lab")
 		response, err := http.DefaultClient.Do(request)
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
 		response.Body.Close()
 		if response.StatusCode != want {
-			t.Fatalf("POST %s = %d, want %d", path, response.StatusCode, want)
+			return fmt.Errorf("POST %s = %d, want %d", path, response.StatusCode, want)
 		}
+		return nil
 	}
 	account := 0
 	register := func(base string, want int) {
 		t.Helper()
 		account++
 		body := `{"email":"setting%d@example.test","display_name":"Setting Reader","password":"Independent-653!"}`
-		requireStatus(base, "/identity/registration", fmt.Sprintf(body, account), want)
+		if err := post(base, "/identity/registration", fmt.Sprintf(body, account), want); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	branch := []string{"API_PRODUCTION=false", "API_BRANCH=" + key.String()}
@@ -186,15 +189,24 @@ func TestRegistrationLimitSettingLiftsOnlyTheRegistrationLimit(t *testing.T) {
 	register(limited, http.StatusTooManyRequests)
 
 	unlimited := startAPI(t, append(branch, registrationLimitOff)...)
+	// Test safety: login uses an existing account and a separate budget from registration.
+	var logins sync.WaitGroup
+	logins.Go(func() {
+		wrongPassword := `{"email":"setting1@example.test","password":"wrong-password"}`
+		for range 10 {
+			if err := post(unlimited, "/identity/login", wrongPassword, http.StatusUnauthorized); err != nil {
+				t.Error(err)
+				return
+			}
+		}
+		if err := post(unlimited, "/identity/login", wrongPassword, http.StatusTooManyRequests); err != nil {
+			t.Error(err)
+		}
+	})
+	defer logins.Wait()
 	for range registrationAdmissionBudget + 1 {
 		register(unlimited, http.StatusCreated)
 	}
-
-	wrongPassword := `{"email":"setting1@example.test","password":"wrong-password"}`
-	for range 10 {
-		requireStatus(unlimited, "/identity/login", wrongPassword, http.StatusUnauthorized)
-	}
-	requireStatus(unlimited, "/identity/login", wrongPassword, http.StatusTooManyRequests)
 }
 
 func TestRegistrationLimitSettingRefusesToStartOutsideABranch(t *testing.T) {

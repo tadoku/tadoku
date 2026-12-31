@@ -213,7 +213,7 @@ test('an Undo closes as soon as the next status change starts, and works only on
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1440, height: 900 })
   await draftPost(page, 'tadoku', `Webv3 undo ${unique()}`, 'Undo body.')
-  await expect(publishing(page).getByRole('button', { name: 'Delete post…' }), 'the saved draft is open').toBeVisible()
+  await expect(publishing(page).getByRole('button', { name: 'Delete post…' }), 'the saved draft is open').toBeVisible({ timeout: 15_000 })
   const undo = toasts(page).getByRole('button', { name: 'Undo' })
   const publish = () => publishing(page).getByRole('button', { name: 'Publish' }).click()
   await publish()

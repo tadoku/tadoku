@@ -13,7 +13,7 @@ const usage = `Usage: node scripts/smoke-webv3-image.mjs <image>
 Runs a Webv3 image against a synthetic GET-only API and retains a browser report, container log and result under
 PLAYWRIGHT_OUTPUT_DIR (default /tmp/tadoku-webv3-image). It proves container behavior only, not the real API,
 authentication, DNS, ingress or deployment. It needs Docker on Linux and Node 22, and removes only its own containers.
-CI runs runtime, browsers and array on separate runners for ready PRs. Set WEBV3_IMAGE_CHECK to one of these
+CI runs runtime, browsers and array on separate runners for ready PRs and releases. Set WEBV3_IMAGE_CHECK to one of these
 to reproduce a single job, or leave it unset for the complete check. From frontend/:
 
   docker build --platform linux/amd64 -f apps/webv3/Dockerfile -t webv3:check .

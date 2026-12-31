@@ -22,11 +22,11 @@ import { NotFoundView, PendingView } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/contests/$id/moderation')
-type Selection = ReturnType<typeof route.useSearch> & { contest: string }
-const href = ({ contest, ...search }: Selection) => `/contests/${contest}/moderation${stringifySearch(search)}`
+type Target = ReturnType<typeof route.useSearch> & { contest: string }
+const href = ({ contest, ...search }: Target) => `/contests/${contest}/moderation${stringifySearch(search)}`
 
 function Pages({ label, page, total, to }: {
-  label: string; page: number; total: number; to: (page: number) => Selection
+  label: string; page: number; total: number; to: (page: number) => Target
 }) {
   const pages = Math.ceil(total / moderationPageSize)
   if (page > Math.max(1, pages)) return <AppLink href={href(to(1))}>Back to first page</AppLink>
@@ -189,7 +189,7 @@ function useLanguageNames() {
 }
 
 function Participant({ user, selection, contestId, edit }: {
-  user: ModerationParticipant; selection: Selection; contestId: string; edit?: () => void
+  user: ModerationParticipant; selection: Target; contestId: string; edit?: () => void
 }) {
   const { history } = route.useSearch()
   const navigating = useRouterState({ select: state => state.status === 'pending' })
@@ -216,7 +216,7 @@ function Participant({ user, selection, contestId, edit }: {
 }
 
 function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
-  contestId: string; userId: string; selection: Selection; header: React.ReactNode; tabs: TabbarItem[]
+  contestId: string; userId: string; selection: Target; header: React.ReactNode; tabs: TabbarItem[]
 }) {
   const { logs = 1, log } = route.useSearch()
   const result = useQuery(moderationLogs(contestId, userId, logs))
@@ -260,7 +260,7 @@ function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
 
-function ContestAudit({ base, page, controls }: { base: Selection; page: number; controls: React.ReactNode }) {
+function ContestAudit({ base, page, controls }: { base: Target; page: number; controls: React.ReactNode }) {
   const { event, history } = route.useSearch()
   const contestId = base.contest
   const result = useQuery(moderationAudit(contestId, page))
@@ -314,7 +314,7 @@ function ContestAudit({ base, page, controls }: { base: Selection; page: number;
 }
 
 function ParticipantHistory({ contestId, userId, page, selection }: {
-  contestId: string; userId: string; page: number; selection: Selection
+  contestId: string; userId: string; page: number; selection: Target
 }) {
   const result = useQuery(moderationAudit(contestId, page, userId))
   if (result.isPending) return <PendingView />

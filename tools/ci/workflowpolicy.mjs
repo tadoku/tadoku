@@ -201,16 +201,17 @@ for (const check of ['check_bazel_wrapper.py', 'check_bazel_publish.py']) {
     fail('build-frontend-webv3.yaml promote', 'ops-10', "let check and heap call their own workflow with the published digest, and pass their results to promote as CHECK and HEAP")
   }
   // Both checks pull that digest, build only without one, run their smoke script on it, and hide no failure.
-  const pullsImage = 'docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"\ndocker tag "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE" webv3:ci'
+  const image = '"ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"'
   const undrafted = "github.event_name != 'pull_request' || !github.event.pull_request.draft"
-  for (const [name, smoke, when] of [
-    ['check', 'smoke-webv3-image.mjs', undrafted],
-    ['heap', 'smoke-webv3-heap.mjs', ''],
+  for (const [name, pull, smoke, when] of [
+    ['check', 'scripts/webv3-release-gate-pull.sh', 'smoke-webv3-image.mjs', undrafted],
+    ['heap', 'docker pull', 'smoke-webv3-heap.mjs', ''],
   ]) {
     const file = calledFile(name)
     const job = workflows[file]?.jobs?.[name] ?? {}
     if (text(job.env?.CANDIDATE) !== '${{ inputs.digest }}') fail(`${file} ${name}`, 'ops-10', 'set CANDIDATE to inputs.digest')
     const ran = steps(job).findIndex((s) => text(s.run).trim() === `node scripts/${smoke} webv3:ci` && condition(s.if).trim() === when)
+    const pullsImage = `${pull} ${image}\ndocker tag ${image} webv3:ci`
     const pulled = steps(job).findIndex((s) => text(s.run).trim() === pullsImage && requires(s.if, "env.CANDIDATE != ''"))
     const builds = steps(job).filter((s) => /^docker\/(build-push|bake)-action@/.test(s.uses ?? '') || /\bdocker (buildx )?(build|bake)\b/.test(script(s)))
     if (pulled < 0 || ran < pulled || builds.some((s) => !requires(s.if, "env.CANDIDATE == ''"))) {

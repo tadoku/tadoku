@@ -134,7 +134,7 @@ jobs:
       - name: Pull the published image
         if: env.CANDIDATE != ''
         run: |
-          docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"
+          scripts/webv3-release-gate-pull.sh "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"
           docker tag "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE" webv3:ci
       - if: env.CANDIDATE == '' && steps.shared.outputs.loaded != 'true' && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1

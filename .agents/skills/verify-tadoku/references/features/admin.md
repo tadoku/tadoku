@@ -104,11 +104,6 @@ administrators get neither of those two.
   log as the participant before saving. The first save should refresh the
   preview and keep both logs. Save again, reload and check the leaderboard
   and participant audit log. Finished contests have no edit action.
-  On desktop, edit the default leader without clicking a participant. Preview
-  dropping a language, then delete its only log in the leader's session so
-  they fall to second place. Save the stale preview. The editor should keep
-  the same participant and draft, show the conflict and report no withdrawals.
-  Check that both registrations still have their original languages.
 - Users: the list and its search results put the newest account first, also on
   later pages. Search by name/email, clear and verify empty results, then open a
   user from the list and check the inspector's details, and below `lg` the way back. The Logs
@@ -137,6 +132,11 @@ administrators get neither of those two.
 
 ## Traps
 
+- In Moderation on desktop, edit the leader without selecting a row. Preview
+  dropping a language, then delete its only log in the leader's session so
+  they fall to second place. Save the stale preview. The editor should keep
+  the same participant and draft, show the conflict and report no withdrawals.
+  Check that both registrations still have their original languages.
 Content namespace and environment selection are different. Changing namespace
 doesn't switch branches. Accounts, application records, roles and
 named-user Flipt access use the selected branch tenant and its

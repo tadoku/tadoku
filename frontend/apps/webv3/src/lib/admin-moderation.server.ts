@@ -1,6 +1,6 @@
 import {
   moderationContestAudit, moderationContestList, moderationOriginalLog, moderationParticipantList, moderationParticipantLogs,
-  moderationRegistrationPreview, moderationRegistrationUpdate, zModerationRegistrationPreviewQuery,
+  moderationRegistrationPreview, moderationRegistrationUpdate, zImmersionErrorResponse, zModerationRegistrationPreviewQuery,
 } from 'api-client'
 import { moderationPageSize, type RegistrationChange } from './admin-moderation'
 import type { Content } from './result'
@@ -66,14 +66,17 @@ export function readRegistrationImpact({ languageCodes, ...path }: RegistrationC
 }
 
 export async function writeRegistration({ languageCodes, revision, ...path }: RegistrationChange & { revision: string }) {
-  const { response } = await moderationRegistrationUpdate({
+  const { response, error } = await moderationRegistrationUpdate({
     ...sessionRequest('moderationRegistrationUpdate', sessionCookie()),
     path,
     body: { language_codes: languageCodes, revision },
   })
   if (response?.status === 204) return { ok: true } as const
   if (response?.status === 400) return { ok: false, reason: 'rejected' } as const
-  if (response?.status === 409) return { ok: false, reason: 'conflict' } as const
+  if (response?.status === 409) {
+    const blocked = zImmersionErrorResponse.safeParse(error).data?.error === 'account_deletion_in_progress'
+    return { ok: false, reason: blocked ? 'blocked' : 'conflict' } as const
+  }
   if (response && [401, 403, 404].includes(response.status)) return { ok: false, reason: 'forbidden' } as const
   return { ok: false, reason: 'unavailable' } as const
 }

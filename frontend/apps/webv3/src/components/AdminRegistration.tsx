@@ -14,7 +14,7 @@ export function AdminRegistration({ contest, user, languages, close }: {
   const update = useUpdateRegistration()
   const toast = useToast()
   const impactId = useId()
-  const [failure, setFailure] = useState<string>()
+  const [failure, setFailure] = useState<{ message: string; blocked?: boolean }>()
   const allowed = contest.languages
   const options = allowed?.length ? languages.filter(language => allowed.includes(language.code)) : languages
   const previous = user.language_codes.map(code => languages.find(language => language.code === code) ?? { code, name: code })
@@ -27,13 +27,15 @@ export function AdminRegistration({ contest, user, languages, close }: {
       if (result.ok) {
         toast.add({ title: `Registration updated for ${user.display_name}`, variant: 'success' })
         close()
+      } else if (result.reason === 'blocked') {
+        setFailure({ message: 'This registration can’t be changed. Nothing was saved.', blocked: true })
       } else if (result.reason === 'conflict') {
-        setFailure('Nothing saved. Review the latest impact.')
+        setFailure({ message: 'Nothing saved. Review the latest impact.' })
         await preview.refetch()
       } else if (result.reason === 'rejected') {
-        setFailure('The contest rejected these languages. Nothing changed.')
+        setFailure({ message: 'The contest rejected these languages. Nothing changed.' })
       } else {
-        setFailure('Couldn’t confirm the update. Reload before trying again.')
+        setFailure({ message: 'Couldn’t confirm the update. Reload before trying again.' })
       }
     },
   })
@@ -42,7 +44,7 @@ export function AdminRegistration({ contest, user, languages, close }: {
   const languageCodes = selected.map(language => language.code)
   const changed = languageCodes.length !== previous.length || languageCodes.some((code, index) => code !== previous[index]?.code)
   const change = { contestId: contest.id, userId: user.user_id, languageCodes }
-  const enabled = changed && languageCodes.length >= contest.minLanguages
+  const enabled = !failure?.blocked && changed && languageCodes.length >= contest.minLanguages
   const preview = useQuery({ ...registrationImpact(change), enabled })
   const impact: ModerationRegistrationPreviewResponse | undefined =
     enabled && !preview.isError && !preview.isFetching && preview.data?.kind === 'found' ? preview.data.data : undefined
@@ -52,8 +54,9 @@ export function AdminRegistration({ contest, user, languages, close }: {
       <PageHeader title="Update registration" lead={`${user.display_name} · ${contest.title}`} />
       <form.AppForm>
         <form.Form className="grid max-w-form gap-5" aria-busy={pending}>
-          <RegistrationLanguages form={form} options={options} minLanguages={contest.minLanguages} maxLanguages={contest.maxLanguages} disabled={pending} />
-          {failure ? <Flash variant="danger">{failure}</Flash> : null}
+          <RegistrationLanguages form={form} options={options} minLanguages={contest.minLanguages} maxLanguages={contest.maxLanguages}
+            disabled={pending || !!failure?.blocked} />
+          {failure ? <Flash variant="danger">{failure.message}</Flash> : null}
           {impact ? (
             <Flash id={impactId} variant={impact.removed_log_count ? 'warning' : 'information'}>
               {impact.removed_log_count

@@ -12,23 +12,14 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/posts"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
-	"github.com/tadoku/tadoku/services/tadoku-api/internal/testpostgres"
 )
 
 func TestPostsRepositoryUpdatePost(t *testing.T) {
 	t.Parallel()
 	tenantCtx := tenant.WithKey(t.Context(), tenant.Production())
-	db, err := testpostgres.New(tenantCtx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := db.Close(); err != nil {
-			t.Error(err)
-		}
-	})
+	db := newTestDatabase(t)
 
-	_, err = db.Pool.Exec(tenantCtx, `
+	_, err := db.Pool.Exec(tenantCtx, `
 		insert into posts (
 			tenant, id, namespace, slug, current_content_id, published_at, created_at, updated_at
 		)

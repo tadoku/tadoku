@@ -254,6 +254,14 @@ jobs:
       - name: Require a tidy go.mod, direct dependencies in its first require block
         if: steps.inputs.outputs.go_changed == 'true'
         run: |
+          if [[ ${RUNNER_ENVIRONMENT:-} == self-hosted && -s /etc/bazel.bazelrc ]]; then
+            warm_root=$(sed -nE 's/^[[:space:]]*startup[[:space:]]+--output_user_root=([^[:space:]#]+).*/\1/p' /etc/bazel.bazelrc | tail -n 1)
+            mod_cache="$warm_root/_tadoku_gomodcache"
+            if [[ -n $warm_root && -d $warm_root && -w $warm_root && ! -L $warm_root && ! -L $mod_cache ]] &&
+              [[ ! -e $mod_cache || ( -d $mod_cache && -w $mod_cache ) ]]; then
+              export GOMODCACHE="$mod_cache"
+            fi
+          fi
           # A download can fill in missing checksums. Keep tidy checking the committed files.
           cp go.mod "$RUNNER_TEMP/download.mod"
           cp go.sum "$RUNNER_TEMP/download.sum"

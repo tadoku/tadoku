@@ -18,7 +18,7 @@ STEPS = {
     "build-bazel.yaml build: Require the race tag on concurrent Tadoku API packages @301f5927": ["tools/ci/check_race_tags.sh"],
     "build-bazel.yaml build: Classify changed backend inputs @035b4589": "ci-only: skips unchanged inputs against base revision",
     "build-bazel.yaml build: Expose Bazel Go SDK for OpenAPI formatting @efd7a1a1": "ci-only: puts Bazel's Go on the runner's PATH",
-    "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @fedea0c9": [
+    "build-bazel.yaml build: Require a tidy go.mod, direct dependencies in its first require block @0ac348f5": [
         "go mod tidy -diff => @rules_go//go -- mod tidy -diff"],
     "build-bazel.yaml build: Verify Tadoku API OpenAPI generation @827d4325": ["./scripts/generate-openapi.sh"],
     "build-bazel.yaml build: Check image aggregates cover all production image targets @e37912e5": [

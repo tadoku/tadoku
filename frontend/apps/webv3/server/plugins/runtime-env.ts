@@ -1,6 +1,8 @@
 import { accessSync, constants, statSync } from 'node:fs'
 // oxlint-disable-next-line tadoku/no-raw-api-call -- Only isIP, to validate a configured host; nothing here opens a connection.
 import { isIP } from 'node:net'
+// Load jsdom before Nitro listens. Its synchronous import on the first announcement read stalls health probes.
+import 'jsdom'
 import { definePlugin } from 'nitro'
 import { recordStartup } from '../../src/lib/log.server'
 import { runtimeOrigins } from '../../src/lib/urls.server'

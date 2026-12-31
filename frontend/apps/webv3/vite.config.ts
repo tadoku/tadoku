@@ -45,6 +45,8 @@ const restartVite: Plugin = {
   },
 }
 
+let cancelWarmup: (() => void) | undefined
+
 export default defineConfig({
   plugins: [
     restartVite,
@@ -58,6 +60,7 @@ export default defineConfig({
     nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' }, traceDeps: ['jsdom', 'react'] }),
     {
       name: 'webv3:wait-for-nitro',
+      apply: 'serve',
       async configureServer(server) {
         // The self runner queues both environment registrations until its worker is ready.
         const nitroEnv = server.environments.nitro as DevEnvironment & { devServer: { waitForReady(): Promise<void> } }
@@ -67,6 +70,19 @@ export default defineConfig({
         // Join Vite's cached imports before listening. Leave import errors to Nitro's error page and HMR.
         const envs = Object.values(runtime.__nitro_vite_envs__ ?? {})
         await Promise.allSettled(envs.map(env => env?.runner.import(env.entryPath)))
+      },
+      async buildStart() {
+        // Wait for Vite's CSS plugin before loading the router. Every page also reads announcements.
+        const runner = runtime.__nitro_vite_envs__?.ssr?.runner
+        const ready = Promise.allSettled([runner?.import('/src/router.tsx'), runner?.import('/src/lib/content.server.ts')])
+        const cancelled = new Promise<never>((_, reject) => {
+          cancelWarmup = () => reject(new Error('Vite closed during router warmup'))
+        })
+        await Promise.race([ready, cancelled])
+      },
+      closeBundle() {
+        // Otherwise a pending listen can bind the port after the server closes.
+        if (this.environment.name === 'ssr') cancelWarmup?.()
       },
     },
     react(),

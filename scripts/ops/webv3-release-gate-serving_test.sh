@@ -26,6 +26,9 @@ class Site(BaseHTTPRequestHandler):
             checks += 1
             self.send_response(200)
             self.end_headers()
+            if case == 'binary' and checks <= 2:
+                self.wfile.write(b'\x1f\x8b\x08\x00' if checks == 1 else b'1\x0023\n')
+                return
             self.wfile.write(b'122\n' if case == 'stale' or (case == 'gap' and checks == 1) else b'123\n')
         elif self.path == '/healthz':
             self.send_response(503 if case == 'gap' and checks == 5 else 200)
@@ -43,13 +46,15 @@ class Site(BaseHTTPRequestHandler):
 
 with HTTPServer(('127.0.0.1', 0), Site) as site:
     threading.Thread(target=site.serve_forever, daemon=True).start()
-    for case in ('gap', 'stale', 'wrong', 'missing'):
+    for case in ('binary', 'gap', 'stale', 'wrong', 'missing'):
         checks = 0
         result = subprocess.run(['scripts/webv3-release-gate.sh', 'serving', os.environ['image']],
             env=dict(os.environ, GATE_PROD_URL=f'http://127.0.0.1:{site.server_port}',
                      marker='' if case == 'missing' else '123'),
             capture_output=True, text=True, timeout=15)
-        if case == 'gap':
+        if case == 'binary':
+            assert result.returncode == 0 and checks == 11 and not result.stderr, (checks, result)
+        elif case == 'gap':
             assert result.returncode == 0 and checks >= 14 and '::warning::' in result.stdout, (checks, result)
         elif case == 'missing':
             assert result.returncode and 'release marker' in result.stderr and not checks, result

@@ -1,4 +1,5 @@
 import { expect, type Frame, type Locator, type Page, type Request } from '@playwright/test'
+import { env } from './env'
 
 const headings = ['Log in', 'We can’t reach your account right now']
 function outcome(request: Request) {
@@ -37,6 +38,7 @@ export async function waitForLoginForm(page: Page, link?: Locator) {
     else scripts.push(request)
   }
   let pageErrors = 0
+  let refreshed = false
   let heading: string | undefined
   const onNavigation = (frame: Frame) => {
     if (frame !== page.mainFrame() || document === committed) return
@@ -54,14 +56,23 @@ export async function waitForLoginForm(page: Page, link?: Locator) {
     await link?.click()
     await expect.poll(async () => {
       // Until the login document commits, the page that linked here is still the one being read.
-      if (URL.parse(page.url())?.pathname !== '/login') return 'navigating'
+      const login = URL.parse(page.url())
+      if (login?.pathname !== '/login') return 'navigating'
       try {
         // Tells authv2's "can't reach your account" page, served with a 200, from a login page that didn't hydrate.
         heading = (await page.getByRole('heading', { level: 1 }).allTextContents())[0]
-        return await email.evaluateAll(([input]) => {
+        const state = await email.evaluateAll(([input]) => {
           if (!input) return 'missing'
           return Object.keys(input).some(key => key.startsWith('__reactProps')) ? 'hydrated' : 'rendered'
         })
+        if (env.releaseGate && state !== 'hydrated' && document === committed &&
+          scripts.some(request => request.url().startsWith(`${login.origin}/assets/`) && outcome(request) === 404)) {
+          if (refreshed) throw new Error('Authv2 login script still returned 404 after reload.')
+          // A rollout can replace the scripts named by the login HTML. Fetch fresh HTML before entering credentials.
+          refreshed = true
+          await page.reload({ waitUntil: 'commit' })
+        }
+        return state
       } catch (error) {
         if (error instanceof Error && error.message.includes('Execution context was destroyed')) return 'navigating'
         throw error
@@ -73,6 +84,7 @@ export async function waitForLoginForm(page: Page, link?: Locator) {
       throw error
     }
     // CI output is public. Print only known routes and headings, script file names, statuses and counts.
+    if (refreshed) console.error('Authv2 login failed after a script 404. Check the dev rollout and re-run failed jobs once it settles.')
     const pending = document !== committed
     const path = URL.parse(document && (pending || document.failure()) ? document.url() : page.url())?.pathname
     const currentScripts = pending ? [] : scripts

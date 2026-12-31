@@ -109,11 +109,11 @@ test('ops-10: Webv3 prod moves only to a digest that both checks and the gate pa
     fails('ops-10', { 'build-frontend-webv3.yaml': [[call, call.replace(file, 'verify-frontend-lint.yaml')]] })
     fails('ops-10', { [file]: [['      CANDIDATE: ${{ inputs.digest }}\n', '      CANDIDATE: ""\n']] })
   }
-  const pull = '          docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"\n'
+  const pull = ' "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"\n'
   const build = "      - name: Build webv3 image\n        if: env.CANDIDATE == ''"
   for (const file of [checkFile, heapFile]) {
     fails('ops-10', { [file]: [[build, build.replace("if: env.CANDIDATE == ''", "if: env.CANDIDATE != 'x'")]] })
-    fails('ops-10', { [file]: [[pull, '          docker pull "ghcr.io/tadoku/tadoku/frontend-webv3:latest"\n']] })
+    fails('ops-10', { [file]: [[pull, ' "ghcr.io/tadoku/tadoku/frontend-webv3:latest"\n']] })
   }
   // A failure of either check must reach promote.
   fails('ops-10', { 'build-frontend-webv3.yaml': [['$CHECK != success || $HEAP != success', '$CHECK != success && $HEAP != success']] })

@@ -121,13 +121,14 @@ async function inspectTree(path, system, role = 'app') {
   for (const file of await sourceFiles(path)) {
     const source = await readFile(file, 'utf8')
     const modules = moduleSpecifiers(source)
-    if (modules.some((name) => name.startsWith('paper-ui/src/'))) report(file, 'private paper-ui source import')
+    if (modules.some((name) => /(^|\/)paper-ui\/src(\/|$)/.test(name))) report(file, 'private paper-ui source import')
     if (modules.includes('paper-ui/catalog')) rendersCatalog = true
 
     if (system === 'paper') {
       if (modules.some((name) => name === 'ui' || name.startsWith('ui/'))) report(file, 'legacy ui import in Paper code')
       if (modules.some((name) => name === 'next' || name.startsWith('next/') || name === '@headlessui/react' || name.startsWith('@headlessui/react/'))) report(file, 'Next or Headless UI import in Paper code')
       if (modules.some((name) => packageOf(name) === 'react-hook-form')) report(file, 'react-hook-form import in Paper code; Paper forms use usePaperForm')
+      if (role === 'app' && modules.some((name) => name.startsWith('@base-ui/'))) report(file, '@base-ui import in a Paper application; use the paper-ui component')
       if (role === 'app' && modules.some((name) => packageOf(name) === '@tanstack/react-form')) {
         report(file, '@tanstack/react-form import in a Paper application; use usePaperForm and useStore from paper-ui')
       }

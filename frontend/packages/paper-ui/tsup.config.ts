@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 export default defineConfig({
+  tsconfig: 'tsconfig.src.json',
   entry: {
     index: 'src/index.ts',
     icons: 'src/icons/index.ts',

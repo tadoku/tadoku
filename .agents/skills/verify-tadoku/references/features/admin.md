@@ -135,6 +135,11 @@ administrators get neither of those two.
 
 ## Traps
 
+- In Moderation on desktop, edit the leader without selecting a row. Preview
+  dropping a language, then delete its only log in the leader's session so
+  they fall to second place. Save the stale preview. The editor should keep
+  the same participant and draft, show the conflict and report no withdrawals.
+  Check that both registrations still have their original languages.
 Content namespace and environment selection are different. Changing namespace
 doesn't switch branches. Accounts, application records, roles and
 named-user Flipt access use the selected branch tenant and its

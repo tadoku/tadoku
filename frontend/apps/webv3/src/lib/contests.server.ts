@@ -4,6 +4,7 @@ import {
   immersionContestGetConfigurations,
   immersionContestList,
   immersionContestListRegistrations,
+  moderationParticipantList,
   zImmersionContestCreateErrorResponse,
   type ImmersionContest,
   type ImmersionContestView,
@@ -84,6 +85,18 @@ export async function readCanCreateContest(): Promise<boolean> {
   if (!cookie) return false
   const { response } = await immersionContestCreatePermissionCheck(sessionRequest('immersionContestCreatePermissionCheck', cookie)).catch(() => failed)
   return response?.status === 200
+}
+
+/** Use the workspace's access check. Only the decision leaves the server. */
+export async function readCanModerateContest(contestId: string, ownerId: string) {
+  const session = await draftOwnerCookie(ownerId)
+  if (!session.ok) return false
+  const { data } = await moderationParticipantList({
+    ...sessionRequest('moderationParticipantList', session.data),
+    path: { contestId },
+    query: { page: 0, page_size: 1 },
+  }).catch(() => failed)
+  return !!data
 }
 
 /** The contest form for `accountId`. Another account in the session reads as `unavailable`, so its answer is never cached for this one. */

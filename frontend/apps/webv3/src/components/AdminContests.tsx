@@ -187,8 +187,17 @@ function Participant({ user, selection, contest, editable }: {
 }) {
   const contestId = contest.id
   const [editing, setEditing] = useState(false)
-  const { history } = route.useSearch()
+  const { history, participant } = route.useSearch()
+  const navigate = route.useNavigate()
   const { languages, languageNames } = useLanguageNames()
+  function startEditing() {
+    if (!participant) void navigate({
+      search: previous => ({ ...previous, contest: contestId, participant: user.user_id }),
+      replace: true,
+      resetScroll: false,
+    })
+    setEditing(true)
+  }
   if (editing && editable && languages) return (
     <AdminDetail label="Registration">
       <AdminRegistration contest={contest} user={user} languages={languages} close={() => setEditing(false)} />
@@ -200,7 +209,7 @@ function Participant({ user, selection, contest, editable }: {
         <ChevronLeftIcon className={iconClassName('compact')} />Leaderboard
       </AppLink>
       <PageHeader title={<span className="flex min-w-0 items-center gap-3"><Avatar userId={user.user_id} name={user.display_name} size="lg" /><span className="min-w-0 break-words">{user.display_name}</span></span>}
-        actions={editable && languages ? <Button variant="outline" onClick={() => setEditing(true)}>Update registration</Button> : null}
+        actions={editable && languages ? <Button variant="outline" onClick={startEditing}>Update registration</Button> : null}
         lead={[`#${user.rank}`, `${scoreFormat.format(user.score)} ${pointsUnit(user.score)}`, countLabel(user.log_count, 'log'), languageNames(user.language_codes)].join(' · ')} />
     </>
   )

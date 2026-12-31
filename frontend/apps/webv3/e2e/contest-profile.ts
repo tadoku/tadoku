@@ -32,6 +32,16 @@ export const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).to
 export const profilePath = (id: string, userId: string, page = 1) => `/contests/${id}/profile/${userId}/${page}`
 export const fitsViewport = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
 
+/** Check the new tab's navigation without waiting for Playwright to initialize the background page. */
+export async function openPreviousInNewTab(page: Page, previous: string) {
+  const original = page.url()
+  const destination = new URL(previous, original).href
+  const navigation = page.context().waitForEvent('request', request => request.isNavigationRequest() && request.url() === destination)
+  await page.getByRole('link', { name: 'Previous page' }).click({ modifiers: ['ControlOrMeta'] })
+  await navigation
+  await expect(page).toHaveURL(original)
+}
+
 /** Repeated search parameters, as the API and the page's address both read filters. */
 export function filterQuery(filters: Filters = {}) {
   const query = new URLSearchParams()

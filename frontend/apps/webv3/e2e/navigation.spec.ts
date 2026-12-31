@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { admin, api, expect, fillDraft, hydrated, joinedContest, openForm, reader, savedLogUrl, saveButton, statValue, test, webv3 } from './logging-fixtures'
+import { serverFunctionIds } from './server-function-ids'
 
 /** Every document request the page makes from now on; client navigation makes none. */
 function documentRequests(page: Page) {
@@ -289,6 +290,31 @@ test('quick filter ticks add up at once and the figures stay on screen until the
   await expect(page).toHaveURL(/\/statistics(\/\d{4})?\?activity=reading&activity=listening$/)
   await expect(page.getByRole('menu').getByRole('status')).toHaveText('2 selected · 3 logs')
   await expect(option('Listening'), 'focus stays in the open menu').toBeFocused()
+})
+
+test('the account menu keeps focus when the saved log arrives', async ({ learner }) => {
+  const page = await learner.context.newPage()
+  await openForm(page)
+  await page.getByLabel('Language', { exact: true }).selectOption('jpn')
+  await fillDraft(page, '5', 'First reading session')
+
+  const ids = serverFunctionIds('src/lib/logs.ts', 'getLog')
+  let hold: (route: Route) => void
+  const read = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), route => hold(route), { times: 1 })
+  await saveButton(page).click()
+  const pending = await read
+  await page.getByRole('button', { name: learner.name, exact: true }).press('Enter')
+  const profile = page.getByRole('menuitem', { name: 'Profile', exact: true })
+  await expect(profile).toBeFocused()
+  await pending.continue()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Log detail' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: await page.title() })).toHaveCount(1)
+  await expect(profile).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(`${webv3}/profile/${learner.id}/statistics`)
+  await expectArrival(page)
 })
 
 test('the activity form stays on screen until the saved log is ready', async ({ learner }) => {

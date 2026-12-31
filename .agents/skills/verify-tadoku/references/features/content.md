@@ -11,6 +11,11 @@
   Log out as Dev Reader. The menu closes and the next page control keeps
   focus. Escape inside the menu returns focus to Open menu. Follow Blog,
   reopen the menu and go Back. The menu closes and the home heading has focus.
+- On desktop, save a new learner's first log. Hold the log detail read and
+  open the account menu with Enter. Release the read. The page announces
+  its title and Profile keeps focus. Press Enter to open the profile and
+  check that its heading receives focus. Repeat with the menu closed and
+  check that Log detail receives focus.
 - In the newest post on Blog, check that the excerpt keeps `C# and C++` and
   `5 - 3 > 1` intact. Check that nested bullets disappear from the excerpt
   and that a Markdown image appears only in the full post.

@@ -279,6 +279,10 @@ func TestOAuthV1Writes(t *testing.T) {
 	check("reads stay open past the write budget", "GET", "/api/v1/logs", bearer(read), "", 200, `"logs"`)
 	check("score previews stay open past the write budget", "POST", "/api/v1/logs/score-preview", bearer(write),
 		`{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":[]}`, 200, `"score":6`)
+	check("score preview without tags", "POST", "/api/v1/logs/score-preview", bearer(write),
+		`{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages"}`, 400, `"invalid_request"`)
+	check("score preview with null tags", "POST", "/api/v1/logs/score-preview", bearer(write),
+		`{"language_code":"jpn","activity_id":1,"amount":3,"unit_key":"pages","tags":null}`, 400, `"invalid_request"`)
 
 	check("settings with a token", "PATCH", "/api/internal/identity/settings/profile", bearer(write),
 		`{"display_name":"Renamed"}`, 401, "")

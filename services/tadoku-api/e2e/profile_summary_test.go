@@ -15,6 +15,7 @@ func TestImmersionProfileFetchSummary(t *testing.T) {
 		{description: []string{"all", "time"}, want: http.StatusOK},
 		{description: []string{"tied", "days"}, want: http.StatusOK},
 		{description: []string{"tied", "days", "before", "rounding"}, want: http.StatusOK},
+		{description: []string{"sum", "before", "rounding"}, want: http.StatusOK},
 		{description: []string{"year"}, want: http.StatusOK},
 		{description: []string{"combined", "filters"}, want: http.StatusOK},
 		{description: []string{"year", "with", "filters"}, want: http.StatusOK},

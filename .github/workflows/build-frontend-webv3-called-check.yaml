@@ -69,7 +69,7 @@ jobs:
             fi
             pnpm --filter webv3 typecheck
             echo "Webv3 checks took ${SECONDS}s."
-          ) > "$RUNNER_TEMP/checks.log" 2>&1 &
+          ) &
           types=$!
           # Playwright starts sudo apt-get. Stop the entire service, including privileged children.
           bounded() {
@@ -98,7 +98,6 @@ jobs:
           fi
           checks=0
           wait "$types" || checks=$?
-          cat "$RUNNER_TEMP/checks.log"
           if [[ $checks != 0 ]]; then
             echo "::error::Webv3 checks failed ($checks)"
             exit "$checks"

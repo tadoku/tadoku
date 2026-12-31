@@ -62,6 +62,8 @@ tagged() {
 serving() {
   local image=$1 base=${GATE_PROD_URL:-https://tadoku.app} marker attempt consecutive=0
   local response guest='/admin/contests?log=00000000-0000-4000-8000-000000003643'
+  local failure='%{onerror}%{stderr}GET %{url.path} failed (curl %{exitcode}, elapsed seconds)'
+  failure+=' dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect} first_byte=%{time_starttransfer} total=%{time_total}\n'
   require_digest "${image##*@}"
   if ! marker=$(docker run --rm --network none --entrypoint cat "$image" /app/public/webv3-release.txt) ||
     [[ ! $marker =~ ^[0-9]+$ ]]; then
@@ -71,10 +73,10 @@ serving() {
   # The first render stalled for 33 seconds after readiness passed (#3643). Require 40 seconds of good samples.
   for ((attempt = 1; attempt <= 60; attempt++)); do
     # Bash drops NULs in command substitution. Replace each with a byte that cannot match a numeric marker.
-    if response=$(curl -sS --max-time 2 -H 'Cache-Control: no-cache' -w '%{http_code}' "$base/webv3-release.txt" | tr '\000' '?') &&
+    if response=$(curl -sS --max-time 2 -H 'Cache-Control: no-cache' -w "%{http_code}$failure" "$base/webv3-release.txt" | tr '\000' '?') &&
       [[ $response == "$marker"$'\n200' ]] &&
-      response=$(curl -sS --max-time 2 -w '%{http_code}' "$base/healthz") && [[ $response == $'ok\n200' ]] &&
-      response=$(curl -sS --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "$base$guest") &&
+      response=$(curl -sS --max-time 2 -w "%{http_code}$failure" "$base/healthz") && [[ $response == $'ok\n200' ]] &&
+      response=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code} %{redirect_url}$failure" "$base$guest") &&
       [[ $response == '307 https://account.tadoku.app/login?'* ]]; then
       consecutive=$((consecutive + 1))
       if ((consecutive == 9)); then

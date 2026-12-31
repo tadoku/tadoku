@@ -34,9 +34,25 @@ request_timings() {
   fi
 }
 
-failure_timings() {
+# A failed suite skips verification. Record the deployment without producing a tested digest.
+failure_base() {
+  local evidence=$1 file="$1/base-at-failure.json"
+  if ! timeout 3 kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 -o json 2>/dev/null |
+    jq -e --slurpfile before "$evidence/base-before.json" '
+      {generation: (.metadata.generation | numbers),
+       digest: (.spec.template.spec.containers[] | select(.name == "frontend-webv3")
+         | .image | capture("@(?<d>sha256:[0-9a-f]{64})$").d)}
+      | .changed = (.generation != $before[0].generation or .digest != $before[0].digest)
+    ' >"$file" 2>/dev/null; then
+    echo "::warning::Webv3 deployment snapshot unavailable."
+    echo null >"$file" || echo "::warning::Could not write the snapshot file."
+  fi
+}
+
+failure_evidence() {
   local route=$1 evidence=$2
   if [[ -s $evidence/suite-start ]] && ! jq -e '.passed == true' "$evidence/suite.json" >/dev/null 2>&1; then
+    failure_base "$evidence"
     request_timings "$evidence" api tdk-dev-tadoku-api "dev-cli.io/route=$route,dev-cli.io/service=tadoku-api" tadoku-api
     request_timings "$evidence" webv3 "$namespace" 'app=frontend-webv3,!dev-cli.io/route' frontend-webv3
   fi

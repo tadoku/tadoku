@@ -312,7 +312,7 @@ handoff() {
     $route =~ ^gha-webv3-gate-[0-9]+-[0-9]+-[a-f0-9]{8}$ ]] || fail "Expected this shard's gate branch."
 
   api_snapshot "$route" "$evidence/api-after.json"
-  failure_timings "$route" "$evidence"
+  failure_evidence "$route" "$evidence"
   "${kube[@]}" get configmap "lifecycle-dev-$route" -o json |
     jq -e --arg route "$route" --arg branch "$branch" --arg sha "$GITHUB_SHA" '
       .metadata as $m | $m.annotations as $a |

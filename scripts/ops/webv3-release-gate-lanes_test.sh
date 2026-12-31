@@ -36,6 +36,7 @@ not_run() { rm -f "$STUB/ran"; "$@"; local status=$?; [[ ! -f $STUB/ran ]] && re
 mkdir -p "$STUB/bin"
 cat >"$STUB/bin/pnpm" <<'EOF'
 #!/usr/bin/env bash
+[[ -z ${KUBECONFIG:-} ]] || exit 4
 if [[ " $* " == *" --list "* ]]; then
   cat "$STUB/list.json"
   exit
@@ -46,6 +47,11 @@ touch "$STUB/started.$lane"
 started() (($(find "$STUB" -maxdepth 1 -name 'started.*' | wc -l) >= $(<"$STUB/expected-runs")))
 for _ in {1..100}; do started && break; sleep 0.1; done
 started || exit 3
+if [[ -n ${REPLACE_WITH:-} ]]; then
+  trap 'touch "$STUB/stopped.$lane"; exit 1' TERM
+  touch "$STUB/running.$lane"
+  /bin/sleep 3
+fi
 mkdir -p "$PLAYWRIGHT_OUTPUT_DIR"
 args="$*"
 jq --rawfile files "${args##*--test-list=}" '.suites[0].specs |= map(select(.file as $f | $files | split("\n") | index($f)))' \
@@ -106,6 +112,34 @@ check "verify passes two passed lanes" verify_lanes '{"passed": true}'
 check "and writes the digest once" digest_written 1
 check "verify refuses when one lane failed" says 'did not pass' verify_lanes '{"passed": false}'
 check "and writes no digest" digest_written 0
+
+# A rerun of failed jobs can reuse a build artifact. A dispatch checks the
+# current image. Replace the base only after both browser suites start.
+mkdir "$STUB/recheck-bin"
+cat >"$STUB/recheck-bin/kubectl" <<'EOF'
+#!/usr/bin/env bash
+[[ $KUBECONFIG == /dev/null && " $* " == *" get deployment frontend-webv3 "* ]] || exit 1
+if [[ -f $STUB/running.3 && -f $STUB/running.4 ]]; then candidate=$REPLACE_WITH; fi
+exec "$STUB/verify-bin/kubectl" "$@"
+EOF
+printf '#!/usr/bin/env bash\n/bin/sleep 0.05\n' >"$STUB/recheck-bin/sleep"
+chmod +x "$STUB/recheck-bin"/*
+recheck() {
+  rm -f "$STUB"/{running,stopped}.*
+  PATH="$STUB/recheck-bin:$PATH" runs 2 lanes MODE="$1" CANDIDATE="$candidate" KUBECONFIG=/dev/null \
+    "$tool" test "$STUB/lanes"
+}
+check "a recheck can finish on an unchanged base" recheck reuse
+touch "$STUB/fail-4"
+check "a recheck keeps a real suite failure" says 'The suite exited 1' recheck reuse
+rm "$STUB/fail-4"
+for mode in build reuse; do
+  attempt=1
+  if [[ $mode == build ]]; then attempt=2; fi
+  ATTEMPT=$attempt REPLACE_WITH=sha256:$(printf '%064d' 2) check "$mode recheck reports supersession" \
+    says "was superseded" recheck "$mode"
+  check "$mode recheck stops both browser suites" test -f "$STUB/stopped.3" -a -f "$STUB/stopped.4"
+done
 
 # deploy and down switch to each lane's branch, webv3-gate-<shard>-<run>-<attempt>, before running dev.
 mkdir -p "$STUB/deploy-bin"

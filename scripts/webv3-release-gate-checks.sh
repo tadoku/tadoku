@@ -41,6 +41,49 @@ superseding_digest() {
   fi
 }
 
+# await already saw the candidate settle. Once the deployment requests a
+# different digest, verify cannot pass, even if the old pods still serve.
+watch_recheck() {
+  local digest
+  while :; do
+    if digest=$(kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 --request-timeout=5s -o json |
+      jq -er '.spec.template.spec.containers[] | select(.name == "frontend-webv3") | .image | capture("@(?<digest>sha256:[0-9a-f]{64})$").digest') &&
+      [[ $digest != "$CANDIDATE" ]]; then
+      fail "Candidate $CANDIDATE was superseded. The development base now requests $digest."
+    fi
+    sleep 5
+  done
+}
+
+run_browser_tests() {
+  local config=$1 evidence=$2 suite monitor first status=0
+  shift 2
+  local -a command=(timeout --kill-after=60 "${GATE_SUITE_TIMEOUT:-1800}" pnpm --filter webv3 test:e2e "$@")
+  # A failed-jobs rerun can keep the first attempt's build artifact.
+  if [[ ${MODE:-} != reuse && (${MODE:-} != build || ${GITHUB_RUN_ATTEMPT:-1} == 1) ]]; then
+    (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" "${command[@]}")
+    return
+  fi
+
+  # Give the monitor its own process group so its sleep or kubectl stops
+  # with it. GNU timeout forwards TERM to the entire browser process group.
+  set -m
+  KUBECONFIG="$config" watch_recheck &
+  monitor=$!
+  set +m
+  (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" exec "${command[@]}") &
+  suite=$!
+  wait -n -p first "$suite" "$monitor" || status=$?
+  if [[ $first == "$monitor" ]]; then
+    kill "$suite" 2>/dev/null || true
+    wait "$suite" || true
+    exit 1
+  fi
+  kill -- "-$monitor" 2>/dev/null || true
+  wait "$monitor" 2>/dev/null || true
+  return "$status"
+}
+
 # A registry can serve a tag's previous manifest for a while after a push.
 tagged() {
   local ref=$1 want=$2 wait=${GATE_TAG_WAIT_SECONDS:-120} got

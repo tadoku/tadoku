@@ -284,7 +284,14 @@ components:
           type: integer
           format: int32
         tags:
-          $ref: "#/components/schemas/Tags"
+          title: Tags
+          description: Tags are trimmed, lower-cased and deduplicated.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 50
+            x-go-type: "*string"
         registration_ids:
           $ref: "#/components/schemas/RegistrationIDs"
     ScorePreview:

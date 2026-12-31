@@ -168,8 +168,11 @@ func TestOAuthV1Writes(t *testing.T) {
 			"registration_ids":["`+writerRegistration.String()+`"]}`, 200, "")
 	sameJSON("score preview", preview, fmt.Sprintf(`{"score":30,"registrations":[
 		{"registration_id":%q,"contest_id":%q,"score":40}]}`, writerRegistration, contest))
+	check("score preview with a null tag", "POST", "/api/v1/logs/score-preview", bearer(write),
+		`{"language_code":"jpn","activity_id":1,"duration_seconds":600,"tags":["novel",null]}`,
+		400, `"invalid_request"`)
 	if got := writes(); got != "3" {
-		t.Errorf("log writes after a refused create, a create, an update and a preview=%s, want 3", got)
+		t.Errorf("log writes after a refused create, a create, an update and two previews=%s, want 3", got)
 	}
 	check("change language while in a contest", "PUT", logPath, bearer(write),
 		`{"language_code":"eng","amount":5,"unit_key":"pages","duration_seconds":900,"tags":["Reread"],

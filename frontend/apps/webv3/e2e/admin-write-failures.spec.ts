@@ -177,6 +177,7 @@ test.describe(() => {
   let server: Awaited<ReturnType<typeof faultyWebv3>>
 
   test.beforeAll(async () => {
+    test.setTimeout(150_000)
     // The page is served over plain HTTP, so its writes come from an `http:` origin.
     server = await faultyWebv3(join(test.info().project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
   })

@@ -120,39 +120,282 @@ cat "$bundle" >"$SPEC/openapi.yaml"
   cat "$SPEC/v1/root.yaml" "$SPEC/v1/paths.yaml" "$SPEC/v1/components.yaml"
 } >"$SPEC/v1/openapi.yaml"
 
-oapi_runner="$(mktemp)"
-trap 'rm -f "$bundle" "$oapi_runner"' EXIT
+bep="$(mktemp)"
+trap 'rm -f "$bundle" "$bep"' EXIT
+
+oapi_target="@com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen"
+
+resolve_oapi_cache_dir() {
+  if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == self-hosted ]]; then
+    local rc="${TADOKU_BAZEL_SYSTEM_RC:-/etc/bazel.bazelrc}"
+    if [[ -s $rc ]]; then
+      python3 - "$rc" <<'PY'
+import os, shlex, sys
+root = ""
+try:
+    for raw in open(sys.argv[1], encoding="utf-8"):
+        parts = shlex.split(raw, comments=True)
+        if len(parts) < 2 or parts[0] != "startup":
+            continue
+        i = 1
+        while i < len(parts):
+            tok = parts[i]
+            if tok.startswith("--output_user_root="):
+                root = tok.split("=", 1)[1]
+            elif tok == "--output_user_root" and i + 1 < len(parts):
+                root = parts[i + 1]
+                i += 1
+            i += 1
+except (OSError, UnicodeDecodeError, ValueError):
+    sys.exit(0)
+if root and os.path.isdir(root) and not os.path.islink(root) and os.access(root, os.W_OK):
+    print(os.path.join(root, "_tadoku_oapi_codegen_cache"))
+PY
+    fi
+  fi
+}
+
+compute_oapi_cache_key() {
+  python3 - "$API_ROOT" "$API_ROOT/tools/oapi-codegen" "$oapi_target" <<'PY'
+import hashlib, os, platform, stat, sys
+
+api_root = os.path.realpath(sys.argv[1])
+ws, target = sys.argv[2], sys.argv[3]
+convenience = frozenset(("bazel-bin", "bazel-out", "bazel-testlogs", "bazel-oapi-codegen"))
+h = hashlib.sha256()
+h.update(f"{platform.system()}\0{platform.machine()}\0{'-'.join(platform.libc_ver())}\0{target}\0".encode())
+
+entries = []
+for dirpath, dirnames, filenames in os.walk(ws, topdown=True, followlinks=False):
+    rel_dir = os.path.relpath(dirpath, ws)
+    dirnames.sort()
+    filenames.sort()
+    kept = []
+    for d in dirnames:
+        full = os.path.join(dirpath, d)
+        if rel_dir == "." and d in convenience and os.path.islink(full):
+            continue
+        if os.path.islink(full):
+            sys.exit(0)
+        kept.append(d)
+    dirnames[:] = kept
+    for f in filenames:
+        full = os.path.join(dirpath, f)
+        if rel_dir == "." and f in convenience and os.path.islink(full):
+            continue
+        st = os.lstat(full)
+        rel = f if rel_dir == "." else os.path.join(rel_dir, f)
+        if stat.S_ISLNK(st.st_mode):
+            real = os.path.realpath(full)
+            try:
+                inside = os.path.commonpath([api_root, real]) == api_root
+            except ValueError:
+                inside = False
+            if not inside or not os.path.isfile(real):
+                sys.exit(0)
+            target_st = os.stat(real)
+            entries.append((rel, os.readlink(full), real, target_st.st_size))
+        elif stat.S_ISREG(st.st_mode):
+            entries.append((rel, "", full, st.st_size))
+        else:
+            sys.exit(0)
+
+if not entries:
+    sys.exit(0)
+for rel, link_target, real_path, size in sorted(entries):
+    h.update(f"{rel}\0{link_target}\0{size}\0".encode())
+    with open(real_path, "rb") as fh:
+        while chunk := fh.read(65536):
+            h.update(chunk)
+print(h.hexdigest())
+PY
+}
+
+lookup_cached_oapi_binary() {
+  python3 - "$1" "$2" <<'PY'
+import hashlib, os, re, stat, sys
+
+cache_dir, key = sys.argv[1], sys.argv[2]
+if not re.fullmatch(r"[0-9a-f]{64}", key):
+    sys.exit(0)
+entry = os.path.join(cache_dir, key)
+bin_path = os.path.join(entry, "oapi-codegen")
+sha_path = os.path.join(entry, "oapi-codegen.sha256")
+try:
+    for p in (cache_dir, entry):
+        if os.path.islink(p) or not os.path.isdir(p):
+            sys.exit(0)
+    st_bin = os.lstat(bin_path)
+    st_sha = os.lstat(sha_path)
+    if not stat.S_ISREG(st_bin.st_mode) or st_bin.st_size <= 0 or not os.access(bin_path, os.X_OK):
+        sys.exit(0)
+    if not stat.S_ISREG(st_sha.st_mode) or st_sha.st_size > 128:
+        sys.exit(0)
+    expected = open(sha_path, encoding="ascii").read().strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        sys.exit(0)
+    h = hashlib.sha256()
+    with open(bin_path, "rb") as fh:
+        while chunk := fh.read(65536):
+            h.update(chunk)
+    if h.hexdigest() == expected:
+        print(bin_path)
+except (OSError, UnicodeDecodeError):
+    sys.exit(0)
+PY
+}
+
+install_cached_oapi_binary() {
+  python3 - "$1" "$2" "$3" <<'PY'
+import hashlib, os, re, shutil, stat, sys
+
+cache_dir, key, src_bin = sys.argv[1], sys.argv[2], sys.argv[3]
+if not re.fullmatch(r"[0-9a-f]{64}", key):
+    sys.exit(0)
+try:
+    if os.path.islink(cache_dir):
+        sys.exit(0)
+    os.makedirs(cache_dir, exist_ok=True)
+    entry = os.path.join(cache_dir, key)
+    if os.path.lexists(entry):
+        if os.path.isdir(entry) and not os.path.islink(entry):
+            shutil.rmtree(entry)
+        else:
+            os.unlink(entry)
+    os.makedirs(entry, exist_ok=True)
+
+    pid = os.getpid()
+    tmp_bin = os.path.join(entry, f".oapi-codegen.{pid}.tmp")
+    dst_bin = os.path.join(entry, "oapi-codegen")
+    tmp_sha = os.path.join(entry, f".oapi-codegen.{pid}.sha256.tmp")
+    dst_sha = os.path.join(entry, "oapi-codegen.sha256")
+
+    h = hashlib.sha256()
+    size = 0
+    with open(src_bin, "rb") as src, open(tmp_bin, "wb") as dst:
+        while chunk := src.read(65536):
+            dst.write(chunk)
+            h.update(chunk)
+            size += len(chunk)
+    if size <= 0:
+        os.unlink(tmp_bin)
+        sys.exit(0)
+    os.chmod(tmp_bin, 0o755)
+    os.replace(tmp_bin, dst_bin)
+    with open(tmp_sha, "w", encoding="ascii") as sf:
+        sf.write(h.hexdigest() + "\n")
+    os.chmod(tmp_sha, 0o644)
+    os.replace(tmp_sha, dst_sha)
+
+    st = os.lstat(dst_bin)
+    if stat.S_ISREG(st.st_mode) and st.st_size == size and os.access(dst_bin, os.X_OK):
+        print(dst_bin)
+
+    for name in os.listdir(cache_dir):
+        if name == key or not re.fullmatch(r"[0-9a-f]{64}", name):
+            continue
+        candidate = os.path.join(cache_dir, name)
+        if os.path.isdir(candidate) and not os.path.islink(candidate):
+            try:
+                shutil.rmtree(candidate)
+            except OSError:
+                pass
+except OSError:
+    sys.exit(0)
+PY
+}
+
+extract_bep_binary() {
+  python3 - "$1" <<'PY'
+import json, os, sys
+from urllib.parse import unquote, urlsplit
+
+filesets = {}
+completed_sets = []
+with open(sys.argv[1], encoding="utf-8") as fh:
+    for line in fh:
+        ev = json.loads(line)
+        if "namedSetOfFiles" in ev:
+            filesets[ev["id"]["namedSet"]["id"]] = ev["namedSetOfFiles"]
+        if "completed" in ev and ev["completed"].get("success"):
+            for group in ev["completed"].get("outputGroup", []):
+                if group.get("name") == "default":
+                    for fs in group.get("fileSets", []):
+                        completed_sets.append(fs["id"])
+
+paths = []
+seen = set()
+def walk(fid):
+    if fid in seen:
+        return
+    seen.add(fid)
+    fs = filesets.get(fid, {})
+    for f in fs.get("files", []):
+        uri = f.get("uri", "")
+        if uri.startswith("file://"):
+            paths.append(unquote(urlsplit(uri).path))
+    for sub in fs.get("fileSets", []):
+        walk(sub["id"])
+
+for cid in completed_sets:
+    walk(cid)
+if len(paths) != 1 or not os.path.isfile(paths[0]) or not os.access(paths[0], os.X_OK):
+    sys.exit(f"expected one executable output from Bazel BEP, got: {paths!r}")
+print(paths[0])
+PY
+}
 
 (
   cd "$API_ROOT/tools/oapi-codegen"
-  # This workspace runs one command per CI job. Release its JVM before the main workspace runs the tests.
-  startup=()
-  if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == self-hosted ]]; then
-    startup+=(--batch)
+  cache_dir="$(resolve_oapi_cache_dir)"
+  cache_key=""
+  oapi_bin=""
+  if [[ -n $cache_dir ]]; then
+    cache_key="$(compute_oapi_cache_key)"
+    if [[ -n $cache_key ]]; then
+      oapi_bin="$(lookup_cached_oapi_binary "$cache_dir" "$cache_key")"
+    fi
   fi
-  bazel ${startup[@]+"${startup[@]}"} run --lockfile_mode=error --script_path="$oapi_runner" \
-    @com_github_oapi_codegen_oapi_codegen_v2//cmd/oapi-codegen
-  "$oapi_runner" \
+
+  if [[ -z $oapi_bin ]]; then
+    # This workspace runs one command per CI job. Release its JVM before the main workspace runs the tests.
+    startup=()
+    if [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == self-hosted ]]; then
+      startup+=(--batch)
+    fi
+    bazel ${startup[@]+"${startup[@]}"} build --lockfile_mode=error --remote_download_toplevel \
+      --build_event_json_file="$bep" "$oapi_target"
+    built_bin="$(extract_bep_binary "$bep")"
+    oapi_bin="$built_bin"
+    if [[ -n $cache_dir && -n $cache_key ]]; then
+      installed_bin="$(install_cached_oapi_binary "$cache_dir" "$cache_key" "$built_bin")" || installed_bin=""
+      if [[ -n $installed_bin ]]; then
+        oapi_bin="$installed_bin"
+      fi
+    fi
+  fi
+
+  "$oapi_bin" \
     -config "$SPEC/server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/api.gen.go" \
     "$SPEC/openapi.yaml" &
   pid1=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/callback-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/callback/api.gen.go" \
     "$SPEC/openapi.yaml" &
   pid2=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/emailrender-client-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/emailrender/api.gen.go" \
     "$API_ROOT/services/tadoku-email/spec/openapi.yaml" &
   pid3=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/v1-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/v1/api.gen.go" \
     "$SPEC/v1/openapi.yaml" &
   pid4=$!
-  "$oapi_runner" \
+  "$oapi_bin" \
     -config "$SPEC/oauth-server-codegen.yaml" \
     -o "$API_ROOT/services/tadoku-api/generated/openapi/oauth/api.gen.go" \
     "$SPEC/oauth/openapi.yaml" &

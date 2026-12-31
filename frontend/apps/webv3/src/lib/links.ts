@@ -32,6 +32,7 @@ function createLinks(base: string) {
     joinContest: (id: string) => `/contests/${encodeURIComponent(id)}/registration`,
     contestUpdates: (id: string, page = 1) => `/contests/${encodeURIComponent(id)}/updates/${page}`,
     contestScoring: (id: string) => `/contests/${encodeURIComponent(id)}/scoring`,
+    contestModeration: (id: string) => `/contests/${encodeURIComponent(id)}/moderation`,
     profile: (id: string) => `/profile/${encodeURIComponent(id)}/statistics`,
     /** A profile's updates, optionally only one UTC day's (`YYYY-MM-DD`). */
     profileUpdates: (id: string, date?: string) =>

@@ -71,6 +71,13 @@ const getCanCreateContest = createServerFn({ method: 'GET' }).handler(async () =
   return readCanCreateContest()
 })
 
+const getCanModerateContest = createServerFn({ method: 'GET' })
+  .inputValidator(z.guid())
+  .handler(async ({ data }) => {
+    const { readCanModerateContest } = await import('./contests.server')
+    return readCanModerateContest(data)
+  })
+
 /** Key prefixes of contest lists and the creation permission, for the changes that alter them. */
 export const contestKeys = {
   /** Every page of every list. */
@@ -98,6 +105,14 @@ export const canCreateContestQuery = () => queryOptions({
   queryKey: contestKeys.canCreate,
   queryFn: (): Promise<boolean> => getCanCreateContest(),
   staleTime: 30_000,
+  retry: false,
+})
+
+export const canModerateContestQuery = (contestId: string) => queryOptions({
+  ...perViewer,
+  queryKey: ['can-moderate-contest', contestId],
+  queryFn: () => getCanModerateContest({ data: contestId }),
+  gcTime: 0,
   retry: false,
 })
 

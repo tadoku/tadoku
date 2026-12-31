@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Button, EmptyState, PageHeader, StatusTag, buttonClassName } from 'paper-ui'
-import { contestsHref } from '../lib/contests'
+import { canModerateContestQuery, contestsHref } from '../lib/contests'
 import { formatDate, formatPeriod } from '../lib/format'
 import { contestBoardQuery, contestPhase, readDay, type ContestBoard } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
@@ -46,8 +46,7 @@ export function ContestNotFound() {
 }
 
 /**
- * The actions: join while registration is open, change languages until the contest ends and the scoring rules for
- * administrators. Joining is the primary action; `PageActions` moves the rest into the Contest
+ * Joining is the primary action. `PageActions` moves the rest into the Contest
  * options menu when the header is too narrow for them. Anonymous visitors who join are sent to log in first.
  */
 function ContestBoardPage({ board, readAt, view, page, filters }: { board: ContestBoard; readAt: number; view: ContestView; page: number; filters: ProfileFilters }) {
@@ -58,10 +57,13 @@ function ContestBoardPage({ board, readAt, view, page, filters }: { board: Conte
   const { viewer, registered } = useParticipation(contest.id)
   const banned = viewer?.status === 'banned'
   const admin = viewer?.status === 'signed-in' && viewer.role === 'admin'
+  const owner = viewer?.status === 'signed-in' && viewer.userId === contest.owner_user_id
+  const moderation = useQuery({ ...canModerateContestQuery(contest.id), enabled: owner })
 
   const options = [
     ...(registered && !phase.ended ? [{ id: 'registration', label: 'Update registration', href: links.joinContest(contest.id) }] : []),
     ...(admin ? [{ id: 'scoring', label: 'Scoring rules', href: links.contestScoring(contest.id) }] : []),
+    ...(owner && moderation.data ? [{ id: 'moderation', label: 'Moderation', href: links.contestModeration(contest.id) }] : []),
   ]
   const join = phase.registrationOpen && !registered && !banned
   const actions = join || options.length > 0

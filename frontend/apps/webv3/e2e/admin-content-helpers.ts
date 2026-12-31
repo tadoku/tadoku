@@ -71,6 +71,7 @@ export async function draftPost(page: Page, namespace: string, title: string, bo
   await typeContent(page, /^Content/, body)
   await publishing(page).getByRole('button', { name: 'Save draft' }).click()
   await expect(page).toHaveURL(new RegExp(`/admin/posts/${encodeURIComponent(namespace)}/[0-9a-f-]{36}$`), { timeout: 15_000 })
+  await expect(page.getByRole('form', { name: 'Edit post' })).toBeVisible({ timeout: 15_000 })
   return new URL(page.url()).pathname
 }
 

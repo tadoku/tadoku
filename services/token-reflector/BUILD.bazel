@@ -33,6 +33,8 @@ go_test(
 pkg_tar(
     name = "app_layer",
     srcs = [":token-reflector"],
+    compression_level = 1,
+    extension = "tar.gz",
 )
 
 oci_image(

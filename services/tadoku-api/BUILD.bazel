@@ -61,6 +61,8 @@ filegroup(
 pkg_tar(
     name = "app_layer",
     srcs = ["//services/tadoku-api/cmd/tadoku-api"],
+    compression_level = 1,
+    extension = "tar.gz",
 )
 
 oci_image(

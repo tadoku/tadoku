@@ -86,6 +86,8 @@ go_test(
 pkg_tar(
     name = "binary_layer",
     srcs = [":tadoku-worker"],
+    compression_level = 1,
+    extension = "tar.gz",
 )
 
 oci_image(

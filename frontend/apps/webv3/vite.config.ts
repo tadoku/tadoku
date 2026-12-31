@@ -2,7 +2,7 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, type DevEnvironment, type Plugin } from 'vite'
 import type { ModuleRunner } from 'vite/module-runner'
 import { serverFunctionId } from './server-function-id.mjs'
 
@@ -58,7 +58,11 @@ export default defineConfig({
     nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' }, traceDeps: ['jsdom', 'react'] }),
     {
       name: 'webv3:wait-for-nitro',
-      async configureServer() {
+      async configureServer(server) {
+        // The self runner queues both environment registrations until its worker is ready.
+        const nitroEnv = server.environments.nitro as DevEnvironment & { devServer: { waitForReady(): Promise<void> } }
+        await nitroEnv.devServer.waitForReady()
+
         // Nitro starts importing both entries without waiting, then gives a request only 3.1s for them to load.
         // Join Vite's cached imports before listening. Leave import errors to Nitro's error page and HMR.
         const envs = Object.values(runtime.__nitro_vite_envs__ ?? {})

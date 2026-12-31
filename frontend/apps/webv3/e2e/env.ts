@@ -17,4 +17,6 @@ export const env = {
   outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR,
   /** `CI`: set on CI runners, which refuse a committed `test.only`. */
   ci: Boolean(process.env.CI),
+  /** `GATE_SHARD` identifies a Webv3 release gate shard. */
+  releaseGate: Boolean(process.env.GATE_SHARD),
 }

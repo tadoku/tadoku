@@ -23,16 +23,18 @@ export const Route = createFileRoute('/contests/$id/moderation')({
     event: id,
     history: page,
   }),
-  loader: async ({ context: { queryClient }, params: { id }, location, cause }) => {
+  beforeLoad: async ({ context: { queryClient }, params: { id }, location, cause }) => {
     if (!z.guid().safeParse(id).success) throw notFound()
     const viewer = await queryClient.ensureQueryData(viewerQueryOptions())
     if (viewer.status === 'anonymous') throw await loginRedirect(location)
     if (viewer.status === 'unavailable') pageUnavailable(queryClient, viewerQueryOptions())
     if (viewer.status !== 'signed-in') throw notFound()
     const first = moderationParticipants(id, '', 1)
-    const access = await queryClient.fetchQuery({ ...first, staleTime: cause === 'enter' ? 0 : Infinity })
+    const access = await queryClient.fetchQuery({ ...first, staleTime: cause === 'preload' ? Infinity : 0 })
     if (access.kind === 'not-found') throw notFound()
     if (access.kind === 'unavailable') pageUnavailable(queryClient, first)
+  },
+  loader: async ({ context: { queryClient }, params: { id } }) => {
     const board = await queryClient.ensureQueryData(contestBoardQuery(id))
     if (board.kind === 'none') throw notFound()
     if (board.kind === 'unavailable') pageUnavailable(queryClient, contestBoardQuery(id))

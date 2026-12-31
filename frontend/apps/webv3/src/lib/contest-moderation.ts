@@ -1,4 +1,4 @@
-import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { queryOptions, useQueryClient, type QueryClient, type QueryFunctionContext, type QueryKey } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { userContestsKey, userLogsKey } from './management-keys'
 import { settleMutation } from './mutation'
@@ -59,35 +59,41 @@ const saveRegistration = createServerFn({ method: 'POST' })
 const moderation = { ...perViewer, retry: false, gcTime: 0 }
 const key = ['moderation']
 
-// A session change can first surface on any moderation request. Close every pane on denial.
-async function checked<T>(client: QueryClient, request: Promise<Content<T>>): Promise<Content<T>> {
+// A late refresh must not reopen the workspace. Let the denying request finish for any loader awaiting it.
+function closeWorkspace(client: QueryClient, denied?: QueryKey) {
+  void client.cancelQueries({ queryKey: key, predicate: query => query.queryKey !== denied })
+  client.setQueriesData({ queryKey: key }, { kind: 'not-found' })
+  void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+}
+
+async function checked<T>({ client, queryKey }: QueryFunctionContext, request: Promise<Content<T>>): Promise<Content<T>> {
   const result = await request
-  if (result.kind === 'not-found') client.setQueriesData({ queryKey: key }, result)
+  if (result.kind === 'not-found') closeWorkspace(client, queryKey)
   return result
 }
 
 export const moderationParticipants = (contestId: string, query: string, page: number) => queryOptions({
   ...moderation,
   queryKey: [...key, 'participants', contestId, query, page],
-  queryFn: ({ client }) => checked(client, getParticipants({ data: { contestId, query, page } })),
+  queryFn: context => checked(context, getParticipants({ data: { contestId, query, page } })),
 })
 
 export const moderationLogs = (contestId: string, userId: string, page: number) => queryOptions({
   ...moderation,
   queryKey: [...key, 'logs', contestId, userId, page],
-  queryFn: ({ client }) => checked(client, getLogs({ data: { contestId, userId, page } })),
+  queryFn: context => checked(context, getLogs({ data: { contestId, userId, page } })),
 })
 
 export const moderationOriginal = (contestId: string, userId: string, logId: string) => queryOptions({
   ...moderation,
   queryKey: [...key, 'original', contestId, userId, logId],
-  queryFn: ({ client, signal }) => checked(client, getOriginalLog({ data: { contestId, userId, logId }, signal })),
+  queryFn: context => checked(context, getOriginalLog({ data: { contestId, userId, logId }, signal: context.signal })),
 })
 
 export const moderationAudit = (contestId: string, page: number, userId?: string) => queryOptions({
   ...moderation,
   queryKey: [...key, 'audit', contestId, userId, page],
-  queryFn: ({ client }) => checked(client, getAudit({ data: { contestId, userId, page } })),
+  queryFn: context => checked(context, getAudit({ data: { contestId, userId, page } })),
 })
 
 export const registrationImpact = (data: RegistrationChange) => queryOptions({
@@ -95,7 +101,7 @@ export const registrationImpact = (data: RegistrationChange) => queryOptions({
   // Keep the revision the admin reviewed until they change the selection or the API rejects it.
   staleTime: Infinity,
   queryKey: [...key, 'registration', data],
-  queryFn: ({ client, signal }) => checked(client, previewRegistration({ data, signal })),
+  queryFn: context => checked(context, previewRegistration({ data, signal: context.signal })),
 })
 
 export function useUpdateRegistration() {
@@ -113,8 +119,7 @@ export function useUpdateRegistration() {
     if (!result.ok && result.reason === 'conflict') {
       await client.invalidateQueries({ queryKey: participants })
     } else if (!result.ok && result.reason === 'forbidden') {
-      client.setQueriesData({ queryKey: key }, { kind: 'not-found' })
-      void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+      closeWorkspace(client)
     }
     return result
   }

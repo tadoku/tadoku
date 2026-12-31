@@ -12,9 +12,9 @@ if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
   release_flags=(--config=release)
 fi
 # Scan the OCI layouts behind the same push targets that publish below.
-bazel build --lockfile_mode=error "${release_flags[@]}" //:push_images
+bazel build --lockfile_mode=error ${release_flags[@]+"${release_flags[@]}"} //:push_images
 images="$RUNNER_TEMP/backend-images"
-bazel cquery --lockfile_mode=error "${release_flags[@]}" --output=files \
+bazel cquery --lockfile_mode=error ${release_flags[@]+"${release_flags[@]}"} --output=files \
   'labels(image, kind("oci_push", labels(data, //:push_images)))' > "$images"
 test -s "$images"
 

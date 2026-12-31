@@ -3,6 +3,9 @@ import { createServerEntry } from '@tanstack/react-start/server-entry'
 import { getNormalizedURL } from '@tanstack/react-router/ssr/server'
 import { PageUnavailableError } from './lib/page-status'
 
+// Every page needs the router and announcements. Vite warms these separately in development.
+if (import.meta.env.PROD) await Promise.all([import('./router'), import('./lib/content.server')])
+
 /** Answers a page that failed with `PageUnavailableError` with 503 rather than the router's 500, keeping its body. */
 const handler = defineHandlerCallback(async context => {
   const result = await defaultStreamHandler(context)

@@ -1,4 +1,5 @@
 import { url as inspectorUrl } from 'node:inspector'
+import { resolve } from 'node:path'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -46,6 +47,24 @@ const restartVite: Plugin = {
   },
 }
 
+// Nitro builds the SSR service first and normally imports it on the first page request.
+// Load that same entry before the Node server listens so cold imports cannot stall probes.
+let ssrEntry: string
+const preloadSSR: Plugin = {
+  name: 'webv3:preload-ssr',
+  apply: 'build',
+  generateBundle(_, bundle) {
+    if (this.environment.name !== 'ssr') return
+    const entry = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry)
+    if (!entry) this.error('Webv3 SSR entry missing')
+    ssrEntry = resolve(this.environment.config.build.outDir, entry.fileName)
+  },
+  transform(code, id) {
+    if (this.environment.name !== 'nitro' || !this.getModuleInfo(id)?.isEntry) return
+    return `import ${JSON.stringify(ssrEntry)}\n${code}`
+  },
+}
+
 let cancelWarmup: (() => void) | undefined
 
 export default defineConfig({
@@ -59,6 +78,7 @@ export default defineConfig({
       },
     }),
     nitro({ serverDir: './server', preset: 'node-server', devServer: { runner: 'self' }, traceDeps: ['jsdom', 'react'] }),
+    preloadSSR,
     {
       name: 'webv3:wait-for-nitro',
       apply: 'serve',

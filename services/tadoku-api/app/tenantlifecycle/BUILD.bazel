@@ -4,6 +4,7 @@ go_library(
     name = "tenantlifecycle",
     srcs = [
         "development_accounts.go",
+        "gate.go",
         "lifecycle.go",
     ],
     importpath = "github.com/tadoku/tadoku/services/tadoku-api/app/tenantlifecycle",
@@ -35,6 +36,7 @@ go_test(
         "command_lock_test.go",
         "copy_production_test.go",
         "development_accounts_test.go",
+        "gate_test.go",
         "lifecycle_test.go",
         "tenant_rows_test.go",
     ],

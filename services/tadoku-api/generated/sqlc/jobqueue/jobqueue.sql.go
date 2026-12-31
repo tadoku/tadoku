@@ -384,6 +384,28 @@ func (q *Queries) FindJob(ctx context.Context, id int64) ([]FindJobRow, error) {
 	return items, nil
 }
 
+const hasActiveClaim = `-- name: HasActiveClaim :one
+select exists (
+  select 1
+  from jobs
+  where tenant = $1::text
+    and state = 'running'
+    and lease_expires_at > $2::timestamptz
+)::boolean as active
+`
+
+type HasActiveClaimParams struct {
+	Tenant string
+	Now    pgtype.Timestamptz
+}
+
+func (q *Queries) HasActiveClaim(ctx context.Context, arg HasActiveClaimParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasActiveClaim, arg.Tenant, arg.Now)
+	var active bool
+	err := row.Scan(&active)
+	return active, err
+}
+
 const jobOutcome = `-- name: JobOutcome :one
 select state, coalesce(last_error, '')::text as last_error
 from jobs

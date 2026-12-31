@@ -1493,7 +1493,7 @@ paths:
       x-legacy-operation-id: contestGetConfigurations
   /immersion/admin/contests:
     get:
-      summary: Lists contests for administrators with contest moderation enabled
+      summary: Lists contests for accounts with contest moderation enabled
       operationId: ModerationContestList
       tags:
         - admin
@@ -1529,8 +1529,6 @@ paths:
           description: Invalid query
         "401":
           description: Sign-in required
-        "403":
-          description: Administrator role required
         "404":
           description: Contest moderation is disabled for the caller
         "503":
@@ -1584,8 +1582,6 @@ paths:
           description: Invalid contest ID or query
         "401":
           description: Sign-in required
-        "403":
-          description: Administrator role required
         "404":
           description: Contest not found or contest moderation is disabled for the caller
         "503":
@@ -1645,7 +1641,7 @@ paths:
         "401":
           description: Sign-in required
         "403":
-          description: Administrator role required or contest finished
+          description: Contest finished
         "404":
           description: Contest or registration not found, or moderation disabled
         "409":
@@ -1717,8 +1713,6 @@ paths:
           description: Invalid ID or proposed languages
         "401":
           description: Sign-in required
-        "403":
-          description: Administrator role required
         "404":
           description: Contest or registration not found, or contest moderation is disabled for the caller
         "503":
@@ -1771,8 +1765,6 @@ paths:
           description: Invalid contest ID, user ID or page
         "401":
           description: Sign-in required
-        "403":
-          description: Administrator role required
         "404":
           description: Contest or registration not found, or contest moderation is disabled for the caller
         "503":
@@ -1823,8 +1815,6 @@ paths:
           description: Invalid contest, user or log ID
         "401":
           description: Sign-in required
-        "403":
-          description: Administrator role required
         "404":
           description: Contest, registration or entry not found, or contest moderation is disabled for the caller
         "503":
@@ -1905,8 +1895,6 @@ paths:
           description: Invalid ID or tracking input
         "401":
           description: Sign-in required
-        "403":
-          description: Administrator role required
         "404":
           description: Contest, registration or entry not found, or contest moderation is disabled for the caller
         "503":
@@ -1965,8 +1953,6 @@ paths:
           description: Invalid contest ID, user ID or page
         "401":
           description: Sign-in required
-        "403":
-          description: Administrator role required
         "404":
           description: Contest not found, or contest moderation is disabled for the caller
         "503":

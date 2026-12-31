@@ -590,7 +590,7 @@ export const immersionContestGetConfigurations = <ThrowOnError extends boolean =
 });
 
 /**
- * Lists contests for administrators with contest moderation enabled
+ * Lists contests for accounts with contest moderation enabled
  */
 export const moderationContestList = <ThrowOnError extends boolean = false>(options?: Options<ModerationContestListData, ThrowOnError>): RequestResult<ModerationContestListResponses, ModerationContestListErrors, ThrowOnError> => (options?.client ?? client).get<ModerationContestListResponses, ModerationContestListErrors, ThrowOnError>({
     responseValidator: async (data) => await zModerationContestListResponse.parseAsync(data),

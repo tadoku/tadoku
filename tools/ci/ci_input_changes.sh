@@ -28,10 +28,12 @@ changed() {
   fi
 }
 
-go_changed=$(changed \
-  go.mod go.sum '*.go' \
-  tools/ci/ci_input_changes.sh \
-  .github/workflows/build-bazel.yaml .github/workflows/release-bazel.yaml)
+if [[ -z $base ]]; then
+  go_changed=true
+else
+  go_changed=$(python3 "$root/tools/ci/go_tidy_needed.py" "$root" "$base") || go_changed=true
+  [[ $go_changed == false ]] || go_changed=true
+fi
 
 openapi_changed=$(changed \
   services/tadoku-api/spec services/tadoku-api/generated/openapi services/tadoku-email/spec \

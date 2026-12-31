@@ -1,6 +1,5 @@
-import { openModeration } from './admin-moderation-helpers'
 import { createContest, createLog, register, submitLog } from './contest-profile'
-import { admin, api, expect, reader, test, webv3 } from './logging-fixtures'
+import { admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { score } from './standings'
 
 test('a stale preview keeps the default participant’s draft when the lead changes', async ({ adminContext, readerContext }) => {
@@ -12,7 +11,8 @@ test('a stale preview keeps the default participant’s draft when the lead chan
 
   const page = await adminContext.newPage()
   await page.setViewportSize({ width: 1280, height: 900 })
-  await openModeration(page, contest.id)
+  await page.goto(`/contests/${contest.id}/moderation`)
+  await hydrated(page)
   const rows = page.getByRole('list', { name: 'Participants' }).getByRole('link')
   await expect(rows).toContainText([reader.name, admin.name])
   await expect(page).toHaveURL(url => !url.searchParams.has('participant'))

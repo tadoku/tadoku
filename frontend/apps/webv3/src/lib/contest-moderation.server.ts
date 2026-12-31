@@ -2,7 +2,7 @@ import {
   moderationContestAudit, moderationOriginalLog, moderationParticipantList, moderationParticipantLogs,
   moderationRegistrationPreview, moderationRegistrationUpdate, zImmersionErrorResponse, zModerationRegistrationPreviewQuery,
 } from 'api-client'
-import { moderationPageSize, type RegistrationChange } from './admin-moderation'
+import { moderationPageSize, type RegistrationChange } from './contest-moderation'
 import type { Content } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 

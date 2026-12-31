@@ -5,19 +5,19 @@ import { Button, EmptyState, Navbar, SkipLink, adminFrame, buttonClassName, Page
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
 import { routeAnnouncerId } from '../lib/arrival'
+import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/contest-moderation'
+import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { contestBoardQuery } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import { contestLanguagesQuery } from '../lib/registration'
-import { viewerQueryOptions } from '../lib/session'
-import { HeaderBrand, MobileAccount } from './AppShell'
-import { AccountMenu, LogoutForm } from './AccountMenu'
-import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/admin-moderation'
-import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
-import { AdminContestLog } from './AdminContestLog'
-import { AdminDetail, AdminListDetail } from './AdminListDetail'
-import { AdminRegistration, type ModerationContest } from './AdminRegistration'
+import { viewerQueryOptions } from '../lib/session'
+import { AccountMenu, LogoutForm } from './AccountMenu'
+import { HeaderBrand, MobileAccount } from './AppShell'
 import { Avatar } from './Avatar'
+import { Detail, ListDetail } from './ListDetail'
+import { ModerationLog } from './ModerationLog'
+import { ModerationRegistration, type ModerationContest } from './ModerationRegistration'
 import { NotFoundView, PendingView } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
@@ -39,7 +39,7 @@ function Failed({ retry }: { retry: () => void }) {
   return <EmptyState headingLevel={2} title="Couldn’t load contest data" actions={<Button onClick={retry}>Try again</Button>} />
 }
 
-export function AdminContests() {
+export function ContestModeration() {
   const { id } = route.useParams()
   const { q, page, participant, audit } = route.useSearch()
   const links = useLinks()
@@ -136,12 +136,12 @@ function Leaderboard({ contest, controls }: { contest: ModerationContest; contro
     </section>
   )
   return (
-    <AdminListDetail list={list} open={Boolean(participant && selected)}>
+    <ListDetail list={list} open={Boolean(participant && selected)}>
       {selected ? <Participant key={contestId + selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
         contest={contest} editable={data?.registration_changes_open === true} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
-    </AdminListDetail>
+    </ListDetail>
   )
 }
 
@@ -188,9 +188,9 @@ function Participant({ user, selection, contest, editable }: {
     setEditing(true)
   }
   if (editing && editable && languages) return (
-    <AdminDetail label="Registration">
-      <AdminRegistration contest={contest} user={user} languages={languages} close={() => setEditing(false)} />
-    </AdminDetail>
+    <Detail label="Registration">
+      <ModerationRegistration contest={contest} user={user} languages={languages} close={() => setEditing(false)} />
+    </Detail>
   )
   const header = (
     <>
@@ -207,9 +207,9 @@ function Participant({ user, selection, contest, editable }: {
     { id: 'audit', label: 'Audit log', href: href({ ...selection, history: 1 }), current: Boolean(history) },
   ]
   return history ? (
-    <AdminDetail label="Participant" header={header} tabs={tabs}>
+    <Detail label="Participant" header={header} tabs={tabs}>
       <ParticipantHistory contestId={contestId} userId={user.user_id} page={history} selection={selection} />
-    </AdminDetail>
+    </Detail>
   ) : <ParticipantLogs contestId={contestId} userId={user.user_id} selection={selection} header={header} tabs={tabs} />
 }
 
@@ -222,9 +222,9 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
   const selected = data?.logs.find(item => item.id === log)
   const close = href({ ...selection, logs })
   return (
-    <AdminDetail label="Participant" header={header} tabs={tabs} inspector={selected ? {
+    <Detail label="Participant" header={header} tabs={tabs} inspector={selected ? {
       label: 'Log details',
-      rows: <AdminContestLog key={contestId + selected.id} contestId={contestId} log={selected} close={close} />,
+      rows: <ModerationLog key={contestId + selected.id} contestId={contestId} log={selected} close={close} />,
     } : undefined}>
       {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
@@ -248,7 +248,7 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
           <Pages label="Log pages" page={logs} total={data.total_size} to={logs => ({ ...selection, logs })} />
         </>
       )}
-    </AdminDetail>
+    </Detail>
   )
 }
 
@@ -293,9 +293,9 @@ function ContestAudit({ base, page, controls }: { base: Selection; page: number;
     </section>
   )
   return (
-    <AdminListDetail list={list} open={Boolean(event && selected)}>
+    <ListDetail list={list} open={Boolean(event && selected)}>
       {selected ? (
-        <AdminDetail label="Audit event" header={
+        <Detail label="Audit event" header={
           <PageHeader title={subjectName(selected)} backLink={{ href: href({ ...base, audit: page }), label: 'Contest audit log' }}
             renderLink={renderLink} classNames={{ back: 'lg:hidden' }} />
         } tabs={selected.subject ? [
@@ -305,9 +305,9 @@ function ContestAudit({ base, page, controls }: { base: Selection; page: number;
           {history && selected.subject
             ? <ParticipantHistory contestId={contestId} userId={selected.subject.id} page={history} selection={selection} />
             : <section aria-label="Audit details"><AuditEntry event={selected} /></section>}
-        </AdminDetail>
+        </Detail>
       ) : data ? <EmptyState headingLevel={1} title={empty} /> : null}
-    </AdminListDetail>
+    </ListDetail>
   )
 }
 

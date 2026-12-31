@@ -1,7 +1,6 @@
 import { createMiddleware } from '@tanstack/react-start'
 
-/** The key prefix of every admin read, which each admin module extends with its own. */
-export const adminKeys = { all: ['admin'] }
+export { adminKeys } from './management-keys'
 
 /**
  * Answers a server function call with 403 unless its session belongs to an administrator. Put it first on every

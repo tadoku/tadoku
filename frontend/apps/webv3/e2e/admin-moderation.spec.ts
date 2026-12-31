@@ -1,10 +1,15 @@
-import type { BrowserContext, Route } from '@playwright/test'
-import { openModeration } from './admin-moderation-helpers'
+import type { BrowserContext, Page, Route } from '@playwright/test'
 import { createContest, createLog, fitsViewport, register, submitLog } from './contest-profile'
 import { accountId, admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score } from './standings'
 import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
+
+async function openModeration(page: Page, contestId: string) {
+  await page.goto(`/contests/${contestId}/moderation`)
+  await hydrated(page)
+  await expect(page.getByRole('link', { name: 'Back to site' })).toHaveAttribute('href', `/contests/${contestId}/leaderboard/1`)
+}
 
 test('contest moderation follows the selected reader and closes on loss of flag access', async ({
   adminContext, readerContext, readerCookies,
@@ -71,7 +76,7 @@ test('contest moderation follows the selected reader and closes on loss of flag 
 
   // A retry can be the first request after a session change, without a navigation or focus event.
   await page.setViewportSize({ width: 1280, height: 900 })
-  const ids = serverFunctionIds('src/lib/admin-moderation.ts', 'getLogs')
+  const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getLogs')
   const logsRead = (url: string) => ids.some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
   await page.route(url => logsRead(url.href), route => route.fulfill({ status: 500, body: 'outage' }), { times: 1 })
   await participants.getByRole('link', { name: new RegExp(reader.name) }).click()
@@ -99,6 +104,7 @@ test('an admin sees changed languages on the user and log forms without a reload
   const moderationStep = await page.evaluate(() => history.length)
   await page.getByRole('link', { name: 'Back to site' }).click()
   await expect(page).toHaveURL(url => url.pathname === `/contests/${contest.id}/leaderboard/1`)
+  await expect(page.getByRole('heading', { name: contest.title })).toBeVisible()
   await page.getByRole('button', { name: admin.name, exact: true }).click()
   await page.getByRole('menuitem', { name: 'Admin', exact: true }).click()
   await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name: 'Users' }).click()
@@ -156,7 +162,7 @@ test('reopening an original log after changing sessions discards the pending adm
   await openModeration(page, contest.id)
   await page.getByRole('link', { name: /Morning radio/ }).click()
   const original = page.getByRole('button', { name: 'View original' })
-  const ids = serverFunctionIds('src/lib/admin-moderation.ts', 'getOriginalLog')
+  const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getOriginalLog')
   const isOriginal = (url: string) => ids.some(id => new URL(url).pathname.endsWith(`/_serverFn/${id}`))
   let hold: (route: Route) => void
   const pending = new Promise<Route>(resolve => { hold = resolve })

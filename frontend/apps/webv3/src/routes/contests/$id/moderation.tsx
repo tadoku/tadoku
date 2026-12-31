@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { AdminContests } from '../../../components/AdminContests'
-import { moderationParticipants } from '../../../lib/admin-moderation'
+import { ContestModeration } from '../../../components/ContestModeration'
+import { moderationParticipants } from '../../../lib/contest-moderation'
 import { contestBoardQuery } from '../../../lib/leaderboard'
 import { noindex } from '../../../lib/page-meta'
 import { pageUnavailable } from '../../../lib/page-status'
@@ -37,5 +37,5 @@ export const Route = createFileRoute('/contests/$id/moderation')({
     if (board.kind === 'none') throw notFound()
     if (board.kind === 'unavailable') pageUnavailable(queryClient, contestBoardQuery(id))
   },
-  component: AdminContests,
+  component: ContestModeration,
 })

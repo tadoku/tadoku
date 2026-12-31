@@ -1,6 +1,6 @@
 import { queryOptions, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
-import { userContestsKey, userLogsKey } from './admin-users'
+import { userContestsKey, userLogsKey } from './management-keys'
 import { settleMutation } from './mutation'
 import { registrationChanges } from './registration'
 import type { Content } from './result'
@@ -13,28 +13,28 @@ const page = z.number().int().positive()
 const getParticipants = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ contestId: z.guid(), query: z.string().max(255), page }))
   .handler(async ({ data }) => {
-    const { readParticipants } = await import('./admin-moderation.server')
+    const { readParticipants } = await import('./contest-moderation.server')
     return readParticipants(data)
   })
 
 const getLogs = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid(), page }))
   .handler(async ({ data }) => {
-    const { readLogs } = await import('./admin-moderation.server')
+    const { readLogs } = await import('./contest-moderation.server')
     return readLogs(data)
   })
 
 const getOriginalLog = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid(), logId: z.guid() }))
   .handler(async ({ data }) => {
-    const { readOriginalLog } = await import('./admin-moderation.server')
+    const { readOriginalLog } = await import('./contest-moderation.server')
     return readOriginalLog(data)
   })
 
 const getAudit = createServerFn({ method: 'GET' })
   .inputValidator(z.object({ contestId: z.guid(), userId: z.guid().optional(), page }))
   .handler(async ({ data }) => {
-    const { readAudit } = await import('./admin-moderation.server')
+    const { readAudit } = await import('./contest-moderation.server')
     return readAudit(data)
   })
 
@@ -44,14 +44,14 @@ export type RegistrationChange = z.infer<typeof registration>
 const previewRegistration = createServerFn({ method: 'GET' })
   .inputValidator(registration)
   .handler(async ({ data }) => {
-    const { readRegistrationImpact } = await import('./admin-moderation.server')
+    const { readRegistrationImpact } = await import('./contest-moderation.server')
     return readRegistrationImpact(data)
   })
 
 const saveRegistration = createServerFn({ method: 'POST' })
   .inputValidator(registration.extend({ revision: z.string().min(1) }))
   .handler(async ({ data }) => {
-    const { writeRegistration } = await import('./admin-moderation.server')
+    const { writeRegistration } = await import('./contest-moderation.server')
     return writeRegistration(data)
   })
 

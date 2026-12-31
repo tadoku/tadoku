@@ -18,10 +18,10 @@ export type LogDraft = {
 }
 
 // Go returns the shortest decimal that reads back as the same float32 (at most nine significant digits).
-// Comparing directly with Math.fround would reject ordinary amounts such as 17.1.
+// Comparing directly with Math.fround would reject amounts such as 1048576.1 that the API returns unchanged.
 function savedAmount(amount: number) {
   const stored = Math.fround(amount)
-  if (!Number.isFinite(stored) || stored === 0) return
+  if (!Number.isFinite(stored)) return
   const [mantissa, exponent] = stored.toExponential().split('e')
   for (let index = 0; index < 9; index++) {
     const scaled = Number(`${mantissa}e${index}`)
@@ -37,11 +37,12 @@ function savedAmount(amount: number) {
 const languageRule = z.string().min(1, 'Choose a language.')
 const amountRule = z.number({ error: 'Enter an amount.' }).positive('Enter an amount greater than zero.')
   .superRefine((amount, context) => {
-    if (amount <= 0) return
+    // At 2^20 adjacent float32 values become 0.125 apart, wider than the tenth shown on log detail.
+    if (amount < 2 ** 20) return
     const saved = savedAmount(amount)
     if (saved !== amount) context.addIssue({
       code: 'custom',
-      message: saved === undefined ? 'Amount is outside the supported range.' : `This amount would round to ${saved}.`,
+      message: saved === undefined ? 'Enter a smaller amount.' : `This amount would round to ${saved}.`,
     })
   })
 const unitRule = z.string().min(1, 'Choose a unit.')

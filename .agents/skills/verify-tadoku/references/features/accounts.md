@@ -94,6 +94,8 @@ run by hand. Disclose which upstreams used fixtures.
   Each destination's main heading should have focus. Leave the address blank.
 - On a branch, follow the account logo to Webv3 home and "Export your logs first"
   on Delete account to your Activity page. Both should stay on the branch's Webv3 host.
+- Open `/deleted` directly and follow "Go to Tadoku" to the same branch's Webv3
+  home page. This check needs no account.
 - With Apps enabled, open Create app with Enter. Name should keep autofocus.
   Create a disposable public app using "Runs on users’ devices". The new app's
   heading should receive focus without a navigation.

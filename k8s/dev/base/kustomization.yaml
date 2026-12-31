@@ -81,7 +81,7 @@ images:
   - name: token-reflector-image
     newName: ghcr.io/tadoku/tadoku/token-reflector
     newTag: latest
-    digest: sha256:444eec75fa5f2010560b6f3cfe153d03ef6635f21e805f886f5685e7320d4795
+    digest: sha256:5aecdcdc7c010949e6e2ea1e35aa27643e7d35b4addd3487e97044d834a5c7fa
   - name: ghcr.io/tadoku/tadoku/frontend-webv3
     newName: ghcr.io/tadoku/tadoku/frontend-webv3
     newTag: latest

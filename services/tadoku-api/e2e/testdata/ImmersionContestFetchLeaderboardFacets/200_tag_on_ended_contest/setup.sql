@@ -27,9 +27,9 @@ select logs.id, logs.user_id, tags.tag
 from logs
 cross join unnest(logs.tags) as tags (tag);
 
-insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select 'f5555555-5555-4555-8555-555555555555', logs.id, logs.amount, logs.modifier, logs.duration_seconds, logs.computed_score,
-  logs.user_id, logs.language_code, logs.log_activity_id, frozen.tags, logs.deleted_at
+  logs.user_id, logs.language_code, logs.log_activity_id, frozen.tags, logs.deleted_at, logs.created_at
 from logs
 inner join (values
   ('a1111111-1111-4111-8111-000000000001'::uuid, '{podcast}'::text[]),

@@ -188,7 +188,7 @@ func seedTransaction(scale int) ([]string, error) {
    values ('climb/other', md5('other-log-1')::uuid, md5('user-1')::uuid, 'jpn', 1,
     'pages', 'Other tenant activity', 999, 1, 120, true, '2026-01-01', '2026-01-01')`,
 		`insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier,
-    duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+    duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
    select 'tadoku/prod', md5('contest-' ||
     case
       when i <= 7000 * SCALE then 1
@@ -205,7 +205,7 @@ func seedTransaction(scale int) ([]string, error) {
     end, case
       when i % 5 = 0 then 0
     end,
-    logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+    logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
    from generate_series(1, 15360 * SCALE) i
    inner join logs on logs.tenant = 'tadoku/prod' and logs.id = md5('log-' || i)::uuid`,
 		`insert into log_tags (tenant, log_id, user_id, tag)
@@ -317,12 +317,13 @@ func seedTransaction(scale int) ([]string, error) {
           ('tadoku/prod', md5('missing-language-log')::uuid, md5('user-1')::uuid,
            'qzz', 5, 'study_minute', 'Missing language edge', 1, 1, 120, false, '2026-01-02', '2026-01-02')`,
 		`insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds,
-          user_id, language_code, log_activity_id, tags, log_deleted_at)
+          user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
          select 'tadoku/prod', md5(case
           when description = 'Fractional edge' then 'contest-4'
           else 'contest-1'
          end)::uuid,
-          id, unit_key, amount, modifier, duration_seconds, user_id, language_code, log_activity_id, tags, deleted_at
+          id, unit_key, amount, modifier, duration_seconds, user_id, language_code, log_activity_id, tags, deleted_at,
+          created_at
          from logs where description in ('Fractional edge', 'Missing user edge', 'Missing language edge')`,
 		`insert into contest_registrations (tenant, id, contest_id, user_id, language_codes, created_at, updated_at)
          values ('tadoku/prod', md5('fractional-registration')::uuid, md5('contest-4')::uuid,

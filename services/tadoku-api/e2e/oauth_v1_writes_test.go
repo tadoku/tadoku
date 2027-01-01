@@ -224,9 +224,9 @@ func TestOAuthV1Writes(t *testing.T) {
 	seed(`insert into contest_registrations (tenant, id, contest_id, user_id, language_codes)
 		values ($1, $2, $3, $4, '{jpn}')`, endedRegistration, endedContest, writer)
 	seed(`insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, computed_score,
-			user_id, language_code, log_activity_id, tags, log_deleted_at)
+			user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 		select logs.tenant, v.contest_id, logs.id, 'pages', 2, 1, 2,
-			logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+			logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
 		from (values ($2::uuid, $3::uuid), ($4::uuid, $5::uuid)) as v (contest_id, log_id)
 		inner join logs
 			on logs.tenant = $1

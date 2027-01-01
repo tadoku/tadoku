@@ -36,9 +36,10 @@ insert into log_tags (tenant, log_id, user_id, tag) values
   ('tadoku/prod', 'd0000000-0000-4000-8000-0000000000e2', '11111111-1111-4111-8111-111111111111', 'manga');
 
 insert into contest_logs (
-  tenant, contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags
+  tenant, contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags,
+  log_created_at
 ) values
   ('tadoku/prod', 'f0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-0000000000e1', 300, 5,
-   '11111111-1111-4111-8111-111111111111', 'eng', 1, '{manga}'),
+   '11111111-1111-4111-8111-111111111111', 'eng', 1, '{manga}', '2026-09-05'),
   ('tadoku/prod', 'f0000000-0000-4000-8000-0000000000c2', 'd0000000-0000-4000-8000-0000000000e2', 600, 10,
-   '11111111-1111-4111-8111-111111111111', 'eng', 1, '{anime,manga}');
+   '11111111-1111-4111-8111-111111111111', 'eng', 1, '{anime,manga}', '2026-09-05');

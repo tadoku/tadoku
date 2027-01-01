@@ -10,9 +10,9 @@
 -- tadoku.drift_as_of is the business day (UTC) that decides which contests are still running; it is required, so
 -- the caller binds the day as the application does, and tests bind their own.
 --
--- Every row's owner, language, activity and deletion copies match its log, which must exist, and the log's tags
--- match its log_tags. Uncorrected rows in running contests follow the profile tags. Corrected and ended entries
--- keep their own tags. A deleted account's rows carry no tags.
+-- Every row's owner, language, activity, deletion and creation time copies match its log, which must exist, and the
+-- log's tags match its log_tags. Uncorrected rows in running contests follow the profile tags. Corrected and ended
+-- entries keep their own tags. A deleted account's rows carry no tags.
 with window_bound as (
   select current_setting('tadoku.drift_as_of')::date as earliest_unfinished_contest_end
 ), compared as (
@@ -29,6 +29,11 @@ with window_bound as (
           is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.deleted_at)
           and contest_logs.log_id is not null
           then 'owner, language, activity or deletion'
+      end,
+      case
+        when contest_logs.log_created_at is distinct from logs.created_at
+          and contest_logs.log_id is not null
+          then 'creation time'
       end,
       case
         when logs.tags is distinct from (

@@ -375,7 +375,7 @@ insert into logs (
 insert into contest_logs (
   contest_id, log_id, unit_key, amount, duration_seconds, computed_score,
   score_rule_set_id, score_rule_ids, score_rates, score_source,
-  user_id, language_code, log_activity_id, tags
+  user_id, language_code, log_activity_id, tags, log_created_at
 )
 select
   (
@@ -387,7 +387,7 @@ select
   sqlc.arg('duration_seconds'), sqlc.arg('computed_score'),
   sqlc.arg('score_rule_set_id'), sqlc.arg('score_rule_ids'), sqlc.arg('score_rates'),
   sqlc.arg('score_source'),
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.created_at
 from logs
 where logs.id = sqlc.arg('log_id');
 

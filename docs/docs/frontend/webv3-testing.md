@@ -53,10 +53,10 @@ page then never hydrates. A wider timeout cannot help it.
 
 Tests that need an account run against a development-cluster deployment of the
 pull request's branch with its own tenant: a dev-cli branch, whose `tenant` hook
-seeds Dev Reader and Dev Admin into `tadoku/<route>` (see
+seeds Dev Reader, Dev Organizer and Dev Admin into `tadoku/<route>` (see
 [Branch tenants](../develop/development-data.md#branch-tenants)). Pull-request
 deploys create no fixture accounts and no administrator; to run the credentialed
-suite there, Dev Reader and Dev Admin must first exist in the branch tenant and
+suite there, the fixture accounts must first exist in the branch tenant and
 their credentials be supplied through the variables that
 `frontend/apps/webv3/e2e/env.ts` lists.
 
@@ -81,6 +81,10 @@ registering themselves:
   sessions. Use them when signing in is incidental and the test's writes are
   safe to repeat. Never log them out, and restore any role change before the
   test ends.
+- `organizerContext` needs `E2E_ORGANIZER_EMAIL` and `E2E_ORGANIZER_PASSWORD`
+  for a regular member old enough to create contests with contest moderation
+  enabled. The release gate supplies Dev Organizer's credentials. The test
+  creates its own contest and reuses it on repeat runs to stay within quota.
 - `learner` is a newly registered, signed-in account for one test, with its ID
   and credentials. Use it only when the test writes as an untouched account,
   such as one with no logs or no registrations.

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { APIRequestContext, Page } from '@playwright/test'
 import { watchToast } from './contest-announcement'
-import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, readerOwnContest, register, submitLog, type Contest, type Logs, type NewLog } from './contest-profile'
+import { activityChart, contestLogs, createContest, createLog, expectSummary, fitsViewport, profilePath, profileSummary, ownedContest, register, submitLog, type Contest, type Logs, type NewLog } from './contest-profile'
 import { accountId, activityEntries, admin, api, expect, hydrated, isSaveRequest, linkTo, logActions, logLinks, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score, standingRows } from './standings'
 
@@ -281,7 +281,7 @@ test('an administrator removes a log from a contest with a reason; a participant
 
 test('a community contest\'s organizer removes logs from its Activity tab and a participant\'s contest page', async ({ readerContext, adminContext }) => {
   test.skip(!reader.email || !admin.email, 'Set both development fixture identities')
-  const contest = await readerOwnContest(readerContext)
+  const contest = await ownedContest(readerContext)
   const adminId = await accountId(adminContext)
 
   const remove = async (page: Page, path: string, logId: string) => {

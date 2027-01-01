@@ -18,6 +18,7 @@ export interface Account { email?: string; password?: string; name: string }
 export interface Learner extends Required<Account> { id: string; context: BrowserContext }
 
 export const reader: Account = { ...env.reader, name: 'Dev Reader' }
+const organizer: Account = { ...env.organizer, name: 'Dev Organizer' }
 export const admin: Account = { ...env.admin, name: 'Dev Admin' }
 
 /**
@@ -325,7 +326,7 @@ export async function storedLearner(browser: Browser, spendLogin: boolean, key =
 /**
  * Accounts for journeys, within the identity API's budget of ten logins per account in 15 minutes. On a branch without
  * its own API, a registration past the tenth in 15 minutes waits for the window to end.
- * - `readerContext` and `adminContext` hold Dev Reader's and Dev Admin's stored sessions. Never log them out.
+ * - `readerContext`, `organizerContext` and `adminContext` hold shared fixture sessions. Never log them out.
  * - `learner` is a new account per test, signed in, for journeys that write as an untouched account.
  * - `newcomer` is one untouched account per worker, signed in, for journeys that only read a new account's pages.
  *   Never write as it.
@@ -336,6 +337,7 @@ export async function storedLearner(browser: Browser, spendLogin: boolean, key =
  */
 export const test = base.extend<{
   readerContext: BrowserContext
+  organizerContext: BrowserContext
   adminContext: BrowserContext
   learner: Learner
   newcomer: Learner
@@ -364,6 +366,11 @@ export const test = base.extend<{
   }, mayRegister],
   readerContext: async ({ context, readerCookies }, provide) => {
     await context.addCookies(readerCookies)
+    await provide(context)
+  },
+  organizerContext: async ({ browser, context }, provide) => {
+    base.skip(!webv3 || !api || !organizer.email || !organizer.password, 'Set development URLs and E2E_ORGANIZER_EMAIL and E2E_ORGANIZER_PASSWORD')
+    await context.addCookies(await storedSession(browser, organizer))
     await provide(context)
   },
   adminContext: async ({ browser, adminCookies }, provide) => {

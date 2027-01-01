@@ -1,37 +1,55 @@
-import { createContest, readerOwnContest } from './contest-profile'
+import type { Page } from '@playwright/test'
+import { createContest, ownedContest } from './contest-profile'
 import { admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
+import { apiJson } from './standings'
+
+async function openOwnerModeration(owner: Page, contestId: string, role: 'user' | 'admin') {
+  const board = `/contests/${contestId}/leaderboard/1`
+  await owner.setViewportSize({ width: 1440, height: 900 })
+  await owner.goto(board)
+  await hydrated(owner)
+  const action = owner.getByRole('link', { name: 'Moderation', exact: true })
+  await expect(action).toHaveAttribute('href', `/contests/${contestId}/moderation`)
+  await expect(owner.getByRole('link', { name: 'Scoring rules' })).toHaveCount(role === 'admin' ? 1 : 0)
+  await action.click()
+  await owner.getByRole('link', { name: 'Back to site' }).click()
+  await expect(owner).toHaveURL(board)
+
+  await owner.getByRole('navigation', { name: 'Contest views' }).getByRole('link', { name: 'Activity' }).click()
+  await expect(owner).toHaveURL(`/contests/${contestId}/updates/1`)
+  await expect(action).toBeVisible()
+  await owner.setViewportSize({ width: 390, height: 844 })
+  await owner.getByRole('button', { name: 'Contest options' }).click()
+  const moderation = owner.getByRole('menuitem', { name: 'Moderation' })
+  await expect(moderation).toBeVisible()
+  await expect(owner.getByRole('menuitem', { name: 'Scoring rules' })).toHaveCount(role === 'admin' ? 1 : 0)
+  await moderation.click()
+  await expect(owner.getByRole('link', { name: 'Back to site' })).toHaveAttribute('href', board)
+}
+
+test('a non-admin owner with moderation enabled can moderate without scoring rules', async ({ organizerContext }) => {
+  const { role } = await apiJson<{ role: string }>(organizerContext.request, '/authz/current-user/role')
+  expect(role).toBe('user')
+  const contest = await ownedContest(organizerContext)
+  await openOwnerModeration(await organizerContext.newPage(), contest.id, 'user')
+})
 
 test('only a contest owner with moderation enabled gets the Moderation action', async ({ adminContext, readerContext, browser }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
   const contest = await createContest(adminContext)
   const board = `/contests/${contest.id}/leaderboard/1`
   const owner = await adminContext.newPage()
-  await owner.setViewportSize({ width: 1440, height: 900 })
-  await owner.goto(board)
-  await hydrated(owner)
-  const action = owner.getByRole('link', { name: 'Moderation', exact: true })
-  await expect(action).toHaveAttribute('href', `/contests/${contest.id}/moderation`)
-  await action.click()
-  await owner.getByRole('link', { name: 'Back to site' }).click()
-  await expect(owner).toHaveURL(board)
+  await openOwnerModeration(owner, contest.id, 'admin')
 
-  await owner.getByRole('navigation', { name: 'Contest views' }).getByRole('link', { name: 'Activity' }).click()
-  await expect(owner).toHaveURL(`/contests/${contest.id}/updates/1`)
-  await expect(action).toBeVisible()
-  await owner.setViewportSize({ width: 390, height: 844 })
-  await owner.getByRole('button', { name: 'Contest options' }).click()
-  await owner.getByRole('menuitem', { name: 'Moderation' }).click()
-  await expect(owner.getByRole('link', { name: 'Back to site' })).toHaveAttribute('href', board)
-
-  const other = await readerOwnContest(readerContext)
+  const other = await ownedContest(readerContext)
   const otherBoard = `/contests/${other.id}/leaderboard/1`
   await owner.setViewportSize({ width: 1440, height: 900 })
   await owner.goto(otherBoard)
   await hydrated(owner)
   await expect(owner.getByRole('link', { name: 'Scoring rules' })).toBeVisible()
-  await expect(action).toHaveCount(0)
+  await expect(owner.getByRole('link', { name: 'Moderation' })).toHaveCount(0)
 
   const guest = await browser.newPage({ baseURL: webv3 })
   await guest.goto(board)
@@ -43,7 +61,7 @@ test('only a contest owner with moderation enabled gets the Moderation action', 
 
 test('an account switch cannot give the cached owner another viewer’s moderation access', async ({ readerContext, adminCookies }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
-  const contest = await readerOwnContest(readerContext)
+  const contest = await ownedContest(readerContext)
   const unflagged = await readerContext.newPage()
   const ids = serverFunctionIds('src/lib/contests.ts', 'getCanModerateContest')
   const decision = async () => {

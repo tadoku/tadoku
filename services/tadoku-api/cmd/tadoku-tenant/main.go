@@ -46,8 +46,9 @@ Commands:
       branch tenant has no administrator, production administrators included, until one is granted. Needs only the
       runtime role's credentials. Refuses a banned user and an account being deleted.
   development-accounts --tenant <key> --admin-id <uuid> --reader-id <uuid>
-      Seed Dev Admin as administrator and Dev Reader as a regular user in a development branch tenant.
-      Grant both oauth-apps and only Dev Admin contest-moderation in that tenant's Flipt namespace.
+      Seed Dev Admin as administrator and Dev Reader and Dev Organizer as regular users in a development branch.
+      Grant oauth-apps to Admin and Reader, and contest-moderation to Admin and Organizer in that tenant.
+      Dev Organizer signs in with organizer@example.test and the Dev Reader fixture password.
   canonical-development-accounts --admin-id <uuid> --reader-id <uuid>
       Seed the canonical Dev Admin and Dev Reader into the development base's tadoku/prod. Existing accounts
       keep their data.

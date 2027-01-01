@@ -1,0 +1,82 @@
+paths:
+  "/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}":
+    put:
+      summary: Correct one contest entry as its organizer or an administrator
+      operationId: ModerationLogCorrection
+      tags:
+        - admin
+      security:
+        - ImmersioncookieAuth: []
+      parameters:
+        - name: contestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: logId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - tags
+                - revision
+              properties:
+                amount:
+                  type: number
+                  format: float
+                unit_key:
+                  type: string
+                  maxLength: 10
+                duration_seconds:
+                  type: integer
+                  format: int32
+                tags:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    x-go-type: "*string"
+                    maxLength: 50
+                revision:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                  description: Revision from the score preview for these tracking values.
+                description:
+                  type: string
+                  maxLength: 255
+                  description: Omit to clear the contest description.
+      responses:
+        "204":
+          description: The contest entry matches the correction. The profile log and other contests are unchanged.
+        "400":
+          description: Invalid ID or correction
+        "401":
+          description: Sign-in required
+        "403":
+          description: Account banned, caller lacks permission or contest finished
+        "404":
+          description: Contest, registration or entry not found, or contest moderation is disabled for the caller
+        "409":
+          description: The preview changed or the entry cannot be edited
+        "503":
+          description: Authorization unavailable
+      x-tadoku-source: Moderation
+      x-tadoku-exposure: internal
+      x-legacy-path: /contests/{contestId}/moderation/participants/{userId}/logs/{logId}
+      x-legacy-operation-id: ModerationLogCorrection

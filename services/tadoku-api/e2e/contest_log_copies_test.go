@@ -104,6 +104,13 @@ var (
 			how:      "copies the log to uncorrected entries in running contests",
 			provedBy: "update",
 		},
+		"CorrectContestLog": {
+			writes:    "update contest_logs",
+			copies:    []string{"tags"},
+			exception: "the moderator changes only the contest tags after checking the deadline under LockUser",
+			how:       "corrected_at separates the contest tags from later profile changes",
+			provedBy:  "correction",
+		},
 		"MarkOngoingContestLogsDeleted": {
 			writes:   "update contest_logs",
 			copies:   []string{"log_deleted_at"},
@@ -333,9 +340,11 @@ type copyRequest struct {
 var contestLogCopyWrites = []struct {
 	name     string
 	requests []copyRequest
+	run      func(*testing.T, *fixtureScenario)
 	worker   bool
 	ended    func([]map[string]any) []map[string]any
 }{
+	{name: "correction", run: correctRunningCopy},
 	{name: "create", requests: []copyRequest{{as: user, method: http.MethodPost, path: "/immersion/logs",
 		body: `{"registration_ids":["e0000000-0000-4000-8000-0000000000d1"],"language_code":"eng","activity_id":2,` +
 			`"duration_seconds":300,"tags":[" Zine ","book"]}`}}},
@@ -456,6 +465,9 @@ func TestContestLogCopiesStayCurrent(t *testing.T) {
 			s := newCopyScenario(t)
 			before := endedContestLogs(t, s)
 
+			if write.run != nil {
+				write.run(t, s)
+			}
 			for _, sent := range write.requests {
 				request := httptest.NewRequest(sent.method, sent.path, strings.NewReader(sent.body))
 				request.Host = "api.test"

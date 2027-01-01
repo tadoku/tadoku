@@ -366,6 +366,7 @@ func TestContestRegistrationDetachJourney(t *testing.T) {
 		{request: "participant_registration", as: user, want: http.StatusOK},
 		{request: "withdrawal_event", as: user, want: http.StatusOK},
 		{request: "participant_log", as: user, want: http.StatusOK},
+		{request: "correct_withdrawn_entry", as: admin, want: http.StatusNotFound},
 	})
 }
 

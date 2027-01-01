@@ -130,17 +130,9 @@ func (s *server) ModerationScorePreview(
 	request openapi.ModerationScorePreviewRequestObject,
 ) (openapi.ModerationScorePreviewResponseObject, error) {
 	body := request.Body
-	if len(body.Tags) > 10 {
-		return nil, errx.NewInvalidInputError("tags must contain at most 10 items")
-	}
-	tags, err := scorePreviewTags(body.Tags)
+	tags, err := moderationTags(body.Tags)
 	if err != nil {
 		return nil, err
-	}
-	for _, tag := range tags {
-		if utf8.RuneCountInString(tag) > 50 {
-			return nil, errx.NewInvalidInputError("tags must contain at most 50 characters per item")
-		}
 	}
 	params := api.ModerationScoreParameters{
 		UnitKey:         body.UnitKey,
@@ -154,7 +146,52 @@ func (s *server) ModerationScorePreview(
 		return nil, err
 	}
 	var response openapi.ModerationScorePreview200JSONResponse
-	response.Body.Score = score
+	response.Body.Score = score.Score
+	response.Body.Revision = score.Revision
 	response.Headers.CacheControl = pointer(privateNoStore)
 	return response, nil
+}
+
+func moderationTags(items []*string) ([]string, error) {
+	if len(items) > 10 {
+		return nil, errx.NewInvalidInputError("tags must contain at most 10 items")
+	}
+	tags, err := scorePreviewTags(items)
+	if err != nil {
+		return nil, err
+	}
+	for _, tag := range tags {
+		if utf8.RuneCountInString(tag) > 50 {
+			return nil, errx.NewInvalidInputError("tags must contain at most 50 characters per item")
+		}
+	}
+
+	return tags, nil
+}
+
+func (s *server) ModerationLogCorrection(
+	ctx context.Context,
+	request openapi.ModerationLogCorrectionRequestObject,
+) (openapi.ModerationLogCorrectionResponseObject, error) {
+	body := request.Body
+	if len(body.Revision) != 64 {
+		return nil, errx.NewInvalidInputError("revision must be 64 characters")
+	}
+	tags, err := moderationTags(body.Tags)
+	if err != nil {
+		return nil, err
+	}
+	params := api.LogCorrection{
+		ModerationScoreParameters: api.ModerationScoreParameters{
+			UnitKey: body.UnitKey, Amount: body.Amount, DurationSeconds: body.DurationSeconds, Tags: tags,
+		},
+		Description: body.Description,
+		Revision:    body.Revision,
+	}
+	err = s.application.ModerationLogCorrection(ctx, request.ContestId, request.UserId, request.LogId, params)
+	if err != nil {
+		s.logOperationError(ctx, "correct contest entry", err)
+		return nil, err
+	}
+	return openapi.ModerationLogCorrection204Response{}, nil
 }

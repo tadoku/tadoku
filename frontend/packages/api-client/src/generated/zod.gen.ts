@@ -1533,6 +1533,7 @@ export const zModerationScorePreviewPath = z.object({
  * Score under the selected contest’s rules.
  */
 export const zModerationScorePreviewResponse = z.object({
+    revision: z.string(),
     score: z.number()
 });
 
@@ -1551,6 +1552,26 @@ export const zModerationContestAuditQuery = z.object({
  * Contest audit history, including earlier log removals.
  */
 export const zModerationContestAuditResponse = zModerationAuditEvents;
+
+export const zModerationLogCorrectionBody = z.object({
+    amount: z.number().optional(),
+    unit_key: z.string().regex(/^[\s\S]{0,10}$/u).optional(),
+    duration_seconds: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }).optional(),
+    tags: z.array(z.string().regex(/^[\s\S]{0,50}$/u)).max(10),
+    revision: z.string().regex(/^[\s\S]{64,64}$/u),
+    description: z.string().regex(/^[\s\S]{0,255}$/u).optional()
+});
+
+export const zModerationLogCorrectionPath = z.object({
+    contestId: z.string().guid(),
+    userId: z.string().guid(),
+    logId: z.string().guid()
+});
+
+/**
+ * The contest entry matches the correction. The profile log and other contests are unchanged.
+ */
+export const zModerationLogCorrectionResponse = z.void();
 
 export const zImmersionContestProfileFetchScoresPath = z.object({
     id: z.string().guid(),

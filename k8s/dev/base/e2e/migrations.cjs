@@ -1,11 +1,38 @@
 // Real-image migrations, owner and runtime grant separation, and branch database provisioning
 // against a disposable Postgres container.
+const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const Y = require('../../../../frontend/node_modules/yaml')
 
+function stageWorktreeMigrations(root, evidence) {
+  const source = path.join(root, 'services/tadoku-api/migrations')
+  const files = fs.readdirSync(source)
+    .filter(name => name.endsWith('.sql'))
+    .sort()
+  const upFiles = files.filter(name => name.endsWith('.up.sql'))
+  if (upFiles.length === 0) throw new Error(`Expected at least one .up.sql migration in ${source}`)
+  const dir = path.join(evidence, 'worktree-migrations')
+  fs.mkdirSync(dir, { mode: 0o755 })
+  fs.chmodSync(dir, 0o755)
+  const hash = crypto.createHash('sha256')
+  for (const name of files) {
+    const content = fs.readFileSync(path.join(source, name))
+    hash.update(name)
+    hash.update('\0')
+    hash.update(content)
+    hash.update('\0')
+    const dest = path.join(dir, name)
+    fs.writeFileSync(dest, content)
+    fs.chmodSync(dest, 0o644)
+  }
+  return { dir, upCount: upFiles.length, sha256: hash.digest('hex') }
+}
+
 function proveMigrations({ root, evidence, prefix, containers, report, run, createNetwork }, docs) {
+  const worktreeMigrations = stageWorktreeMigrations(root, evidence)
+  report.worktreeMigrations = { upCount: worktreeMigrations.upCount, sha256: worktreeMigrations.sha256 }
   const jobs = docs.filter(d => d.kind === 'Job')
   const roles = { 'tadoku-api-migrate': 'tadoku_owner' }
   const database = { tadoku_owner: 'tadoku' }
@@ -51,7 +78,13 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
     const env = isPsql
       ? { PGHOST: db, PGUSER: role, PGPASSWORD: 'disposable-test-only', PGDATABASE: target, PGSSLMODE: 'disable' }
       : { POSTGRES_HOST: db, POSTGRES_USER: role, POSTGRES_PASSWORD: 'disposable-test-only', POSTGRES_DATABASE: fail ? 'missing_fixture_database' : target, POSTGRES_SSLMODE: 'disable' }
+    const useWorktreeMigrations = container.name === 'migrate' && (job.metadata.name === 'tadoku-api-migrate' || job.metadata.name === 'migrate')
     const args = container.args.map(arg => arg.replaceAll('$$', '$'))
+    if (useWorktreeMigrations) {
+      const sourceIndex = args.indexOf('file:///migrations')
+      if (sourceIndex < 0) throw new Error(`Expected -source file:///migrations on ${job.metadata.name}/${container.name}`)
+      args[sourceIndex] = 'file:///worktree-migrations'
+    }
     run('docker', [
       'create', '--name', name, '--network', prefix, '--label', `tadoku.dev/test=${prefix}`, '--cpus', '0.5', '--memory', '256m',
       ...Object.entries(env).flatMap(([k,v]) => ['-e', `${k}=${v}`]),
@@ -61,6 +94,7 @@ function proveMigrations({ root, evidence, prefix, containers, report, run, crea
       ...args,
     ])
     containers.push(name)
+    if (useWorktreeMigrations) run('docker', ['cp', worktreeMigrations.dir, `${name}:/worktree-migrations`])
     // docker cp works with the T3 DinD sidecar; host bind mounts do not.
     for (const mount of container.volumeMounts || []) {
       const volume = (spec.volumes || []).find(v => v.name === mount.name)

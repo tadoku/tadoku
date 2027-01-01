@@ -42,9 +42,16 @@ function proveTenantSeed({ root, evidence, report, run }, db) {
       and exists(select from posts where tenant='${tenant}');
   `)
   if (populated !== 't') throw new Error('Native reseed did not continue through branch content/contest fixtures')
+  const timestampsMatch = run('docker', psql, `
+    select count(*) = 64 and bool_and(contest_logs.log_created_at is not distinct from logs.created_at)
+    from contest_logs
+    join logs on logs.tenant = contest_logs.tenant and logs.id = contest_logs.log_id
+    where contest_logs.tenant = '${tenant}';
+  `)
+  if (timestampsMatch !== 't') throw new Error('All 64 seeded contest logs must carry their source log timestamps')
   if (run('docker', psql, `select count(*) from contests where tenant='${tenant}' and owner_user_id not in ('${admin}','${reader}');`) !== '0') throw new Error('Seeded contests must be owned by the stable Dev Admin or Dev Reader fixture IDs')
   run('docker', psql, `delete from tenants where key='${tenant}';`)
-  report.tenantSeed = { repeats: 2, preserved: 'native users/accounts/sessions', populated: 'contests/posts' }
+  report.tenantSeed = { repeats: 2, preserved: 'native users/accounts/sessions', populated: 'contests/contest logs/posts' }
 }
 
 module.exports = { proveTenantSeed }

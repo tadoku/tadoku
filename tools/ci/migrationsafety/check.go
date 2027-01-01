@@ -445,6 +445,11 @@ func checkConstraint(constraint *pg_query.Constraint, add func(string, string)) 
 		if !literal(constraint.GetRawExpr()) {
 			add("add-column-expression-default", "ADD COLUMN with an expression default can rewrite existing rows")
 		}
+	case pg_query.ConstrType_CONSTR_CHECK:
+		if !constraint.GetSkipValidation() {
+			add("check-constraint-validates-immediately",
+				"adding a CHECK constraint without NOT VALID scans existing rows")
+		}
 	case pg_query.ConstrType_CONSTR_FOREIGN:
 		if !constraint.GetSkipValidation() {
 			add("foreign-key-validates-immediately", "adding a foreign key without NOT VALID scans existing rows")

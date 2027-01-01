@@ -272,6 +272,38 @@ func TestCheck(t *testing.T) {
 				`references users(id) not valid;`,
 			nil,
 		},
+		{
+			"validating check constraint",
+			lockTimeout + `alter table logs add constraint logs_amount_positive check (amount > 0);`,
+			[]string{"check-constraint-validates-immediately"},
+		},
+		{
+			"unnamed validating check constraint",
+			lockTimeout + `alter table logs add check (amount > 0);`,
+			[]string{"check-constraint-validates-immediately"},
+		},
+		{
+			"unvalidated check constraint",
+			lockTimeout + `alter table logs add constraint logs_amount_positive check (amount > 0) not valid;`,
+			nil,
+		},
+		{
+			"inline check column",
+			lockTimeout + `alter table logs add column amount int check (amount > 0);`,
+			[]string{"check-constraint-validates-immediately"},
+		},
+		{
+			"check constraint in do block",
+			lockTimeout + `do $$ begin alter table logs add constraint logs_amount_positive ` +
+				`check (amount > 0); end $$;`,
+			[]string{"check-constraint-validates-immediately"},
+		},
+		{
+			"create table check constraint",
+			`create table logs (id bigint primary key, amount int check (amount > 0), ` +
+				`constraint logs_id_positive check (id > 0));`,
+			nil,
+		},
 		{"validate constraint", lockTimeout + `alter table logs validate constraint logs_user_fk;`, nil},
 		{"set not null", lockTimeout + `alter table logs alter column user_id set not null;`, []string{"set-not-null"}},
 		{"drop column", lockTimeout + `alter table logs drop column unused;`, []string{"drop-column"}},

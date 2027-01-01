@@ -379,6 +379,9 @@ func TestLogsRepositoryContestLogs(t *testing.T) {
 	if err := repository.SoftDelete(tenantCtx, deleted, day(8)); err != nil {
 		t.Fatal(err)
 	}
+	if err := repository.MarkOngoingContestLogsDeleted(tenantCtx, deleted, day(8)); err != nil {
+		t.Fatal(err)
+	}
 
 	userID := testUserID
 	tests := []struct {

@@ -19,10 +19,10 @@ import (
 	pg_query "github.com/pganalyze/pg_query_go/v6"
 )
 
-// copyWriter is a reviewed SQL statement that writes log_tags or contest_logs, or the owner, language, activity, tags
-// or deletion of logs: the fields that contest_logs copies for the filtered boards and contest views. copyWriters is
-// the manifest of those statements; a new writer fails TestContestLogCopyWritersMatchTheManifest until it is listed
-// there.
+// copyWriter is a reviewed SQL statement that writes log_tags or contest_logs, or the owner, language, activity, tags,
+// deletion or creation time of logs: the fields that contest_logs copies for the filtered boards and contest views.
+// copyWriters is the manifest of those statements; a new writer fails TestContestLogCopyWritersMatchTheManifest until
+// it is listed there.
 type copyWriter struct {
 	// writes is the statement's kind and table, such as "update contest_logs".
 	writes string
@@ -85,7 +85,7 @@ var (
 		},
 		"CreateContestLog": {
 			writes:    "insert contest_logs",
-			copies:    ownerLanguageActivityTags,
+			copies:    []string{"language_code", "log_activity_id", "log_created_at", "tags", "user_id"},
 			exception: "create and attach insert only for running registrations, which the log service checks first",
 			how:       "copies the log it selects from",
 			provedBy:  "create",
@@ -138,8 +138,10 @@ var (
 
 var (
 	queryNamePattern = regexp.MustCompile(`--\s*name:\s*(\w+)`)
-	copiedColumns    = []string{"language_code", "log_activity_id", "log_deleted_at", "tags", "user_id"}
-	logCopySources   = []string{"deleted_at", "language_code", "log_activity_id", "tags", "user_id"}
+	copiedColumns    = []string{
+		"language_code", "log_activity_id", "log_created_at", "log_deleted_at", "tags", "user_id",
+	}
+	logCopySources = []string{"created_at", "deleted_at", "language_code", "log_activity_id", "tags", "user_id"}
 )
 
 // TestContestLogCopyWritersMatchTheManifest scans every query in sql/ and requires the statements that write the

@@ -49,9 +49,9 @@ insert into log_tags (log_id, user_id, tag) values
   ('a6666666-6666-4666-8666-000000000009', '66666666-6666-4666-8666-666666666666', 'book'),
   ('a2222222-2222-4222-8222-000000000010', '22222222-2222-4222-8222-222222222222', 'book');
 
-insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (contest_id, log_id, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select v.contest_id::uuid, v.log_id::uuid, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
 from (values
   ('f1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-000000000001', 10, 1, 60, null),
   ('f1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-000000000002', 99, 1, 60, 20),
@@ -84,9 +84,14 @@ set
   language_code = logs.language_code,
   log_activity_id = logs.log_activity_id,
   tags = logs.tags,
-  log_deleted_at = logs.deleted_at
+  log_deleted_at = logs.deleted_at,
+  log_created_at = logs.created_at
 from logs
 where logs.tenant = contest_logs.tenant
   and logs.id = contest_logs.log_id
-  and (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags, contest_logs.log_deleted_at)
-    is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at);
+  and (
+    contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags,
+    contest_logs.log_deleted_at, contest_logs.log_created_at
+  ) is distinct from (
+    logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
+  );

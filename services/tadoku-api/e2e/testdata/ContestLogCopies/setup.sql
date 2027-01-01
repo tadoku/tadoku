@@ -41,10 +41,10 @@ from logs
 cross join unnest(logs.tags) as tags (tag);
 
 insert into contest_logs (
-  contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags
+  contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_created_at
 )
 select attached.contest_id, logs.id, logs.duration_seconds, logs.computed_score, logs.user_id, logs.language_code,
-  logs.log_activity_id, logs.tags
+  logs.log_activity_id, logs.tags, logs.created_at
 from logs
 inner join (values
   ('f0000000-0000-4000-8000-0000000000d1'::uuid, 'd0000000-0000-4000-8000-0000000000d1'::uuid),

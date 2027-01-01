@@ -57,11 +57,11 @@ func TestModerateDetachSoftDeletedLog(t *testing.T) {
 		);
 		insert into contest_logs (
 			tenant, contest_id, log_id, duration_seconds, computed_score,
-			user_id, language_code, log_activity_id
+			user_id, language_code, log_activity_id, log_created_at
 		)
 		values (
 			'tadoku/prod', 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
-			600, 4, '11111111-1111-4111-8111-111111111111', 'jpn', 2
+			600, 4, '11111111-1111-4111-8111-111111111111', 'jpn', 2, '2026-09-01 12:00'
 		)`)
 	if err != nil {
 		t.Fatal(err)

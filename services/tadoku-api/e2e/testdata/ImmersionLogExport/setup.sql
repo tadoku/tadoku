@@ -22,9 +22,9 @@ insert into log_tags (log_id, user_id, tag) values
   ('d0000000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', '@tag');
 insert into contests (id, owner_user_id, owner_user_display_name, private, contest_start, contest_end, registration_end, title, activity_type_id_allow_list, official) values
   ('f0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Reader', false, '2026-09-01', '2026-09-30', '2026-09-30', 'Export fixture', '{1}', false);
-insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select v.contest_id::uuid, v.log_id::uuid, v.duration_seconds::integer, v.computed_score::real,
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
 from (values
   ('f0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 120, 999)
 ) as v (contest_id, log_id, duration_seconds, computed_score)
@@ -49,9 +49,14 @@ set
   language_code = logs.language_code,
   log_activity_id = logs.log_activity_id,
   tags = logs.tags,
-  log_deleted_at = logs.deleted_at
+  log_deleted_at = logs.deleted_at,
+  log_created_at = logs.created_at
 from logs
 where logs.tenant = contest_logs.tenant
   and logs.id = contest_logs.log_id
-  and (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags, contest_logs.log_deleted_at)
-    is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at);
+  and (
+    contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags,
+    contest_logs.log_deleted_at, contest_logs.log_created_at
+  ) is distinct from (
+    logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
+  );

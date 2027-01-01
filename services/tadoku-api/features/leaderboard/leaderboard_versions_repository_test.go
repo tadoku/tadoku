@@ -32,8 +32,8 @@ const insertVersionsLogSQL = `insert into logs (id, user_id, language_code, log_
 	values ($1, $2, 'jpn', 1, 'pages', 10, 1, 10, $3, $4)`
 
 const insertVersionsContestLogSQL = `insert into contest_logs (contest_id, log_id, unit_key, amount, modifier,
-	computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
-	select $1::uuid, id, 'pages', 10, 1, 10, user_id, language_code, log_activity_id, tags, deleted_at
+	computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
+	select $1::uuid, id, 'pages', 10, 1, 10, user_id, language_code, log_activity_id, tags, deleted_at, created_at
 	from logs
 	where id = $2::uuid`
 

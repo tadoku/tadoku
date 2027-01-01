@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -27,10 +28,19 @@ func TestIdentityGeneratedRecoveryJourney(t *testing.T) {
 		`{"email":"reader@example.test","password":"Fixture-login-482!"}`, "", nil)
 	requireIdentityStatus(t, old, http.StatusOK)
 	oldCookie := old.Result().Cookies()[0].String()
+
+	logger := slog.New(slog.NewTextHandler(t.Output(), &slog.HandlerOptions{Level: slog.LevelError}))
+	router, _, err := newTestRouterWithLogger(t.Context(), api.db.AppPool, api.db.AppPool, logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recovery := sharedRouter{next: router}
 	destination := "https://admin.tadoku.lab/users?view=mine&sort=new#account"
 	for n := 0; n < 2; n++ {
 		body, _ := json.Marshal(map[string]string{"email": "READER@EXAMPLE.TEST", "return_to": destination})
-		response := identityRequest(t, api.handler, "tadoku/prod", "POST", "/identity/recovery", string(body), "", nil)
+		started := time.Now()
+		response := identityRequest(t, recovery, "tadoku/prod", "POST", "/identity/recovery", string(body), "", nil)
+		t.Logf("recovery request %d took %s", n+1, time.Since(started))
 		requireIdentityStatus(t, response, http.StatusAccepted)
 	}
 

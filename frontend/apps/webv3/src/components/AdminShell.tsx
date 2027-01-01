@@ -120,15 +120,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className={frame.sidebar()}>
           <AdminNavigation currentPath={currentPath} loading={loading} rail={rail} />
         </div>
-        <main
-          id="main-content"
-          className={frame.content({ class: ['transition-opacity', listDetail && 'p-0', dimmed && 'opacity-faded'] })}
-          tabIndex={-1}
-          aria-busy={navigating}
-          {...(leaving ? { inert: '' } : {})}
-        >
-          <ToastProvider>{children}</ToastProvider>
-        </main>
+        <ToastProvider>
+          <main
+            id="main-content"
+            className={frame.content({ class: ['transition-opacity', listDetail && 'p-0', dimmed && 'opacity-faded'] })}
+            tabIndex={-1}
+            aria-busy={navigating}
+            {...(leaving ? { inert: '' } : {})}
+          >
+            {children}
+          </main>
+        </ToastProvider>
       </div>
     </div>
   )

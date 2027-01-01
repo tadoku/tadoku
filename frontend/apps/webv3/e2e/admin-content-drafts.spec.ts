@@ -1,4 +1,4 @@
-import type { Request } from '@playwright/test'
+import type { Request, Route } from '@playwright/test'
 import {
   adminHydrated,
   adminSections,
@@ -22,6 +22,28 @@ import {
   unique,
 } from './admin-content-helpers'
 import { admin, api, expect, isSaveRequest, test, webv3 } from './logging-fixtures'
+import { serverFunctionIds } from './server-function-ids'
+
+test('an admin can dismiss Saved while the new draft opens', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')
+  await proveBranch(adminContext)
+  const page = await adminContext.newPage()
+  const ids = serverFunctionIds('src/lib/admin-content.ts', 'getContentItem')
+  let hold: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), route => hold(route), { times: 1 })
+
+  await draftPost(page, `notice-${unique()}`, 'Reading notes', 'Chapter one')
+  const read = await pending
+  const saved = toasted(page, 'Saved.')
+  await expect(saved).toBeVisible()
+  await expect(page.getByRole('main')).toHaveAttribute('inert', '')
+  await toasts(page).getByRole('button', { name: 'Dismiss notification' }).click()
+  await expect(saved).toBeHidden()
+  await read.continue()
+  await expect(page.getByRole('form', { name: 'Edit post' })).toBeVisible()
+  await expect(titleBox(page)).toBeEditable()
+})
 
 test('formatting page HTML preserves escaped quotes in a code sample', async ({ adminContext }) => {
   test.skip(!webv3 || !api || !admin.email, 'Set development fixture credentials')

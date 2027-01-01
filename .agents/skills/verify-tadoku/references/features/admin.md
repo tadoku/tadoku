@@ -49,6 +49,8 @@ administrators get neither of those two.
   Format a page containing a JSON example in `<pre>`. Check that escaped
   quotes survive in Preview. Posts use the editor's Markdown path. Exercise empty
   fields, cancel and publication state rather than only a success toast.
+  Hold the saved post read after **Save draft**. Dismiss **Saved.** while the
+  outgoing editor is inert, then release the read and check that the post opens for editing.
   Save a post or page titled `A!` with a body. Check that the generated slug
   `a` opens for editing with the two-character minimum. Correct it and save.
   Try 201 characters, `chapter/one`, `chapter\one` and `..`. Each save should

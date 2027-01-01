@@ -719,7 +719,32 @@ with filters as not materialized (
     $3::text[] as language_codes,
     $4::smallint[] as activity_ids,
     $5::text[] as tag_filter
+), filtered_logs as materialized (
+  select
+    contest_logs.log_id,
+    contest_logs.log_created_at,
+    contest_logs.language_code
+  from contest_logs
+  cross join filters
+  where
+    contest_logs.contest_id = $6
+    and (filters.include_deleted or contest_logs.log_deleted_at is null)
+    and (contest_logs.user_id = filters.user_id or filters.user_id is null)
+    and (filters.language_codes is null or contest_logs.language_code = any(filters.language_codes))
+    and (filters.activity_ids is null or contest_logs.log_activity_id = any(filters.activity_ids))
+    and (filters.tag_filter is null or contest_logs.tags && filters.tag_filter)
+    and exists (select 1 from users where users.id = contest_logs.user_id)
 ), eligible_logs as (
+  select filtered_logs.log_id, filtered_logs.log_created_at
+  from filtered_logs
+  where filtered_logs.language_code = any(array(select languages.code from languages))
+), page_keys as (
+  select eligible_logs.log_id
+  from eligible_logs
+  order by eligible_logs.log_created_at desc, eligible_logs.log_id desc
+  limit $8
+  offset $7
+), page as (
   select
     logs.id,
     logs.user_id,
@@ -745,43 +770,14 @@ with filters as not materialized (
     logs.deleted_at,
     users.display_name as user_display_name,
     contest_logs.tags
-  from contest_logs
+  from page_keys
+  inner join contest_logs on (
+    contest_logs.contest_id = $6
+    and contest_logs.log_id = page_keys.log_id
+  )
   inner join logs on (logs.id = contest_logs.log_id)
   inner join languages on (languages.code = logs.language_code)
   inner join users on (users.id = logs.user_id)
-  cross join filters
-  where
-    (filters.include_deleted or logs.deleted_at is null)
-    and (logs.user_id = filters.user_id or filters.user_id is null)
-    and (filters.language_codes is null or logs.language_code = any(filters.language_codes))
-    and (filters.activity_ids is null or logs.log_activity_id = any(filters.activity_ids))
-    and (filters.tag_filter is null or contest_logs.tags && filters.tag_filter)
-    and contest_logs.contest_id = $6
-), page as (
-  select
-    eligible_logs.id,
-    eligible_logs.user_id,
-    eligible_logs.language_code,
-    eligible_logs.language_name,
-    eligible_logs.activity_id,
-    eligible_logs.unit_key,
-    eligible_logs.description,
-    eligible_logs.amount,
-    eligible_logs.duration_seconds,
-    eligible_logs.score,
-    eligible_logs.score_rule_set_id,
-    eligible_logs.score_rule_ids,
-    eligible_logs.score_rates,
-    eligible_logs.score_source,
-    eligible_logs.created_at,
-    eligible_logs.updated_at,
-    eligible_logs.deleted_at,
-    eligible_logs.user_display_name,
-    eligible_logs.tags
-  from eligible_logs
-  order by eligible_logs.created_at desc, eligible_logs.id desc
-  limit $8
-  offset $7
 ), total as (
   select count(*) as total_size
   from eligible_logs

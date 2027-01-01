@@ -84,7 +84,7 @@ run_browser_tests() {
   # Only the lane prints the annotation. The suite can finish after the
   # monitor detects a replacement but before the monitor exits.
   local replacement=$evidence/replacement.txt
-  : >"$replacement" || return 1
+  : >"$replacement" || fail "Cannot reset $replacement."
 
   # Defer interruption until we have the PIDs of both jobs we started.
   local interrupted=''

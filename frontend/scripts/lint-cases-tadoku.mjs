@@ -1,6 +1,11 @@
 // check-lint.mjs acceptance cases for the tadoku/* boundary rules in packages/lint/boundaries.mjs: [directory, name, source, rule, filename].
 
 export const tadokuCases = [
+  // Page selection belongs to the URL. Draft values inside the selected view can stay local.
+  ['apps/webv3/src/components', 'local-detail', 'export function Board() { const [editing] = useState(); return <ListDetail>{editing && ready ? <Editor /> : <Profile />}</ListDetail> }', 'tadoku/no-local-page', 'ContestModeration.tsx'],
+  ['apps/webv3/src/components', 'local-drawer', 'export function Board() { const [item] = React.useState(); return <Drawer open={!!item} /> }', 'tadoku/no-local-page', 'ModerationDetails.tsx'],
+  ['apps/webv3/src/components', 'routed-detail', 'export function Board() { const [draft] = useState(); const {edit} = route.useSearch(); return <ListDetail>{edit ? <Editor draft={draft} /> : <Profile />}</ListDetail> }', null, 'ContestModeration.tsx'],
+
   // tadoku/import-owners
   ['apps/webv3/src/components', 'client-in-component', 'import {immersionLogGet} from "api-client"; export const read = immersionLogGet', 'tadoku/import-owners'],
   ['apps/webv3/src/lib', 'client-in-read-module', 'import {immersionLogGet, type ImmersionLog} from "api-client"; export const read: (log: ImmersionLog) => unknown = immersionLogGet', 'tadoku/import-owners', 'logs.ts'],

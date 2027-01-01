@@ -324,6 +324,10 @@
       }
     },
     {
+      "files": ["apps/webv3/src/components/*Moderation*.tsx", "apps/webv3/src/routes/**/moderation*.tsx"],
+      "rules": { "tadoku/no-local-page": "error" }
+    },
+    {
       "files": [
         "apps/webv3/src/lib/zod.ts"
       ],

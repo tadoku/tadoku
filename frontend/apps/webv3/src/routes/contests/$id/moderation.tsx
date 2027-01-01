@@ -17,6 +17,7 @@ export const Route = createFileRoute('/contests/$id/moderation')({
     q: z.coerce.string().trim().max(255).optional().catch(undefined),
     page,
     participant: id,
+    registration: page,
     logs: page,
     log: id,
     audit: page,

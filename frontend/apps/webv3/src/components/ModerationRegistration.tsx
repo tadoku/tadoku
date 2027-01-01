@@ -1,20 +1,58 @@
 import { useQuery } from '@tanstack/react-query'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import type { ImmersionLanguage, ModerationParticipant, ModerationRegistrationPreviewResponse } from 'api-client'
-import { Button, Flash, formFooter, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
-import { useId, useState } from 'react'
-import { registrationImpact, useUpdateRegistration } from '../lib/contest-moderation'
+import { Button, EmptyState, Flash, formFooter, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
+import { useId, useRef, useState } from 'react'
+import { moderationParticipants, registrationImpact, useUpdateRegistration } from '../lib/contest-moderation'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
+import { contestLanguagesQuery } from '../lib/registration'
 import { Detail } from './ListDetail'
 import { RegistrationLanguages } from './RegistrationLanguages'
+import { DelayedPendingView } from './StatusViews'
+
+const route = getRouteApi('/contests/$id/moderation')
 
 export type ModerationContest = { id: string; title: string; languages: string[] | null; minLanguages: number; maxLanguages?: number }
 
-export function ModerationRegistration({ contest, user, languages, close }: {
+// The editor stays on its original page while the leaderboard pages independently.
+export function ModerationRegistration({ contest, participant, query, page }: {
+  contest: ModerationContest; participant: string; query: string; page: number
+}) {
+  const navigate = route.useNavigate()
+  const { history } = useRouter()
+  function close() {
+    // Only pop when the previous entry already selects this participant.
+    if (history.location.state.fromModerationParticipant) return history.back()
+    void navigate({ search: previous => ({ ...previous, page, registration: undefined }), replace: true, resetScroll: false })
+  }
+  const languages = useQuery(contestLanguagesQuery())
+  const result = useQuery({ ...moderationParticipants(contest.id, query, page), refetchOnMount: false })
+  const data = result.data?.kind === 'found' ? result.data.data : undefined
+  const user = data?.participants.find(row => row.user_id === participant)
+  // Keep the draft mounted if a refresh fails or moves the participant to another page.
+  const editable = data?.registration_changes_open ? user : undefined
+  const [original, setOriginal] = useState(editable)
+  if (editable && !original) setOriginal(editable)
+  if (result.isPending || languages.isPending) return <DelayedPendingView />
+  if (!languages.data?.ok || (!data && !original) || result.data?.kind === 'not-found') return (
+    <EmptyState headingLevel={1} title="Couldn’t load registration"
+      actions={<Button onClick={() => void (languages.data?.ok ? result.refetch() : languages.refetch())}>Try again</Button>} />
+  )
+  const target = user ?? original
+  if (!target || data?.registration_changes_open === false) return (
+    <EmptyState headingLevel={1} title={target ? 'Registration closed' : 'Participant not on this page'}
+      actions={<Button onClick={close}>Back to leaderboard</Button>} />
+  )
+  return <RegistrationForm contest={contest} user={target} languages={languages.data.data} close={close} />
+}
+
+function RegistrationForm({ contest, user, languages, close }: {
   contest: ModerationContest; user: ModerationParticipant; languages: ImmersionLanguage[]; close: () => void
 }) {
   const update = useUpdateRegistration()
   const toast = useToast()
   const impactId = useId()
+  const save = useRef<HTMLButtonElement>(null)
   const [failure, setFailure] = useState<{ message: string; blocked?: boolean }>()
   const allowed = contest.languages
   const options = allowed?.length ? languages.filter(language => allowed.includes(language.code)) : languages
@@ -27,7 +65,8 @@ export function ModerationRegistration({ contest, user, languages, close }: {
       const result = await update({ ...change, revision: impact.revision })
       if (result.ok) {
         toast.add({ title: `Registration updated for ${user.display_name}`, variant: 'success' })
-        close()
+        // A late save must not navigate away from a different participant.
+        if (save.current) close()
       } else if (result.reason === 'blocked') {
         setFailure({ message: 'This registration can’t be changed. Nothing was saved.', blocked: true })
       } else if (result.reason === 'conflict') {
@@ -72,7 +111,7 @@ export function ModerationRegistration({ contest, user, languages, close }: {
           <div className={formFooter().root()}>
             <div className={formFooter().actions()}>
               <Button type="button" variant="ghost" disabled={pending} onClick={close}>Cancel</Button>
-              <Button type="submit" disabled={!impact || pending} aria-describedby={impact ? impactId : undefined}>Save changes</Button>
+              <Button ref={save} type="submit" disabled={!impact || pending} aria-describedby={impact ? impactId : undefined}>Save changes</Button>
             </div>
           </div>
         </form.Form>

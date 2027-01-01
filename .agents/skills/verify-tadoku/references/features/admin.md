@@ -116,9 +116,14 @@ administrators get neither of those two.
   new tab. Close it and check the contest entry is still selected and unchanged.
   Switch to Dev Reader in another tab. Opening a cached log must show the
   not-found page without revealing its details.
-  As Dev Admin, open **Users → Logs** for a participant, then use browser
-  history to return to moderation. Choose **Update registration**.
-  Drop a language with a log and check the withdrawal preview. Add a matching
+  As Dev Admin, choose **Update registration**.
+  Check that the address includes the participant and `registration` (the
+  leaderboard page the editor opened from). Back returns to the participant,
+  Forward and reload reopen the editor. Change a language and page through
+  the leaderboard. The unsaved selection stays with the same participant.
+  From the editor, visit **Users → Logs** for the participant, then use
+  browser history to return to the editor. Drop a language with a log and
+  check the withdrawal preview. Add a matching
   log as the participant before saving. The first save should refresh the
   preview and keep both logs. Save again and go back to **Logs** without
   reloading. The log should remain without the withdrawn contest link.

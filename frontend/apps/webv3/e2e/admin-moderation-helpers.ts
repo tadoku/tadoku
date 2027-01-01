@@ -10,6 +10,9 @@ export async function openModeration(page: Page, contestId: string) {
 export async function openReaderFromModeration(page: Page, contestId: string) {
   await page.setViewportSize({ width: 1920, height: 1000 })
   await openModeration(page, contestId)
+  // Opening the editor pushes history. Return to that entry so Forward still reaches Users.
+  await page.getByRole('button', { name: 'Update registration' }).click()
+  await expect(page.getByText(`${reader.name} ·`, { exact: false })).toBeVisible()
   const start = await page.evaluate(() => performance.timeOrigin)
   const moderationStep = await page.evaluate(() => history.length)
   await page.getByRole('link', { name: 'Back to site' }).click()
@@ -26,8 +29,6 @@ export async function openReaderFromModeration(page: Page, contestId: string) {
 }
 
 export async function replaceJapaneseWithSpanish(page: Page) {
-  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Update registration' }).click()
   await page.getByRole('combobox', { name: 'Languages' }).fill('Spanish')
   await page.getByRole('option', { name: 'Spanish', exact: true }).click()
   await page.getByRole('button', { name: 'Remove Japanese' }).click()

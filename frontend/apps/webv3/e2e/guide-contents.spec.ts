@@ -1,11 +1,13 @@
-import type { Page } from '@playwright/test'
+import { test as anonymousTest, type Page } from '@playwright/test'
 import { expectFocusRing } from './focus-colors'
 import { api, expect, hydrated, test, webv3 } from './logging-fixtures'
 
+test.use({ viewport: { width: 640, height: 360 } })
+
 test.beforeEach(async ({ page }) => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
-  await page.setViewportSize({ width: 640, height: 360 })
-  await page.goto('/pages/manual')
+  const response = await page.goto('/pages/manual')
+  expect(response?.status()).toBe(200)
   await hydrated(page)
 })
 
@@ -84,4 +86,23 @@ test('scrolling past the end of the Guide list moves the page', async ({ page })
     await expect(last).toBeInViewport({ ratio: 1, timeout: 250 })
   }).toPass()
   expect(await scrolled(page)).toBeGreaterThan(start)
+})
+
+// Use Playwright's failure trace for this anonymous check. The login fixtures disable tracing.
+anonymousTest.describe(() => {
+  anonymousTest.use({ viewport: { width: 768, height: 1024 } })
+
+  anonymousTest('a Guide section jump clears the sticky header and collapsed menu on a tablet', async ({ page }) => {
+    const menu = page.getByRole('article').locator('details')
+    await menu.getByText('On this page').click()
+    await menu.getByRole('link', { name: 'Reading units' }).click()
+    await expect(menu).toHaveJSProperty('open', false)
+    await expect(menu).toBeInViewport()
+
+    const heading = page.getByRole('heading', { name: 'Reading', exact: true })
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    const headerBottom = await page.getByRole('banner').evaluate(header => header.getBoundingClientRect().bottom)
+    const menuBottom = await menu.evaluate(element => element.getBoundingClientRect().bottom)
+    expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(headerBottom, menuBottom))
+  })
 })

@@ -52,7 +52,7 @@ for _ in {1..100}; do started && break; /bin/sleep 0.1; done
 started || exit 3
 if [[ -n ${REPLACE_WITH:-} ]]; then
   trap 'touch "$STUB/stopped.$lane"; exit 1' TERM
-  echo "$PPID" >"$STUB/running.$lane"
+  touch "$STUB/running.$lane"
   /bin/sleep 3
 fi
 mkdir -p "$PLAYWRIGHT_OUTPUT_DIR"
@@ -172,26 +172,28 @@ for mode in build reuse; do
 done
 
 # Signal just the lane shell while its suite and monitor are both running.
-rm -f "$STUB"/running.* "$STUB/reads"
+rm -f "$STUB"/{running,stopped}.* "$STUB/reads" "$STUB/single/3/playwright/results.json"
 echo 1 >"$STUB/expected-runs"
 single_lane=("${gate[@]}" PATH="$STUB/recheck-bin:$PATH" GATE_SHARD=3/4 MODE=reuse CANDIDATE="$candidate"
   KUBECONFIG=/dev/null REPLACE_WITH=sha256:$(printf '%064d' 2) "$tool" test "$STUB/single/3")
 "${single_lane[@]}" >"$STUB/interrupted.log" 2>&1 &
 lane_pid=$!
 for _ in {1..100}; do
-  [[ -s $STUB/running.3 && -s $STUB/reads ]] && break
+  [[ -f $STUB/running.3 && -s $STUB/reads ]] && break
   /bin/sleep 0.02
 done
-[[ -s $STUB/running.3 && -s $STUB/reads ]] || { cat "$STUB/interrupted.log"; exit 1; }
+[[ -f $STUB/running.3 && -s $STUB/reads ]] || { cat "$STUB/interrupted.log"; exit 1; }
 kill -TERM "$lane_pid"
 status=0
 wait "$lane_pid" || status=$?
-kill "$(<"$STUB/running.3")" 2>/dev/null || true # Clean up the suite's timeout process (#3782).
 check "the interrupted lane keeps its TERM status" test "$status" = 143
+check "the interrupted lane waits for the browser suite to stop" test -f "$STUB/stopped.3"
 reads=$(wc -l <"$STUB/reads")
 touch "$STUB/running.4" # A leaked monitor will see a replacement on its next read and exit.
 /bin/sleep 0.3
 check "the interrupted lane stops polling" test "$(wc -l <"$STUB/reads")" = "$reads"
+[[ -f $STUB/stopped.3 ]] || /bin/sleep 3 # Let a surviving suite finish its write before cleanup.
+check "the interrupted suite leaves no results" test ! -e "$STUB/single/3/playwright/results.json"
 
 # Interrupt the lane at the first command after it starts its background monitor.
 cat >"$STUB/interrupt-startup" <<'EOF'

@@ -58,14 +58,21 @@ watch_recheck() {
   exit 1
 }
 
-stop_recheck_monitor() {
-  kill -- "-$1" 2>/dev/null || true
-  wait "$1" 2>/dev/null || true
+stop_recheck() {
+  local monitor=$1 suite=$2
+  if [[ -n $monitor ]]; then
+    kill -- "-$monitor" 2>/dev/null || true
+    wait "$monitor" 2>/dev/null || true
+  fi
+  if [[ -n $suite ]]; then
+    kill "$suite" 2>/dev/null || true
+    wait "$suite" || true
+  fi
   trap - HUP INT TERM
 }
 
 run_browser_tests() {
-  local config=$1 evidence=$2 suite monitor first status=0
+  local config=$1 evidence=$2 suite='' monitor first status=0
   shift 2
   local -a command=(timeout --kill-after=60 "${GATE_SUITE_TIMEOUT:-1800}" pnpm --filter webv3 test:e2e "$@")
   # A failed-jobs rerun can keep the first attempt's build artifact.
@@ -74,7 +81,7 @@ run_browser_tests() {
     return
   fi
 
-  # Defer interruption across the fork until we know the monitor's process group.
+  # Defer interruption until we have the PIDs of both jobs we started.
   local interrupted=''
   trap 'interrupted=TERM' TERM
   trap 'interrupted=INT' INT
@@ -85,21 +92,21 @@ run_browser_tests() {
   set -m
   KUBECONFIG="$config" watch_recheck &
   monitor=$!
-  trap 'stop_recheck_monitor "$monitor"; kill -TERM "$BASHPID"' TERM
-  trap 'stop_recheck_monitor "$monitor"; kill -INT "$BASHPID"' INT
-  trap 'stop_recheck_monitor "$monitor"; kill -HUP "$BASHPID"' HUP
   set +m
+  if [[ -z $interrupted ]]; then
+    (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" exec "${command[@]}") &
+    suite=$!
+  fi
+  trap 'stop_recheck "$monitor" "$suite"; kill -TERM "$BASHPID"' TERM
+  trap 'stop_recheck "$monitor" "$suite"; kill -INT "$BASHPID"' INT
+  trap 'stop_recheck "$monitor" "$suite"; kill -HUP "$BASHPID"' HUP
   [[ -z $interrupted ]] || kill -s "$interrupted" "$BASHPID"
-  (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" exec "${command[@]}") &
-  suite=$!
   wait -n -p first "$suite" "$monitor" || status=$?
   if [[ $first == "$monitor" ]]; then
-    trap - HUP INT TERM
-    kill "$suite" 2>/dev/null || true
-    wait "$suite" || true
+    stop_recheck '' "$suite"
     exit 1
   fi
-  stop_recheck_monitor "$monitor"
+  stop_recheck "$monitor" ''
   # A failure between polls skips verify. Report any replacement alongside the suite failure.
   if ((status != 0)); then
     KUBECONFIG="$config" report_replacement || true

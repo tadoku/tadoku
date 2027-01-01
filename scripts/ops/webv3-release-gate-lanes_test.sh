@@ -49,7 +49,7 @@ for _ in {1..100}; do started && break; sleep 0.1; done
 started || exit 3
 if [[ -n ${REPLACE_WITH:-} ]]; then
   trap 'touch "$STUB/stopped.$lane"; exit 1' TERM
-  touch "$STUB/running.$lane"
+  echo "$PPID" >"$STUB/running.$lane"
   /bin/sleep 3
 fi
 mkdir -p "$PLAYWRIGHT_OUTPUT_DIR"
@@ -63,8 +63,8 @@ jq -n '{suites: [{specs: [(("e", "a", "d", "b", "c") as $id |
   {file: ($id + ".spec.ts"), id: $id, tests: [{projectName: "chromium", status: "expected"}]})]}]}' >"$STUB/list.json"
 route='ROUTE=r1\nWEBV3_BASE_URL=https://r1.next.tadoku.lab\nTADOKU_API_URL=https://r1.tadoku.lab/api/internal\n'
 fixtures=(E2E_READER_EMAIL=reader@tadoku.app E2E_READER_PASSWORD=p E2E_SECOND_EMAIL=dev@tadoku.app E2E_SECOND_PASSWORD=p)
-gate() { env -u TADOKU_DEV_READER_EMAIL -u TADOKU_DEV_ADMIN_EMAIL "${fixtures[@]}" "$@"; }
-lanes() { gate GATE_LANES=2 GATE_SHARD=2/2 GITHUB_RUN_ID=7 GITHUB_RUN_ATTEMPT="${ATTEMPT:-1}" "$@"; }
+gate=(env -u TADOKU_DEV_READER_EMAIL -u TADOKU_DEV_ADMIN_EMAIL "${fixtures[@]}")
+lanes() { "${gate[@]}" GATE_LANES=2 GATE_SHARD=2/2 GITHUB_RUN_ID=7 GITHUB_RUN_ATTEMPT="${ATTEMPT:-1}" "$@"; }
 # runs <count> <command...>: run with the stand-in suite expecting <count> runs at once.
 runs() {
   rm -f "$STUB"/started.*
@@ -76,7 +76,7 @@ for shard in 3 4; do
   mkdir -p "$STUB/single/$shard" "$STUB/lanes/$shard"
   printf "$route" >"$STUB/single/$shard/route.env"
   printf "$route" >"$STUB/lanes/$shard/route.env"
-  check "shard $shard of 4 passes alone" runs 1 gate GATE_SHARD=$shard/4 "$tool" test "$STUB/single/$shard"
+  check "shard $shard of 4 passes alone" runs 1 "${gate[@]}" GATE_SHARD=$shard/4 "$tool" test "$STUB/single/$shard"
 done
 check "job 2 of 2 tests shards 3 and 4 of 4 at once" runs 2 lanes "$tool" test "$STUB/lanes"
 for shard in 3 4; do
@@ -119,6 +119,7 @@ mkdir "$STUB/recheck-bin"
 cat >"$STUB/recheck-bin/kubectl" <<'EOF'
 #!/usr/bin/env bash
 [[ $KUBECONFIG == /dev/null && " $* " == *" get deployment frontend-webv3 "* ]] || exit 1
+echo read >>"$STUB/reads"
 if [[ -f $STUB/running.3 && -f $STUB/running.4 ]]; then candidate=$REPLACE_WITH; fi
 exec "$STUB/verify-bin/kubectl" "$@"
 EOF
@@ -140,6 +141,28 @@ for mode in build reuse; do
     says "was superseded" recheck "$mode"
   check "$mode recheck stops both browser suites" test -f "$STUB/stopped.3" -a -f "$STUB/stopped.4"
 done
+
+# Signal just the lane shell while its suite and monitor are both running.
+rm -f "$STUB"/running.* "$STUB/reads"
+echo 1 >"$STUB/expected-runs"
+PATH="$STUB/recheck-bin:$PATH" "${gate[@]}" \
+  GATE_SHARD=3/4 MODE=reuse CANDIDATE="$candidate" KUBECONFIG=/dev/null REPLACE_WITH=sha256:$(printf '%064d' 2) \
+  "$tool" test "$STUB/single/3" >"$STUB/interrupted.log" 2>&1 &
+lane_pid=$!
+for _ in {1..100}; do
+  [[ -s $STUB/running.3 && -s $STUB/reads ]] && break
+  /bin/sleep 0.02
+done
+[[ -s $STUB/running.3 && -s $STUB/reads ]] || { cat "$STUB/interrupted.log"; exit 1; }
+kill -TERM "$lane_pid"
+status=0
+wait "$lane_pid" || status=$?
+kill "$(<"$STUB/running.3")" 2>/dev/null || true # Clean up the suite's timeout process (#3782).
+check "the interrupted lane keeps its TERM status" test "$status" = 143
+reads=$(wc -l <"$STUB/reads")
+touch "$STUB/running.4" # A leaked monitor will see a replacement on its next read and exit.
+/bin/sleep 0.3
+check "the interrupted lane stops polling" test "$(wc -l <"$STUB/reads")" = "$reads"
 
 # deploy and down switch to each lane's branch, webv3-gate-<shard>-<run>-<attempt>, before running dev.
 mkdir -p "$STUB/deploy-bin"

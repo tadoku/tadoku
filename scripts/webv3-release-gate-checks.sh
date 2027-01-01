@@ -55,6 +55,12 @@ watch_recheck() {
   done
 }
 
+stop_recheck_monitor() {
+  kill -- "-$1" 2>/dev/null || true
+  wait "$1" 2>/dev/null || true
+  trap - HUP INT TERM
+}
+
 run_browser_tests() {
   local config=$1 evidence=$2 suite monitor first status=0
   shift 2
@@ -70,17 +76,20 @@ run_browser_tests() {
   set -m
   KUBECONFIG="$config" watch_recheck &
   monitor=$!
+  trap 'stop_recheck_monitor "$monitor"; kill -TERM "$BASHPID"' TERM
+  trap 'stop_recheck_monitor "$monitor"; kill -INT "$BASHPID"' INT
+  trap 'stop_recheck_monitor "$monitor"; kill -HUP "$BASHPID"' HUP
   set +m
   (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" exec "${command[@]}") &
   suite=$!
   wait -n -p first "$suite" "$monitor" || status=$?
   if [[ $first == "$monitor" ]]; then
+    trap - HUP INT TERM
     kill "$suite" 2>/dev/null || true
     wait "$suite" || true
     exit 1
   fi
-  kill -- "-$monitor" 2>/dev/null || true
-  wait "$monitor" 2>/dev/null || true
+  stop_recheck_monitor "$monitor"
   return "$status"
 }
 

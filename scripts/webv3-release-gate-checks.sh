@@ -48,7 +48,7 @@ report_replacement() {
   digest=$(kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 --request-timeout=5s -o json |
     jq -er '.spec.template.spec.containers[] | select(.name == "frontend-webv3") | .image | capture("@(?<digest>sha256:[0-9a-f]{64})$").digest') || return 1
   [[ $digest != "$CANDIDATE" ]] || return 1
-  echo "::error::Candidate $CANDIDATE was superseded. The development base now requests $digest." >&2
+  echo "::error::Candidate $CANDIDATE was superseded. The development base now requests $digest."
 }
 
 watch_recheck() {
@@ -81,6 +81,11 @@ run_browser_tests() {
     return
   fi
 
+  # Only the lane prints the annotation. The suite can finish after the
+  # monitor detects a replacement but before the monitor exits.
+  local replacement=$evidence/replacement.txt
+  : >"$replacement" || fail "Cannot reset $replacement."
+
   # Defer interruption until we have the PIDs of both jobs we started.
   local interrupted=''
   trap 'interrupted=TERM' TERM
@@ -90,7 +95,7 @@ run_browser_tests() {
   # Give the monitor its own process group so its sleep or kubectl stops
   # with it. GNU timeout forwards TERM to the entire browser process group.
   set -m
-  KUBECONFIG="$config" watch_recheck &
+  KUBECONFIG="$config" watch_recheck >>"$replacement" &
   monitor=$!
   set +m
   if [[ -z $interrupted ]]; then
@@ -103,13 +108,16 @@ run_browser_tests() {
   [[ -z $interrupted ]] || kill -s "$interrupted" "$BASHPID"
   wait -n -p first "$suite" "$monitor" || status=$?
   if [[ $first == "$monitor" ]]; then
+    cat "$replacement" >&2
     stop_recheck '' "$suite"
     exit 1
   fi
   stop_recheck "$monitor" ''
-  # A failure between polls skips verify. Report any replacement alongside the suite failure.
-  if ((status != 0)); then
-    KUBECONFIG="$config" report_replacement || true
+  if [[ -s $replacement ]]; then
+    cat "$replacement" >&2
+  elif ((status != 0)); then
+    # A failure between polls skips verify. Check for a replacement one last time.
+    KUBECONFIG="$config" report_replacement >&2 || true
   fi
   return "$status"
 }

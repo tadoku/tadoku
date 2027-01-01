@@ -44,8 +44,11 @@ fi
 touch "$STUB/ran"
 lane=$(basename "$(dirname "$PLAYWRIGHT_OUTPUT_DIR")")
 touch "$STUB/started.$lane"
-started() (($(find "$STUB" -maxdepth 1 -name 'started.*' | wc -l) >= $(<"$STUB/expected-runs")))
-for _ in {1..100}; do started && break; sleep 0.1; done
+started() {
+  [[ -z ${AFTER_POLL:-} || -f $STUB/polled ]] &&
+    (($(find "$STUB" -maxdepth 1 -name 'started.*' | wc -l) >= $(<"$STUB/expected-runs")))
+}
+for _ in {1..100}; do started && break; /bin/sleep 0.05; done
 started || exit 3
 if [[ -n ${REPLACE_WITH:-} ]]; then
   trap 'touch "$STUB/stopped.$lane"; exit 1' TERM
@@ -120,10 +123,19 @@ cat >"$STUB/recheck-bin/kubectl" <<'EOF'
 #!/usr/bin/env bash
 [[ $KUBECONFIG == /dev/null && " $* " == *" get deployment frontend-webv3 "* ]] || exit 1
 echo read >>"$STUB/reads"
+if [[ -n ${AFTER_POLL:-} && -f $STUB/polled ]]; then
+  if [[ $AFTER_POLL == unreadable ]]; then echo "deployment read failed" >&2; exit 1; fi
+  candidate=$AFTER_POLL
+fi
 if [[ -f $STUB/running.3 && -f $STUB/running.4 ]]; then candidate=$REPLACE_WITH; fi
 exec "$STUB/verify-bin/kubectl" "$@"
 EOF
-printf '#!/usr/bin/env bash\n/bin/sleep 0.05\n' >"$STUB/recheck-bin/sleep"
+cat >"$STUB/recheck-bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+# Let the suite fail after the monitor's first read and before its next poll.
+if [[ -n ${AFTER_POLL:-} ]]; then touch "$STUB/polled"; exec /bin/sleep 30; fi
+exec /bin/sleep 0.05
+EOF
 chmod +x "$STUB/recheck-bin"/*
 recheck() {
   rm -f "$STUB"/{running,stopped}.*
@@ -132,7 +144,24 @@ recheck() {
 }
 check "a recheck can finish on an unchanged base" recheck reuse
 touch "$STUB/fail-4"
-check "a recheck keeps a real suite failure" says 'The suite exited 1' recheck reuse
+check "a failing lane fails a recheck" says 'The suite exited 1' recheck reuse
+failed_recheck() {
+  local out
+  rm -f "$STUB/polled" "$STUB/single/4/suite.json"
+  if out=$(PATH="$STUB/recheck-bin:$PATH" runs 1 "${gate[@]}" MODE=reuse CANDIDATE="$candidate" KUBECONFIG=/dev/null \
+    AFTER_POLL="$1" GATE_SHARD=4/4 "$tool" test "$STUB/single/4" 2>&1); then return 1; fi
+  echo "$out"
+  [[ $out == *"The suite exited 1."* ]] &&
+    jq -e '.exitCode == 1 and .passed == false' "$STUB/single/4/suite.json" || return 1
+  case $1 in
+    "$candidate") [[ $out != *"superseded"* ]] ;;
+    unreadable) [[ $out == *"deployment read failed"* && $out != *"superseded"* ]] ;;
+    *) [[ $out == *"was superseded"*"$1"* ]] ;;
+  esac
+}
+check "a recheck keeps a real suite failure" failed_recheck "$candidate"
+check "a failed read cannot confirm a replacement" failed_recheck unreadable
+check "a failed recheck reports a replacement between polls" failed_recheck "sha256:$(printf '%064d' 2)"
 rm "$STUB/fail-4"
 for mode in build reuse; do
   attempt=1

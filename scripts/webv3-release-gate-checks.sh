@@ -43,16 +43,19 @@ superseding_digest() {
 
 # await already saw the candidate settle. Once the deployment requests a
 # different digest, verify cannot pass, even if the old pods still serve.
-watch_recheck() {
+report_replacement() {
   local digest
-  while :; do
-    if digest=$(kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 --request-timeout=5s -o json |
-      jq -er '.spec.template.spec.containers[] | select(.name == "frontend-webv3") | .image | capture("@(?<digest>sha256:[0-9a-f]{64})$").digest') &&
-      [[ $digest != "$CANDIDATE" ]]; then
-      fail "Candidate $CANDIDATE was superseded. The development base now requests $digest."
-    fi
+  digest=$(kubectl --context "$context" -n "$namespace" get deployment frontend-webv3 --request-timeout=5s -o json |
+    jq -er '.spec.template.spec.containers[] | select(.name == "frontend-webv3") | .image | capture("@(?<digest>sha256:[0-9a-f]{64})$").digest') || return 1
+  [[ $digest != "$CANDIDATE" ]] || return 1
+  echo "::error::Candidate $CANDIDATE was superseded. The development base now requests $digest." >&2
+}
+
+watch_recheck() {
+  while ! report_replacement; do
     sleep 5
   done
+  exit 1
 }
 
 stop_recheck_monitor() {
@@ -90,6 +93,10 @@ run_browser_tests() {
     exit 1
   fi
   stop_recheck_monitor "$monitor"
+  # A failure between polls skips verify. Report any replacement alongside the suite failure.
+  if ((status != 0)); then
+    KUBECONFIG="$config" report_replacement || true
+  fi
   return "$status"
 }
 

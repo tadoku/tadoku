@@ -149,19 +149,34 @@ failed_recheck() {
   local out
   rm -f "$STUB/polled" "$STUB/single/4/suite.json"
   if out=$(PATH="$STUB/recheck-bin:$PATH" runs 1 "${gate[@]}" MODE=reuse CANDIDATE="$candidate" KUBECONFIG=/dev/null \
-    AFTER_POLL="$1" GATE_SHARD=4/4 "$tool" test "$STUB/single/4" 2>&1); then return 1; fi
+    candidate="${2:-$candidate}" AFTER_POLL="$1" GATE_SHARD=4/4 "$tool" test "$STUB/single/4" 2>&1); then return 1; fi
   echo "$out"
   [[ $out == *"The suite exited 1."* ]] &&
     jq -e '.exitCode == 1 and .passed == false' "$STUB/single/4/suite.json" || return 1
   case $1 in
     "$candidate") [[ $out != *"superseded"* ]] ;;
     unreadable) [[ $out == *"deployment read failed"* && $out != *"superseded"* ]] ;;
-    *) [[ $out == *"was superseded"*"$1"* ]] ;;
+    *) [[ $out == *"was superseded"*"$1"* && $(grep -c 'was superseded' <<<"$out") == 1 ]] ;;
   esac
 }
-check "a recheck keeps a real suite failure" failed_recheck "$candidate"
 check "a failed read cannot confirm a replacement" failed_recheck unreadable
-check "a failed recheck reports a replacement between polls" failed_recheck "sha256:$(printf '%064d' 2)"
+replacement=sha256:$(printf '%064d' 2)
+check "a failed recheck reports a replacement between polls" failed_recheck "$replacement"
+
+# After the monitor sees the replacement, let the suite fail before the monitor exits.
+cat >"$STUB/pause-exit" <<'EOF'
+unset BASH_ENV
+set -T
+trap 'if [[ $BASHPID != $$ && $BASH_COMMAND == "exit 1" ]]; then
+  trap - DEBUG
+  touch "$STUB/paused" "$STUB/polled"
+  /bin/sleep 5
+fi' DEBUG
+EOF
+BASH_ENV="$STUB/pause-exit" check "a failed recheck reports the same replacement once" \
+  failed_recheck "$replacement" "$replacement"
+check "the monitor paused before exiting" test -f "$STUB/paused"
+check "a later failure on an unchanged base reports no replacement" failed_recheck "$candidate"
 rm "$STUB/fail-4"
 for mode in build reuse; do
   attempt=1

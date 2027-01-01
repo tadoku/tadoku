@@ -106,6 +106,11 @@ administrators get neither of those two.
 - With contest moderation enabled, open `/contests/<id>/moderation` for an
   unfinished contest. **Back to site** returns to its public leaderboard.
   Check that an unflagged account gets a 404 and that `/admin/contests` is gone.
+  As Dev Admin, hold a participant search response and check that the current
+  rows and logs stay visible until the results arrive. Open a log from the
+  list. The inspector should use that entry after both access checks finish.
+  Switch to Dev Reader in another tab. Opening a cached log must show the
+  not-found page without revealing its details.
   As Dev Admin, open **Users → Logs** for a participant, then use browser
   history to return to moderation. Choose **Update registration**.
   Drop a language with a log and check the withdrawal preview. Add a matching

@@ -174,9 +174,9 @@ done
 # Signal just the lane shell while its suite and monitor are both running.
 rm -f "$STUB"/running.* "$STUB/reads"
 echo 1 >"$STUB/expected-runs"
-PATH="$STUB/recheck-bin:$PATH" "${gate[@]}" \
-  GATE_SHARD=3/4 MODE=reuse CANDIDATE="$candidate" KUBECONFIG=/dev/null REPLACE_WITH=sha256:$(printf '%064d' 2) \
-  "$tool" test "$STUB/single/3" >"$STUB/interrupted.log" 2>&1 &
+single_lane=("${gate[@]}" PATH="$STUB/recheck-bin:$PATH" GATE_SHARD=3/4 MODE=reuse CANDIDATE="$candidate"
+  KUBECONFIG=/dev/null REPLACE_WITH=sha256:$(printf '%064d' 2) "$tool" test "$STUB/single/3")
+"${single_lane[@]}" >"$STUB/interrupted.log" 2>&1 &
 lane_pid=$!
 for _ in {1..100}; do
   [[ -s $STUB/running.3 && -s $STUB/reads ]] && break
@@ -192,6 +192,27 @@ reads=$(wc -l <"$STUB/reads")
 touch "$STUB/running.4" # A leaked monitor will see a replacement on its next read and exit.
 /bin/sleep 0.3
 check "the interrupted lane stops polling" test "$(wc -l <"$STUB/reads")" = "$reads"
+
+# Interrupt the lane at the first command after it starts its background monitor.
+cat >"$STUB/interrupt-startup" <<'EOF'
+unset BASH_ENV
+set -T
+trap 'if [[ $BASHPID == $$ && -n ${!:-} ]]; then
+  trap - DEBUG
+  echo "$!" >"$STUB/monitor"
+  kill -TERM "$BASHPID"
+fi' DEBUG
+EOF
+rm "$STUB/running.4"
+status=0
+BASH_ENV="$STUB/interrupt-startup" "${single_lane[@]}" >"$STUB/startup.log" 2>&1 || status=$?
+check "TERM during startup interrupts the lane" test "$status" = 143
+[[ -s $STUB/monitor ]] || { cat "$STUB/startup.log"; exit 1; }
+if kill -0 "$(<"$STUB/monitor")" 2>/dev/null; then
+  touch "$STUB/running.4" # Let the leaked monitor see a replacement and exit.
+  echo "FAIL: the monitor survived TERM during startup"
+  failures=$((failures + 1))
+fi
 
 # deploy and down switch to each lane's branch, webv3-gate-<shard>-<run>-<attempt>, before running dev.
 mkdir -p "$STUB/deploy-bin"

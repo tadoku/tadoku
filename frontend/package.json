@@ -8,7 +8,7 @@
     "overrides": {
       "react": "18.2.0",
       "react-dom": "18.2.0",
-      "@hey-api/json-schema-ref-parser>js-yaml": "4.3.2",
+      "@hey-api/json-schema-ref-parser>js-yaml": "4.3.3",
       "@hey-api/shared>cross-spawn": "7.1.2",
       "@hey-api/shared>semver": "7.8.6",
       "vitest>vite": "8.1.7"

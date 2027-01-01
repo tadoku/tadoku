@@ -115,10 +115,11 @@ serving() {
 
   # The first render stalled for 33 seconds after readiness passed (#3643). Require 40 seconds of good samples.
   for ((attempt = 1; attempt <= 60; attempt++)); do
-    # Bash drops NULs in command substitution. Replace each with a byte that cannot match a numeric marker.
+    # Bash drops NULs in command substitution. Replace each with a byte that matches neither expected body.
     if response=$(curl -sS --max-time 2 -H 'Cache-Control: no-cache' -w "%{http_code}$failure" "$base/webv3-release.txt" | tr '\000' '?') &&
       [[ $response == "$marker"$'\n200' ]] &&
-      response=$(curl -sS --max-time 2 -w "%{http_code}$failure" "$base/healthz") && [[ $response == $'ok\n200' ]] &&
+      response=$(curl -sS --max-time 2 -w "%{http_code}$failure" "$base/healthz" | tr '\000' '?') &&
+      [[ $response == $'ok\n200' ]] &&
       response=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code} %{redirect_url}$failure" "$base$guest") &&
       [[ $response == '307 https://account.tadoku.app/login?'* ]]; then
       consecutive=$((consecutive + 1))

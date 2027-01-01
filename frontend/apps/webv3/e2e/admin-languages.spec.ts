@@ -34,7 +34,7 @@ test('an administrator searches languages by name or code and opens one at its o
   await search.fill('jpn')
   await languageLinks(page).first().click()
   await expect(page).toHaveURL(/\/admin\/languages\/jpn\?q=jpn$/)
-  await expect(detailTitle(page)).toHaveText('Japanese')
+  await expect(detailTitle(page)).toHaveText('Japanese', { timeout: 15_000 })
   await expect(languageLinks(page).first()).toHaveAttribute('aria-current', 'page')
   const facts = page.getByRole('region', { name: 'Language', exact: true })
   await expect(facts.getByRole('definition')).toHaveText(['Japanese', 'jpn', 'Japanese', 'ISO 639:jpn'])

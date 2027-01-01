@@ -28,9 +28,9 @@ from (values
   ('d4444444-4444-4444-8444-444444444444', '11111111-1111-4111-8111-111111111111', 'eng'),
   ('d5555555-5555-4555-8555-555555555555', '11111111-1111-4111-8111-111111111111', 'eng')
 ) as fixtures(id, user_id, language_code);
-insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select v.contest_id::uuid, v.log_id::uuid, v.duration_seconds::integer, v.computed_score::real,
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
 from (values
   ('f1111111-1111-4111-8111-111111111111', 'd1111111-1111-4111-8111-111111111111', 60, 1),
   ('f1111111-1111-4111-8111-111111111111', 'd2222222-2222-4222-8222-222222222222', 60, 1),

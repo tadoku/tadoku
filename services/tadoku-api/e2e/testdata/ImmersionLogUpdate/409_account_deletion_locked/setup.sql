@@ -45,9 +45,9 @@ insert into logs (id,user_id,language_code,log_activity_id,unit_key,amount,modif
  ('d1000000-0000-4000-8000-000000000002','11111111-1111-4111-8111-111111111111','eng',1,'pages',4,1,120,4,false,'frozen','2026-01-01','2026-01-01'),
  ('d1000000-0000-4000-8000-000000000003','11111111-1111-4111-8111-111111111111','eng',1,'pages',4,1,120,4,false,'locked owner','2026-01-01','2026-01-01');
 update logs set frozen_at='2026-09-01' where id='d1000000-0000-4000-8000-000000000002';
-insert into contest_logs (contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
 from (values
   ('f0000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','pages',4,1,120,4),
   ('f0000000-0000-4000-8000-000000000005','d1000000-0000-4000-8000-000000000001','pages',4,1,120,4)
@@ -76,9 +76,14 @@ set
   language_code = logs.language_code,
   log_activity_id = logs.log_activity_id,
   tags = logs.tags,
-  log_deleted_at = logs.deleted_at
+  log_deleted_at = logs.deleted_at,
+  log_created_at = logs.created_at
 from logs
 where logs.tenant = contest_logs.tenant
   and logs.id = contest_logs.log_id
-  and (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags, contest_logs.log_deleted_at)
-    is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at);
+  and (
+    contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags,
+    contest_logs.log_deleted_at, contest_logs.log_created_at
+  ) is distinct from (
+    logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
+  );

@@ -43,9 +43,14 @@ set
   language_code = logs.language_code,
   log_activity_id = logs.log_activity_id,
   tags = logs.tags,
-  log_deleted_at = logs.deleted_at
+  log_deleted_at = logs.deleted_at,
+  log_created_at = logs.created_at
 from logs
 where logs.tenant = contest_logs.tenant
   and logs.id = contest_logs.log_id
-  and (contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags, contest_logs.log_deleted_at)
-    is distinct from (logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at);
+  and (
+    contest_logs.user_id, contest_logs.language_code, contest_logs.log_activity_id, contest_logs.tags,
+    contest_logs.log_deleted_at, contest_logs.log_created_at
+  ) is distinct from (
+    logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
+  );

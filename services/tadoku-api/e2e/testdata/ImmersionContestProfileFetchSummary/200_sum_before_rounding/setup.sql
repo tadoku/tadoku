@@ -9,6 +9,6 @@ insert into logs (id, user_id, language_code, log_activity_id, duration_seconds,
   ('aaaaaaaa-aaaa-4aaa-8aaa-000000000001', '11111111-1111-4111-8111-111111111111', 'jpn', 1, 60, 1.1333333, false, '2026-01-01', '2026-01-01'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-000000000002', '11111111-1111-4111-8111-111111111111', 'jpn', 1, 60, 1.1333333, false, '2026-01-02', '2026-01-02');
 
-insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id)
-select 'f1111111-1111-4111-8111-111111111111', id, duration_seconds, computed_score, user_id, language_code, log_activity_id
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, log_created_at)
+select 'f1111111-1111-4111-8111-111111111111', id, duration_seconds, computed_score, user_id, language_code, log_activity_id, created_at
 from logs;

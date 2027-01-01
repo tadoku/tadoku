@@ -89,7 +89,7 @@ const createContestLog = `-- name: CreateContestLog :execrows
 insert into contest_logs (
   contest_id, log_id, unit_key, amount, duration_seconds, computed_score,
   score_rule_set_id, score_rule_ids, score_rates, score_source,
-  user_id, language_code, log_activity_id, tags
+  user_id, language_code, log_activity_id, tags, log_created_at
 )
 select
   (
@@ -101,7 +101,7 @@ select
   $4, $5,
   $6, $7, $8,
   $9,
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.created_at
 from logs
 where logs.id = $10
 `

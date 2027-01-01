@@ -26,10 +26,10 @@ insert into logs (
    600, 4, true, null, '2026-09-06', '2026-09-06', '{manga}');
 
 insert into contest_logs (
-  contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags
+  contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_created_at
 )
 select 'f0000000-0000-4000-8000-0000000000c1', id, duration_seconds, computed_score, user_id, language_code,
-  log_activity_id, tags
+  log_activity_id, tags, created_at
 from logs;
 
 insert into log_tags (log_id, user_id, tag)

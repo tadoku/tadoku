@@ -22,9 +22,9 @@ insert into logs (id, user_id, language_code, log_activity_id, duration_seconds,
   ('d0000000-0000-4000-8000-000000000003', '44444444-4444-4444-8444-444444444444', 'jpn', 1, 60, 0.3, false, '2026-09-03', '2026-09-03', null),
   ('d0000000-0000-4000-8000-000000000004', '22222222-2222-4222-8222-222222222222', 'eng', 1, 60, 9, false, '2026-09-04', '2026-09-04', '2026-09-05');
 
-insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select 'f0000000-0000-4000-8000-000000000002', id, duration_seconds, computed_score,
-  user_id, language_code, log_activity_id, tags, deleted_at
+  user_id, language_code, log_activity_id, tags, deleted_at, created_at
 from logs;
 
 update logs
@@ -49,9 +49,9 @@ insert into logs (
 insert into contest_registrations (id, contest_id, user_id, language_codes) values
   ('e0000000-0000-4000-8000-000000000006', 'f0000000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', '{eng}');
 
-insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags)
+insert into contest_logs (contest_id, log_id, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_created_at)
 select 'f0000000-0000-4000-8000-000000000001', id, duration_seconds, computed_score,
-  user_id, language_code, log_activity_id, tags
+  user_id, language_code, log_activity_id, tags, created_at
 from logs where id = 'd0000000-0000-4000-8000-000000000002';
 
 insert into scoring_rule_sets (id, scope, contest_id, version, status, mode, created_at, published_at) values

@@ -1,20 +1,19 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
-import { Button, EmptyState, Navbar, SkipLink, adminFrame, buttonClassName, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, ToastProvider, cn, usePaperForm } from 'paper-ui'
-import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
+import { Button, EmptyState, buttonClassName, PageHeader, Pagination, SectionHeading, type TabbarItem, cn, usePaperForm } from 'paper-ui'
+import { ChevronLeftIcon, ClockIcon, MagnifyingGlassIcon, TrophyIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
-import { routeAnnouncerId } from '../lib/arrival'
 import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { contestBoardQuery } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
 import { viewerQueryOptions } from '../lib/session'
-import { AccountMenu, LogoutForm } from './AccountMenu'
-import { HeaderBrand, MobileAccount } from './AppShell'
+import { useSidebarRail } from '../lib/sidebar'
 import { Avatar } from './Avatar'
 import { Detail, ListDetail } from './ListDetail'
+import { ManagementShell } from './ManagementShell'
 import { ModerationLog } from './ModerationLog'
 import { ModerationRegistration, type ModerationContest } from './ModerationRegistration'
 import { DelayedPendingView, NotFoundView } from './StatusViews'
@@ -39,13 +38,13 @@ function Failed({ retry }: { retry: () => void }) {
 }
 
 export function ContestModeration() {
+  const rail = useSidebarRail()
   const { id } = route.useParams()
   const { q, page, participant, audit } = route.useSearch()
   const links = useLinks()
   const viewer = useQuery({ ...viewerQueryOptions(), refetchOnWindowFocus: 'always' })
   const access = useQuery(moderationParticipants(id, '', 1))
   const board = useQuery(contestBoardQuery(id))
-  const navigating = useRouterState({ select: state => state.status === 'pending' })
   if (viewer.isError || viewer.data?.status !== 'signed-in' || access.data?.kind === 'not-found' || board.data?.kind === 'none') return <NotFoundView />
   if (access.isError || access.data?.kind === 'unavailable') return <Failed retry={() => void access.refetch()} />
   if (board.isError || board.data?.kind === 'unavailable') return <Failed retry={() => void board.refetch()} />
@@ -54,44 +53,31 @@ export function ContestModeration() {
   const languages = allowed?.map(language => language.code) ?? null
   const { minLanguages, maxLanguages } = access.data.data
   const base = { contest: id, q, page, participant }
-  const frame = adminFrame()
-  const controls = (
-    <>
-      <PageHeader title={title} />
-      <Tabbar label="Contest sections" renderLink={renderLink} links={[
-        { id: 'rank', label: 'Leaderboard', href: href(base), current: !audit },
-        { id: 'audit', label: 'Audit log', href: href({ ...base, audit: 1 }), current: Boolean(audit) },
-      ]} />
-    </>
-  )
-  const account = viewer.data
+  const sections = [{
+    id: 'moderation', title: 'Moderation', links: [
+      { id: 'rank', label: 'Leaderboard', icon: <TrophyIcon className={iconClassName()} />, href: href(base), current: !audit },
+      { id: 'audit', label: 'Audit log', icon: <ClockIcon className={iconClassName()} />, href: href({ ...base, audit: 1 }), current: Boolean(audit) },
+    ],
+  }]
   return (
-    <div className={frame.root({ class: 'isolate' })}>
-      <SkipLink href="#main-content">Skip to content</SkipLink>
-      <header className={frame.header()}>
-        <Navbar contained label="Contest moderation" brand={<HeaderBrand />} brandHref="/" navigation={[]}
-          isLoading={navigating} currentPath={href({ contest: id })} renderLink={renderLink}
-          classNames={{ root: 'max-w-none', actions: 'min-w-0' }}
-          actions={<div className="flex items-center gap-3">
-            <AppLink href={links.contest(id)} className={buttonClassName({ variant: 'outline' })}>Back to site</AppLink>
-            <AccountMenu viewer={account} className="max-lg:hidden" />
-          </div>}
-          mobileFooter={closeMenu => <MobileAccount viewer={account} closeMenu={closeMenu} />} />
-        <LogoutForm viewer={account} />
-      </header>
-      <p id={routeAnnouncerId} role="status" className="sr-only" />
-      <main id="main-content" className={frame.content({ class: 'p-0' })} tabIndex={-1} aria-busy={navigating}>
-        <ToastProvider key={account.userId + id}>
-          {audit
-            ? <ContestAudit base={base} page={audit} controls={controls} />
-            : <Leaderboard contest={{ id, title, languages, minLanguages, maxLanguages }} controls={controls} />}
-        </ToastProvider>
-      </main>
-    </div>
+    <ManagementShell
+      key={viewer.data.userId + id}
+      viewer={viewer.data}
+      label="Contest moderation"
+      rail={rail}
+      sidebarLabel="Contest sections"
+      sections={sections}
+      listDetail
+      action={<AppLink href={links.contest(id)} className={buttonClassName({ variant: 'outline' })}>Back to site</AppLink>}
+    >
+      {audit
+        ? <ContestAudit base={base} page={audit} title={title} />
+        : <Leaderboard contest={{ id, title, languages, minLanguages, maxLanguages }} />}
+    </ManagementShell>
   )
 }
 
-function Leaderboard({ contest, controls }: { contest: ModerationContest; controls: React.ReactNode }) {
+function Leaderboard({ contest }: { contest: ModerationContest }) {
   const { q = '', page: requested = 1, participant } = route.useSearch()
   const result = useQuery({ ...moderationParticipants(contest.id, q, requested), placeholderData: keepPreviousData })
   const page = result.data?.page ?? requested
@@ -114,7 +100,7 @@ function Leaderboard({ contest, controls }: { contest: ModerationContest; contro
   const empty = participant ? 'Participant not on this page' : filter.q ? 'No matching participants' : 'No participants'
   const list = (
     <section aria-label="Leaderboard" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
-      {controls}
+      <PageHeader title={contest.title} />
       <div className="flex items-center justify-between gap-2">
         <SectionHeading level={2} title="Leaderboard" />
         {data ? <span className="text-metadata text-muted">{data.total_size} total</span> : null}
@@ -254,7 +240,7 @@ function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
 
-function ContestAudit({ base, page: requested, controls }: { base: Target; page: number; controls: React.ReactNode }) {
+function ContestAudit({ base, page: requested, title }: { base: Target; page: number; title: string }) {
   const { event, history } = route.useSearch()
   const contestId = base.contest
   const result = useQuery(moderationAudit(contestId, requested))
@@ -265,7 +251,7 @@ function ContestAudit({ base, page: requested, controls }: { base: Target; page:
   const empty = data?.total_size ? 'Event not on this page' : 'No changes in this contest.'
   const list = (
     <section aria-label="Contest history" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
-      {controls}
+      <PageHeader title={title} />
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />

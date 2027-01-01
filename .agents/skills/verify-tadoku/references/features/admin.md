@@ -105,6 +105,9 @@ administrators get neither of those two.
   Check that the save error appears and the typed name stays in the field.
 - With contest moderation enabled, open `/contests/<id>/moderation` for an
   unfinished contest. **Back to site** returns to its public leaderboard.
+  As Dev Organizer, expand the sidebar and reload. It stays expanded and
+  offers only **Leaderboard** and **Audit log**. On a phone, switch between
+  them from the header menu.
   Check that an unflagged account gets a 404 and that `/admin/contests` is gone.
   As Dev Admin, hold a participant search response and check that the current
   rows and logs stay visible until the results arrive. Open a log from the

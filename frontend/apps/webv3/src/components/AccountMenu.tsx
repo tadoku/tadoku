@@ -23,16 +23,17 @@ export function LogoutForm({ viewer }: { viewer: Viewer | undefined }) {
 export type SignedIn = Extract<Viewer, { status: 'signed-in' }>
 
 /**
- * The account's destinations, in order: profile, admin for administrators, then account settings. Inside the
- * admin, Home takes Admin's place.
+ * The account's destinations, in order: profile, admin for administrators, then account settings. Inside
+ * admin and moderation, Home takes Admin's place.
  */
 export function useAccountLinks(viewer: SignedIn) {
   const links = useLinks()
   const { settings } = useAccountUrls()
-  const inAdmin = useRouterState({ select: state => state.location.pathname === '/admin' || state.location.pathname.startsWith('/admin/') })
+  const inWorkspace = useRouterState({ select: state => state.matches.some(match =>
+    match.routeId === '/admin' || match.routeId === '/contests/$id/moderation') })
   return [
     { id: 'profile', label: 'Profile', href: links.profile(viewer.userId), icon: <UserIcon className={iconClassName('compact')} /> },
-    ...(inAdmin
+    ...(inWorkspace
       ? [{ id: 'home', label: 'Home', href: links.home, icon: <HomeIcon className={iconClassName('compact')} /> }]
       : viewer.role === 'admin'
         ? [{ id: 'admin', label: 'Admin', href: links.admin, icon: <ShieldCheckIcon className={iconClassName('compact')} /> }]

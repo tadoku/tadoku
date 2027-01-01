@@ -55,10 +55,13 @@ give forms and other reading content their own measure.
 The sidebar starts collapsed to an icon rail through paper-ui's `Sidebar` `rail`: icons
 keep their place, section titles become dividers, the current page shows as a
 soft tile and each icon names itself in a tooltip. The browser remembers the
-choice to expand or collapse it in the `admin_sidebar` cookie, the same on every
-admin page, which the admin route's loader reads
-through `frontend/apps/webv3/src/lib/admin-sidebar.ts`, so the server renders
-the frame at the width it keeps. While the admin route checks access and loads,
+choice in the `admin_sidebar` cookie. Admin and contest moderation share
+the same frame. Each reads the cookie on the server and in the browser
+so the sidebar starts at the saved width. Moderation’s sidebar links to two sections, the leaderboard of
+participants and the contest audit log of changes. Inside a participant’s detail,
+the Logs and Audit log tabs switch views of that participant.
+
+While the admin route checks access and loads,
 an account already known as an administrator sees the admin frame with the
 header's loading rail, and anyone else the site's frame.
 

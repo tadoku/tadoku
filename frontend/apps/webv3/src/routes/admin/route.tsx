@@ -4,7 +4,6 @@ import { AdminShell } from '../../components/AdminShell'
 import { AppShell } from '../../components/AppShell'
 import { ErrorView, NotFoundView, PendingView } from '../../components/StatusViews'
 import { appsQuery } from '../../lib/admin-apps'
-import { readSidebarCollapsed } from '../../lib/admin-sidebar'
 import { noindex } from '../../lib/page-meta'
 import { pageUnavailable } from '../../lib/page-status'
 import { loginRedirect, recheckAdminViewer, viewerQueryOptions } from '../../lib/session'
@@ -28,13 +27,7 @@ export const Route = createFileRoute('/admin')({
   // Split with the page so admin reads stay out of every page's entry scripts.
   codeSplitGroupings: [['loader', 'component']],
   // Resolve the gated Applications link before rendering the frame.
-  loader: async ({ context: { queryClient } }) => {
-    const [sidebarCollapsed] = await Promise.all([
-      readSidebarCollapsed(),
-      queryClient.prefetchQuery(appsQuery()),
-    ])
-    return { sidebarCollapsed }
-  },
+  loader: ({ context: { queryClient } }) => queryClient.prefetchQuery(appsQuery()),
   component: AdminLayout,
   pendingComponent: AdminPending,
   notFoundComponent: () => <AdminShell><NotFoundView /></AdminShell>,

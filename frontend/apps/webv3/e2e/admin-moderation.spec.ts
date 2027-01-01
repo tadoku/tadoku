@@ -330,6 +330,7 @@ test('contest audit shows registration changes and removals for the selected par
   await expect(history).toContainText('Japanese → Spanish')
   await expect(history).not.toContainText(other)
   await page.getByRole('link', { name: 'Contest audit log' }).click()
+  await page.getByRole('button', { name: 'Open menu', exact: true }).click()
   await sections.getByRole('link', { name: 'Leaderboard' }).click()
   await expect(page).toHaveURL(leaderboard)
   await expect(page.getByRole('heading', { name: admin.name, exact: true })).toBeVisible()

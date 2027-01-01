@@ -3,7 +3,6 @@ import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
 import { Button, EmptyState, buttonClassName, PageHeader, Pagination, SectionHeading, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, ClockIcon, MagnifyingGlassIcon, TrophyIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { useState } from 'react'
 import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { contestBoardQuery } from '../lib/leaderboard'
@@ -78,24 +77,20 @@ export function ContestModeration() {
 }
 
 function Leaderboard({ contest }: { contest: ModerationContest }) {
-  const { q = '', page: requested = 1, participant } = route.useSearch()
+  const { q = '', page: requested = 1, participant, registration } = route.useSearch()
   const result = useQuery({ ...moderationParticipants(contest.id, q, requested), placeholderData: keepPreviousData })
   const page = result.data?.page ?? requested
   const filter = { contest: contest.id, q: result.data?.query || undefined }
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const selected = participant ? data?.participants.find(user => user.user_id === participant) : data?.participants[0]
-  const [editing, setEditing] = useState<ModerationParticipant>()
   const { languages } = useLanguageNames()
   const navigate = route.useNavigate()
   const editable = data?.registration_changes_open && !!languages
-  if (editing && ((!result.isPending && !editable) || editing.user_id !== (participant ?? selected?.user_id))) setEditing(undefined)
   function edit(user: ModerationParticipant) {
-    if (!participant) void navigate({
-      search: previous => ({ ...previous, q: filter.q, page, participant: user.user_id }),
-      replace: true,
+    void navigate({
+      search: previous => ({ ...previous, q: filter.q, page, participant: user.user_id, registration: page }),
       resetScroll: false,
     })
-    setEditing(user)
   }
   const empty = participant ? 'Participant not on this page' : filter.q ? 'No matching participants' : 'No participants'
   const list = (
@@ -129,16 +124,16 @@ function Leaderboard({ contest }: { contest: ModerationContest }) {
               </li>
             ))}
           </ul>
-          <Pages label="Participant pages" page={page} total={data.total_size} to={page => ({ ...filter, page, participant: editing?.user_id })} />
+          <Pages label="Participant pages" page={page} total={data.total_size}
+            to={page => ({ ...filter, page, participant: registration ? participant : undefined, registration })} />
         </>
       )}
     </section>
   )
   return (
-    <ListDetail list={list} open={Boolean(participant && (selected || editing))}>
-      {editing && languages ? (
-        <ModerationRegistration contest={contest} user={selected ?? editing} languages={languages}
-          close={() => setEditing(open => open === editing ? undefined : open)} />
+    <ListDetail list={list} open={Boolean(participant && (selected || registration))}>
+      {participant && registration ? (
+        <ModerationRegistration key={participant} contest={contest} participant={participant} query={q} page={registration} />
       ) : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
         contestId={contest.id} edit={editable ? () => edit(selected) : undefined} />
         : data ? <EmptyState headingLevel={1} title={empty} />

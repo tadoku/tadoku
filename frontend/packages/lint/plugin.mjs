@@ -1,3 +1,4 @@
+import { calleeName, initializer } from './ast.mjs'
 import { adminCodeSplit, importOwners, markdownPlugins, noModuleUrls, noRawApiCall, ownedNames } from './boundaries.mjs'
 import { noClockInRender, queryKeys, serverFnMiddleware, settleMutation } from './data.mjs'
 
@@ -48,6 +49,34 @@ export default {
     'query-keys': queryKeys,
     'server-fn-middleware': serverFnMiddleware,
     'settle-mutation': settleMutation,
+    'no-local-page': {
+      meta: {type: 'problem', schema: []},
+      create(context) {
+        // Only inspect what selects the page, leaving state inside each view alone.
+        function local(node) {
+          if (node.type === 'Identifier') {
+            const init = initializer(context, node)
+            return init?.type === 'CallExpression' && calleeName(init) === 'useState'
+          }
+          if (node.type === 'UnaryExpression') return local(node.argument)
+          if (node.type === 'MemberExpression') return local(node.object)
+          if (node.type === 'CallExpression' && calleeName(node) === 'Boolean') return node.arguments.some(local)
+          if (node.type === 'LogicalExpression' || node.type === 'BinaryExpression') return local(node.left) || local(node.right)
+          return false
+        }
+        return {
+          JSXExpressionContainer({parent, expression}) {
+            const open = parent.type === 'JSXAttribute' && parent.name.name === 'open'
+              && ['ListDetail', 'Panel', 'Drawer', 'Modal'].includes(parent.parent.name.name)
+            const detail = parent.type === 'JSXElement' && parent.openingElement.name.name === 'ListDetail'
+            const control = expression.type === 'ConditionalExpression' ? expression.test : expression
+            if ((open || detail) && local(control)) {
+              context.report({node: control, message: 'Select this view with a route or search parameter so Back, Forward and reload work.'})
+            }
+          },
+        }
+      },
+    },
     'no-swallowed-errors': {
       meta: {
         type: 'problem',

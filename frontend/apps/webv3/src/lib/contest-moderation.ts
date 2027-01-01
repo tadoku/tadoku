@@ -1,5 +1,10 @@
-import { CancelledError, keepPreviousData, queryOptions, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext, type QueryKey } from '@tanstack/react-query'
+import { CancelledError, keepPreviousData, queryOptions, skipToken, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext, type QueryKey } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
+import { contestActivityKeys } from './contest-activity'
+import { homeKeys } from './home'
+import { leaderboardKeys } from './leaderboard'
+import { logUpdateSchema } from './log-draft'
+import { logKeys, type ImmersionLog } from './logs'
 import { userContestsKey, userLogsKey } from './management-keys'
 import { settleMutation } from './mutation'
 import { pageUnavailable } from './page-status'
@@ -154,6 +159,58 @@ export function useUpdateRegistration() {
     } else if (!result.ok && result.reason === 'forbidden') {
       closeWorkspace(client)
     }
+    return result
+  }
+}
+
+const correction = logUpdateSchema.pick({ logId: true, measure: true, tags: true })
+  .extend({ contestId: z.guid(), userId: z.guid() })
+export type Correction = z.infer<typeof correction>
+const save = correction.extend({
+  viewerId: z.guid(), page, original: z.string(), revision: z.string().length(64),
+  description: logUpdateSchema.shape.description,
+})
+export type CorrectionSave = z.infer<typeof save>
+
+const previewCorrection = createServerFn({ method: 'GET' })
+  .inputValidator(correction)
+  .handler(async ({ data }) => {
+    const { readCorrectionScore } = await import('./contest-moderation.server')
+    return readCorrectionScore(data)
+  })
+
+const saveCorrection = createServerFn({ method: 'POST' })
+  .inputValidator(save)
+  .handler(async ({ data }) => {
+    const { writeCorrection } = await import('./contest-moderation.server')
+    return writeCorrection(data)
+  })
+
+export const correctionScore = (data: Correction | undefined) => queryOptions({
+  ...moderation,
+  staleTime: Infinity,
+  queryKey: [...key, 'correction', data],
+  queryFn: data ? context => checked(context, previewCorrection({ data, signal: context.signal })) : skipToken,
+})
+
+// A moderator may have opened this draft before the latest preview was calculated.
+export function entrySnapshot(log: ImmersionLog) {
+  return JSON.stringify([log.amount, log.unit_name, log.duration_seconds, log.description, log.tags, log.score])
+}
+
+export function useCorrectLog() {
+  const client = useQueryClient()
+  return async (data: CorrectionSave) => {
+    const { contestId, userId, logId } = data
+    const result = await settleMutation(client, saveCorrection({ data }), {
+      refetch: [
+        [...key, 'participants', contestId], [...key, 'logs', contestId, userId], [...key, 'audit', contestId],
+        contestActivityKeys.contestLogs(contestId), contestActivityKeys.contestProfiles(contestId),
+        leaderboardKeys.standings, leaderboardKeys.contestEntries(contestId), homeKeys.board(contestId),
+        logKeys.log(logId), userLogsKey(userId),
+      ],
+    })
+    if (!result.ok && result.reason === 'forbidden') closeWorkspace(client)
     return result
   }
 }

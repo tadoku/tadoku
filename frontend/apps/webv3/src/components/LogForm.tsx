@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useHydrated, useNavigate } from '@tanstack/react-router'
 import { Button, cn, formFooter, type Option, type OptionGroup, PageHeader, Surface, usePaperForm, useStore, withPaperForm } from 'paper-ui'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { type ComponentProps, useEffect, useMemo, useRef, useState } from 'react'
 import {
   draftFromLog,
   firstDraft,
@@ -71,20 +71,7 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
   })
   useAdoptedChoices(form, options, target)
   const pending = useStore(form.store, state => state.isSubmitting)
-  const languageCode = useStore(form.store, state => state.values.languageCode)
   const activityId = useStore(form.store, state => state.values.activityId)
-  const timed = isTimed(options, activityId)
-  // Text in the time field that is not a number yet gives the form no value. A browser can drop badInput on blur.
-  const unfinishedTime = useRef(false)
-  const [timeRestarts, setTimeRestarts] = useState(0)
-  // After an activity change, a time field with nothing to keep starts over; a kept time also keeps its error.
-  const restartTime = (cleared: boolean) => {
-    if (!cleared && (unfinishedTime.current || !Number.isNaN(form.getFieldValue('minutes')))) return
-    unfinishedTime.current = false
-    setTimeRestarts(count => count + 1)
-  }
-
-  const units = unitsFor(options, languageCode, activityId).map(unit => ({ value: unit.unit_key, label: unit.name }))
   const disabled = !hydrated || pending
   const editing = target.kind === 'edit' ? target.log : null
 
@@ -105,23 +92,8 @@ export function LogForm({ options, viewerId, target }: { options: LogOptions; vi
           <form.Form className="grid min-w-0 max-w-panel gap-4" aria-busy={pending}>
             <Surface className="min-w-0 overflow-hidden p-0 wrap-anywhere">
               <fieldset className="m-0 grid min-w-0 gap-6 border-0 p-0 p-record-inset" disabled={disabled}>
-                {/* An edit can't change the activity, nor the language once submitted to a contest; the header states them. */}
-                <ChoiceFields
-                  form={form}
-                  options={options}
-                  showLanguage={!editing || languageEditable(editing)}
-                  showActivity={!editing}
-                  onActivityChange={restartTime}
-                />
-                {timed ? null : <AmountField key={`amount-${activityId}`} form={form} units={units} />}
-                <TimeField key={`time-${timeRestarts}`} form={form} timed={timed} unfinished={unfinishedTime} />
-                <form.AppField name="description">
-                  {field => <field.TextArea label="Description (optional)" placeholder="e.g. One Piece volume 45" rows={4} />}
-                </form.AppField>
-                <TagsField form={form} viewerId={viewerId} />
-                <div className="empty:hidden lg:hidden">
-                  <TagsSidebar form={form} activityId={activityId} disabled={disabled} compact />
-                </div>
+                <LogFields form={form} options={options} viewerId={viewerId} disabled={disabled} compact={false}
+                  showLanguage={!editing || languageEditable(editing)} showActivity={!editing} />
               </fieldset>
               {failure !== null ? <SaveFailure failure={failure} viewerId={viewerId} editing={editing} /> : null}
               <div className={cn(formFooter().root(), 'mx-record-inset mt-0 pb-record-inset')}>
@@ -260,61 +232,83 @@ const AmountField = withPaperForm({
   },
 })
 
-/**
- * The log's language and activity, each when it may change. A language change keeps the unit when the new language
- * offers it; otherwise, and after an activity change, the first unit is selected again.
- */
-const ChoiceFields = withPaperForm({
-  defaultValues: {} as LogDraft,
-  props: { options: {} as LogOptions, showLanguage: true, showActivity: true, onActivityChange: (() => {}) as (timeCleared: boolean) => void },
-  render: function ChoiceFields({ form, options, showLanguage, showActivity, onActivityChange }) {
-    const selectDependents = (language: string, activity: string) => {
-      form.setFieldValue('unitKey', unitFor(options, language, activity))
-    }
+/** The profile and contest editors share these controls. Only personal drafts offer language and activity choices. */
+export function LogFields({ form, options, showLanguage, showActivity, viewerId, disabled, compact }: {
+  form: ComponentProps<typeof AmountField>['form']
+  options: LogOptions
+  showLanguage: boolean
+  showActivity: boolean
+  viewerId: string
+  disabled: boolean
+  compact: boolean
+}) {
+  const activityId = useStore(form.store, state => state.values.activityId)
+  const languageCode = useStore(form.store, state => state.values.languageCode)
+  const timed = isTimed(options, activityId)
+  // Text in the time field that is not a number yet gives the form no value. A browser can drop badInput on blur.
+  const unfinishedTime = useRef(false)
+  const [timeRestarts, setTimeRestarts] = useState(0)
+  // After an activity change, a time field with nothing to keep starts over; a kept time also keeps its error.
+  const restartTime = (cleared: boolean) => {
+    if (!cleared && (unfinishedTime.current || !Number.isNaN(form.getFieldValue('minutes')))) return
+    unfinishedTime.current = false
+    setTimeRestarts(count => count + 1)
+  }
 
-    return (
-      <>
-        {showLanguage ? <form.AppField
-          name="languageCode"
-          listeners={{
-            onChange: ({ value }) => {
-              const activityId = form.getFieldValue('activityId')
-              const unitKey = form.getFieldValue('unitKey')
-              if (!unitsFor(options, value, activityId).some(unit => unit.unit_key === unitKey)) selectDependents(value, activityId)
-            },
-          }}
-        >
-          {field => <field.Select label="Language" placeholder={field.state.value ? undefined : 'Choose a language'} options={[]} groups={languageGroups(options)} />}
-        </form.AppField> : null}
-        {showActivity ? <form.AppField
-          name="activityId"
-          listeners={{
-            onChange: ({ value }) => {
-              selectDependents(form.getFieldValue('languageCode'), value)
-              // Activities count in different units: a quantity for the previous one doesn't carry over.
-              form.setFieldValue('amount', Number.NaN)
-              // An optional time stays, as it would be lost unnoticed; a required one is asked for again.
-              const timeCleared = usesDuration(form.state.values, isTimed(options, value))
-              if (timeCleared) form.setFieldValue('minutes', Number.NaN)
-              onActivityChange(timeCleared)
-            },
-          }}
-        >
-          {field => (
-            <field.Select
-              label="Activity"
-              options={options.configuration.activities.map(activity => ({
-                value: String(activity.id),
-                label: activity.name,
-              }))}
-            />
-          )}
-        </form.AppField> : null}
-      </>
-    )
-  },
-})
+  const units = unitsFor(options, languageCode, activityId).map(unit => ({ value: unit.unit_key, label: unit.name }))
+  const selectDependents = (language: string, activity: string) => {
+    form.setFieldValue('unitKey', unitFor(options, language, activity))
+  }
 
+  return (
+    <>
+      {showLanguage ? <form.AppField
+        name="languageCode"
+        listeners={{
+          onChange: ({ value }) => {
+            const unitKey = form.getFieldValue('unitKey')
+            if (!unitsFor(options, value, activityId).some(unit => unit.unit_key === unitKey)) selectDependents(value, activityId)
+          },
+        }}
+      >
+        {field => <field.Select label="Language" placeholder={field.state.value ? undefined : 'Choose a language'} options={[]} groups={languageGroups(options)} />}
+      </form.AppField> : null}
+      {showActivity ? <form.AppField
+        name="activityId"
+        listeners={{
+          onChange: ({ value }) => {
+            selectDependents(form.getFieldValue('languageCode'), value)
+            // Activities count in different units: a quantity for the previous one doesn't carry over.
+            form.setFieldValue('amount', Number.NaN)
+            // An optional time stays, as it would be lost unnoticed; a required one is asked for again.
+            const timeCleared = usesDuration(form.state.values, isTimed(options, value))
+            if (timeCleared) form.setFieldValue('minutes', Number.NaN)
+            restartTime(timeCleared)
+          },
+        }}
+      >
+        {field => (
+          <field.Select
+            label="Activity"
+            options={options.configuration.activities.map(activity => ({
+              value: String(activity.id),
+              label: activity.name,
+            }))}
+          />
+        )}
+      </form.AppField> : null}
+      {timed ? null : <AmountField key={`amount-${activityId}`} form={form} units={units} />}
+      <TimeField key={`time-${timeRestarts}`} form={form} timed={timed} unfinished={unfinishedTime} />
+      <form.AppField name="description">
+        {field => <field.TextArea label="Description (optional)" placeholder="e.g. One Piece volume 45" rows={4} />}
+      </form.AppField>
+      <TagsField form={form} viewerId={viewerId} />
+      <div className={cn('empty:hidden', !compact && 'lg:hidden')}>
+        <TagsSidebar form={form} activityId={activityId} disabled={disabled} compact />
+      </div>
+    </>
+  )
+}
 
 /**
  * The API's estimate of the draft's score, requested once the draft is valid and has stopped changing for 300 ms. An

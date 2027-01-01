@@ -13,6 +13,7 @@ import { useSidebarRail } from '../lib/sidebar'
 import { Avatar } from './Avatar'
 import { Detail, ListDetail } from './ListDetail'
 import { ManagementShell } from './ManagementShell'
+import { ModerationLogEditor } from './ModerationLogEditor'
 import { ModerationLog } from './ModerationLog'
 import { ModerationRegistration, type ModerationContest } from './ModerationRegistration'
 import { DelayedPendingView, NotFoundView } from './StatusViews'
@@ -54,7 +55,8 @@ export function ContestModeration() {
   if (access.isError || access.data?.kind === 'unavailable') return <Failed retry={() => void access.refetch()} />
   if (board.isError || board.data?.kind === 'unavailable') return <Failed retry={() => void board.refetch()} />
   if (!access.data || !board.data) return <DelayedPendingView />
-  const { title, allowed_languages: allowed } = board.data.board.contest
+  const { title, allowed_languages: allowed, owner_user_id: owner } = board.data.board.contest
+  const editor = viewer.data.role === 'admin' || viewer.data.userId === owner ? viewer.data.userId : undefined
   const languages = allowed?.map(language => language.code) ?? null
   const { minLanguages, maxLanguages } = access.data.data
   const base = { contest: id, q, page, participant }
@@ -77,12 +79,12 @@ export function ContestModeration() {
     >
       {audit
         ? <ContestAudit base={base} page={audit} title={title} />
-        : <Leaderboard contest={{ id, title, languages, minLanguages, maxLanguages }} />}
+        : <Leaderboard editor={editor} contest={{ id, title, languages, minLanguages, maxLanguages }} />}
     </ManagementShell>
   )
 }
 
-function Leaderboard({ contest }: { contest: ModerationContest }) {
+function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?: string }) {
   const { q = '', page: requested = 1, participant, registration } = route.useSearch()
   const result = useQuery({ ...moderationParticipants(contest.id, q, requested), placeholderData: keepPreviousData })
   const page = result.data?.page ?? requested
@@ -142,7 +144,7 @@ function Leaderboard({ contest }: { contest: ModerationContest }) {
       {participant && registration ? (
         <ModerationRegistration key={participant} contest={contest} participant={participant} query={q} page={registration} />
       ) : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
-        contestId={contest.id} edit={editable ? () => edit(selected) : undefined} />
+        contestId={contest.id} editor={data?.registration_changes_open ? editor : undefined} edit={editable ? () => edit(selected) : undefined} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
     </ListDetail>
@@ -169,8 +171,8 @@ function ParticipantSearch({ query }: { query: string }) {
   )
 }
 
-function Participant({ user, selection, contestId, edit }: {
-  user: ModerationParticipant; selection: Target; contestId: string; edit?: () => void
+function Participant({ user, selection, contestId, edit, editor }: {
+  user: ModerationParticipant; selection: Target; contestId: string; edit?: () => void; editor?: string
 }) {
   const { history } = route.useSearch()
   const navigating = useRouterState({ select: state => state.status === 'pending' })
@@ -193,22 +195,26 @@ function Participant({ user, selection, contestId, edit }: {
     <Detail label="Participant" header={header} tabs={tabs}>
       <ParticipantHistory contestId={contestId} userId={user.user_id} page={history} selection={selection} />
     </Detail>
-  ) : <ParticipantLogs contestId={contestId} userId={user.user_id} selection={selection} header={header} tabs={tabs} />
+  ) : <ParticipantLogs editor={editor} contestId={contestId} userId={user.user_id} selection={selection} header={header} tabs={tabs} />
 }
 
-function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
-  contestId: string; userId: string; selection: Target; header: React.ReactNode; tabs: TabbarItem[]
+function ParticipantLogs({ contestId, userId, selection, header, tabs, editor }: {
+  contestId: string; userId: string; selection: Target; header: React.ReactNode; tabs: TabbarItem[]; editor?: string
 }) {
-  const { logs: requested = 1, log } = route.useSearch()
+  const { logs: requested = 1, log, editLog } = route.useSearch()
   const result = useQuery(moderationLogs(contestId, userId, requested))
   const logs = result.data?.page ?? requested
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const selected = data?.logs.find(item => item.id === log)
   const close = href({ ...selection, logs })
+  if (editLog && selected && editor && logs === requested) {
+    return <ModerationLogEditor key={selected.id} log={selected} viewerId={editor} contestId={contestId} page={logs} />
+  }
   return (
     <Detail label="Participant" header={header} tabs={tabs} inspector={selected ? {
       label: 'Log details',
-      rows: <ModerationLog key={contestId + selected.id} log={selected} close={close} />,
+      rows: <ModerationLog key={contestId + selected.id} log={selected} close={close}
+        edit={editor ? href({ ...selection, logs, log, editLog: true }) : undefined} />,
     } : undefined}>
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>

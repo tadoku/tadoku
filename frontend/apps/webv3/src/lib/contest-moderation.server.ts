@@ -1,8 +1,9 @@
 import {
-  moderationContestAudit, moderationParticipantList, moderationParticipantLogs,
+  moderationContestAudit, moderationLogCorrection, moderationScorePreview, moderationParticipantList, moderationParticipantLogs,
   moderationRegistrationPreview, moderationRegistrationUpdate, zImmersionErrorResponse, zModerationRegistrationPreviewQuery,
 } from 'api-client'
-import { moderationPageSize, type RegistrationChange } from './contest-moderation'
+import { draftOwnerCookie, measureBody } from './logs.server'
+import { entrySnapshot, moderationPageSize, type Correction, type CorrectionSave, type RegistrationChange } from './contest-moderation'
 import type { Content } from './result'
 import { sessionCookie, sessionRequest } from './session.server'
 
@@ -55,6 +56,10 @@ export async function writeRegistration({ languageCodes, revision, ...path }: Re
     path,
     body: { language_codes: languageCodes, revision },
   })
+  return moderationResult(response, error)
+}
+
+function moderationResult(response: Response | undefined, error: unknown) {
   if (response?.status === 204) return { ok: true } as const
   if (response?.status === 400) return { ok: false, reason: 'rejected' } as const
   if (response?.status === 409) {
@@ -63,4 +68,29 @@ export async function writeRegistration({ languageCodes, revision, ...path }: Re
   }
   if (response && [401, 403, 404].includes(response.status)) return { ok: false, reason: 'forbidden' } as const
   return { ok: false, reason: 'unavailable' } as const
+}
+
+export function readCorrectionScore({ measure, tags, ...path }: Correction) {
+  return read(moderationScorePreview({
+    ...sessionRequest('moderationScorePreview', sessionCookie()),
+    path,
+    body: { ...measureBody(measure), tags },
+  }))
+}
+
+export async function writeCorrection({ viewerId, page, original, measure, description, tags, revision, ...path }: CorrectionSave) {
+  const session = await draftOwnerCookie(viewerId)
+  if (!session.ok) return session
+  // The API revision covers changes after preview. Also catch edits between opening the form and previewing.
+  const current = await readLogs({ contestId: path.contestId, userId: path.userId, page })
+  if (current.kind === 'not-found') return { ok: false, reason: 'forbidden' } as const
+  if (current.kind === 'unavailable') return { ok: false, reason: 'unavailable' } as const
+  const entry = current.data.logs.find(log => log.id === path.logId)
+  if (!entry || entrySnapshot(entry) !== original) return { ok: false, reason: 'conflict' } as const
+  const { response, error } = await moderationLogCorrection({
+    ...sessionRequest('moderationLogCorrection', session.data),
+    path,
+    body: { ...measureBody(measure), tags, revision, description: description || undefined },
+  })
+  return moderationResult(response, error)
 }

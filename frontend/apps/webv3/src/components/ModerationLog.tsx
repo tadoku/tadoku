@@ -14,7 +14,7 @@ function focusDetails(node: HTMLDivElement | null) {
   node?.scrollIntoView({ block: 'nearest' })
 }
 
-export function ModerationLog({ log, close }: { log: ImmersionLog; close: string }) {
+export function ModerationLog({ log, close, edit }: { log: ImmersionLog; close: string; edit?: string }) {
   const navigate = route.useNavigate()
   const restoreFocus = () => document.getElementById(log.id)?.focus()
   return (
@@ -33,6 +33,7 @@ export function ModerationLog({ log, close }: { log: ImmersionLog; close: string
           <XMarkIcon className={iconClassName()} />
         </AppLink>
       </div>
+      {edit ? <AppLink href={edit} className={buttonClassName({ variant: 'outline', className: 'mb-4' })}>Edit contest log</AppLink> : null}
       <InspectorRow label="Contest log">
         <p className="m-0 font-semibold">{log.description ? <LogDescription log={{ ...log, description: log.description }} /> : logName(log)}</p>
         <time dateTime={log.created_at} className="text-sm text-muted">{utcMinute(log.created_at)}</time>

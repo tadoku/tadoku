@@ -4,10 +4,10 @@ import { tv } from "../../foundations/variants";
 
 const chartTooltip = tv({
   slots: {
-    positioner: "paper-chart-tooltip__positioner z-popover",
+    positioner: "paper-chart-tooltip__positioner pointer-events-none z-popover",
     // Inverted: ink with paper text, so it reads as floating over the chart in either theme.
     popup: [
-      "paper-chart-tooltip pointer-events-none relative whitespace-nowrap rounded-chip bg-ink px-2 py-1",
+      "paper-chart-tooltip relative whitespace-nowrap rounded-chip bg-ink px-2 py-1",
       "font-body text-metadata leading-150 text-paper tabular-nums",
       "forced-colors:border forced-colors:border-solid forced-colors:border-forced-ink",
     ],

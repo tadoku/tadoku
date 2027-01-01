@@ -11,6 +11,58 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const correctContestLog = `-- name: CorrectContestLog :execrows
+update contest_logs
+set
+  unit_key = $1, amount = $2,
+  duration_seconds = $3, computed_score = $4,
+  score_rule_set_id = $5, score_rule_ids = $6,
+  score_rates = $7, score_source = $8,
+  tags = $9::text[],
+  corrected_description = $10,
+  corrected_at = $11
+where contest_id = $12
+  and log_id = $13
+`
+
+type CorrectContestLogParams struct {
+	UnitKey              pgtype.Text
+	Amount               pgtype.Float4
+	DurationSeconds      pgtype.Int4
+	ComputedScore        pgtype.Float4
+	ScoreRuleSetID       pgtype.UUID
+	ScoreRuleIds         []pgtype.UUID
+	ScoreRates           []float32
+	ScoreSource          pgtype.Text
+	Tags                 []string
+	CorrectedDescription pgtype.Text
+	CorrectedAt          pgtype.Timestamptz
+	ContestID            pgtype.UUID
+	LogID                pgtype.UUID
+}
+
+func (q *Queries) CorrectContestLog(ctx context.Context, arg CorrectContestLogParams) (int64, error) {
+	result, err := q.db.Exec(ctx, correctContestLog,
+		arg.UnitKey,
+		arg.Amount,
+		arg.DurationSeconds,
+		arg.ComputedScore,
+		arg.ScoreRuleSetID,
+		arg.ScoreRuleIds,
+		arg.ScoreRates,
+		arg.ScoreSource,
+		arg.Tags,
+		arg.CorrectedDescription,
+		arg.CorrectedAt,
+		arg.ContestID,
+		arg.LogID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const readContestLogViews = `-- name: ReadContestLogViews :many
 select
   contest_logs.contest_id,

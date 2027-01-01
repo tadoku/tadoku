@@ -406,7 +406,10 @@ paths:
                 type: object
                 required:
                   - score
+                  - revision
                 properties:
+                  revision:
+                    type: string
                   score:
                     type: number
                     format: float

@@ -2848,6 +2848,7 @@ export type ModerationScorePreviewResponses = {
      * Score under the selected contest’s rules.
      */
     200: {
+        revision: string;
         score: number;
     };
 };
@@ -2905,6 +2906,66 @@ export type ModerationContestAuditResponses = {
 };
 
 export type ModerationContestAuditResponse = ModerationContestAuditResponses[keyof ModerationContestAuditResponses];
+
+export type ModerationLogCorrectionData = {
+    body: {
+        amount?: number;
+        unit_key?: string;
+        duration_seconds?: number;
+        tags: Array<string>;
+        /**
+         * Revision from the score preview for these tracking values.
+         */
+        revision: string;
+        /**
+         * Omit to clear the contest description.
+         */
+        description?: string;
+    };
+    path: {
+        contestId: string;
+        userId: string;
+        logId: string;
+    };
+    query?: never;
+    url: '/immersion/admin/contests/{contestId}/moderation/participants/{userId}/logs/{logId}';
+};
+
+export type ModerationLogCorrectionErrors = {
+    /**
+     * Invalid ID or correction
+     */
+    400: unknown;
+    /**
+     * Sign-in required
+     */
+    401: unknown;
+    /**
+     * Account banned, caller lacks permission or contest finished
+     */
+    403: unknown;
+    /**
+     * Contest, registration or entry not found, or contest moderation is disabled for the caller
+     */
+    404: unknown;
+    /**
+     * The preview changed or the entry cannot be edited
+     */
+    409: unknown;
+    /**
+     * Authorization unavailable
+     */
+    503: unknown;
+};
+
+export type ModerationLogCorrectionResponses = {
+    /**
+     * The contest entry matches the correction. The profile log and other contests are unchanged.
+     */
+    204: void;
+};
+
+export type ModerationLogCorrectionResponse = ModerationLogCorrectionResponses[keyof ModerationLogCorrectionResponses];
 
 export type ImmersionContestProfileFetchScoresData = {
     body?: never;

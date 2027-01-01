@@ -50,6 +50,7 @@ output-options:
     - ModerationRegistrationUpdate
     - ModerationOriginalLog
     - ModerationScorePreview
+    - ModerationLogCorrection
     - ModerationContestAudit
     - ImmersionContestCreate
     - ImmersionContestCreatePermissionCheck

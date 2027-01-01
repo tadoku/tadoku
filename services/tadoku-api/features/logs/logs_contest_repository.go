@@ -2,8 +2,10 @@ package logs
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/activities"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	queries "github.com/tadoku/tadoku/services/tadoku-api/generated/sqlc/logs"
@@ -55,4 +57,34 @@ func contestLogViewFromRow(row queries.ReadContestLogViewsRow) contestLogView {
 			},
 		},
 	}
+}
+
+func (r *LogsRepository) CorrectContestLog(ctx postgres.TxContext, contestID uuid.UUID, log Log, at time.Time) error {
+	executor, err := postgres.Executor(ctx, r.db)
+	if err != nil {
+		return err
+	}
+	p := trackingParams(log.Tracking)
+	count, err := queries.New(executor).CorrectContestLog(ctx, queries.CorrectContestLogParams{
+		ContestID:            postgres.UUID(contestID),
+		LogID:                postgres.UUID(log.ID),
+		UnitKey:              p.unitKey,
+		Amount:               p.amount,
+		DurationSeconds:      p.duration,
+		ComputedScore:        pgtype.Float4{Float32: log.Tracking.Score, Valid: true},
+		ScoreRuleSetID:       p.ruleSetID,
+		ScoreRuleIds:         p.ruleIDs,
+		ScoreRates:           p.rates,
+		ScoreSource:          p.source,
+		Tags:                 log.Tags,
+		CorrectedAt:          postgres.Timestamptz(at),
+		CorrectedDescription: postgres.NullableText(log.Description),
+	})
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return ErrLogNotFound
+	}
+	return nil
 }

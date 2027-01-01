@@ -4,6 +4,7 @@
 \*
 \* Sources:
 \*   services/tadoku-api/app/api/log_mutations.go
+\*   services/tadoku-api/app/api/contest_moderation.go (ModerationLogCorrection)
 \*   services/tadoku-api/app/api/log_attachments.go
 \*   services/tadoku-api/app/api/contests.go (UpsertContestRegistration)
 \*   services/tadoku-api/app/worker/account_deletion.go
@@ -28,28 +29,15 @@
 \*   services/tadoku-api/sql/leaderboard/leaderboard.sql (YearlyLeaderboard, GlobalLeaderboard)
 \*   services/tadoku-api/spec/openapi/paths/immersion-contest-events.yaml
 \*
-\* Every writer of a user's logs, contest_logs rows and registrations first
-\* locks that user's users row through profile.LockUser or Tombstone and holds
-\* it until it commits. So the statements and Go checks a transaction runs while
-\* it holds the lock are merged into one commit step: no competing writer can run
-\* between them, and each later statement reads what earlier lock holders
-\* committed. AccountDeletion.tla covers the lock itself and filing in detail.
-\* What the lock does not order is the clock. Each request reads the clock of
-\* the pod it runs on with timex.Now(), and that read is its own step: every
-\* request reads it after it takes the lock, and only the delete job reads it
-\* before. The same reading judges contest windows for that request. A contest
-\* finishes through its own step, so TLC tries every point. Windows ignore clock
-\* skew between pods; only event stamps see it. Pod clocks need not agree, so a
-\* reading is any value in Readings: a later transaction can read an earlier or
-\* equal time. InsertContestEvents stamps each event with that reading
-\* or one tick after the log's latest event in its contest, whichever is later.
-\* It orders timestamps; nothing waits for it.
-\* The FindLog a request runs before its transaction is its own step: a request
-\* about a log starts only once that log is committed and not soft-deleted.
-\* An update is assumed to change a field every contest sees, so it publishes
-\* an update event wherever the log is visible. The code publishes nothing for
-\* an unchanged view; dropping update events keeps a valid sequence valid.
-\* The feed is read in occurrence order, oldest first.
+\* LockUser or Tombstone serializes changes to a user's logs, entries and
+\* registrations through commit. AccountDeletion.tla models filing and locks.
+\* Each request reads timex.Now once after taking the lock. Only the delete
+\* job reads it before. Close can interleave with that read. Pod clocks can
+\* disagree on timestamps, not on contest dates. InsertContestEvents takes
+\* the later of that clock reading and one tick after the latest event.
+\* FindLog models the pre-lock read or score preview. The feed is oldest first.
+\* An update changes all visible copies (profile edit) or one unfinished
+\* copy (moderation). Stale previews and unchanged copies publish nothing.
 EXTENDS Naturals
 
 CONSTANTS
@@ -78,7 +66,7 @@ VARIABLES
     pc,         \* each process's next step
     now,        \* each process's timex.Now() reading, its events' occurred_at
     seen,       \* the contests unfinished at that reading
-    picked      \* the registrations SelectRegistrationsForScoring picked for an attachment change
+    picked      \* the contests selected for an attachment change or update
 
 vars == <<row, deleted, frozen, attached, eligible, wroteFrozen, described, user, registered, open, feed,
           lockU, pc, now, seen, picked>>
@@ -185,22 +173,30 @@ CreateCommit(p) ==
 
 Create(p) == LockUser(p, "start", "now") \/ Now(p, "now", "find") \/ FindCreated(p) \/ CreateCommit(p)
 
-\* UpdateLog reads the time after LockUser. Update: lockMutableLog, then
-\* UpdateLog, UpdateOngoingContestLogs for contests unfinished at that time, the
-\* tags, and the diff of the views.
+ReadContestLogViews ==
+    /\ pc["update"] = "read"
+    /\ \E changed \in {Views} \cup {{c} : c \in Views \cap registered \cap seen["update"]} :
+        picked' = [picked EXCEPT !["update"] = changed]
+    /\ Goto("update", "lockLog")
+    /\ UNCHANGED <<Data, open, lockU, now, seen>>
+
+LockLogForMutation ==
+    /\ pc["update"] = "lockLog"
+    /\ IF Mutable THEN Goto("update", "commit") /\ UNCHANGED lockU ELSE Finish("update")
+    /\ UNCHANGED Data /\ TimeUnchanged
+
 UpdateCommit ==
     /\ pc["update"] = "commit"
-    /\ IF Mutable
-       THEN /\ Write
-            /\ described' \in BOOLEAN
-            /\ feed' = feed \cup Diff(Views, Views, TRUE, now["update"])
-            /\ Finish("update")
-            /\ UNCHANGED <<row, deleted, frozen, attached, eligible, user, registered>>
-       ELSE Abort("update")
+    /\ Write
+    /\ described' \in BOOLEAN
+    /\ feed' = feed \cup Events(picked["update"], "log.updated", now["update"])
+    /\ Finish("update")
+    /\ UNCHANGED <<row, deleted, frozen, attached, eligible, user, registered>>
     /\ TimeUnchanged
 
 Update ==
-    FindLog("update", "lock") \/ LockUser("update", "lock", "now") \/ Now("update", "now", "commit") \/ UpdateCommit
+    FindLog("update", "lock") \/ LockUser("update", "lock", "now")
+    \/ Now("update", "now", "read") \/ ReadContestLogViews \/ LockLogForMutation \/ UpdateCommit
 
 \* DeleteLog reads the time after LockUser. Delete: lockMutableLog,
 \* ListAttachedContests, refuse a log in a finished contest, SoftDeleteLog and

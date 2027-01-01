@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/contests"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
@@ -132,35 +134,107 @@ func (a *Application) ModerationOriginalLog(ctx context.Context, contestID, user
 	return a.logs.FindOriginalContestLog(ctx, contestID, userID, logID)
 }
 
-type ModerationScoreParameters struct {
-	UnitKey         *string
-	Amount          *float32
-	DurationSeconds *int32
-	Tags            []string
+type ModerationScoreParameters = logs.ModerationScoreParameters
+
+type ModerationScore struct {
+	Score    float32
+	Revision string
 }
 
 func (a *Application) ModerationScorePreview(
 	ctx context.Context,
 	contestID, userID, logID uuid.UUID,
 	p ModerationScoreParameters,
-) (float32, error) {
-	log, err := a.ModerationOriginalLog(ctx, contestID, userID, logID)
+) (ModerationScore, error) {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return ModerationScore{}, err
+	}
+	if err := a.contests.RequireModerationParticipant(ctx, contestID, userID); err != nil {
+		return ModerationScore{}, err
+	}
+	log, err := a.logs.FindParticipantEntry(ctx, contestID, userID, logID)
 	if err != nil {
-		return 0, err
+		return ModerationScore{}, err
 	}
 	preview, err := a.scoring.Preview(ctx, scoring.PreviewParameters{
-		ActivityID:      log.Activity.ID,
-		LanguageCode:    log.LanguageCode,
-		UnitKey:         p.UnitKey,
-		Amount:          p.Amount,
-		DurationSeconds: p.DurationSeconds,
-		Tags:            p.Tags,
-		Contests:        []scoring.PreviewContest{{ContestID: contestID}},
+		ActivityID: log.Activity.ID, LanguageCode: log.LanguageCode,
+		UnitKey: p.UnitKey, Amount: p.Amount, DurationSeconds: p.DurationSeconds, Tags: p.Tags,
+		Contests: []scoring.PreviewContest{{ContestID: contestID}},
 	})
 	if err != nil {
-		return 0, err
+		return ModerationScore{}, err
 	}
-	return preview.Contests[0].Estimate.Score, nil
+	score := preview.Contests[0].Estimate.Score
+	revision, err := logs.CorrectionRevision(contestID, log, p, score)
+	return ModerationScore{Score: score, Revision: revision}, err
+}
+
+type LogCorrection = logs.LogCorrection
+
+func (a *Application) ModerationLogCorrection(
+	ctx context.Context,
+	contestID, userID, logID uuid.UUID,
+	p LogCorrection,
+) error {
+	if err := a.AdmitContestModeration(ctx); err != nil {
+		return err
+	}
+	actor, err := identity.RequireActorID(ctx)
+	if err != nil {
+		return err
+	}
+
+	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+		contest, err := a.contests.FindContestByID(ctx, contestID, false)
+		if err != nil {
+			return err
+		}
+		if err := a.requireOwnerOrAdmin(ctx, contest.OwnerUserID); err != nil {
+			return err
+		}
+		if err := a.profile.LockUser(ctx, userID); err != nil {
+			return err
+		}
+
+		at := timex.Now(ctx)
+		registration, err := a.contests.FindRegistration(ctx, userID, contestID)
+		if err != nil {
+			return err
+		}
+		log, err := a.logs.FindParticipantEntry(ctx, contestID, userID, logID)
+		if err != nil {
+			return err
+		}
+
+		correction, err := a.logs.PrepareContestCorrection(ctx, contestID, log, p, contest.ContestEnd, at)
+		if err != nil {
+			return err
+		}
+		target := logscore.Target{ContestID: contestID, RegistrationID: registration.ID, Official: contest.Official}
+		scored, err := a.scoring.ScoreLog(ctx, correction.Input(), []logscore.Target{target})
+		if err != nil {
+			return err
+		}
+
+		change, err := correction.WithScore(scored)
+		if err != nil {
+			return err
+		}
+		result, err := a.logs.CorrectContestLog(ctx, change)
+		if err != nil || len(result.Events) == 0 {
+			return err
+		}
+		if err := a.contestEvents.Append(ctx, result.Events, at); err != nil {
+			return err
+		}
+		return a.audit.RecordAt(ctx, audit.Event{
+			ActorID: actor, Subject: &userID, Action: "correct_log",
+			Metadata: map[string]any{
+				"contest_id": contestID.String(), "log_id": logID.String(),
+				"previous_score": log.Tracking.Score, "score": scored.ContestTrackings[0].Tracking.Score,
+			},
+		}, at)
+	})
 }
 
 type ContestAuditParameters = audit.ContestEventsParameters

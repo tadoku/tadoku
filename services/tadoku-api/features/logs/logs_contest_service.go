@@ -2,12 +2,19 @@ package logs
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestevent"
+	"github.com/tadoku/tadoku/services/tadoku-api/domain/contestwindow"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
+	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 )
 
 type contestLogView struct {
@@ -28,6 +35,17 @@ func (s *Service) FindContestLog(ctx context.Context, contestID, logID uuid.UUID
 		return nil, err
 	}
 	return &log, nil
+}
+
+func (s *Service) FindParticipantEntry(ctx context.Context, contestID, userID, logID uuid.UUID) (*Log, error) {
+	log, err := s.FindContestLog(ctx, contestID, logID)
+	if err != nil {
+		return nil, err
+	}
+	if log.UserID != userID {
+		return nil, ErrLogNotFound
+	}
+	return log, nil
 }
 
 func (s *Service) FindOriginalContestLog(ctx context.Context, contestID, userID, logID uuid.UUID) (*Log, error) {
@@ -91,4 +109,104 @@ func sameMeasuredAmount(a, b *logscore.Amount) bool {
 		return a == b
 	}
 	return a.Value == b.Value
+}
+
+type ModerationScoreParameters struct {
+	UnitKey         *string
+	Amount          *float32
+	DurationSeconds *int32
+	Tags            []string
+}
+
+// Bind the reviewed score to the submitted tracking and the contest copy it would replace.
+func CorrectionRevision(contestID uuid.UUID, log *Log, p ModerationScoreParameters, score float32) (string, error) {
+	data, err := json.Marshal([]any{contestID, log.ID, log.UserID, log.Activity.ID, log.LanguageCode,
+		log.Tracking, log.Tags, log.Description, p, score})
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+type LogCorrection struct {
+	ModerationScoreParameters
+	Description *string
+	Revision    string
+}
+
+type preparedCorrection struct {
+	contestID uuid.UUID
+	current   *Log
+	edit      LogCorrection
+	at        time.Time
+}
+
+func (s *Service) PrepareContestCorrection(
+	ctx postgres.TxContext,
+	contestID uuid.UUID,
+	current *Log,
+	edit LogCorrection,
+	contestEnd, at time.Time,
+) (*preparedCorrection, error) {
+	if !contestwindow.Unfinished(contestEnd, at) {
+		return nil, errx.NewForbiddenError("contest has ended")
+	}
+	if err := validateDescription(edit.Description); err != nil {
+		return nil, err
+	}
+	if _, err := s.lockMutableLog(ctx, current.ID); err != nil {
+		return nil, err
+	}
+	return &preparedCorrection{contestID: contestID, current: current, edit: edit, at: at}, nil
+}
+
+func (c *preparedCorrection) Input() logscore.Input {
+	return logscore.Input{
+		ActivityID: c.current.Activity.ID, LanguageCode: c.current.LanguageCode,
+		UnitKey: c.edit.UnitKey, Amount: c.edit.Amount, DurationSeconds: c.edit.DurationSeconds, Tags: c.edit.Tags,
+	}
+}
+
+type scoredCorrection struct {
+	contestID uuid.UUID
+	current   *Log
+	corrected Log
+	at        time.Time
+}
+
+func (correction *preparedCorrection) WithScore(scored logscore.Result) (*scoredCorrection, error) {
+	if len(scored.ContestTrackings) != 1 || scored.ContestTrackings[0].ContestID != correction.contestID {
+		return nil, errx.NewInvalidInputError("expected one score for the selected contest_id")
+	}
+	current, edit := correction.current, correction.edit
+	target := scored.ContestTrackings[0]
+	revision, err := CorrectionRevision(
+		target.ContestID, current, edit.ModerationScoreParameters, target.Tracking.Score,
+	)
+	if err != nil {
+		return nil, err
+	}
+	if edit.Revision != revision {
+		return nil, errx.NewConflictError("contest entry preview changed")
+	}
+
+	corrected := *current
+	corrected.Tracking = target.Tracking
+	corrected.Tags = sortedTags(scored.Tags)
+	corrected.Description = edit.Description
+	return &scoredCorrection{target.ContestID, current, corrected, correction.at}, nil
+}
+
+func (s *Service) CorrectContestLog(ctx postgres.TxContext, correction *scoredCorrection) (MutationResult, error) {
+	current, corrected := correction.current, correction.corrected
+	if sameContestLogFields(*current, corrected) &&
+		reflect.DeepEqual(current.Tracking.Amount, corrected.Tracking.Amount) {
+		return MutationResult{}, nil
+	}
+	if err := s.logs.CorrectContestLog(ctx, correction.contestID, corrected, correction.at); err != nil {
+		return MutationResult{}, err
+	}
+	change := contestevent.Change{ContestID: correction.contestID, LogID: current.ID, Type: contestevent.Updated}
+	return MutationResult{Events: []contestevent.Change{change}}, nil
 }

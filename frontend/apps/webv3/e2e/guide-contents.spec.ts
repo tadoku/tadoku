@@ -5,7 +5,8 @@ import { api, expect, hydrated, test, webv3 } from './logging-fixtures'
 test.beforeEach(async ({ page }) => {
   test.skip(!webv3 || !api, 'Set WEBV3_BASE_URL and TADOKU_API_URL')
   await page.setViewportSize({ width: 640, height: 360 })
-  await page.goto('/pages/manual')
+  const response = await page.goto('/pages/manual')
+  expect(response?.status()).toBe(200)
   await hydrated(page)
 })
 

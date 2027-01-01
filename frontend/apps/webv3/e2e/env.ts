@@ -11,6 +11,8 @@ export const env = {
   reader: { email: process.env.E2E_READER_EMAIL, password: process.env.E2E_READER_PASSWORD },
   /** `E2E_SECOND_EMAIL` and `E2E_SECOND_PASSWORD`: Dev Admin in the branch tenant. */
   admin: { email: process.env.E2E_SECOND_EMAIL, password: process.env.E2E_SECOND_PASSWORD },
+  /** A non-admin who can create contests and has contest moderation enabled in this tenant. */
+  organizer: { email: process.env.E2E_ORGANIZER_EMAIL, password: process.env.E2E_ORGANIZER_PASSWORD },
   /** `WEBV3_WEB_URL`: the web host pages belong on, when it is not the Webv3 host without `next.`. */
   webUrl: process.env.WEBV3_WEB_URL,
   /** `PLAYWRIGHT_OUTPUT_DIR`: where reports and screenshots go; a temporary directory outside the tree if unset. */

@@ -46,7 +46,9 @@ branch API.
 Each branch tenant has its own Flipt namespace, `tadoku_<route>` in environment
 `test`, seeded from `k8s/dev/base/flipt/features.yaml`, where every gated flag
 starts off for everyone. Seeding adds Dev Admin and Dev Reader to
-`oauth-apps-access` and only Dev Admin to `contest-moderation-access`.
+`oauth-apps-access`, and Dev Admin and Dev Organizer to `contest-moderation-access`.
+Dev Organizer is a branch-only, non-admin account. Sign in with
+`organizer@example.test` and the Dev Reader fixture password.
 Dev Reader owns a private contest but cannot open the moderation workspace.
 A reseed restores these grants without removing other members. The shared
 namespaces and production don't change. `dev down` deletes the branch namespace.

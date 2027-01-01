@@ -386,7 +386,7 @@ func TestDevelopmentAccountsPreserveBranchChanges(t *testing.T) {
 				var count int
 				err := db.Pool.QueryRow(t.Context(), "select count(*) from accounts where tenant = $1",
 					developmentTenant).Scan(&count)
-				if err != nil || count != 2 {
+				if err != nil || count != 3 {
 					t.Fatalf("missing sibling not initialized: count=%d error=%v", count, err)
 				}
 				_, err = db.Pool.Exec(t.Context(), "delete from users where tenant = $1 and id = $2",
@@ -458,7 +458,7 @@ func TestDevelopmentAccountsConcurrentSeed(t *testing.T) {
 	var count int
 	err := db.Pool.QueryRow(t.Context(), "select count(*) from accounts where tenant = $1",
 		developmentTenant).Scan(&count)
-	if err != nil || count != 2 {
+	if err != nil || count != 3 {
 		t.Fatalf("concurrent seeds: accounts=%d error=%v", count, err)
 	}
 	assertOAuthAppsAccess(t, developmentTenant, true)

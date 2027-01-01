@@ -239,6 +239,8 @@ test_suite() {
     fail "E2E_READER_EMAIL is not a development fixture identity; the public report would record it."
   [[ $E2E_SECOND_EMAIL == "${TADOKU_DEV_ADMIN_EMAIL:-dev@tadoku.app}" ]] ||
     fail "E2E_SECOND_EMAIL is not a development fixture identity; the public report would record it."
+  # The branch tenant provisions this regular member with the reader fixture password.
+  export E2E_ORGANIZER_EMAIL=organizer@example.test E2E_ORGANIZER_PASSWORD="$E2E_READER_PASSWORD"
   set -a
   # shellcheck source=/dev/null
   . "$evidence/route.env"

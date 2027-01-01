@@ -24,10 +24,10 @@ func (app *Application) SeedDevelopmentAccounts(
 	ctx context.Context,
 	key tenant.TestKey,
 	admin identity.DevelopmentAccount,
-	reader identity.DevelopmentAccount,
+	members ...identity.DevelopmentAccount,
 ) error {
 	return app.registry(ctx, key, false, func(ctx postgres.TxContext, _ *queries.Queries) error {
-		fixtures := []identity.DevelopmentAccount{admin, reader}
+		fixtures := append([]identity.DevelopmentAccount{admin}, members...)
 		if err := identity.SeedDevelopmentAccounts(ctx, identity.NewRepository(app.pool), key, fixtures); err != nil {
 			return err
 		}

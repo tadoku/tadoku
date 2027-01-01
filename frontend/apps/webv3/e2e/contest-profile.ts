@@ -79,10 +79,10 @@ export async function createContest(context: BrowserContext, days = 30, title = 
 }
 
 /**
- * A contest Dev Reader owns that is open today. The yearly creation quota counts every contest an account has created,
+ * A contest the signed-in account owns that is open today. The yearly creation quota counts every contest an account has created,
  * so this reuses an open one, such as the seeded contest, and otherwise creates one that stays open for most of a year.
  */
-export async function readerOwnContest(context: BrowserContext): Promise<Contest> {
+export async function ownedContest(context: BrowserContext): Promise<Contest> {
   const query = `page_size=25&page=0&official=false&include_deleted=false&user_id=${await accountId(context)}`
   const { contests } = await apiJson<{ contests: (Contest & { contest_start: string; contest_end: string; registration_end: string })[] }>(
     context.request,

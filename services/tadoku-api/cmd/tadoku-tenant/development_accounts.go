@@ -131,8 +131,14 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 			return identity.SeedCanonicalDevelopmentAccounts(ctx, identity.NewRepository(pool), fixtures)
 		})
 	}
+	organizer := identity.DevelopmentAccount{
+		ID:          uuid.NewSHA1(uuid.NameSpaceURL, []byte(key.String()+"/dev-organizer")),
+		Email:       "organizer@example.test",
+		DisplayName: "Dev Organizer",
+		Password:    readerAccount.Password,
+	}
 	application := tenantlifecycle.NewApplication(pool, nil, nil)
-	if err := application.SeedDevelopmentAccounts(ctx, key, adminAccount, readerAccount); err != nil {
+	if err := application.SeedDevelopmentAccounts(ctx, key, adminAccount, readerAccount, organizer); err != nil {
 		return err
 	}
 	ctx = tenant.WithKey(ctx, key.Key())
@@ -141,8 +147,10 @@ func runDevelopmentAccounts(ctx context.Context, args []string, canonical bool) 
 			return fmt.Errorf("grant oauth-apps to development account %s in %s: %w", id, key, err)
 		}
 	}
-	if _, err := management.SetNamedUserAccess(ctx, contestModerationAccess, adminID, true); err != nil {
-		return fmt.Errorf("grant contest-moderation to development account %s in %s: %w", adminID, key, err)
+	for _, id := range []uuid.UUID{adminID, organizer.ID} {
+		if _, err := management.SetNamedUserAccess(ctx, contestModerationAccess, id, true); err != nil {
+			return fmt.Errorf("grant contest-moderation to development account %s in %s: %w", id, key, err)
+		}
 	}
 	return nil
 }

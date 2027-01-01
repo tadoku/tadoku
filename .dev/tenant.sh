@@ -52,7 +52,7 @@ for attempt in 1 2 3 4; do
   printf '%s\n' "$error" >&2
   case "$error" in
     "grant oauth-apps to development account "*" in $DEV_TENANT: feature access unavailable: update conflicted"|\
-    "grant contest-moderation to development account $1 in $DEV_TENANT: feature access unavailable: update conflicted") ;;
+    "grant contest-moderation to development account "*" in $DEV_TENANT: feature access unavailable: update conflicted") ;;
     *) exit "$status" ;;
   esac
   [ "$attempt" -lt 4 ] || exit "$status"

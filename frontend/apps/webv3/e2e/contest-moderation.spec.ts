@@ -14,6 +14,12 @@ async function openOwnerModeration(owner: Page, contestId: string, role: 'user' 
   await expect(action).toHaveAttribute('href', `/contests/${contestId}/moderation`)
   await expect(owner.getByRole('link', { name: 'Scoring rules' })).toHaveCount(role === 'admin' ? 1 : 0)
   await action.click()
+  const sections = owner.getByRole('navigation', { name: 'Contest sections' })
+  await expect(sections.getByRole('link', { name: 'Leaderboard' })).toHaveAttribute('aria-current', 'page')
+  await expect(sections.getByRole('link')).toHaveCount(2)
+  await owner.getByRole('button', { name: 'Expand sidebar' }).click()
+  await owner.reload()
+  await expect(owner.getByRole('button', { name: 'Collapse sidebar' })).toBeVisible()
   await owner.getByRole('link', { name: 'Back to site' }).click()
   await expect(owner).toHaveURL(board)
 
@@ -27,6 +33,10 @@ async function openOwnerModeration(owner: Page, contestId: string, role: 'user' 
   await expect(owner.getByRole('menuitem', { name: 'Scoring rules' })).toHaveCount(role === 'admin' ? 1 : 0)
   await moderation.click()
   await expect(owner.getByRole('link', { name: 'Back to site' })).toHaveAttribute('href', board)
+  await owner.getByRole('button', { name: 'Open menu', exact: true }).click()
+  await expect(owner.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
+  await sections.getByRole('link', { name: 'Audit log' }).click()
+  await expect(owner.getByRole('region', { name: 'Contest history' })).toBeVisible()
 }
 
 test('a non-admin owner with moderation enabled can moderate without scoring rules', async ({ organizerContext }) => {

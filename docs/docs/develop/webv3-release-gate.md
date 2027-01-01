@@ -47,7 +47,9 @@ A new push can replace the development base while a recheck runs.
 During a recheck each lane reads the deployment every five seconds.
 If it requests a different image digest, the lane stops its browser suite
 and reports the candidate as superseded. A failed read leaves the suite
-running. The final pod check still decides whether the candidate passed.
+running. If the suite fails between polls, the lane reads the deployment
+once more and reports any replacement alongside the suite failure.
+The final pod check still decides whether the candidate passed.
 
 ## Production tag and rollout checks
 

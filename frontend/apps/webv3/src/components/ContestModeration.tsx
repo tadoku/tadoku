@@ -1,15 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouterState } from '@tanstack/react-router'
 import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
 import { Button, EmptyState, Navbar, SkipLink, adminFrame, buttonClassName, PageHeader, Pagination, SectionHeading, Tabbar, type TabbarItem, ToastProvider, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, MagnifyingGlassIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { useState } from 'react'
 import { routeAnnouncerId } from '../lib/arrival'
-import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants } from '../lib/contest-moderation'
+import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { contestBoardQuery } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
-import { contestLanguagesQuery } from '../lib/registration'
 import { stringifySearch } from '../lib/search'
 import { viewerQueryOptions } from '../lib/session'
 import { AccountMenu, LogoutForm } from './AccountMenu'
@@ -18,7 +17,7 @@ import { Avatar } from './Avatar'
 import { Detail, ListDetail } from './ListDetail'
 import { ModerationLog } from './ModerationLog'
 import { ModerationRegistration, type ModerationContest } from './ModerationRegistration'
-import { NotFoundView, PendingView } from './StatusViews'
+import { DelayedPendingView, NotFoundView } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/contests/$id/moderation')
@@ -50,7 +49,7 @@ export function ContestModeration() {
   if (viewer.isError || viewer.data?.status !== 'signed-in' || access.data?.kind === 'not-found' || board.data?.kind === 'none') return <NotFoundView />
   if (access.isError || access.data?.kind === 'unavailable') return <Failed retry={() => void access.refetch()} />
   if (board.isError || board.data?.kind === 'unavailable') return <Failed retry={() => void board.refetch()} />
-  if (!access.data || !board.data) return <PendingView />
+  if (!access.data || !board.data) return <DelayedPendingView />
   const { title, allowed_languages: allowed } = board.data.board.contest
   const languages = allowed?.map(language => language.code) ?? null
   const { minLanguages, maxLanguages } = access.data.data
@@ -82,10 +81,10 @@ export function ContestModeration() {
       </header>
       <p id={routeAnnouncerId} role="status" className="sr-only" />
       <main id="main-content" className={frame.content({ class: 'p-0' })} tabIndex={-1} aria-busy={navigating}>
-        <ToastProvider key={account.userId}>
+        <ToastProvider key={account.userId + id}>
           {audit
             ? <ContestAudit base={base} page={audit} controls={controls} />
-            : <Leaderboard key={id} contest={{ id, title, languages, minLanguages, maxLanguages }} controls={controls} />}
+            : <Leaderboard contest={{ id, title, languages, minLanguages, maxLanguages }} controls={controls} />}
         </ToastProvider>
       </main>
     </div>
@@ -93,10 +92,10 @@ export function ContestModeration() {
 }
 
 function Leaderboard({ contest, controls }: { contest: ModerationContest; controls: React.ReactNode }) {
-  const { q = '', page = 1, participant } = route.useSearch()
-  const base = { contest: contest.id }
-  const filter = { ...base, q: q || undefined }
-  const result = useQuery(moderationParticipants(contest.id, q, page))
+  const { q = '', page: requested = 1, participant } = route.useSearch()
+  const result = useQuery({ ...moderationParticipants(contest.id, q, requested), placeholderData: keepPreviousData })
+  const page = result.data?.page ?? requested
+  const filter = { contest: contest.id, q: result.data?.query || undefined }
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const selected = participant ? data?.participants.find(user => user.user_id === participant) : data?.participants[0]
   const [editing, setEditing] = useState<ModerationParticipant>()
@@ -106,13 +105,13 @@ function Leaderboard({ contest, controls }: { contest: ModerationContest; contro
   if (editing && ((!result.isPending && !editable) || editing.user_id !== (participant ?? selected?.user_id))) setEditing(undefined)
   function edit(user: ModerationParticipant) {
     if (!participant) void navigate({
-      search: previous => ({ ...previous, participant: user.user_id }),
+      search: previous => ({ ...previous, q: filter.q, page, participant: user.user_id }),
       replace: true,
       resetScroll: false,
     })
     setEditing(user)
   }
-  const empty = participant ? 'Participant not on this page' : q ? 'No matching participants' : 'No participants'
+  const empty = participant ? 'Participant not on this page' : filter.q ? 'No matching participants' : 'No participants'
   const list = (
     <section aria-label="Leaderboard" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
       {controls}
@@ -121,7 +120,7 @@ function Leaderboard({ contest, controls }: { contest: ModerationContest; contro
         {data ? <span className="text-metadata text-muted">{data.total_size} total</span> : null}
       </div>
       <ParticipantSearch key={q} query={q} />
-      {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
+      {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
           <ul aria-label="Participants" className="-mx-2 m-0 grid list-none gap-1 p-0">
@@ -182,12 +181,6 @@ function ParticipantSearch({ query }: { query: string }) {
   )
 }
 
-function useLanguageNames() {
-  const languages = useQuery(contestLanguagesQuery()).data
-  const name = (code: string) => languages?.ok ? languages.data.find(item => item.code === code)?.name ?? code : code
-  return { languages: languages?.ok ? languages.data : undefined, languageNames: (codes: string[]) => codes.map(name).join(', ') }
-}
-
 function Participant({ user, selection, contestId, edit }: {
   user: ModerationParticipant; selection: Target; contestId: string; edit?: () => void
 }) {
@@ -218,8 +211,9 @@ function Participant({ user, selection, contestId, edit }: {
 function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
   contestId: string; userId: string; selection: Target; header: React.ReactNode; tabs: TabbarItem[]
 }) {
-  const { logs = 1, log } = route.useSearch()
-  const result = useQuery(moderationLogs(contestId, userId, logs))
+  const { logs: requested = 1, log } = route.useSearch()
+  const result = useQuery(moderationLogs(contestId, userId, requested))
+  const logs = result.data?.page ?? requested
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const selected = data?.logs.find(item => item.id === log)
   const close = href({ ...selection, logs })
@@ -228,7 +222,7 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
       label: 'Log details',
       rows: <ModerationLog key={contestId + selected.id} contestId={contestId} log={selected} close={close} />,
     } : undefined}>
-      {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
+      {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           {data.total_size === 0 ? <EmptyState headingLevel={3} variant="plain" title="No logs in this contest." /> : null}
           <ul aria-label="Contest logs" className="m-0 mb-4 grid list-none divide-y divide-rule-subtle p-0">
@@ -260,10 +254,11 @@ function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
 
-function ContestAudit({ base, page, controls }: { base: Target; page: number; controls: React.ReactNode }) {
+function ContestAudit({ base, page: requested, controls }: { base: Target; page: number; controls: React.ReactNode }) {
   const { event, history } = route.useSearch()
   const contestId = base.contest
-  const result = useQuery(moderationAudit(contestId, page))
+  const result = useQuery(moderationAudit(contestId, requested))
+  const page = result.data?.page ?? requested
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const selected = event ? data?.events.find(item => item.id === event) : data?.events[0]
   const selection = { ...base, audit: page, event: selected?.id }
@@ -271,7 +266,7 @@ function ContestAudit({ base, page, controls }: { base: Target; page: number; co
   const list = (
     <section aria-label="Contest history" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
       {controls}
-      {result.isPending ? <PendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
+      {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />
           {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
@@ -305,7 +300,7 @@ function ContestAudit({ base, page, controls }: { base: Target; page: number; co
           { id: 'history', label: 'Participant history', href: href({ ...selection, history: 1 }), current: Boolean(history) },
         ] : []}>
           {history && selected.subject
-            ? <ParticipantHistory contestId={contestId} userId={selected.subject.id} page={history} selection={selection} />
+            ? <ParticipantHistory key={selected.subject.id} contestId={contestId} userId={selected.subject.id} page={history} selection={selection} />
             : <section aria-label="Audit details"><AuditEntry event={selected} /></section>}
         </Detail>
       ) : data ? <EmptyState headingLevel={1} title={empty} /> : null}
@@ -317,7 +312,7 @@ function ParticipantHistory({ contestId, userId, page, selection }: {
   contestId: string; userId: string; page: number; selection: Target
 }) {
   const result = useQuery(moderationAudit(contestId, page, userId))
-  if (result.isPending) return <PendingView />
+  if (result.isPending) return <DelayedPendingView />
   if (result.isError || result.data.kind !== 'found') return <Failed retry={() => void result.refetch()} />
   const { events, total_size: total } = result.data.data
   if (!total) return <EmptyState headingLevel={2} variant="plain" title="No changes for this participant." />
@@ -326,7 +321,7 @@ function ParticipantHistory({ contestId, userId, page, selection }: {
       <ol aria-label="Participant audit events" className="m-0 grid list-none divide-y divide-rule-subtle p-0">
         {events.map(event => <li key={event.id} className="py-4 first:pt-0"><AuditEntry event={event} /></li>)}
       </ol>
-      <Pages label="Participant audit pages" page={page} total={total} to={history => ({ ...selection, history })} />
+      <Pages label="Participant audit pages" page={result.data.page} total={total} to={history => ({ ...selection, history })} />
     </>
   )
 }

@@ -1,9 +1,9 @@
-import { CancelledError, queryOptions, useQueryClient, type QueryClient, type QueryFunctionContext, type QueryKey } from '@tanstack/react-query'
+import { CancelledError, keepPreviousData, queryOptions, useQuery, useQueryClient, type QueryClient, type QueryFunctionContext, type QueryKey } from '@tanstack/react-query'
 import { createServerFn } from '@tanstack/react-start'
 import { userContestsKey, userLogsKey } from './management-keys'
 import { settleMutation } from './mutation'
 import { pageUnavailable } from './page-status'
-import { registrationChanges } from './registration'
+import { contestLanguagesQuery, registrationChanges } from './registration'
 import type { Content } from './result'
 import { perViewer, viewerQueryOptions } from './session'
 import { z } from './zod'
@@ -64,7 +64,8 @@ const key = ['moderation']
 function closeWorkspace(client: QueryClient, denied?: QueryKey) {
   void client.cancelQueries({ queryKey: key, predicate: query => query.queryKey !== denied })
   client.setQueriesData({ queryKey: key }, { kind: 'not-found' })
-  void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
+  // A navigation may already be checking the viewer alongside the denied request.
+  void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey }, { cancelRefetch: false })
 }
 
 async function checked<T>({ client, queryKey }: QueryFunctionContext, request: Promise<Content<T>>): Promise<Content<T>> {
@@ -73,10 +74,20 @@ async function checked<T>({ client, queryKey }: QueryFunctionContext, request: P
   return result
 }
 
+export function useLanguageNames() {
+  const languages = useQuery(contestLanguagesQuery()).data
+  const name = (code: string) => languages?.ok ? languages.data.find(item => item.code === code)?.name ?? code : code
+  return { languages: languages?.ok ? languages.data : undefined, languageNames: (codes: string[]) => codes.map(name).join(', ') }
+}
+
+// Include the page and filter in each result so links still target the visible rows during a refresh.
 export const moderationParticipants = (contestId: string, query: string, page: number) => queryOptions({
   ...moderation,
   queryKey: [...key, 'participants', contestId, query, page],
-  queryFn: context => checked(context, getParticipants({ data: { contestId, query, page } })),
+  queryFn: async context => ({
+    ...await checked(context, getParticipants({ data: { contestId, query, page } })),
+    query, page,
+  }),
 })
 
 export async function checkModerationAccess(client: QueryClient, contestId: string, cause: 'preload' | 'enter' | 'stay') {
@@ -87,23 +98,32 @@ export async function checkModerationAccess(client: QueryClient, contestId: stri
   if (cause !== 'preload') {
     await Promise.all([session, first].map(({ queryKey }) => client.cancelQueries({ queryKey, exact: true })))
   }
-  const viewer = await client.fetchQuery({ ...session, staleTime })
-  if (viewer.status === 'unavailable') pageUnavailable(client, session)
-  if (viewer.status !== 'signed-in') return viewer.status
-  const access = await client.fetchQuery({ ...first, staleTime }).catch(error => {
+  const readAccess = () => client.fetchQuery({ ...first, staleTime }).catch(error => {
     // A sibling read can close the workspace and cancel this read before it answers.
     const current = client.getQueryData(first.queryKey)
     if (error instanceof CancelledError && current?.kind === 'not-found') return current
     throw error
   })
+  // Within the workspace both reads can start together. Wait for both before exposing a selected log.
+  const [viewer, recheck] = await Promise.all([
+    client.fetchQuery({ ...session, staleTime }),
+    cause === 'stay' ? readAccess() : undefined,
+  ])
+  if (viewer.status === 'unavailable') pageUnavailable(client, session)
+  if (viewer.status !== 'signed-in') return viewer.status
+  const access = recheck ?? await readAccess()
   if (access.kind === 'unavailable') pageUnavailable(client, first)
   return access.kind
 }
 
 export const moderationLogs = (contestId: string, userId: string, page: number) => queryOptions({
   ...moderation,
+  placeholderData: keepPreviousData,
   queryKey: [...key, 'logs', contestId, userId, page],
-  queryFn: context => checked(context, getLogs({ data: { contestId, userId, page } })),
+  queryFn: async context => ({
+    ...await checked(context, getLogs({ data: { contestId, userId, page } })),
+    page,
+  }),
 })
 
 export const moderationOriginal = (contestId: string, userId: string, logId: string) => queryOptions({
@@ -114,8 +134,12 @@ export const moderationOriginal = (contestId: string, userId: string, logId: str
 
 export const moderationAudit = (contestId: string, page: number, userId?: string) => queryOptions({
   ...moderation,
+  placeholderData: keepPreviousData,
   queryKey: [...key, 'audit', contestId, userId, page],
-  queryFn: context => checked(context, getAudit({ data: { contestId, userId, page } })),
+  queryFn: async context => ({
+    ...await checked(context, getAudit({ data: { contestId, userId, page } })),
+    page,
+  }),
 })
 
 export const registrationImpact = (data: RegistrationChange) => queryOptions({

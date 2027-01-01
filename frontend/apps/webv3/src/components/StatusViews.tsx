@@ -62,3 +62,8 @@ export function PendingView() {
     </div>
   )
 }
+
+/** Use the navbar's loading delay for in-page reads that often finish in a single round trip. */
+export function DelayedPendingView() {
+  return <div className="transition-opacity delay-loading starting:opacity-0"><PendingView /></div>
+}

@@ -6,13 +6,18 @@ import { apiJson, score } from './standings'
 import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
 
-async function holdParticipantRefresh(page: Page) {
+async function holdParticipants(page: Page, action: () => Promise<unknown>, query = '') {
   const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getParticipants')
   let hold: (route: Route) => void
   const pending = new Promise<Route>(resolve => { hold = resolve })
-  await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`)), route => hold(route), { times: 1 })
-  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
-  const request = await pending
+  await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`))
+    && Boolean(url.searchParams.get('payload')?.includes(query)), route => hold(route), { times: 1 })
+  await action()
+  return pending
+}
+
+async function holdParticipantRefresh(page: Page) {
+  const request = await holdParticipants(page, () => page.evaluate(() => window.dispatchEvent(new Event('visibilitychange'))))
   const response = await request.fetch()
   expect(response.status()).toBe(200)
   return { request, response }
@@ -88,12 +93,17 @@ test('contest moderation follows the selected reader and closes on loss of flag 
   await expect(page.getByRole('combobox', { name: 'Switch contest' })).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Admin sections' })).toHaveCount(0)
   const search = page.getByRole('searchbox', { name: 'Participant name' })
-  await search.fill(reader.name)
-  await search.press('Enter')
   const participants = page.getByRole('list', { name: 'Participants' })
+  await expect(participants.getByRole('link')).toHaveCount(2)
+  const entry = page.getByRole('link', { name: /A chapter at the lake/ })
+  await expect(entry).toBeVisible()
+  await search.fill(reader.name)
+  const request = await holdParticipants(page, () => search.press('Enter'), reader.name)
+  await expect(participants.getByRole('link')).toHaveCount(2)
+  await expect(entry).toBeVisible()
+  await request.continue()
   await expect(participants.getByRole('link')).toHaveCount(1)
   await participants.getByRole('link', { name: new RegExp(reader.name) }).press('Enter')
-  const entry = page.getByRole('link', { name: /A chapter at the lake/ })
   await entry.press('Enter')
   const details = page.getByRole('complementary', { name: 'Log details' })
   await expect(details).toContainText(log.language.name)

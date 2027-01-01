@@ -7,7 +7,7 @@ import { moderationOriginal } from '../lib/contest-moderation'
 import { formatTracking, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { InspectorAction, InspectorRow } from './ListDetail'
 import { LogDescription } from './LogDescription'
-import { PendingView } from './StatusViews'
+import { DelayedPendingView } from './StatusViews'
 import { AppLink } from './router-link'
 
 const route = getRouteApi('/contests/$id/moderation')
@@ -42,7 +42,7 @@ export function ModerationLog({ contestId, log, close }: { contestId: string; lo
 
 function OriginalLog({ contestId, log }: { contestId: string; log: ImmersionLog }) {
   const result = useQuery(moderationOriginal(contestId, log.user_id, log.id))
-  if (result.isPending) return <PendingView />
+  if (result.isPending) return <DelayedPendingView />
   if (result.isError || result.data.kind !== 'found') return (
     <InspectorRow label="Profile log">
       Couldn’t load the original log.

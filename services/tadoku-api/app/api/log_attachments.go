@@ -130,7 +130,7 @@ func (a *Application) DetachContestLog(ctx context.Context, contestID, logID uui
 	if err != nil {
 		return err
 	}
-	if err := a.requireOwnerOrAdmin(ctx, contest.OwnerUserID); err != nil {
+	if err := a.requireContestModerator(ctx, contest); err != nil {
 		return err
 	}
 	log, err := a.logs.FindLog(ctx, logID)

@@ -10,6 +10,7 @@ import (
 	"github.com/tadoku/tadoku/services/tadoku-api/features/logs"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/scoring"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
+	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/featureflags"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/identity"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/paging"
@@ -31,7 +32,52 @@ func (a *Application) ModerationContestList(
 		return nil, err
 	}
 
-	return a.contests.ListContests(ctx, contests.ListParameters{Official: official, Page: page}, nil, true)
+	admin, err := a.roles.IsAdmin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	params := contests.ListParameters{Official: official, Page: page}
+	if !admin {
+		if official {
+			return &ContestList{}, nil
+		}
+		actor, err := identity.RequireActorID(ctx)
+		if err != nil {
+			return nil, err
+		}
+		params.UserID = &actor
+	}
+	return a.contests.ListContests(ctx, params, params.UserID, admin)
+}
+
+func (a *Application) requireContestModerator(ctx context.Context, contest *ContestView) error {
+	if contest.Official {
+		return a.roles.RequireAdmin(ctx)
+	}
+	return a.requireOwnerOrAdmin(ctx, contest.OwnerUserID)
+}
+
+// After flag admission, hide contests outside the caller's scope just like missing contests.
+func (a *Application) moderationContest(ctx context.Context, id uuid.UUID) (*ContestView, error) {
+	contest, err := a.contests.FindContestByID(ctx, id, false)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.requireContestModerator(ctx, contest); err != nil {
+		if errx.KindOf(err) == errx.Forbidden {
+			return nil, contests.ErrContestNotFound
+		}
+		return nil, err
+	}
+	return contest, nil
+}
+
+func (a *Application) requireModerationParticipant(ctx context.Context, contestID, userID uuid.UUID) error {
+	if _, err := a.moderationContest(ctx, contestID); err != nil {
+		return err
+	}
+	_, err := a.contests.FindRegistration(ctx, userID, contestID)
+	return err
 }
 
 type ParticipantListParameters = contests.ParticipantListParameters
@@ -42,6 +88,9 @@ func (a *Application) ModerationParticipantList(
 	params ParticipantListParameters,
 ) (*ParticipantList, error) {
 	if err := a.AdmitContestModeration(ctx); err != nil {
+		return nil, err
+	}
+	if _, err := a.moderationContest(ctx, params.ContestID); err != nil {
 		return nil, err
 	}
 	return a.contests.ListModerationParticipants(ctx, params)
@@ -55,6 +104,9 @@ func (a *Application) ModerationRegistrationPreview(
 	params ContestRegistrationUpsertParameters,
 ) (RegistrationImpact, error) {
 	if err := a.AdmitContestModeration(ctx); err != nil {
+		return RegistrationImpact{}, err
+	}
+	if _, err := a.moderationContest(ctx, params.ContestID); err != nil {
 		return RegistrationImpact{}, err
 	}
 	change, err := a.prepareContestRegistration(ctx, userID, params)
@@ -79,6 +131,9 @@ func (a *Application) ModerationRegistrationUpdate(
 	}
 
 	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
+		if _, err := a.moderationContest(ctx, params.ContestID); err != nil {
+			return err
+		}
 		if err := a.profile.LockUser(ctx, userID); err != nil {
 			return err
 		}
@@ -118,7 +173,7 @@ func (a *Application) ModerationParticipantLogs(
 	if err := a.AdmitContestModeration(ctx); err != nil {
 		return nil, err
 	}
-	if err := a.contests.RequireModerationParticipant(ctx, contestID, userID); err != nil {
+	if err := a.requireModerationParticipant(ctx, contestID, userID); err != nil {
 		return nil, err
 	}
 	return a.logs.ListContestLogs(ctx, ContestLogsParameters{ContestID: contestID, UserID: &userID, Page: page})
@@ -128,7 +183,7 @@ func (a *Application) ModerationOriginalLog(ctx context.Context, contestID, user
 	if err := a.AdmitContestModeration(ctx); err != nil {
 		return nil, err
 	}
-	if err := a.contests.RequireModerationParticipant(ctx, contestID, userID); err != nil {
+	if err := a.requireModerationParticipant(ctx, contestID, userID); err != nil {
 		return nil, err
 	}
 	return a.logs.FindOriginalContestLog(ctx, contestID, userID, logID)
@@ -149,7 +204,7 @@ func (a *Application) ModerationScorePreview(
 	if err := a.AdmitContestModeration(ctx); err != nil {
 		return ModerationScore{}, err
 	}
-	if err := a.contests.RequireModerationParticipant(ctx, contestID, userID); err != nil {
+	if err := a.requireModerationParticipant(ctx, contestID, userID); err != nil {
 		return ModerationScore{}, err
 	}
 	log, err := a.logs.FindParticipantEntry(ctx, contestID, userID, logID)
@@ -185,11 +240,8 @@ func (a *Application) ModerationLogCorrection(
 	}
 
 	return postgres.RunInTransaction(ctx, a.db, func(ctx postgres.TxContext) error {
-		contest, err := a.contests.FindContestByID(ctx, contestID, false)
+		contest, err := a.moderationContest(ctx, contestID)
 		if err != nil {
-			return err
-		}
-		if err := a.requireOwnerOrAdmin(ctx, contest.OwnerUserID); err != nil {
 			return err
 		}
 		if err := a.profile.LockUser(ctx, userID); err != nil {
@@ -246,7 +298,7 @@ func (a *Application) ModerationContestAudit(
 	if err := a.AdmitContestModeration(ctx); err != nil {
 		return nil, err
 	}
-	if err := a.contests.RequireExistingContest(ctx, params.ContestID); err != nil {
+	if _, err := a.moderationContest(ctx, params.ContestID); err != nil {
 		return nil, err
 	}
 	return a.audit.ListContestEvents(ctx, params)

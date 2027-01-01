@@ -99,7 +99,7 @@ func TestModerationContestList(t *testing.T) {
 	accounts := moderationAccounts(t, dir)
 
 	primary, other := newFixtureScenario(t), newFixtureScenario(t)
-	seed := tenantSeed{}
+	seed := tenantSeed{relationships: []string{"testdata/ScenarioIsolation/relationships.json"}}
 	other.seed(t, primaryRole, seed)
 	seed.finalize = []string{
 		filepath.Join(dir, "finalize.sql"),
@@ -277,17 +277,7 @@ func TestModerationCorrection(t *testing.T) {
 		},
 	})
 
-	send := func(as member, method, path, body string, want int) string {
-		t.Helper()
-		req := httptest.NewRequest(method, path, strings.NewReader(body))
-		req.Header.Set("Content-Type", "application/json")
-		got := s.serve(t, primaryRole, as, req)
-		if got.Code != want {
-			t.Fatalf("%s %s as %s got %d %s, want %d", method, path, as, got.Code, got.Body, want)
-		}
-		return got.Body.String()
-	}
-
+	send := moderationRequests(t, s)
 	impl := implementation{name: "tadoku-api", handler: api.handler}
 	s.useIDs(impl.uuidReader())
 	send(admin, http.MethodPut, entry, "{}", http.StatusNotFound)
@@ -311,7 +301,7 @@ func TestModerationCorrection(t *testing.T) {
 	const page = selected + "?page_size=1"
 	const body = "{" + tracking + `,"description":"Contest note",` +
 		`"revision":"b37950f00ae09f253f69acdd50045d2d64a23fbafc0961e085a9694514f5b8c7"}`
-	send(user2, http.MethodPut, entry, body, http.StatusForbidden)
+	send(user2, http.MethodPut, entry, body, http.StatusNotFound)
 	send(admin, http.MethodPut, strings.Replace(entry, participant, other, 1), body, http.StatusNotFound)
 	send(user, http.MethodPut, entry, strings.Replace(body, `[" Bonus "]`, `[null]`, 1), http.StatusBadRequest)
 	send(user, http.MethodPut, entry, strings.Replace(body, `"amount":10`, `"amount":20`, 1), http.StatusConflict)

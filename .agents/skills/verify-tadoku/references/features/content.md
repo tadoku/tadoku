@@ -24,11 +24,12 @@
   render as content.
 - In the Guide's Ebooks example, check that こころ has `lang="ja"` and
   the surrounding paragraph still inherits English.
-- Before a live edit on the Guide, start a Playwright trace in a fresh anonymous
-  Chromium context at 768 × 1024 with HTTP/2 disabled. Record the status and
-  `X-Dev-Backend` of `/pages/manual`. Confirm the overlay returned 200 and the
-  **Open menu** button attached. On failure, save the trace before closing
-  the context so you can check module requests and browser errors.
+- Before a live edit on the Guide, use a fresh anonymous Chromium context
+  at 768 × 1024 with HTTP/2 disabled. The suite's login fixtures disable traces,
+  so call `await context.tracing.start({ snapshots: true })` before navigating
+  to `/pages/manual`. Record the document status and `X-Dev-Backend`. Confirm the
+  overlay returned 200 and the **Open menu** button attached. On failure, call
+  `await context.tracing.stop({ path: 'guide.zip' })` before closing the context.
 - At 640 × 360 on the Guide, scroll into the article, open **On this page**
   and Tab through it. Every link and its focus outline should come into view.
   At 300 px wide, the summary should clear the wrapped header. In print

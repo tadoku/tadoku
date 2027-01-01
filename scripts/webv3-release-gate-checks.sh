@@ -71,6 +71,12 @@ run_browser_tests() {
     return
   fi
 
+  # Defer interruption across the fork until we know the monitor's process group.
+  local interrupted=''
+  trap 'interrupted=TERM' TERM
+  trap 'interrupted=INT' INT
+  trap 'interrupted=HUP' HUP
+
   # Give the monitor its own process group so its sleep or kubectl stops
   # with it. GNU timeout forwards TERM to the entire browser process group.
   set -m
@@ -80,6 +86,7 @@ run_browser_tests() {
   trap 'stop_recheck_monitor "$monitor"; kill -INT "$BASHPID"' INT
   trap 'stop_recheck_monitor "$monitor"; kill -HUP "$BASHPID"' HUP
   set +m
+  [[ -z $interrupted ]] || kill -s "$interrupted" "$BASHPID"
   (cd "$root/frontend" && PLAYWRIGHT_OUTPUT_DIR="$evidence/playwright" exec "${command[@]}") &
   suite=$!
   wait -n -p first "$suite" "$monitor" || status=$?

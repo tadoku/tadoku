@@ -37,7 +37,7 @@ class Site(BaseHTTPRequestHandler):
                 return
             self.send_response(503 if case == 'gap' and checks == 5 else 200)
             self.end_headers()
-            self.wfile.write(b'ok\n')
+            self.wfile.write(b'o\x00k\n' if case == 'health-nul' and checks == 5 else b'ok\n')
         elif self.path.startswith('/admin/contests?log='):
             if case == 'disconnect' and checks == 3:
                 return
@@ -52,7 +52,7 @@ class Site(BaseHTTPRequestHandler):
 
 with HTTPServer(('127.0.0.1', 0), Site) as site:
     threading.Thread(target=site.serve_forever, daemon=True).start()
-    for case in ('disconnect', 'binary', 'gap', 'stale', 'wrong', 'missing'):
+    for case in ('disconnect', 'binary', 'health-nul', 'gap', 'stale', 'wrong', 'missing'):
         checks = 0
         result = subprocess.run(['scripts/webv3-release-gate.sh', 'serving', os.environ['image']],
             env=dict(os.environ, GATE_PROD_URL=f'http://127.0.0.1:{site.server_port}',
@@ -64,6 +64,8 @@ with HTTPServer(('127.0.0.1', 0), Site) as site:
             assert paths == ['/webv3-release.txt', '/healthz', '/admin/contests'], result.stderr
         elif case == 'binary':
             assert result.returncode == 0 and checks == 11 and not result.stderr, (checks, result)
+        elif case == 'health-nul':
+            assert result.returncode == 0 and checks == 14 and not result.stderr, (checks, result)
         elif case == 'gap':
             assert result.returncode == 0 and checks >= 14 and '::warning::' in result.stdout, (checks, result)
         elif case == 'missing':

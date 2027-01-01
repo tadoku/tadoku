@@ -11,6 +11,7 @@ test('a registration confirmation disappears when the viewer loses access', asyn
   await submitLog(readerContext, contest.id, 'Morning radio')
   const page = await adminContext.newPage()
   await openModeration(page, contest.id)
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Update registration' }).click()
   await replaceJapaneseWithSpanish(page)
   const confirmation = page.getByText(`Registration updated for ${reader.name}`)
@@ -164,6 +165,10 @@ test('an admin reviews a changed withdrawal before updating a registration', asy
   await edit.click()
   await expect(page.getByRole('button', { name: 'Remove Spanish' })).toBeVisible()
   await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(history).toBeVisible()
+  await page.goBack()
+  await expect(page.getByText('No logs in this contest.')).toBeVisible()
+  await page.goForward()
   await expect(history).toBeVisible()
 
   await edit.click()

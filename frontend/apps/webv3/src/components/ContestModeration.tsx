@@ -18,6 +18,12 @@ import { ModerationRegistration, type ModerationContest } from './ModerationRegi
 import { DelayedPendingView, NotFoundView } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    fromModerationParticipant?: boolean
+  }
+}
+
 const route = getRouteApi('/contests/$id/moderation')
 type Target = ReturnType<typeof route.useSearch> & { contest: string }
 const href = ({ contest, ...search }: Target) => `/contests/${contest}/moderation${stringifySearch(search)}`
@@ -89,6 +95,7 @@ function Leaderboard({ contest }: { contest: ModerationContest }) {
   function edit(user: ModerationParticipant) {
     void navigate({
       search: previous => ({ ...previous, q: filter.q, page, participant: user.user_id, registration: page }),
+      state: { fromModerationParticipant: participant === user.user_id },
       resetScroll: false,
     })
   }

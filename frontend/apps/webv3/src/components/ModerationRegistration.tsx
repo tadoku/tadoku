@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import type { ImmersionLanguage, ModerationParticipant, ModerationRegistrationPreviewResponse } from 'api-client'
 import { Button, EmptyState, Flash, formFooter, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
 import { useId, useRef, useState } from 'react'
@@ -19,23 +19,27 @@ export function ModerationRegistration({ contest, participant, query, page }: {
   contest: ModerationContest; participant: string; query: string; page: number
 }) {
   const navigate = route.useNavigate()
-  const close = () => void navigate({
-    search: previous => ({ ...previous, registration: undefined }), replace: true, resetScroll: false,
-  })
+  const { history } = useRouter()
+  function close() {
+    // Only pop when the previous entry already selects this participant.
+    if (history.location.state.fromModerationParticipant) return history.back()
+    void navigate({ search: previous => ({ ...previous, page, registration: undefined }), replace: true, resetScroll: false })
+  }
   const languages = useQuery(contestLanguagesQuery())
   const result = useQuery({ ...moderationParticipants(contest.id, query, page), refetchOnMount: false })
   const data = result.data?.kind === 'found' ? result.data.data : undefined
   const user = data?.participants.find(row => row.user_id === participant)
-  // A score change can move the participant off this page during a conflict refresh.
-  const [original, setOriginal] = useState(user)
-  if (user && !original) setOriginal(user)
+  // Keep the draft mounted if a refresh fails or moves the participant to another page.
+  const editable = data?.registration_changes_open ? user : undefined
+  const [original, setOriginal] = useState(editable)
+  if (editable && !original) setOriginal(editable)
   if (result.isPending || languages.isPending) return <DelayedPendingView />
-  if (result.isError || !data || !languages.data?.ok) return (
+  if (!languages.data?.ok || (!data && !original) || result.data?.kind === 'not-found') return (
     <EmptyState headingLevel={1} title="Couldn’t load registration"
       actions={<Button onClick={() => void (languages.data?.ok ? result.refetch() : languages.refetch())}>Try again</Button>} />
   )
   const target = user ?? original
-  if (!target || !data.registration_changes_open) return (
+  if (!target || data?.registration_changes_open === false) return (
     <EmptyState headingLevel={1} title={target ? 'Registration closed' : 'Participant not on this page'}
       actions={<Button onClick={close}>Back to leaderboard</Button>} />
   )
@@ -59,11 +63,10 @@ function RegistrationForm({ contest, user, languages, close }: {
     onSubmit: async () => {
       if (!impact) return
       const result = await update({ ...change, revision: impact.revision })
-      // A late save must not navigate away from a different participant or session.
-      if (!save.current) return
       if (result.ok) {
         toast.add({ title: `Registration updated for ${user.display_name}`, variant: 'success' })
-        close()
+        // A late save must not navigate away from a different participant.
+        if (save.current) close()
       } else if (result.reason === 'blocked') {
         setFailure({ message: 'This registration can’t be changed. Nothing was saved.', blocked: true })
       } else if (result.reason === 'conflict') {

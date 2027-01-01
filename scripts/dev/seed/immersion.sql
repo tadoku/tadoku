@@ -223,9 +223,9 @@ set
   updated_at = now()
 where logs.user_id is distinct from excluded.user_id;
 
-insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select v.tenant::text, v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
 from (values
   (
   :'tenant',

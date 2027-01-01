@@ -30,7 +30,6 @@ with field as (
     n,
     uuid_generate_v5('00000000-0000-4000-8000-000000000401'::uuid, :'tenant' || '/user/' || n) as user_id,
     uuid_generate_v5('00000000-0000-4000-8000-000000000402'::uuid, :'tenant' || '/registration/' || n) as registration_id,
-    uuid_generate_v5('00000000-0000-4000-8000-000000000403'::uuid, :'tenant' || '/log/' || n) as log_id,
     uuid_generate_v5('00000000-0000-4000-8000-000000000101'::uuid, :'tenant') as contest_id
   from generate_series(1, 60) as n
 ), field_users as (
@@ -49,21 +48,26 @@ with field as (
   select :'tenant', registration_id, contest_id, user_id, array['jpn']::varchar(10)[], now(), now()
   from field
   on conflict (tenant, user_id, contest_id) do nothing
-), field_logs as (
-  insert into logs (
-    tenant, id, user_id, language_code, log_activity_id, unit_key, "description", amount, modifier, computed_score,
-    eligible_official_leaderboard, duration_seconds, created_at, updated_at
-  )
-  select :'tenant', log_id, user_id, 'jpn', 1, 'pages', 'Seeded field reading', 1000 + n, 1, 1000 + n, true, null, now(), now()
-  from field
-  on conflict (tenant, id) do nothing
 )
+insert into logs (
+  tenant, id, user_id, language_code, log_activity_id, unit_key, "description", amount, modifier, computed_score,
+  eligible_official_leaderboard, duration_seconds, created_at, updated_at
+)
+select :'tenant', uuid_generate_v5('00000000-0000-4000-8000-000000000403'::uuid, :'tenant' || '/log/' || n),
+  user_id, 'jpn', 1, 'pages', 'Seeded field reading', 1000 + n, 1, 1000 + n, true, null, now(), now()
+from field
+on conflict (tenant, id) do nothing;
+
 insert into contest_logs (
   tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score,
-  user_id, language_code, log_activity_id, tags
+  user_id, language_code, log_activity_id, tags, log_created_at
 )
-select :'tenant', contest_id, log_id, 'pages', 1000 + n, 1, null, 1000 + n, user_id, 'jpn', 1, '{}'
-from field
+select :'tenant', uuid_generate_v5('00000000-0000-4000-8000-000000000101'::uuid, :'tenant'),
+  logs.id, 'pages', 1000 + n, 1, null, 1000 + n,
+  uuid_generate_v5('00000000-0000-4000-8000-000000000401'::uuid, :'tenant' || '/user/' || n), 'jpn', 1, '{}', logs.created_at
+from generate_series(1, 60) as field(n)
+join logs on logs.tenant = :'tenant'
+  and logs.id = uuid_generate_v5('00000000-0000-4000-8000-000000000403'::uuid, :'tenant' || '/log/' || n)
 on conflict (tenant, contest_id, log_id) do nothing;
 
 commit;
@@ -116,9 +120,9 @@ values (
 )
 on conflict (tenant, id) do nothing;
 
-insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at)
+insert into contest_logs (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score, user_id, language_code, log_activity_id, tags, log_deleted_at, log_created_at)
 select v.tenant::text, v.contest_id::uuid, v.log_id::uuid, v.unit_key::text, v.amount::real, v.modifier::real, v.duration_seconds::integer, v.computed_score::real,
-  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at
+  logs.user_id, logs.language_code, logs.log_activity_id, logs.tags, logs.deleted_at, logs.created_at
 from (values
   (:'tenant', :'finished_contest_id'::uuid, :'finished_log_id'::uuid, 'pages', 10, 1, null, 10)
 ) as v (tenant, contest_id, log_id, unit_key, amount, modifier, duration_seconds, computed_score)

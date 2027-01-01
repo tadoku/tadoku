@@ -324,16 +324,12 @@ export async function storedLearner(browser: Browser, spendLogin: boolean, key =
 }
 
 /**
- * Accounts for journeys, within the identity API's budget of ten logins per account in 15 minutes. On a branch without
- * its own API, a registration past the tenth in 15 minutes waits for the window to end.
- * - `readerContext`, `organizerContext` and `adminContext` hold shared fixture sessions. Never log them out.
- * - `learner` is a new account per test, signed in, for journeys that write as an untouched account.
- * - `newcomer` is one untouched account per worker, signed in, for journeys that only read a new account's pages.
- *   Never write as it.
- * - `returningLearner` is a stored, signed-in account reused across tests and runs, for journeys that only need a young
- *   account and whose writes are safe to repeat.
- * - `loginLearner` is that stored account's credentials, for journeys that sign in, out or switch accounts through
- *   authv2. Each test that takes it may sign in once.
+ * See Webv3 testing for login and registration limits.
+ * - `readerContext`, `organizerContext` and `adminContext` share stored sessions. Never log them out.
+ * - `learner` is new for each test. Use it for writes that need an untouched account.
+ * - `newcomer` is new per worker, for reads only.
+ * - `returningLearner` is a young account reused across runs for repeatable writes.
+ * - `loginLearner` gives its credentials for one authv2 login per test.
  */
 export const test = base.extend<{
   readerContext: BrowserContext

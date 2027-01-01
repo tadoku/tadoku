@@ -4,7 +4,10 @@ exports_files(["pg_query_go.bazel.patch"])
 
 go_library(
     name = "migrationsafety",
-    srcs = ["check.go"],
+    srcs = [
+        "check.go",
+        "locks.go",
+    ],
     importpath = "github.com/tadoku/tadoku/tools/ci/migrationsafety",
     visibility = ["//visibility:public"],
     deps = [
@@ -15,6 +18,9 @@ go_library(
 
 go_test(
     name = "migrationsafety_test",
-    srcs = ["check_test.go"],
+    srcs = [
+        "check_test.go",
+        "locks_test.go",
+    ],
     embed = [":migrationsafety"],
 )

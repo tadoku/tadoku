@@ -92,6 +92,10 @@ type Finding struct {
 // db-object-approved pull request label are approved only in the migration that created them.
 // queries are the application's SQL statements, to find dropped names still in use.
 func Check(file, sql string, queries []Query) ([]Finding, error) {
+	return checkWithState(file, sql, queries, &lockState{})
+}
+
+func checkWithState(file, sql string, queries []Query, state *lockState) ([]Finding, error) {
 	parsed, err := pg_query.Parse(sql)
 	if err != nil {
 		return nil, fmt.Errorf("parse migration: %w", err)
@@ -117,6 +121,19 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 			findings = append(findings, Finding{Rule: rule, Line: line, Message: message})
 		}
 		stmt := raw.Stmt
+		updateTransactionState(stmt, state)
+		if takesTableLock(stmt) && !state.hasLockTimeout() {
+			add("missing-lock-timeout",
+				"table-locking statement without SET lock_timeout can queue reads and writes indefinitely")
+		}
+		if state.holdingAlterLock && isBackfillStatement(stmt) {
+			add("backfill-under-lock",
+				"running a backfill after ALTER TABLE in the same transaction "+
+					"holds the table lock for the whole backfill")
+		}
+		if acquiresAlterTableLock(stmt) {
+			state.holdingAlterLock = true
+		}
 		inUse := func(table, column string) {
 			for _, query := range queries {
 				if query.Names[table] && (column == "" || query.Names[column]) {
@@ -210,7 +227,7 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 		})
 		for _, arg := range stmt.GetDoStmt().GetArgs() {
 			if option := arg.GetDefElem(); option.GetDefname() == "as" {
-				inner, err := checkBlock(file, option.GetArg().GetString_().GetSval(), queries)
+				inner, err := checkBlock(file, option.GetArg().GetString_().GetSval(), queries, state)
 				if err != nil {
 					add("unparsed-block", fmt.Sprintf("cannot parse the DO block: %v", err))
 				}
@@ -240,7 +257,7 @@ func Check(file, sql string, queries []Query) ([]Finding, error) {
 
 // checkBlock parses the PL/pgSQL body of a DO block, which the SQL parser keeps as a string, and checks
 // every statement and expression in it like a migration statement. Dynamic SQL cannot be checked.
-func checkBlock(file, body string, queries []Query) ([]Finding, error) {
+func checkBlock(file, body string, queries []Query, state *lockState) ([]Finding, error) {
 	const tag = "$tadoku_do$"
 	if strings.Contains(body, tag) {
 		return nil, fmt.Errorf("body contains %s", tag)
@@ -255,12 +272,23 @@ func checkBlock(file, body string, queries []Query) ([]Finding, error) {
 		return nil, err
 	}
 	var findings []Finding
-	var visit func(node any) error
-	visit = func(node any) error {
+	var visit func(node any, s *lockState) error
+	visitBranch := func(child any, s *lockState) error {
+		if child == nil {
+			return nil
+		}
+		branch := s.clone()
+		if err := visit(child, branch); err != nil {
+			return err
+		}
+		s.mergeBranch(branch)
+		return nil
+	}
+	visit = func(node any, s *lockState) error {
 		switch node := node.(type) {
 		case []any:
 			for _, child := range node {
-				if err := visit(child); err != nil {
+				if err := visit(child, s); err != nil {
 					return err
 				}
 			}
@@ -268,6 +296,89 @@ func checkBlock(file, body string, queries []Query) ([]Finding, error) {
 			for _, key := range slices.Sorted(maps.Keys(node)) {
 				child := node[key]
 				switch key {
+				case "PLpgSQL_stmt_commit":
+					s.commitTransaction()
+				case "PLpgSQL_stmt_rollback":
+					s.rollbackTransaction()
+				case "PLpgSQL_stmt_block":
+					block, _ := child.(map[string]any)
+					preBody := s.clone()
+					if err := visit(block["body"], s); err != nil {
+						return err
+					}
+					if block["exceptions"] != nil {
+						exc := preBody.clone()
+						if err := visit(block["exceptions"], exc); err != nil {
+							return err
+						}
+						s.mergeBranch(exc)
+					}
+					continue
+				case "PLpgSQL_stmt_if":
+					ifStmt, _ := child.(map[string]any)
+					pre := s.clone()
+					for _, part := range []any{ifStmt["cond"], ifStmt["then_body"], ifStmt["else_body"]} {
+						if part == nil {
+							continue
+						}
+						branch := pre.clone()
+						if err := visit(part, branch); err != nil {
+							return err
+						}
+						s.mergeBranch(branch)
+					}
+					if elsifs, _ := ifStmt["elsif_list"].([]any); len(elsifs) > 0 {
+						for _, elsif := range elsifs {
+							branch := pre.clone()
+							if err := visit(elsif, branch); err != nil {
+								return err
+							}
+							s.mergeBranch(branch)
+						}
+					}
+					continue
+				case "PLpgSQL_stmt_case":
+					caseStmt, _ := child.(map[string]any)
+					pre := s.clone()
+					for _, part := range []any{caseStmt["t_expr"], caseStmt["else_stmts"]} {
+						if part == nil {
+							continue
+						}
+						branch := pre.clone()
+						if err := visit(part, branch); err != nil {
+							return err
+						}
+						s.mergeBranch(branch)
+					}
+					if whens, _ := caseStmt["case_when_list"].([]any); len(whens) > 0 {
+						for _, when := range whens {
+							branch := pre.clone()
+							if err := visit(when, branch); err != nil {
+								return err
+							}
+							s.mergeBranch(branch)
+						}
+					}
+					continue
+				case "PLpgSQL_exception_block":
+					excBlock, _ := child.(map[string]any)
+					pre := s.clone()
+					if handlers, _ := excBlock["exc_list"].([]any); len(handlers) > 0 {
+						for _, handler := range handlers {
+							branch := pre.clone()
+							if err := visit(handler, branch); err != nil {
+								return err
+							}
+							s.mergeBranch(branch)
+						}
+					}
+					continue
+				case "PLpgSQL_stmt_loop", "PLpgSQL_stmt_while", "PLpgSQL_stmt_fori",
+					"PLpgSQL_stmt_fors", "PLpgSQL_stmt_forc", "PLpgSQL_stmt_foreach_a":
+					if err := visitBranch(child, s); err != nil {
+						return err
+					}
+					continue
 				case "PLpgSQL_stmt_dynexecute", "PLpgSQL_stmt_dynfors", "dynquery":
 					findings = append(findings, Finding{Rule: "dynamic-sql", Message: "a DO block runs dynamic " +
 						"SQL, which this check cannot read; write the statements directly"})
@@ -280,20 +391,20 @@ func checkBlock(file, body string, queries []Query) ([]Finding, error) {
 						}
 						query = "select " + query
 					}
-					inner, err := Check(file, query, queries)
+					inner, err := checkWithState(file, query, queries, s)
 					if err != nil {
 						return err
 					}
 					findings = append(findings, inner...)
 				}
-				if err := visit(child); err != nil {
+				if err := visit(child, s); err != nil {
 					return err
 				}
 			}
 		}
 		return nil
 	}
-	return findings, visit(tree)
+	return findings, visit(tree, state)
 }
 
 func checkAlter(cmd *pg_query.AlterTableCmd, add func(string, string)) {

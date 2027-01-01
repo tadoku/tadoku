@@ -49,9 +49,7 @@ apps/webv3/src/components/CodeEditor.tsx no-non-null-assertion container.current
 apps/webv3/src/components/CodeEditor.tsx no-non-null-assertion current!
 apps/webv3/src/components/ContestProfileFilters.tsx consistent-type-assertions value as ActivitySlug
 apps/webv3/src/components/ContestRegistration.tsx no-non-null-assertion contest.allowed_languages!
-apps/webv3/src/components/LogForm.tsx consistent-type-assertions (() => {}) as (timeCleared: boolean) => void
 apps/webv3/src/components/LogForm.tsx consistent-type-assertions [] as Option[]
-apps/webv3/src/components/LogForm.tsx consistent-type-assertions {} as LogOptions
 apps/webv3/src/components/LogForm.tsx consistent-type-assertions {} as LogOptions
 apps/webv3/src/components/RuleSetForm.tsx consistent-type-assertions (() => {}) as (to: number) => void
 apps/webv3/src/components/RuleSetForm.tsx consistent-type-assertions {} as ImmersionLogConfigurationOptions

@@ -128,7 +128,7 @@ export async function draftOwnerCookie(viewerId: string, { admin = false } = {})
   return { ok: true, data: cookie }
 }
 
-function measureBody(measure: NewLog['measure']) {
+export function measureBody(measure: NewLog['measure']) {
   return measure.kind === 'amount'
     ? { amount: measure.amount, unit_key: measure.unitKey, duration_seconds: measure.seconds }
     : { duration_seconds: measure.seconds }

@@ -116,6 +116,13 @@ administrators get neither of those two.
   new tab. Close it and check the contest entry is still selected and unchanged.
   Switch to Dev Reader in another tab. Opening a cached log must show the
   not-found page without revealing its details.
+  As Dev Admin, open a reader’s log in two tabs. Choose **Edit contest log**.
+  Change the amount and unit, check the contest score, then save. The new
+  values should survive a reload. Check that the reader’s profile and a
+  second contest still show the original. Change the amount in the older
+  tab and try to save. The editor should refuse the stale draft and offer
+  to reload. On a timed entry, cancel once, then save with the description
+  cleared. See `frontend/apps/webv3/e2e/moderation-correction.spec.ts`.
   As Dev Admin, choose **Update registration**.
   Check that the address includes the participant and `registration` (the
   leaderboard page the editor opened from). Back returns to the participant,

@@ -20,6 +20,7 @@ export const Route = createFileRoute('/contests/$id/moderation')({
     registration: page,
     logs: page,
     log: id,
+    editLog: z.literal(true).optional().catch(undefined),
     audit: page,
     event: id,
     history: page,

@@ -1,5 +1,5 @@
 import {
-  moderationContestAudit, moderationOriginalLog, moderationParticipantList, moderationParticipantLogs,
+  moderationContestAudit, moderationParticipantList, moderationParticipantLogs,
   moderationRegistrationPreview, moderationRegistrationUpdate, zImmersionErrorResponse, zModerationRegistrationPreviewQuery,
 } from 'api-client'
 import { moderationPageSize, type RegistrationChange } from './contest-moderation'
@@ -30,13 +30,6 @@ export function readLogs({ contestId, userId, page }: { contestId: string; userI
     ...sessionRequest('moderationParticipantLogs', sessionCookie()),
     path: { contestId, userId },
     query: paging(page),
-  }))
-}
-
-export function readOriginalLog(path: { contestId: string; userId: string; logId: string }) {
-  return read(moderationOriginalLog({
-    ...sessionRequest('moderationOriginalLog', sessionCookie()),
-    path,
   }))
 }
 

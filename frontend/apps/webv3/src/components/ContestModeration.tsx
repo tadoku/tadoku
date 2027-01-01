@@ -206,7 +206,7 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs }: {
   return (
     <Detail label="Participant" header={header} tabs={tabs} inspector={selected ? {
       label: 'Log details',
-      rows: <ModerationLog key={contestId + selected.id} contestId={contestId} log={selected} close={close} />,
+      rows: <ModerationLog key={contestId + selected.id} log={selected} close={close} />,
     } : undefined}>
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>

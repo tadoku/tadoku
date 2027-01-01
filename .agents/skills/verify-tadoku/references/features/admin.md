@@ -112,6 +112,8 @@ administrators get neither of those two.
   As Dev Admin, hold a participant search response and check that the current
   rows and logs stay visible until the results arrive. Open a log from the
   list. The inspector should use that entry after both access checks finish.
+  Choose **View original**. The current profile log opens at `/logs/<id>` in a
+  new tab. Close it and check the contest entry is still selected and unchanged.
   Switch to Dev Reader in another tab. Opening a cached log must show the
   not-found page without revealing its details.
   As Dev Admin, open **Users → Logs** for a participant, then use browser

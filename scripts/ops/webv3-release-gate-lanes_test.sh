@@ -48,7 +48,7 @@ started() {
   [[ -z ${AFTER_POLL:-} || -f $STUB/polled ]] &&
     (($(find "$STUB" -maxdepth 1 -name 'started.*' | wc -l) >= $(<"$STUB/expected-runs")))
 }
-for _ in {1..100}; do started && break; /bin/sleep 0.05; done
+for _ in {1..100}; do started && break; /bin/sleep 0.1; done
 started || exit 3
 if [[ -n ${REPLACE_WITH:-} ]]; then
   trap 'touch "$STUB/stopped.$lane"; exit 1' TERM

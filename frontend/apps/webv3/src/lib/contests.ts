@@ -108,9 +108,9 @@ export const canCreateContestQuery = () => queryOptions({
   retry: false,
 })
 
-export const canModerateContestQuery = (contestId: string, ownerId: string | undefined) => queryOptions({
-  queryKey: ['can-moderate-contest', contestId, ownerId],
-  queryFn: ownerId ? () => getCanModerateContest({ data: { contestId, ownerId } }) : skipToken,
+export const canModerateContestQuery = (contestId: string, accountId: string | undefined) => queryOptions({
+  queryKey: ['can-moderate-contest', contestId, accountId],
+  queryFn: accountId ? () => getCanModerateContest({ data: { contestId, ownerId: accountId } }) : skipToken,
   gcTime: 0,
   retry: false,
 })

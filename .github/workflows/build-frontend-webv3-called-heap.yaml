@@ -33,13 +33,9 @@ jobs:
         run: |
           docker pull "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE"
           docker tag "ghcr.io/tadoku/tadoku/frontend-webv3@$CANDIDATE" webv3:ci
-      - if: env.CANDIDATE == ''
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
+      # The hosted runner's containerd image store lets the default builder use the GitHub Actions cache.
+      - uses: ./.github/actions/docker-hub-mirror
+        if: env.CANDIDATE == ''
       - name: Build webv3 image
         if: env.CANDIDATE == ''
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

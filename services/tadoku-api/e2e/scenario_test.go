@@ -236,7 +236,7 @@ func scenarioLifecycle(t testing.TB) *tenantlifecycle.Application {
 	}
 	return tenantlifecycle.NewApplication(
 		api.db.Pool,
-		leaderboard.NewCache(leaderboardValkey.client, time.Second),
+		leaderboard.NewCache(leaderboardValkey.client, testValkeyTimeout),
 		management,
 	)
 }

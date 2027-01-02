@@ -59,6 +59,7 @@ var gravatar *gravatarFixture
 var emailRendering *emailrender.Renderer
 
 const callbackToken = "test-oathkeeper-callback-token"
+const testValkeyTimeout = 5 * time.Second
 
 func TestMain(m *testing.M) {
 	flag.Parse()
@@ -166,7 +167,7 @@ func newTestAPI(ctx context.Context) (_ *suite, err error) {
 		}
 	}()
 	registry := prometheus.NewRegistry()
-	leaderboardService := newLeaderboardService(db.AppPool, leaderboardValkey.client, time.Second, registry)
+	leaderboardService := newLeaderboardService(db.AppPool, leaderboardValkey.client, testValkeyTimeout, registry)
 	handler, profileService, err := newTestRouterWithLeaderboardService(
 		ctx,
 		db.AppPool,
@@ -197,7 +198,15 @@ func newTestRouterWithLogger(
 	logger *slog.Logger,
 	options ...routerOption,
 ) (*transport.Router, *featureprofile.Service, error) {
-	return newTestRouterWithLeaderboard(ctx, pool, auditPool, logger, leaderboardValkey.client, time.Second, options...)
+	return newTestRouterWithLeaderboard(
+		ctx,
+		pool,
+		auditPool,
+		logger,
+		leaderboardValkey.client,
+		testValkeyTimeout,
+		options...,
+	)
 }
 
 func newTestRouterWithLeaderboard(
@@ -210,6 +219,9 @@ func newTestRouterWithLeaderboard(
 	options ...routerOption,
 ) (*transport.Router, *featureprofile.Service, error) {
 	leaderboardService := newLeaderboardService(pool, valkeyClient, valkeyTimeout, prometheus.NewRegistry())
+	allOptions := append([]routerOption{func(endpoints *routerEndpoints) {
+		endpoints.valkeyTimeout = valkeyTimeout
+	}}, options...)
 	return newTestRouterWithLeaderboardService(
 		ctx,
 		pool,
@@ -217,7 +229,7 @@ func newTestRouterWithLeaderboard(
 		logger,
 		leaderboardService,
 		tenant.Deployment{},
-		options...,
+		allOptions...,
 	)
 }
 
@@ -236,6 +248,7 @@ func newTestRouterWithLeaderboardService(
 		jwks:           authenticationJWKS.URL,
 		identityValkey: leaderboardValkey.client,
 		avatarValkey:   leaderboardValkey.client,
+		valkeyTimeout:  testValkeyTimeout,
 	}
 	for _, option := range options {
 		option(&endpoints)
@@ -272,7 +285,7 @@ func newTestRouterWithLeaderboardService(
 	profileService := featureprofile.NewService(profileRepository, identities)
 	avatars := featureprofile.NewAvatars(
 		identities,
-		featureprofile.NewAvatarCache(endpoints.avatarValkey, time.Second),
+		featureprofile.NewAvatarCache(endpoints.avatarValkey, endpoints.valkeyTimeout),
 		featureprofile.NewGravatar(gravatar.server.URL, &http.Client{Timeout: gravatarTimeout}),
 	)
 	featureFlagsService := featureflags.NewEvaluator(flipt, nil)
@@ -281,7 +294,7 @@ func newTestRouterWithLeaderboardService(
 	identityRepository := identity.NewRepository(pool)
 	identityService := identity.NewService(
 		identityRepository,
-		identity.NewThrottle(endpoints.identityValkey, time.Second),
+		identity.NewThrottle(endpoints.identityValkey, endpoints.valkeyTimeout),
 		"tadoku.lab",
 		logger,
 	)
@@ -292,7 +305,7 @@ func newTestRouterWithLeaderboardService(
 	}
 	oauthService := oauth.NewService(
 		oauth.NewRepository(pool),
-		oauth.NewThrottle(endpoints.identityValkey, time.Second),
+		oauth.NewThrottle(endpoints.identityValkey, endpoints.valkeyTimeout),
 	)
 	application := apiapp.New(apiapp.Dependencies{
 		Tokens:           tokens.NewService(tokens.NewRepository(pool), production),

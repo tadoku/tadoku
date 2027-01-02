@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	valkeygo "github.com/valkey-io/valkey-go"
 
@@ -329,20 +330,22 @@ func TestIdentityRecoveryAdmissionFailsClosed(t *testing.T) {
 	}
 	stalled := &stalledRecoveryValkey{Client: leaderboardValkey.client}
 	cases := []struct {
-		name   string
-		client valkeygo.Client
-		cancel bool
-		status int
+		name    string
+		client  valkeygo.Client
+		timeout time.Duration
+		cancel  bool
+		status  int
 	}{
-		{"unavailable", closed, false, http.StatusServiceUnavailable},
-		{"timeout", stalled, false, http.StatusGatewayTimeout},
-		{"cancelled", stalled, true, 499},
+		{"unavailable", closed, testValkeyTimeout, false, http.StatusServiceUnavailable},
+		{"timeout", stalled, 50 * time.Millisecond, false, http.StatusGatewayTimeout},
+		{"cancelled", stalled, testValkeyTimeout, true, 499},
 	}
 
 	for _, tc := range cases {
-		handler, _, err := newTestRouterWithLogger(
+		handler, _, err := newTestRouterWithLeaderboard(
 			t.Context(), api.db.AppPool, api.db.AppPool,
-			slog.New(slog.NewTextHandler(io.Discard, nil)), withIdentityValkey(tc.client),
+			slog.New(slog.NewTextHandler(io.Discard, nil)),
+			leaderboardValkey.client, tc.timeout, withIdentityValkey(tc.client),
 		)
 		if err != nil {
 			t.Fatal(err)

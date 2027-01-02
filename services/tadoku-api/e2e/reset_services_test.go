@@ -1,8 +1,6 @@
 package e2e_test
 
 import (
-	"time"
-
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/identity"
 	featureprofile "github.com/tadoku/tadoku/services/tadoku-api/features/profile"
@@ -21,7 +19,7 @@ func (s *suite) resetServices() {
 		*s.leaderboard = *newLeaderboardService(
 			s.db.AppPool,
 			leaderboardValkey.client,
-			time.Second,
+			testValkeyTimeout,
 			prometheus.NewRegistry(),
 		)
 	}

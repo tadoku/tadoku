@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/tenant"
@@ -84,7 +83,7 @@ func TestLeaderboardReadsCountEachOutcomeOnce(t *testing.T) {
 				client = test.valkey(t)
 			}
 			registry := prometheus.NewRegistry()
-			service := newLeaderboardService(api.db.AppPool, client, time.Second, registry)
+			service := newLeaderboardService(api.db.AppPool, client, testValkeyTimeout, registry)
 			handler, _, err := newTestRouterWithLeaderboardService(
 				t.Context(),
 				api.db.AppPool,
@@ -191,7 +190,7 @@ func rebuildDeniedValkey(t *testing.T) valkeygo.Client {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), testValkeyTimeout)
 		defer cancel()
 		if err := admin.Do(ctx, admin.B().AclDeluser().Username(username).Build()).Error(); err != nil {
 			t.Errorf("delete test Valkey user: %v", err)

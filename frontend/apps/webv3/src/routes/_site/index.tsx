@@ -2,10 +2,15 @@ import { createFileRoute } from '@tanstack/react-router'
 import { HomePage } from '../../components/HomePage'
 import { earlierActivityQuery, gettingGoingClearedQuery, homeBoardQuery, memberDashboardQueries, nextContestQuery } from '../../lib/home'
 import { contestEntryQuery, latestBoardQuery } from '../../lib/leaderboard'
+import { parseActivityDays, type ActivityDays } from '../../lib/recent-activity'
 import { registrationQuery } from '../../lib/registration'
 import { viewerQueryOptions } from '../../lib/session'
 
 export const Route = createFileRoute('/_site/')({
+  validateSearch: (search: Record<string, unknown>): { days?: ActivityDays } => {
+    const days = parseActivityDays(search.days)
+    return days === undefined ? {} : { days }
+  },
   head: () => ({
     meta: [
       { title: 'Tadoku' },

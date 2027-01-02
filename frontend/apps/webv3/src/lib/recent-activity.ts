@@ -1,4 +1,5 @@
 const dayMs = 86_400_000
+const isoDate = /^\d{4}-\d{2}-\d{2}$/
 
 const daysBefore = (date: string, count: number) => new Date(Date.parse(`${date}T00:00:00Z`) - count * dayMs).toISOString().slice(0, 10)
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / dayMs)
@@ -8,6 +9,22 @@ export const firstPossibleLogYear = (createdAt: string) => new Date(Date.parse(c
 
 /** How many weeks the signed-in home's activity map shows. */
 export const activityWeeks = 13
+
+/** Search parameter selecting the activity-by-day drawer, optionally centered on an ISO date. */
+export type ActivityDays = string | true | undefined
+
+export function parseActivityDays(value: unknown): ActivityDays {
+  if (value === true) return true
+  if (typeof value !== 'string' || !isoDate.test(value)) return undefined
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== value ? undefined : value
+}
+
+/** The Monday starting the `weeks`-week window that ends with `today`'s week, matching `RecentHeatmap`. */
+export function recentActivityStart(today: string, weeks = activityWeeks) {
+  const weekday = (new Date(Date.parse(`${today}T00:00:00Z`)).getUTCDay() + 6) % 7
+  return daysBefore(today, weekday + (weeks - 1) * 7)
+}
 
 function currentStreak(scores: ReadonlyMap<string, number>, today: string) {
   let date = (scores.get(today) ?? 0) > 0 ? today : daysBefore(today, 1)

@@ -1,4 +1,4 @@
-import { calleeName, initializer } from './ast.mjs'
+import { calleeName, isFunction, unwrap } from './ast.mjs'
 import { adminCodeSplit, importOwners, markdownPlugins, noModuleUrls, noRawApiCall, ownedNames } from './boundaries.mjs'
 import { noClockInRender, queryKeys, serverFnMiddleware, settleMutation } from './data.mjs'
 
@@ -52,26 +52,155 @@ export default {
     'no-local-page': {
       meta: {type: 'problem', schema: []},
       create(context) {
-        // Only inspect what selects the page, leaving state inside each view alone.
-        function local(node) {
-          if (node.type === 'Identifier') {
-            const init = initializer(context, node)
-            return init?.type === 'CallExpression' && calleeName(init) === 'useState'
-          }
-          if (node.type === 'UnaryExpression') return local(node.argument)
-          if (node.type === 'MemberExpression') return local(node.object)
-          if (node.type === 'CallExpression' && calleeName(node) === 'Boolean') return node.arguments.some(local)
-          if (node.type === 'LogicalExpression' || node.type === 'BinaryExpression') return local(node.left) || local(node.right)
+        const message = 'Select this view with a route or search parameter so Back, Forward and reload work.'
+        const jsxName = node => node?.type === 'JSXIdentifier'
+          ? node.name
+          : node?.type === 'JSXMemberExpression' ? `${jsxName(node.object)}.${jsxName(node.property)}` : undefined
+        const hasJsx = node => {
+          const inner = unwrap(node)
+          if (!inner) return false
+          if (inner.type === 'JSXElement' || inner.type === 'JSXFragment') return true
+          if (inner.type === 'ConditionalExpression') return hasJsx(inner.consequent) || hasJsx(inner.alternate)
+          if (inner.type === 'LogicalExpression') return hasJsx(inner.right)
           return false
         }
+        // Only inspect what selects the page, leaving state inside each view alone.
+        function local(node, seen = new Set()) {
+          const inner = unwrap(node)
+          if (!inner) return false
+          if (inner.type === 'CallExpression') {
+            const name = calleeName(inner)
+            if (name === 'useState' || name === 'useReducer') return true
+            if (name === 'Boolean') return inner.arguments.some(arg => local(arg, seen))
+            return false
+          }
+          if (inner.type === 'Identifier') {
+            for (let scope = context.sourceCode.getScope(inner); scope; scope = scope.upper) {
+              const variable = scope.set.get(inner.name)
+              if (!variable?.defs.length) continue
+              const def = variable.defs[0].node
+              if (def.type !== 'VariableDeclarator' || seen.has(def)) return false
+              seen.add(def)
+              if (def.init && local(def.init, seen)) return true
+              return variable.references.some(ref => ref.writeExpr && local(ref.writeExpr, seen))
+            }
+            return false
+          }
+          if (inner.type === 'UnaryExpression') return local(inner.argument, seen)
+          if (inner.type === 'MemberExpression') return local(inner.object, seen)
+          if (inner.type === 'ChainExpression') return local(inner.expression, seen)
+          if (inner.type === 'LogicalExpression' || inner.type === 'BinaryExpression') {
+            return local(inner.left, seen) || local(inner.right, seen)
+          }
+          if (inner.type === 'ConditionalExpression') {
+            return local(inner.test, seen) || local(inner.consequent, seen) || local(inner.alternate, seen)
+          }
+          return false
+        }
+        const reported = new Set()
+        const reportControl = node => {
+          if (node && !reported.has(node)) {
+            reported.add(node)
+            context.report({node, message})
+          }
+        }
+        const components = new Map()
+        const detailRoots = []
+        const registerComponent = (id, fn) => {
+          if (id?.type === 'Identifier' && /^[A-Z]/.test(id.name) && isFunction(fn)) components.set(id.name, fn)
+        }
+        const walk = (node, visit, stopAtFunction = false) => {
+          if (!node || typeof node !== 'object') return
+          if (stopAtFunction && isFunction(node)) return
+          if (visit(node) === false) return
+          for (const key of context.sourceCode.visitorKeys[node.type] ?? []) {
+            const value = node[key]
+            if (Array.isArray(value)) {
+              for (const child of value) walk(child, visit, stopAtFunction)
+            } else {
+              walk(value, visit, stopAtFunction)
+            }
+          }
+        }
+        const collectJsxComponents = (nodes, queue) => {
+          for (const root of nodes) {
+            walk(root, node => {
+              if (node.type === 'JSXOpeningElement' && node.name.type === 'JSXIdentifier' && components.has(node.name.name)) {
+                queue.push(components.get(node.name.name))
+              }
+            })
+          }
+        }
+        const checkReturnedExpr = (expr, ifTests, queue) => {
+          const inner = unwrap(expr)
+          if (!inner || !hasJsx(inner)) return
+          if (inner.type === 'ConditionalExpression' && local(inner.test)) {
+            reportControl(inner.test)
+          } else if (inner.type === 'LogicalExpression' && local(inner.left)) {
+            reportControl(inner.left)
+          } else {
+            for (const test of ifTests) if (local(test)) reportControl(test)
+            if (inner.type === 'JSXElement' && ['Detail', 'AdminDetail'].includes(jsxName(inner.openingElement.name))) {
+              for (const child of inner.children) {
+                if (child.type !== 'JSXExpressionContainer') continue
+                const control = child.expression.type === 'ConditionalExpression' ? child.expression.test : child.expression
+                if (local(control)) reportControl(control)
+              }
+            }
+          }
+          collectJsxComponents([inner], queue)
+        }
         return {
+          FunctionDeclaration(node) { registerComponent(node.id, node) },
+          VariableDeclarator(node) { registerComponent(node.id, unwrap(node.init)) },
+          JSXElement(node) {
+            if (['ListDetail', 'AdminListDetail'].includes(jsxName(node.openingElement.name))) detailRoots.push(node)
+          },
           JSXExpressionContainer({parent, expression}) {
+            const parentName = parent.type === 'JSXAttribute'
+              ? jsxName(parent.parent.name)
+              : parent.type === 'JSXElement' ? jsxName(parent.openingElement.name) : undefined
             const open = parent.type === 'JSXAttribute' && parent.name.name === 'open'
-              && ['ListDetail', 'Panel', 'Drawer', 'Modal'].includes(parent.parent.name.name)
-            const detail = parent.type === 'JSXElement' && parent.openingElement.name.name === 'ListDetail'
+              && ['ListDetail', 'AdminListDetail', 'Panel', 'Drawer'].includes(parentName)
+            const tabs = parent.type === 'JSXAttribute' && parent.name.name === 'value'
+              && parentName === 'Tabs.Root'
+            const detail = parent.type === 'JSXElement' && ['ListDetail', 'AdminListDetail'].includes(parentName)
             const control = expression.type === 'ConditionalExpression' ? expression.test : expression
-            if ((open || detail) && local(control)) {
-              context.report({node: control, message: 'Select this view with a route or search parameter so Back, Forward and reload work.'})
+            if ((open || tabs || detail) && local(control)) reportControl(control)
+          },
+          'Program:exit'() {
+            const queue = []
+            const visited = new Set()
+            for (const root of detailRoots) collectJsxComponents(root.children, queue)
+            while (queue.length) {
+              const fn = queue.shift()
+              if (!fn || visited.has(fn)) continue
+              visited.add(fn)
+              if (fn.body.type !== 'BlockStatement') {
+                checkReturnedExpr(fn.body, [], queue)
+                continue
+              }
+              const visitBlock = (node, ifTests) => {
+                if (!node || typeof node !== 'object' || isFunction(node)) return
+                if (node.type === 'ReturnStatement') {
+                  checkReturnedExpr(node.argument, ifTests, queue)
+                  return
+                }
+                if (node.type === 'IfStatement') {
+                  visitBlock(node.consequent, [...ifTests, node.test])
+                  visitBlock(node.alternate, ifTests)
+                  return
+                }
+                for (const key of context.sourceCode.visitorKeys[node.type] ?? []) {
+                  const value = node[key]
+                  if (Array.isArray(value)) {
+                    for (const child of value) visitBlock(child, ifTests)
+                  } else {
+                    visitBlock(value, ifTests)
+                  }
+                }
+              }
+              visitBlock(fn.body, [])
             }
           },
         }

@@ -324,7 +324,7 @@
       }
     },
     {
-      "files": ["apps/webv3/src/components/*Moderation*.tsx", "apps/webv3/src/routes/**/moderation*.tsx"],
+      "files": ["apps/webv3/src/**/*.tsx"],
       "rules": { "tadoku/no-local-page": "error" }
     },
     {

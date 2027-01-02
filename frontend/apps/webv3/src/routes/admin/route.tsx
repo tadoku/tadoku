@@ -49,5 +49,5 @@ function AdminLayout() {
   const { data: viewer, isError } = useQuery({ ...viewerQueryOptions(), refetchOnWindowFocus: 'always' })
   // A failed refresh keeps the last answer cached, so it closes the page too rather than trusting that answer.
   if (isError || viewer?.status !== 'signed-in' || viewer.role !== 'admin') return <AppShell><NotFoundView /></AppShell>
-  return <AdminShell><Outlet /></AdminShell>
+  return <AdminShell key={viewer.userId}><Outlet /></AdminShell>
 }

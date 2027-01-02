@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
+import { Outlet, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { Button, buttonClassName, cn, EmptyState, Pagination, usePaperForm, useStore } from 'paper-ui'
 import { ChevronDownIcon, PlusIcon, iconClassName } from 'paper-ui/icons'
 import { useId, useState, type ReactNode } from 'react'
@@ -75,6 +75,7 @@ function DocumentList({ kind, namespace, page, path, open }: {
 }) {
   const { label, plural } = contentKinds[kind]
   const headingId = useId()
+  const currentSearch = useSearch({ strict: false })
   const list = useQuery(contentListQuery(kind, namespace, page))
   const pages = list.data?.ok ? Math.ceil(list.data.data.total / contentPageSize) : 0
   // Statuses compare against the server's time at the read, so a refetch after a write shows its outcome.
@@ -120,7 +121,7 @@ function DocumentList({ kind, namespace, page, path, open }: {
               label={`${label} pages`}
               totalPages={pages}
               currentPage={page}
-              getHref={target => `${path}${stringifySearch({ page: target })}`}
+              getHref={target => `${path}${stringifySearch({ ...currentSearch, page: target })}`}
               renderLink={renderLink}
               classNames={{ list: 'flex-wrap' }}
             />

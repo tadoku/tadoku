@@ -59,7 +59,7 @@ export function HomePage() {
         {member
           ? (
             <div className="min-w-0">
-              <MemberActivity viewer={member} year={year} />
+              <MemberActivity key={member.userId} viewer={member} year={year} />
             </div>
           )
           : (

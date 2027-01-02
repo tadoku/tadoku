@@ -8,7 +8,10 @@ import {
   type ContentItem,
   type ContentKind,
   type ContentSave,
+  type ContentWriteResult,
 } from '../lib/admin-content'
+import { adminRefused } from './admin-refused'
+import type { PublicationChange } from './AdminContentPublishing'
 
 /** The editor form's fields for a saved document, or empty ones for a new document. */
 export const contentFields = (item?: ContentItem) => ({
@@ -28,6 +31,25 @@ interface ContentForm {
 
 /** Why a write didn't start: another one was still pending. */
 export const writePending = 'Another change is still being saved. Try again once it finishes.'
+
+type Refusal = Extract<ContentWriteResult<unknown>, { ok: false }>['reason']
+
+export function saveFailure(reason: Refusal, label: string, slug: string) {
+  const document = label.toLowerCase()
+  switch (reason) {
+    case 'conflict': return { slug, message: `Another ${document} in this namespace already uses this slug.` }
+    case 'rejected': return 'The API rejected these fields. Check the slug, title and content.'
+    case 'not-found': return `This ${document} no longer exists.`
+    case 'forbidden': return adminRefused
+    case 'unavailable':
+      return 'Couldn’t reach the API. Your changes are still here.'
+  }
+}
+
+export const changeFailure = (publishedAt: PublicationChange) =>
+  publishedAt === null ? 'It couldn’t be made a draft. Try again.'
+    : publishedAt === 'now' ? 'It couldn’t be published. Try again.'
+    : 'It couldn’t be scheduled. Try again.'
 
 /**
  * The document behind an editor's form, as last read or written. `edited` names the fields whose values differ from

@@ -11,11 +11,13 @@ for (const map of ['recent', 'annual']) {
     })
     expect(log.ok()).toBe(true)
     const { created_at } = await log.json() as { created_at: string }
-    const href = `/profile/${learner.id}/updates/1?date=${created_at.slice(0, 10)}`
+    const dayDate = created_at.slice(0, 10)
+    const href = `/profile/${learner.id}/updates/1?date=${dayDate}`
     await page.context().addCookies(await learner.context.cookies())
     // A new account cannot backdate logs to clear the home checklist.
     await page.context().addCookies([{ name: `home_cleared_${learner.id}`, value: '1', url: webv3 }])
-    await page.goto(map === 'recent' ? '/' : `/profile/${learner.id}/statistics`)
+    const startPath = map === 'recent' ? '/' : `/profile/${learner.id}/statistics`
+    await page.goto(startPath)
     await hydrated(page)
     const chart = page.getByRole('group', { name: /^Daily activity for / })
     const cell = chart.getByRole('link')
@@ -25,19 +27,56 @@ for (const map of ['recent', 'annual']) {
     await cell.tap()
     const drawer = page.getByRole('dialog', { name: 'Activity by day' })
     await expect(drawer).toBeVisible()
+    await expect(page).toHaveURL(url => url.searchParams.get('days') === dayDate)
     const day = drawer.getByRole('link')
     await expect(day).toHaveAttribute('href', href)
     const box = await day.boundingBox()
     expect(box?.height).toBeGreaterThanOrEqual(44)
     expect(box?.width).toBeGreaterThanOrEqual(44)
     await page.screenshot({ path: testInfo.outputPath('days.png'), animations: 'disabled' })
+    await page.goBack()
+    await expect(drawer).toBeHidden()
+    await expect(page).toHaveURL(url => !url.searchParams.has('days'))
+    await page.goForward()
+    await expect(drawer).toBeVisible()
+    await expect(page).toHaveURL(url => url.searchParams.get('days') === dayDate)
+    await page.reload()
+    await hydrated(page)
+    await expect(drawer).toBeVisible()
+    await expect(drawer.getByRole('link')).toHaveAttribute('href', href)
     await drawer.getByRole('button', { name: 'Close' }).tap()
     await expect(drawer).toBeHidden()
+    await expect(page).toHaveURL(url => !url.searchParams.has('days'))
     await chart.tap()
+    await expect(drawer).toBeVisible()
     await day.tap()
     await expect(page).toHaveURL(href)
   })
 }
+
+test('changing accounts on home drops the previous learner’s activity drawer', async ({ page, learner, newcomer }) => {
+  const log = await learner.context.request.post(`${api}/immersion/logs`, {
+    data: { language_code: 'jpn', activity_id: 1, unit_key: 'pages', amount: 12, tags: [] },
+  })
+  expect(log.ok()).toBe(true)
+  const { created_at } = await log.json() as { created_at: string }
+  const dayDate = created_at.slice(0, 10)
+  await page.context().addCookies(await learner.context.cookies())
+  await page.context().addCookies([{ name: `home_cleared_${learner.id}`, value: '1', url: webv3 }])
+  await page.clock.install()
+  await page.goto(`/?days=${dayDate}`)
+  await hydrated(page)
+  const drawer = page.getByRole('dialog', { name: 'Activity by day' })
+  await expect(drawer.getByRole('link')).toHaveAttribute('href', `/profile/${learner.id}/updates/1?date=${dayDate}`)
+
+  await page.context().clearCookies({ name: /^tadoku_session/ })
+  await page.context().addCookies(await newcomer.context.cookies())
+  await page.clock.fastForward(31_000)
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  await expect(page.getByRole('link', { name: 'Your profile' })).toHaveAttribute('href', `/profile/${newcomer.id}/statistics`, { timeout: 15_000 })
+  await expect(drawer).toBeHidden()
+  await expect(page.getByRole('group', { name: /^Daily activity for / })).toHaveCount(0)
+})
 
 test('a tap between weeks opens near the gap and refreshing keeps the scrolled day in place', async ({ page, newcomer }, testInfo) => {
   test.setTimeout(150_000)

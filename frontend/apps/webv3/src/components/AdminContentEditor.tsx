@@ -13,13 +13,12 @@ import {
   type ContentItem,
   type ContentKind,
   type ContentVersionDetail,
-  type ContentWriteResult,
 } from '../lib/admin-content'
 import { stringifySearch } from '../lib/search'
 import { adminRefused } from './admin-refused'
-import { AdminContentBody } from './AdminContentBody'
+import { AdminContentPreview } from './AdminContentBody'
 import { AdminContentDelete } from './AdminContentDelete'
-import { contentFields, UnsavedChangesPrompt, useSavedContent, writePending } from './AdminContentDraft'
+import { changeFailure, contentFields, saveFailure, UnsavedChangesPrompt, useSavedContent, writePending } from './AdminContentDraft'
 import { AdminContentPublishing, type PublicationChange, type SaveIntent } from './AdminContentPublishing'
 import { AdminContentVersions } from './AdminContentVersions'
 import { AdminDetail } from './AdminListDetail'
@@ -31,25 +30,6 @@ const CodeEditor = lazy(loadCodeEditor)
 
 /** From this width the editor shows the preview beside what is written instead of on its own tab. */
 const splitWidth = 900
-
-type Refusal = Extract<ContentWriteResult<unknown>, { ok: false }>['reason']
-
-function saveFailure(reason: Refusal, label: string, slug: string) {
-  const document = label.toLowerCase()
-  switch (reason) {
-    case 'conflict': return { slug, message: `Another ${document} in this namespace already uses this slug.` }
-    case 'rejected': return 'The API rejected these fields. Check the slug, title and content.'
-    case 'not-found': return `This ${document} no longer exists.`
-    case 'forbidden': return adminRefused
-    case 'unavailable':
-      return 'Couldn’t reach the API. Your changes are still here.'
-  }
-}
-
-const changeFailure = (publishedAt: PublicationChange) =>
-  publishedAt === null ? 'It couldn’t be made a draft. Try again.'
-    : publishedAt === 'now' ? 'It couldn’t be published. Try again.'
-    : 'It couldn’t be scheduled. Try again.'
 
 /** Whether the element is at least `width` wide, measured before paint and again whenever it resizes. */
 function useWiderThan(element: RefObject<HTMLElement | null>, width: number) {
@@ -78,14 +58,20 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
   const formatName = format === 'html' ? 'HTML' : 'Markdown'
   const navigate = useNavigate()
   const listPage = useSearch({ strict: false, select: search => search.page })
+  const urlTab = useSearch({ strict: false, select: search => search.tab })
   const saveContent = useSaveContent()
   const formId = useId()
-  const previewId = useId()
   const surface = useRef<HTMLDivElement>(null)
+  const [pendingFocus, setPendingFocus] = useState<'title' | 'body' | null>(null)
   const split = useWiderThan(surface, splitWidth)
-  const [tab, setTab] = useState<'write' | 'preview' | 'versions'>('write')
+  const tab: 'write' | 'preview' | 'versions' = urlTab === 'versions' && item ? 'versions' : urlTab === 'preview' ? 'preview' : 'write'
   // A wide editor shows the preview with what is written, so its tab is Write's.
   const shown = split && tab === 'preview' ? 'write' : tab
+  const navigateView = (next: { tab?: 'preview' | 'versions' }) => {
+    const base = item ? contentHref.item(kind, namespace, item.id) : contentHref.create(kind, namespace)
+    const search = stringifySearch({ ...(listPage ? { page: listPage } : {}), ...next })
+    return navigate({ href: `${base}${search}`, resetScroll: false })
+  }
   // A new document has no publication time, so its clock is never read.
   const readClock = useLoaderClock(now ?? 0)
   const [clock, setClock] = useState(now ?? 0)
@@ -167,10 +153,16 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
       const body = formApi.getFieldMeta('body')?.errors.length
       flushSync(() => {
         if (formApi.getFieldMeta('slug')?.errors.length) setEditingSlug(true)
-        if (title || body) setTab('write')
       })
-      // Paper's form focuses an invalid input after this; CodeMirror's content isn't one.
-      if (!title && body) document.getElementById(formId)?.querySelector<HTMLElement>('.cm-content')?.focus()
+      if (title || body) {
+        if (shown !== 'write') {
+          setPendingFocus(title ? 'title' : 'body')
+          void navigateView({})
+        } else if (!title && body) {
+          // Paper's form focuses an invalid input after this; CodeMirror's content isn't one.
+          document.getElementById(formId)?.querySelector<HTMLElement>('.cm-content')?.focus()
+        }
+      }
     },
   })
   const { saved, edited, adopt, write, exclusive, writing } = useSavedContent(kind, namespace, item, form)
@@ -221,7 +213,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
     const result = await write(document, { title: version.title, body: version.body }, 'replace')
     if (!result) return writePending
     if (!result.ok) return result.reason === 'forbidden' ? adminRefused : 'The version couldn’t be restored. Try again.'
-    setTab('write')
+    await navigateView({})
     return null
   }
   const formatContent = async () => {
@@ -238,17 +230,7 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
     setFormatting(false)
   }
 
-  const preview = (
-    <section aria-labelledby={previewId} className={cn('grid min-w-0 content-start gap-4 bg-paper px-gutter py-6', split && 'border-s border-rule-subtle')}>
-      <h2 id={previewId} className={cn('m-0 font-body text-label leading-label text-muted uppercase', !split && 'sr-only')}>Preview</h2>
-      {title.trim() || body.trim() ? (
-        <>
-          {title.trim() ? <p className="m-0 font-display text-section font-bold leading-section">{title}</p> : null}
-          <AdminContentBody body={body} format={format} />
-        </>
-      ) : <p className="m-0 text-muted">Start typing to see a preview.</p>}
-    </section>
-  )
+  const preview = <AdminContentPreview title={title} body={body} format={format} split={split} />
 
   return (
     <form.AppForm>
@@ -289,7 +271,11 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
           <Tabs.Root
             ref={surface}
             value={shown}
-            onValueChange={value => setTab(value as typeof tab)}
+            onValueChange={value => {
+              const next = value === 'preview' ? 'preview' : value === 'versions' && saved ? 'versions' : undefined
+              if (next === (shown === 'write' ? undefined : shown)) return
+              void navigateView(next ? { tab: next } : {})
+            }}
             className="flex min-w-0 flex-1 flex-col bg-raised"
           >
             <Tabs.List aria-label={`${label} views`} className="bg-paper shadow-rule-bottom">
@@ -297,7 +283,16 @@ export function AdminContentEditor({ kind, namespace, item, now, stale }: { kind
               {split ? null : <Tabs.Tab value="preview">Preview</Tabs.Tab>}
               {saved ? <Tabs.Tab value="versions">Versions</Tabs.Tab> : null}
             </Tabs.List>
-            <Tabs.Panel value="write" className={cn('flex-1 bg-raised p-0 [&[hidden]]:hidden', split ? 'grid grid-cols-halves' : 'flex flex-col')}>
+            <Tabs.Panel
+              value="write"
+              ref={shown === 'write' && pendingFocus ? panel => {
+                if (!panel) return
+                const selector = pendingFocus === 'title' ? 'input[aria-invalid="true"]:not(:disabled)' : '.cm-content'
+                setPendingFocus(null)
+                panel.querySelector<HTMLElement>(selector)?.focus()
+              } : undefined}
+              className={cn('flex-1 bg-raised p-0 [&[hidden]]:hidden', split ? 'grid grid-cols-halves' : 'flex flex-col')}
+            >
               <div className="flex min-w-0 flex-col gap-4 px-gutter py-6">
                 <div className="flex min-h-target items-center justify-between gap-4">
                   <h2 className={cn('m-0 font-body text-label leading-label text-muted uppercase', !split && 'sr-only')}>{formatName}</h2>

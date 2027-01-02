@@ -1,5 +1,5 @@
 import type { BrowserContext, Page, Route } from '@playwright/test'
-import { openModeration, openReaderFromModeration, replaceJapaneseWithSpanish } from './admin-moderation-helpers'
+import { holdModeration, openModeration, openReaderFromModeration, replaceJapaneseWithSpanish } from './admin-moderation-helpers'
 import { createContest, register, submitLog } from './contest-profile'
 import { accountId, admin, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 import { apiJson, score } from './standings'
@@ -7,13 +7,7 @@ import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
 
 async function holdParticipants(page: Page, action: () => Promise<unknown>, query = '') {
-  const ids = serverFunctionIds('src/lib/contest-moderation.ts', 'getParticipants')
-  let hold: (route: Route) => void
-  const pending = new Promise<Route>(resolve => { hold = resolve })
-  await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`))
-    && Boolean(url.searchParams.get('payload')?.includes(query)), route => hold(route), { times: 1 })
-  await action()
-  return pending
+  return holdModeration(page, 'getParticipants', action, query)
 }
 
 async function holdParticipantRefresh(page: Page) {
@@ -99,10 +93,15 @@ test('contest moderation follows the selected reader and closes on loss of flag 
   await expect(entry).toBeVisible()
   await search.fill(reader.name)
   const request = await holdParticipants(page, () => search.press('Enter'), reader.name)
+  const searching = page.getByRole('status').filter({ hasText: 'Searching participants' })
+  await expect(searching).toBeVisible()
+  await expect(page.locator('[aria-busy="true"]', { has: participants })).toBeVisible()
   await expect(participants.getByRole('link')).toHaveCount(2)
   await expect(entry).toBeVisible()
   await request.continue()
   await expect(participants.getByRole('link')).toHaveCount(1)
+  await expect(searching).toHaveCount(0)
+  await expect(page.locator('[aria-busy="true"]', { has: participants })).toHaveCount(0)
   await participants.getByRole('link', { name: new RegExp(reader.name) }).press('Enter')
   await entry.press('Enter')
   const details = page.getByRole('complementary', { name: 'Log details' })

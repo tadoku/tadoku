@@ -179,6 +179,8 @@ func TestModerationContestList(t *testing.T) {
 		{audit, "200_first_page", http.StatusOK},
 		{audit, "200_with_registrations", http.StatusOK},
 		{audit, "200_registration_history", http.StatusOK},
+		{audit, "200_with_corrections", http.StatusOK},
+		{audit, "200_correction_history", http.StatusOK},
 		{audit, "200_next_page", http.StatusOK},
 		{audit, "200_former_participant", http.StatusOK},
 		{audit, "404_deleted_contest", http.StatusNotFound},

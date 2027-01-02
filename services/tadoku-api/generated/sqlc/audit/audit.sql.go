@@ -132,11 +132,20 @@ with selected as (
       case
         when action = 'update_registration' then metadata
       end
-    )::jsonb as registration
+    )::jsonb as registration,
+    (
+      case
+        when action = 'correct_log' then metadata
+      end
+    )::jsonb as correction
   from moderation_audit_log
-  where (action = 'detach_log' or ($1::boolean and action = 'update_registration'))
-    and metadata ->> 'contest_id' = $2::uuid::text
-    and ($3::uuid is null or target_user_id = $3)
+  where (
+      action = 'detach_log'
+      or ($1::boolean and action = 'update_registration')
+      or ($2::boolean and action = 'correct_log')
+    )
+    and metadata ->> 'contest_id' = $3::uuid::text
+    and ($4::uuid is null or target_user_id = $4)
 ), page as (
   select
     selected.id,
@@ -147,6 +156,7 @@ with selected as (
     selected.action,
     selected.created_at,
     selected.registration,
+    selected.correction,
     nullif(selected.description, '')::text as reason,
     (
       case
@@ -161,10 +171,10 @@ with selected as (
     on subjects.id = selected.target_user_id
     and subjects.deleted_at is null
   order by selected.created_at desc, selected.id desc
-  limit $5
-  offset $4
+  limit $6
+  offset $5
 )
-select page.id, page.actor_id, page.actor_display_name, page.subject_id, page.subject_display_name, page.action, page.created_at, page.registration, page.reason, page.log_id, total.total_size
+select page.id, page.actor_id, page.actor_display_name, page.subject_id, page.subject_display_name, page.action, page.created_at, page.registration, page.correction, page.reason, page.log_id, total.total_size
 from (select count(*) as total_size from selected) as total
 left join page on true
 order by page.created_at desc, page.id desc
@@ -172,6 +182,7 @@ order by page.created_at desc, page.id desc
 
 type ListContestAuditEventsParams struct {
 	IncludeRegistrationUpdates bool
+	IncludeLogCorrections      bool
 	ContestID                  pgtype.UUID
 	SubjectID                  pgtype.UUID
 	StartFrom                  int32
@@ -187,6 +198,7 @@ type ListContestAuditEventsRow struct {
 	Action             pgtype.Text
 	CreatedAt          pgtype.Timestamp
 	Registration       []byte
+	Correction         []byte
 	Reason             pgtype.Text
 	LogID              pgtype.UUID
 	TotalSize          int64
@@ -195,6 +207,7 @@ type ListContestAuditEventsRow struct {
 func (q *Queries) ListContestAuditEvents(ctx context.Context, arg ListContestAuditEventsParams) ([]ListContestAuditEventsRow, error) {
 	rows, err := q.db.Query(ctx, listContestAuditEvents,
 		arg.IncludeRegistrationUpdates,
+		arg.IncludeLogCorrections,
 		arg.ContestID,
 		arg.SubjectID,
 		arg.StartFrom,
@@ -216,6 +229,7 @@ func (q *Queries) ListContestAuditEvents(ctx context.Context, arg ListContestAud
 			&i.Action,
 			&i.CreatedAt,
 			&i.Registration,
+			&i.Correction,
 			&i.Reason,
 			&i.LogID,
 			&i.TotalSize,
@@ -285,13 +299,16 @@ with visible as (
     moderation_audit_log.created_at
   from moderation_audit_log
   where moderation_audit_log.target_user_id = $1::uuid
-    and moderation_audit_log.action in (
-      'ban_user',
-      'unban_user',
-      'request_account_deletion',
-      'detach_log',
-      'read_email',
-      'rename_user'
+    and (
+      moderation_audit_log.action in (
+        'ban_user',
+        'unban_user',
+        'request_account_deletion',
+        'detach_log',
+        'read_email',
+        'rename_user'
+      )
+      or ($2::boolean and moderation_audit_log.action = 'correct_log')
     )
     and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
 
@@ -309,13 +326,16 @@ with visible as (
   from moderation_audit_log
   where moderation_audit_log.user_id = $1::uuid
     and moderation_audit_log.target_user_id is distinct from $1::uuid
-    and moderation_audit_log.action in (
-      'ban_user',
-      'unban_user',
-      'request_account_deletion',
-      'detach_log',
-      'read_email',
-      'rename_user'
+    and (
+      moderation_audit_log.action in (
+        'ban_user',
+        'unban_user',
+        'request_account_deletion',
+        'detach_log',
+        'read_email',
+        'rename_user'
+      )
+      or ($2::boolean and moderation_audit_log.action = 'correct_log')
     )
     and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
 ), selected as (
@@ -330,9 +350,9 @@ with visible as (
     visible.created_at
   from visible
   where
-    $2::text = 'all'
-    or ($2::text = 'bans' and visible.action in ('ban_user', 'unban_user'))
-    or ($2::text = 'deletion' and visible.action = 'request_account_deletion')
+    $3::text = 'all'
+    or ($3::text = 'bans' and visible.action in ('ban_user', 'unban_user'))
+    or ($3::text = 'deletion' and visible.action = 'request_account_deletion')
 ), page as (
   select
     selected.id,
@@ -357,8 +377,8 @@ with visible as (
   left join users as actors on actors.id = selected.user_id
   left join users as subjects on subjects.id = selected.subject_id
   order by selected.created_at desc, selected.id desc
-  limit $4
-  offset $3
+  limit $5
+  offset $4
 ), total as (
   select
     (select count(*) from selected) as total_size,
@@ -388,10 +408,11 @@ order by page.created_at desc, page.id desc
 `
 
 type ListUserAuditEventsParams struct {
-	UserID    pgtype.UUID
-	Category  string
-	StartFrom int32
-	PageSize  int32
+	UserID                pgtype.UUID
+	IncludeLogCorrections bool
+	Category              string
+	StartFrom             int32
+	PageSize              int32
 }
 
 type ListUserAuditEventsRow struct {
@@ -414,6 +435,7 @@ type ListUserAuditEventsRow struct {
 func (q *Queries) ListUserAuditEvents(ctx context.Context, arg ListUserAuditEventsParams) ([]ListUserAuditEventsRow, error) {
 	rows, err := q.db.Query(ctx, listUserAuditEvents,
 		arg.UserID,
+		arg.IncludeLogCorrections,
 		arg.Category,
 		arg.StartFrom,
 		arg.PageSize,

@@ -1,0 +1,2 @@
+insert into moderation_audit_log (id, user_id, target_user_id, action, metadata, description, created_at) values
+  ('a0000000-0000-4000-8000-000000000103', '22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111', 'correct_log', '{"contest_id": "f0000000-0000-4000-8000-000000000001", "log_id": "d1000000-0000-4000-8000-000000000001", "previous_score": 10, "score": 30, "changed_fields": ["amount"], "description": "Private text", "target_user_id": "11111111-1111-4111-8111-111111111111"}', '', '2026-09-12 09:00:00');

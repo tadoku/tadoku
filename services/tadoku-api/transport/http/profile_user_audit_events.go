@@ -23,6 +23,9 @@ func (s *server) ProfileUserAuditEventsList(
 	}
 
 	parameters := api.AuditEventsParameters{UserID: request.Id, Category: api.AuditCategory(category), Page: page}
+	if request.Params.IncludeLogCorrections != nil {
+		parameters.IncludeLogCorrections = *request.Params.IncludeLogCorrections
+	}
 
 	result, err := s.application.ListUserAuditEvents(ctx, parameters)
 	if err != nil {

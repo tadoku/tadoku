@@ -63,8 +63,9 @@ so.
   second.
 - **Audit log** is one timeline of the moderation actions on the user and by
   them, newest first, from `GET /profile/users/{id}/audit-events`: bans,
-  unbans, account deletion requests, log detachments, display name changes
-  with the old and new name, and an administrator's email reads. Each entry shows the action's icon, what happened, who did it
+  unbans, account deletion requests, log detachments, contest log corrections,
+  display name changes with the old and new name, and an administrator's email
+  reads. Each entry shows the action's icon, what happened, who did it
   and when, and the reason as a quote. An action on another user names them
   and links to their page; a user whose deletion has completed shows as a
   deleted user. Its filters are All, Bans for bans and unbans, and Deletion for

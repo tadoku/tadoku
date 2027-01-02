@@ -562,6 +562,7 @@ func (e ImmersionScoringRuleSetDraftMode) Valid() bool {
 
 // Defines values for ModerationAuditEventAction.
 const (
+	ModerationAuditEventActionCorrectLog         ModerationAuditEventAction = "correct_log"
 	ModerationAuditEventActionDetachLog          ModerationAuditEventAction = "detach_log"
 	ModerationAuditEventActionUpdateRegistration ModerationAuditEventAction = "update_registration"
 )
@@ -569,9 +570,38 @@ const (
 // Valid indicates whether the value is a known member of the ModerationAuditEventAction enum.
 func (e ModerationAuditEventAction) Valid() bool {
 	switch e {
+	case ModerationAuditEventActionCorrectLog:
+		return true
 	case ModerationAuditEventActionDetachLog:
 		return true
 	case ModerationAuditEventActionUpdateRegistration:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModerationCorrectionChangeChangedFields.
+const (
+	ModerationCorrectionChangeChangedFieldsAmount      ModerationCorrectionChangeChangedFields = "amount"
+	ModerationCorrectionChangeChangedFieldsDescription ModerationCorrectionChangeChangedFields = "description"
+	ModerationCorrectionChangeChangedFieldsDuration    ModerationCorrectionChangeChangedFields = "duration"
+	ModerationCorrectionChangeChangedFieldsTags        ModerationCorrectionChangeChangedFields = "tags"
+	ModerationCorrectionChangeChangedFieldsUnit        ModerationCorrectionChangeChangedFields = "unit"
+)
+
+// Valid indicates whether the value is a known member of the ModerationCorrectionChangeChangedFields enum.
+func (e ModerationCorrectionChangeChangedFields) Valid() bool {
+	switch e {
+	case ModerationCorrectionChangeChangedFieldsAmount:
+		return true
+	case ModerationCorrectionChangeChangedFieldsDescription:
+		return true
+	case ModerationCorrectionChangeChangedFieldsDuration:
+		return true
+	case ModerationCorrectionChangeChangedFieldsTags:
+		return true
+	case ModerationCorrectionChangeChangedFieldsUnit:
 		return true
 	default:
 		return false
@@ -596,6 +626,7 @@ func (e ProfileActiveUserState) Valid() bool {
 // Defines values for ProfileAuditEventAction.
 const (
 	ProfileAuditEventActionBanUser                ProfileAuditEventAction = "ban_user"
+	ProfileAuditEventActionCorrectLog             ProfileAuditEventAction = "correct_log"
 	ProfileAuditEventActionDetachLog              ProfileAuditEventAction = "detach_log"
 	ProfileAuditEventActionReadEmail              ProfileAuditEventAction = "read_email"
 	ProfileAuditEventActionRenameUser             ProfileAuditEventAction = "rename_user"
@@ -607,6 +638,8 @@ const (
 func (e ProfileAuditEventAction) Valid() bool {
 	switch e {
 	case ProfileAuditEventActionBanUser:
+		return true
+	case ProfileAuditEventActionCorrectLog:
 		return true
 	case ProfileAuditEventActionDetachLog:
 		return true
@@ -2231,6 +2264,7 @@ type ImmersionUserProfile struct {
 type ModerationAuditEvent struct {
 	Action       ModerationAuditEventAction    `json:"action"`
 	Actor        ProfileAuditEventUser         `json:"actor"`
+	Correction   *ModerationCorrectionChange   `json:"correction,omitempty"`
 	Id           openapi_types.UUID            `json:"id"`
 	LogId        *openapi_types.UUID           `json:"log_id,omitempty"`
 	OccurredAt   time.Time                     `json:"occurred_at"`
@@ -2254,6 +2288,16 @@ type ModerationAuditEvents struct {
 	// TotalSize Example: 100
 	TotalSize int `json:"total_size"`
 }
+
+// ModerationCorrectionChange defines model for ModerationCorrectionChange.
+type ModerationCorrectionChange struct {
+	ChangedFields *[]ModerationCorrectionChangeChangedFields `json:"changed_fields,omitempty"`
+	PreviousScore float64                                    `json:"previous_score"`
+	Score         float64                                    `json:"score"`
+}
+
+// ModerationCorrectionChangeChangedFields defines model for ModerationCorrectionChange.ChangedFields.
+type ModerationCorrectionChangeChangedFields string
 
 // ModerationParticipant defines model for ModerationParticipant.
 type ModerationParticipant struct {
@@ -2724,8 +2768,11 @@ type ModerationContestAuditParams struct {
 
 	// IncludeRegistrationUpdates Include registration changes alongside log removals.
 	IncludeRegistrationUpdates *bool `form:"include_registration_updates,omitempty" json:"include_registration_updates,omitempty"`
-	Page                       *int  `form:"page,omitempty" json:"page,omitempty"`
-	PageSize                   *int  `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// IncludeLogCorrections Include contest log corrections alongside log removals.
+	IncludeLogCorrections *bool `form:"include_log_corrections,omitempty" json:"include_log_corrections,omitempty"`
+	Page                  *int  `form:"page,omitempty" json:"page,omitempty"`
+	PageSize              *int  `form:"page_size,omitempty" json:"page_size,omitempty"`
 }
 
 // ModerationParticipantListParams defines parameters for ModerationParticipantList.
@@ -3063,6 +3110,9 @@ type ProfileUsersListParams struct {
 type ProfileUserAuditEventsListParams struct {
 	// Category all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
 	Category *ProfileUserAuditEventsListParamsCategory `form:"category,omitempty" json:"category,omitempty"`
+
+	// IncludeLogCorrections Include contest log corrections in the events list and all count.
+	IncludeLogCorrections *bool `form:"include_log_corrections,omitempty" json:"include_log_corrections,omitempty"`
 
 	// Page Zero-based page number.
 	Page *int `form:"page,omitempty" json:"page,omitempty"`
@@ -5326,6 +5376,19 @@ func (siw *ServerInterfaceWrapper) ModerationContestAudit(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_registration_updates"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_registration_updates", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "include_log_corrections" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_log_corrections", r.URL.Query(), &params.IncludeLogCorrections, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_log_corrections"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_log_corrections", Err: err})
 		}
 		return
 	}
@@ -8047,6 +8110,19 @@ func (siw *ServerInterfaceWrapper) ProfileUserAuditEventsList(w http.ResponseWri
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "include_log_corrections" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_log_corrections", r.URL.Query(), &params.IncludeLogCorrections, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_log_corrections"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_log_corrections", Err: err})
 		}
 		return
 	}

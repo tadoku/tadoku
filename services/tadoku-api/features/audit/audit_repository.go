@@ -60,10 +60,11 @@ func (r *Repository) ListUserEvents(ctx context.Context, parameters UserEventsPa
 	}
 
 	rows, err := queries.New(executor).ListUserAuditEvents(ctx, queries.ListUserAuditEventsParams{
-		UserID:    postgres.UUID(parameters.UserID),
-		Category:  string(parameters.Category),
-		StartFrom: parameters.Page.Offset32(),
-		PageSize:  int32(parameters.Page.Size()),
+		UserID:                postgres.UUID(parameters.UserID),
+		Category:              string(parameters.Category),
+		IncludeLogCorrections: parameters.IncludeLogCorrections,
+		StartFrom:             parameters.Page.Offset32(),
+		PageSize:              int32(parameters.Page.Size()),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list user audit events: %w", err)
@@ -174,6 +175,7 @@ func (r *Repository) ListContestEvents(ctx context.Context, params ContestEvents
 	}
 	rows, err := queries.New(executor).ListContestAuditEvents(ctx, queries.ListContestAuditEventsParams{
 		IncludeRegistrationUpdates: params.IncludeRegistrationUpdates,
+		IncludeLogCorrections:      params.IncludeLogCorrections,
 		ContestID:                  postgres.UUID(params.ContestID),
 		SubjectID:                  postgres.NullableUUID(params.SubjectID),
 		StartFrom:                  params.Page.Offset32(),
@@ -200,6 +202,11 @@ func (r *Repository) ListContestEvents(ctx context.Context, params ContestEvents
 		if row.Registration != nil {
 			if err := json.Unmarshal(row.Registration, &event.Registration); err != nil {
 				return nil, fmt.Errorf("decode registration change for audit event %s: %w", event.ID, err)
+			}
+		}
+		if row.Correction != nil {
+			if err := json.Unmarshal(row.Correction, &event.Correction); err != nil {
+				return nil, fmt.Errorf("decode correction change for audit event %s: %w", event.ID, err)
 			}
 		}
 		if row.SubjectID.Valid {

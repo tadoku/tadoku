@@ -223,7 +223,7 @@ export async function readUserAuditEvents(id: string, category: AuditCategory, p
   const { data, response } = await profileUserAuditEventsList({
     ...sessionRequest('profileUserAuditEventsList', sessionCookie()),
     path: { id },
-    query: { category, page_size: auditEventsPageSize, page: page - 1 },
+    query: { category, include_log_corrections: true, page_size: auditEventsPageSize, page: page - 1 },
   }).catch(() => failed)
   if (response?.status === 403) throw refused()
   if (!data) return { ok: false }

@@ -38,7 +38,12 @@ export function readAudit({ contestId, userId, page }: { contestId: string; user
   return read(moderationContestAudit({
     ...sessionRequest('moderationContestAudit', sessionCookie()),
     path: { contestId },
-    query: { user_id: userId, include_registration_updates: true, ...paging(page) },
+    query: {
+      user_id: userId,
+      include_registration_updates: true,
+      include_log_corrections: true,
+      ...paging(page),
+    },
   }))
 }
 

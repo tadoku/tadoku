@@ -57,7 +57,7 @@ components:
           format: date-time
         action:
           type: string
-          enum: [detach_log, update_registration]
+          enum: [detach_log, update_registration, correct_log]
         actor:
           $ref: "#/components/schemas/ProfileAuditEventUser"
         subject:
@@ -69,6 +69,8 @@ components:
           type: string
         registration:
           $ref: "#/components/schemas/ModerationRegistrationChange"
+        correction:
+          $ref: "#/components/schemas/ModerationCorrectionChange"
     ModerationRegistrationChange:
       type: object
       required: [previous_languages, language_codes, removed_log_count, removed_score]
@@ -86,3 +88,18 @@ components:
         removed_score:
           type: number
           format: double
+    ModerationCorrectionChange:
+      type: object
+      required: [previous_score, score]
+      properties:
+        previous_score:
+          type: number
+          format: double
+        score:
+          type: number
+          format: double
+        changed_fields:
+          type: array
+          items:
+            type: string
+            enum: [amount, unit, duration, tags, description]

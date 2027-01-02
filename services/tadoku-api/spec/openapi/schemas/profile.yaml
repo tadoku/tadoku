@@ -215,6 +215,7 @@ components:
             - unban_user
             - request_account_deletion
             - detach_log
+            - correct_log
             - read_email
             - rename_user
         actor:

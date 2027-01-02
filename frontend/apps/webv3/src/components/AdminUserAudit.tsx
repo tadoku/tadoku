@@ -103,6 +103,11 @@ const actions: Record<AuditEvent['action'], { icon: Icon; own: string; other: (n
     own: 'Log detached from a contest',
     other: name => <>Detached {name}’s log from a contest</>,
   },
+  correct_log: {
+    icon: PencilSquareIcon,
+    own: 'Contest log corrected',
+    other: name => <>Corrected {name}’s contest log</>,
+  },
   read_email: { icon: DocumentTextIcon, own: 'Read a sent email', other: name => <>Read an email sent to {name}</> },
   rename_user: { icon: PencilSquareIcon, own: 'Display name changed', other: name => <>Changed {name}’s display name</> },
 }

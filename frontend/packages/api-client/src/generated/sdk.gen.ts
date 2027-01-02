@@ -1388,7 +1388,7 @@ export const profileUserSignInsList = <ThrowOnError extends boolean = false>(opt
 /**
  * Lists the audit events by and on one user (admin only)
  *
- * Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans, account deletion requests, log detachments, display name changes and the email reads of a signed-in administrator. Email reads through an access token and completed account deletions are not listed. The counts cover every event of the user in each category, whichever category is selected, and stay set on a page past the end. A deleted user's events stay listed. Times are UTC.
+ * Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans, account deletion requests, log detachments, contest log corrections, display name changes and the email reads of a signed-in administrator. Email reads through an access token and completed account deletions are not listed. The counts cover every event of the user in each category, whichever category is selected, and stay set on a page past the end. A deleted user's events stay listed. Times are UTC.
  */
 export const profileUserAuditEventsList = <ThrowOnError extends boolean = false>(options: Options<ProfileUserAuditEventsListData, ThrowOnError>): RequestResult<ProfileUserAuditEventsListResponses, ProfileUserAuditEventsListErrors, ThrowOnError> => (options.client ?? client).get<ProfileUserAuditEventsListResponses, ProfileUserAuditEventsListErrors, ThrowOnError>({
     responseValidator: async (data) => await zProfileUserAuditEventsListResponse.parseAsync(data),

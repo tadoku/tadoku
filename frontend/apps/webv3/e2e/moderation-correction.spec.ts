@@ -1,6 +1,6 @@
 import { openModeration } from './admin-moderation-helpers'
 import { createContest, fitsViewport, register, submitLog } from './contest-profile'
-import { addTags, admin, amountInput, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
+import { accountId, addTags, admin, amountInput, api, expect, hydrated, reader, test, webv3 } from './logging-fixtures'
 
 test('the inspector shows the corrected entry and View original opens the reader’s version', async ({ adminContext, readerContext }) => {
   test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
@@ -71,6 +71,31 @@ test('the inspector shows the corrected entry and View original opens the reader
   await expect(profile).toHaveURL(`/logs/${id}`)
   await expect(profile.getByRole('main')).toContainText('Morning reading')
   await profile.close()
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const sections = page.getByRole('navigation', { name: 'Contest sections' })
+  await sections.getByRole('link', { name: 'Audit log' }).click()
+  const events = page.getByRole('list', { name: 'Contest audit events' })
+  await expect(events.getByRole('link', { name: new RegExp(`${reader.name} · Log corrected`) })).toBeVisible()
+  const auditDetails = page.getByRole('region', { name: 'Audit details' })
+  await expect(auditDetails.getByRole('heading', { name: 'Log corrected' })).toBeVisible()
+  await expect(auditDetails).toContainText(`By ${admin.name}`)
+  await expect(auditDetails).toContainText('→ 14.0 points')
+  await expect(auditDetails).toContainText('Amount, Unit, Tags, Description')
+  await expect(auditDetails).toContainText(`Log ID · ${id}`)
+  await expect(auditDetails).not.toContainText('Afternoon reading')
+  await expect(auditDetails).not.toContainText('Morning reading')
+
+  await page.getByRole('link', { name: 'Participant history' }).click()
+  const history = page.getByRole('list', { name: 'Participant audit events' })
+  await expect(history).toContainText('Log corrected')
+  await expect(history).toContainText('Amount, Unit, Tags, Description')
+  await expect(history).not.toContainText('Afternoon reading')
+
+  const readerId = await accountId(readerContext)
+  await page.goto(`/admin/users/${readerId}/audit`)
+  await expect(page.getByRole('list', { name: 'Audit events' }).getByText('Contest log corrected', { exact: true }).first()).toBeVisible()
+
   await openModeration(page, second.id)
   await page.getByRole('list', { name: 'Participants' }).getByRole('link', { name: new RegExp(reader.name) }).click()
   await page.getByRole('link', { name: /Morning reading/ }).click()

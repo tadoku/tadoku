@@ -135,7 +135,9 @@ func TestModerationOwners(t *testing.T) {
 	const detachPrefix = "/immersion/contests/"
 	const detachSuffix = "/moderation/detach/d0000000-0000-4000-8000-000000000002"
 	deny(user, http.MethodPost, detachPrefix+official+detachSuffix, `{"reason":"Not an admin"}`, http.StatusForbidden)
-	deny(user2, http.MethodPost, detachPrefix+private+detachSuffix, `{"reason":"Wrong owner"}`, http.StatusForbidden)
+	deny(user, http.MethodPost, detachPrefix+public+detachSuffix, `{"reason":"Wrong owner"}`, http.StatusForbidden)
+	deny(user2, http.MethodPost, detachPrefix+private+detachSuffix, `{"reason":"Wrong owner"}`, http.StatusNotFound)
+	send(user2, http.MethodPost, detachPrefix+missing+detachSuffix, `{"reason":"Missing"}`, http.StatusNotFound)
 
 	const preview = participant + "/registration-preview?language=jpn"
 	for _, path := range []string{workspace + "/audit", participant + "/logs", entry + "/original", preview} {
@@ -159,6 +161,11 @@ func TestModerationOwners(t *testing.T) {
 	deny(user2, http.MethodPut, participant+"/registration", body, http.StatusNotFound)
 	s.checkCase(t, golden, http.StatusOK, impl)
 	send(user, http.MethodPut, participant+"/registration", body, http.StatusNoContent)
+	const privateDetach = detachPrefix + private + "/moderation/detach/"
+	send(user, http.MethodPost, privateDetach+"d0000000-0000-4000-8000-000000000001", `{"reason":"Owner"}`,
+		http.StatusOK)
+	send(admin, http.MethodPost, privateDetach+"d0000000-0000-4000-8000-000000000003", `{"reason":"Admin"}`,
+		http.StatusOK)
 
 	for _, route := range routes {
 		if !covered[route] {

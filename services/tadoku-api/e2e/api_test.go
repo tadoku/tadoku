@@ -329,6 +329,7 @@ func newTestRouterWithLeaderboardService(
 		FeatureFlags:     featureFlagsService,
 		DB:               pool,
 		Permissions:      permissionChecker,
+		Relationships:    relationships,
 		Roles:            roles,
 		Identity:         identityService,
 		IdentityDeletion: identity.NewDeletion(identityRepository),

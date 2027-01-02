@@ -13,6 +13,7 @@ go_library(
     ],
     deps = [
         "//services/tadoku-api/features/authz",
+        "//services/tadoku-api/features/contests",
         "//services/tadoku-api/internal/permissions",
     ],
 )

@@ -1,0 +1,7 @@
+>>> GET /immersion/admin/contests/f0000000-0000-4000-8000-000000000002/moderation/participants?user_id=55555555-5555-4555-8555-555555555555
+HTTP/1.1 200 OK
+Content-Length: 89
+Cache-Control: private, no-store
+Content-Type: application/json; charset=UTF-8
+
+{"next_page_token":"","participants":[],"registration_changes_open":true,"total_size":0}

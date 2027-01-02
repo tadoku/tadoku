@@ -475,6 +475,7 @@ type OrganizedContest struct {
 
 type ParticipantListParameters struct {
 	ContestID uuid.UUID
+	UserID    *uuid.UUID
 	Query     string
 	Page      paging.Page
 }

@@ -16,11 +16,13 @@ async function read<T>(request: Promise<{ data?: T; response?: Response }>): Pro
 const paging = (page: number) => ({ page: page - 1, page_size: moderationPageSize })
 const { minItems: minLanguages = 0, maxItems: maxLanguages } = zModerationRegistrationPreviewQuery.shape.language.toJSONSchema()
 
-export async function readParticipants({ contestId, query, page }: { contestId: string; query: string; page: number }) {
+export async function readParticipants({ contestId, query, page, userId }: {
+  contestId: string; query: string; page: number; userId?: string
+}) {
   const result = await read(moderationParticipantList({
     ...sessionRequest('moderationParticipantList', sessionCookie()),
     path: { contestId },
-    query: { query, ...paging(page) },
+    query: { query, user_id: userId, ...paging(page) },
   }))
   if (result.kind !== 'found') return result
   return { kind: 'found' as const, data: { ...result.data, minLanguages, maxLanguages } }

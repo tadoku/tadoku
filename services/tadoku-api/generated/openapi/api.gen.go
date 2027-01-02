@@ -2778,9 +2778,12 @@ type ModerationContestAuditParams struct {
 // ModerationParticipantListParams defines parameters for ModerationParticipantList.
 type ModerationParticipantListParams struct {
 	// Query Case-insensitive substring of the display name.
-	Query    *string `form:"query,omitempty" json:"query,omitempty"`
-	Page     *int    `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int    `form:"page_size,omitempty" json:"page_size,omitempty"`
+	Query *string `form:"query,omitempty" json:"query,omitempty"`
+
+	// UserId Filter to one registered participant while keeping their overall contest rank.
+	UserId   *openapi_types.UUID `form:"user_id,omitempty" json:"user_id,omitempty"`
+	Page     *int                `form:"page,omitempty" json:"page,omitempty"`
+	PageSize *int                `form:"page_size,omitempty" json:"page_size,omitempty"`
 }
 
 // ModerationParticipantLogsParams defines parameters for ModerationParticipantLogs.
@@ -5457,6 +5460,19 @@ func (siw *ServerInterfaceWrapper) ModerationParticipantList(w http.ResponseWrit
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "query"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "query", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "user_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "user_id", r.URL.Query(), &params.UserId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "user_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "user_id", Err: err})
 		}
 		return
 	}

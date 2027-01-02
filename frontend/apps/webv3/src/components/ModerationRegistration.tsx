@@ -3,7 +3,7 @@ import { getRouteApi, useRouter } from '@tanstack/react-router'
 import type { ImmersionLanguage, ModerationParticipant, ModerationRegistrationPreviewResponse } from 'api-client'
 import { Button, EmptyState, Flash, formFooter, PageHeader, usePaperForm, useStore, useToast } from 'paper-ui'
 import { useId, useRef, useState } from 'react'
-import { moderationParticipants, registrationImpact, useUpdateRegistration } from '../lib/contest-moderation'
+import { moderationParticipant, registrationImpact, useUpdateRegistration } from '../lib/contest-moderation'
 import { countLabel, pointsUnit, scoreFormat } from '../lib/format'
 import { contestLanguagesQuery } from '../lib/registration'
 import { Detail } from './ListDetail'
@@ -14,9 +14,14 @@ const route = getRouteApi('/contests/$id/moderation')
 
 export type ModerationContest = { id: string; title: string; languages: string[] | null; minLanguages: number; maxLanguages?: number }
 
-// The editor stays on its original page while the leaderboard pages independently.
-export function ModerationRegistration({ contest, participant, query, page }: {
-  contest: ModerationContest; participant: string; query: string; page: number
+// Keep the editor usable even when the leaderboard pages or the participant moves to another page.
+export function ModerationRegistration({ contest, participant, page, initial, registrationOpen, wait }: {
+  contest: ModerationContest
+  participant: string
+  page: number
+  initial?: ModerationParticipant
+  registrationOpen?: boolean
+  wait?: boolean
 }) {
   const navigate = route.useNavigate()
   const { history } = useRouter()
@@ -26,21 +31,22 @@ export function ModerationRegistration({ contest, participant, query, page }: {
     void navigate({ search: previous => ({ ...previous, page, registration: undefined }), replace: true, resetScroll: false })
   }
   const languages = useQuery(contestLanguagesQuery())
-  const result = useQuery({ ...moderationParticipants(contest.id, query, page), refetchOnMount: false })
-  const data = result.data?.kind === 'found' ? result.data.data : undefined
-  const user = data?.participants.find(row => row.user_id === participant)
+  const lookup = useQuery({ ...moderationParticipant(contest.id, participant), refetchOnMount: false, enabled: !initial && !wait })
+  const lookupData = lookup.data?.kind === 'found' && !lookup.isError ? lookup.data.data : undefined
+  const user = initial ?? lookupData?.participants.find(row => row.user_id === participant)
+  const open = initial ? registrationOpen : lookupData?.registration_changes_open
   // Keep the draft mounted if a refresh fails or moves the participant to another page.
-  const editable = data?.registration_changes_open ? user : undefined
+  const editable = open ? user : undefined
   const [original, setOriginal] = useState(editable)
   if (editable && !original) setOriginal(editable)
-  if (result.isPending || languages.isPending) return <DelayedPendingView />
-  if (!languages.data?.ok || (!data && !original) || result.data?.kind === 'not-found') return (
+  if (((wait || (!initial && lookup.isPending)) && !original) || languages.isPending) return <DelayedPendingView />
+  if (!languages.data?.ok || (!initial && !lookupData && !original) || lookup.data?.kind === 'not-found') return (
     <EmptyState headingLevel={1} title="Couldn’t load registration"
-      actions={<Button onClick={() => void (languages.data?.ok ? result.refetch() : languages.refetch())}>Try again</Button>} />
+      actions={<Button onClick={() => void (languages.data?.ok ? lookup.refetch() : languages.refetch())}>Try again</Button>} />
   )
   const target = user ?? original
-  if (!target || data?.registration_changes_open === false) return (
-    <EmptyState headingLevel={1} title={target ? 'Registration closed' : 'Participant not on this page'}
+  if (!target || open === false) return (
+    <EmptyState headingLevel={1} title={target ? 'Registration closed' : 'Participant not in this contest'}
       actions={<Button onClick={close}>Back to leaderboard</Button>} />
   )
   return <RegistrationForm contest={contest} user={target} languages={languages.data.data} close={close} />

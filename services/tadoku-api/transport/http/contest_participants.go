@@ -4,6 +4,7 @@ import (
 	"context"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/app/api"
 	"github.com/tadoku/tadoku/services/tadoku-api/generated/openapi"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -21,6 +22,10 @@ func (s *server) ModerationParticipantList(
 	params := api.ParticipantListParameters{ContestID: request.ContestId, Page: page}
 	if request.Params.Query != nil {
 		params.Query = *request.Params.Query
+	}
+	if request.Params.UserId != nil {
+		userID := uuid.UUID(*request.Params.UserId)
+		params.UserID = &userID
 	}
 
 	result, err := s.application.ModerationParticipantList(ctx, params)

@@ -511,6 +511,7 @@ func (r *ContestsRepository) ListModerationParticipants(
 
 	rows, err := queries.New(executor).ListModerationParticipants(ctx, queries.ListModerationParticipantsParams{
 		ContestID: postgres.UUID(params.ContestID),
+		UserID:    postgres.NullableUUID(params.UserID),
 		Query:     params.Query,
 		PageSize:  int32(params.Page.Size()),
 		StartFrom: params.Page.Offset32(),

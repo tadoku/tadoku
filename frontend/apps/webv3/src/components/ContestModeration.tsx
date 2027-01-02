@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getRouteApi, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ModerationParticipant } from 'api-client'
-import { Button, EmptyState, buttonClassName, PageHeader, Pagination, SectionHeading, type NavigationLinkProps, type TabbarItem, cn, usePaperForm } from 'paper-ui'
+import { Button, EmptyState, Loading, buttonClassName, PageHeader, Pagination, SectionHeading, type NavigationLinkProps, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, ClockIcon, MagnifyingGlassIcon, TrophyIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
 import { moderationLogs, moderationPageSize, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat } from '../lib/format'
@@ -24,6 +24,7 @@ declare module '@tanstack/react-router' {
   interface HistoryState {
     fromModerationParticipant?: boolean
     fromModerationLog?: boolean
+    previousParticipant?: string
   }
 }
 
@@ -31,17 +32,25 @@ const route = getRouteApi('/contests/$id/moderation')
 type Target = ReturnType<typeof route.useSearch> & { contest: string }
 const href = ({ contest, ...search }: Target) => `/contests/${contest}/moderation${stringifySearch(search)}`
 
-function Pages({ label, page, total, to, replace }: {
-  label: string; page: number; total: number; to: (page: number) => Target; replace?: boolean
+function Pages({ label, page, total, to, replace, loading }: {
+  label: string; page: number; total: number; to: (page: number) => Target; replace?: boolean; loading?: string
 }) {
   const pages = Math.ceil(total / moderationPageSize)
   const link = replace
     ? (props: NavigationLinkProps) => renderLink({ ...props, replace: true, state: true })
     : renderLink
-  if (page > Math.max(1, pages)) return <AppLink href={href(to(1))} replace={replace} state={replace ? true : undefined}>Back to first page</AppLink>
-  return pages > 1 ? (
-    <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={link} compact />
-  ) : null
+  const pager = page > Math.max(1, pages)
+    ? <AppLink href={href(to(1))} replace={replace} state={replace ? true : undefined}>Back to first page</AppLink>
+    : pages > 1
+      ? <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={link} compact />
+      : null
+  if (!pager && !loading) return null
+  return (
+    <div className="flex items-center gap-3">
+      {pager ? <div className={cn('transition-opacity', loading && 'opacity-faded')}>{pager}</div> : null}
+      {loading ? <Loading size="small" label={loading} /> : null}
+    </div>
+  )
 }
 
 function Failed({ retry }: { retry: () => void }) {
@@ -91,11 +100,16 @@ export function ContestModeration() {
 
 function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?: string }) {
   const { q = '', page: requested = 1, participant, registration } = route.useSearch()
+  const previous = useRouterState({ select: state => state.location.state.previousParticipant })
   const result = useQuery({ ...moderationParticipants(contest.id, q, requested), placeholderData: keepPreviousData })
   const page = result.data?.page ?? requested
   const filter = { contest: contest.id, q: result.data?.query || undefined }
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
-  const selected = participant ? data?.participants.find(user => user.user_id === participant) : data?.participants[0]
+  const refreshing = result.isPlaceholderData
+  const searching = refreshing && q !== (result.data?.query ?? '')
+  const selected = participant
+    ? data?.participants.find(user => user.user_id === participant)
+    : (refreshing && previous ? data?.participants.find(user => user.user_id === previous) : undefined) ?? data?.participants[0]
   const { languages } = useLanguageNames()
   const navigate = route.useNavigate()
   const router = useRouter()
@@ -131,11 +145,16 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
       <PageHeader title={contest.title} />
       <div className="flex items-center justify-between gap-2">
         <SectionHeading level={2} title="Leaderboard" />
-        {data ? <span className="text-metadata text-muted">{data.total_size} total</span> : null}
+        {data ? (
+          <span className="flex items-center gap-2 text-metadata text-muted">
+            {refreshing ? <Loading size="small" label={searching ? 'Searching participants' : 'Loading participants'} /> : null}
+            <span className={cn('transition-opacity', refreshing && 'opacity-faded')}>{data.total_size} total</span>
+          </span>
+        ) : null}
       </div>
-      <ParticipantSearch key={q} query={q} />
+      <ParticipantSearch key={q} query={q} selected={selected?.user_id} />
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
-        <>
+        <div aria-busy={refreshing || undefined} className={cn('grid gap-4 transition-opacity', refreshing && 'opacity-faded')}>
           {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
           <ul aria-label="Participants" className="-mx-2 m-0 grid list-none gap-1 p-0">
             {data.participants.map(user => (
@@ -161,7 +180,7 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
             to={page => editingRegistration
               ? { ...filter, page, participant, registration }
               : { ...filter, page, participant: undefined }} />
-        </>
+        </div>
       )}
     </section>
   )
@@ -177,9 +196,12 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
   )
 }
 
-function ParticipantSearch({ query }: { query: string }) {
+function ParticipantSearch({ query, selected }: { query: string; selected?: string }) {
   const navigate = route.useNavigate()
-  const search = (q: string) => navigate({ search: { q: q.trim() || undefined } })
+  const search = (q: string) => navigate({
+    search: { q: q.trim() || undefined },
+    state: selected ? { previousParticipant: selected } : undefined,
+  })
   const form = usePaperForm({ defaultValues: { q: query }, onSubmit: ({ value }) => search(value.q) })
   return (
     <form.AppForm>
@@ -231,6 +253,7 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs, editor }:
   const result = useQuery(moderationLogs(contestId, userId, requested))
   const logs = result.data?.page ?? requested
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
+  const refreshing = result.isPlaceholderData
   const selected = data?.logs.find(item => item.id === log)
   const close = href({ ...selection, logs })
   if (editLog && selected && editor && logs === requested) {
@@ -245,7 +268,8 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs, editor }:
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
           {data.total_size === 0 ? <EmptyState headingLevel={3} variant="plain" title="No logs in this contest." /> : null}
-          <ul aria-label="Contest logs" className="m-0 mb-4 grid list-none divide-y divide-rule-subtle p-0">
+          <ul aria-label="Contest logs" aria-busy={refreshing || undefined}
+            className={cn('m-0 mb-4 grid list-none divide-y divide-rule-subtle p-0 transition-opacity', refreshing && 'opacity-faded')}>
             {data.logs.map(item => (
               <li key={item.id}>
                 <AppLink id={item.id} href={selected === item ? close : href({ ...selection, logs, log: item.id })}
@@ -261,7 +285,8 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs, editor }:
               </li>
             ))}
           </ul>
-          <Pages label="Log pages" page={logs} total={data.total_size} to={logs => ({ ...selection, logs })} />
+          <Pages label="Log pages" page={logs} total={data.total_size} to={logs => ({ ...selection, logs })}
+            loading={refreshing ? 'Loading logs' : undefined} />
         </>
       )}
     </Detail>

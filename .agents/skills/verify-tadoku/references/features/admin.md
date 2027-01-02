@@ -110,7 +110,10 @@ administrators get neither of those two.
   them from the header menu.
   Check that an unflagged account gets a 404 and that `/admin/contests` is gone.
   As Dev Admin, hold a participant search response and check that the current
-  rows and logs stay visible until the results arrive. Open a log from the
+  rows and logs stay visible, dimmed and marked busy with a loading status
+  until the results arrive. Opening a visible row during a held search restores
+  the displayed query. Repeat held responses for participant pages, logs and
+  audit entries. Open a log from the
   list. The inspector should use that entry after both access checks finish.
   Choose **View original**. The current profile log opens at `/logs/<id>` in a
   new tab. Close it and check the contest entry is still selected and unchanged.

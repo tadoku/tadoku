@@ -171,7 +171,7 @@ test('an admin sees changed languages on the user and log forms without a reload
   const contest = await createContest(adminContext)
   const log = await submitLog(readerContext, contest.id, 'A listening break')
   const page = await adminContext.newPage()
-  const { start, moderationStep } = await openReaderFromModeration(page, contest.id)
+  const { start, moderationStep, returnStep } = await openReaderFromModeration(page, contest.id)
   const contests = page.getByRole('region', { name: 'Contests' })
   const row = contests.getByRole('row').filter({ hasText: contest.title })
   const first = contests.getByRole('table').getByRole('link').first()
@@ -198,7 +198,7 @@ test('an admin sees changed languages on the user and log forms without a reload
   await page.evaluate(steps => history.go(steps), moderationStep - logStep)
   await replaceJapaneseWithSpanish(page)
 
-  await page.evaluate(steps => history.go(steps), logsStep - moderationStep)
+  await page.evaluate(steps => history.go(steps), logsStep - returnStep)
   await expect(entry).toBeVisible()
   await expect(entry).not.toContainText(contest.title)
   await page.evaluate(steps => history.go(steps), userStep - logsStep)
@@ -213,7 +213,7 @@ test('a late Logs response cannot restore a withdrawn submission after a registr
   const contest = await createContest(adminContext)
   const log = await submitLog(readerContext, contest.id, 'An evening walk')
   const page = await adminContext.newPage()
-  const { start, moderationStep } = await openReaderFromModeration(page, contest.id)
+  const { start, moderationStep, returnStep } = await openReaderFromModeration(page, contest.id)
 
   const ids = serverFunctionIds('src/lib/admin-users.ts', 'getUserLogs')
   let hold: (route: Route) => void
@@ -228,7 +228,7 @@ test('a late Logs response cannot restore a withdrawn submission after a registr
   await page.evaluate(steps => history.go(steps), moderationStep - logsStep)
   await replaceJapaneseWithSpanish(page)
   await request.fulfill({ response })
-  await page.evaluate(steps => history.go(steps), logsStep - moderationStep)
+  await page.evaluate(steps => history.go(steps), logsStep - returnStep)
   const entry = page.getByRole('list', { name: 'Log entries' }).getByRole('listitem').filter({
     has: page.locator(`a[href="/logs/${log.id}"]`),
   })

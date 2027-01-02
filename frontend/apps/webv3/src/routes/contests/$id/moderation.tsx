@@ -24,7 +24,7 @@ export const Route = createFileRoute('/contests/$id/moderation')({
     audit: page,
     event: id,
     history: page,
-  }),
+  }).transform(search => (search.participant ? search : { ...search, registration: undefined })),
   beforeLoad: async ({ context: { queryClient }, params: { id }, location, cause }) => {
     if (!z.guid().safeParse(id).success) throw notFound()
     const access = await checkModerationAccess(queryClient, id, cause)

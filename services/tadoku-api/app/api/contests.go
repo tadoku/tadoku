@@ -82,7 +82,10 @@ func (a *Application) CreateContest(ctx context.Context, parameters CreateContes
 		}
 
 		result, err = a.contests.CreateContest(ctx, contest)
-		return err
+		if err != nil {
+			return err
+		}
+		return a.relationships.Grant(ctx, result.CreationRelationships()...)
 	})
 	if err != nil {
 		return nil, err

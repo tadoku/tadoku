@@ -103,6 +103,12 @@ values
   )
 on conflict (tenant, id) do nothing;
 
+insert into permission_relationships (tenant, object_type, object_id, relation, subject_type, subject_id)
+values
+  (:'tenant', 'contest', :'finished_contest_id'::uuid::text, 'owners', 'user', :'admin_user_id'::uuid::text),
+  (:'tenant', 'contest', :'scoring_contest_id'::uuid::text, 'owners', 'user', :'admin_user_id'::uuid::text)
+on conflict do nothing;
+
 insert into contest_registrations (tenant, id, contest_id, user_id, language_codes, created_at, updated_at)
 values (
   :'tenant', :'finished_registration_id'::uuid, :'finished_contest_id'::uuid, :'reader_user_id'::uuid,

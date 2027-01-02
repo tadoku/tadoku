@@ -48,6 +48,7 @@ type Application struct {
 	identity         *identity.Service
 	identityDeletion *identity.Deletion
 	permissions      *permissions.Checker
+	relationships    *permissions.Relationships
 	roles            *authz.Roles
 }
 
@@ -75,6 +76,7 @@ type Dependencies struct {
 	Identity         *identity.Service
 	IdentityDeletion *identity.Deletion
 	Permissions      *permissions.Checker
+	Relationships    *permissions.Relationships
 	Roles            *authz.Roles
 }
 
@@ -103,6 +105,7 @@ func New(deps Dependencies) *Application {
 		identity:         deps.Identity,
 		identityDeletion: deps.IdentityDeletion,
 		permissions:      deps.Permissions,
+		relationships:    deps.Relationships,
 		roles:            deps.Roles,
 	}
 }

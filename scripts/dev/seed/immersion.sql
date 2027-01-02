@@ -103,6 +103,31 @@ set
   updated_at = now()
 where contests.owner_user_id is distinct from excluded.owner_user_id;
 
+delete from permission_relationships
+where tenant = :'tenant'
+  and object_type = 'contest'
+  and object_id = :'private_contest_id'::uuid::text
+  and relation = 'owners'
+  and (subject_type <> 'user' or subject_id <> :'reader_user_id'::uuid::text);
+
+insert into permission_relationships (
+  tenant,
+  object_type,
+  object_id,
+  relation,
+  subject_type,
+  subject_id
+)
+values (
+  :'tenant',
+  'contest',
+  :'private_contest_id'::uuid::text,
+  'owners',
+  'user',
+  :'reader_user_id'::uuid::text
+)
+on conflict do nothing;
+
 -- remove stale seed registrations left over from runs with different seed
 -- identities, so the fixed ids below never collide on the primary key
 delete from contest_registrations

@@ -211,7 +211,8 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 	}
 	permissionTuples := featureauthz.NewRepository(pool)
 	permissionChecker := permissions.NewChecker(permissionTuples, permissionModel)
-	roles := featureauthz.NewRoles(permissionChecker, permissions.NewRelationships(permissionTuples, permissionModel))
+	permissionRelationships := permissions.NewRelationships(permissionTuples, permissionModel)
+	roles := featureauthz.NewRoles(permissionChecker, permissionRelationships)
 
 	identityReader := identity.NewReader(pool)
 	authzService := featureauthz.NewService(roles, identityReader)
@@ -288,6 +289,7 @@ func start(ctx context.Context, cfg config, logger *slog.Logger) (*application, 
 		FeatureFlags:     featureFlagService,
 		DB:               pool,
 		Permissions:      permissionChecker,
+		Relationships:    permissionRelationships,
 		Roles:            roles,
 		Identity:         identityService,
 		IdentityDeletion: identity.NewDeletion(identityRepository),

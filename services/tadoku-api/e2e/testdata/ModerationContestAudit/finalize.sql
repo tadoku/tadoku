@@ -16,4 +16,8 @@ insert into moderation_audit_log (id, user_id, target_user_id, action, descripti
   ('a0000000-0000-4000-8000-000000000006', '22222222-2222-4222-8222-222222222222', '55555555-5555-4555-8555-555555555555', 'update_registration', null,
    '{"contest_id":"f0000000-0000-4000-8000-000000000002","previous_languages":["jpn"],"language_codes":["jpn","eng"],"removed_log_count":0,"removed_score":0,"description":"Private text"}', '2026-09-03'),
   ('a0000000-0000-4000-8000-000000000007', '22222222-2222-4222-8222-222222222222', '44444444-4444-4444-8444-444444444444', 'update_registration', null,
-   '{"contest_id":"f0000000-0000-4000-8000-000000000002","previous_languages":["jpn","eng"],"language_codes":["jpn"],"removed_log_count":2,"removed_score":15.5}', '2026-09-04');
+   '{"contest_id":"f0000000-0000-4000-8000-000000000002","previous_languages":["jpn","eng"],"language_codes":["jpn"],"removed_log_count":2,"removed_score":15.5}', '2026-09-04'),
+  ('a0000000-0000-4000-8000-000000000008', '11111111-1111-4111-8111-111111111111', '55555555-5555-4555-8555-555555555555', 'correct_log', null,
+   '{"contest_id":"f0000000-0000-4000-8000-000000000002","log_id":"d1000000-0000-4000-8000-000000000004","previous_score":12.5,"score":30,"description":"Private text"}', '2026-09-05'),
+  ('a0000000-0000-4000-8000-000000000009', '22222222-2222-4222-8222-222222222222', '44444444-4444-4444-8444-444444444444', 'correct_log', null,
+   '{"contest_id":"f0000000-0000-4000-8000-000000000002","log_id":"d1000000-0000-4000-8000-000000000005","previous_score":30,"score":5,"changed_fields":["amount","unit","duration","tags","description"],"tags":["secret"],"description":"Private text"}', '2026-09-06');

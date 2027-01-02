@@ -29,9 +29,10 @@ const (
 )
 
 type UserEventsParameters struct {
-	UserID   uuid.UUID
-	Category Category
-	Page     paging.Page
+	UserID                uuid.UUID
+	Category              Category
+	IncludeLogCorrections bool
+	Page                  paging.Page
 }
 
 func (p UserEventsParameters) Validate() error {
@@ -111,6 +112,7 @@ type ContestEventsParameters struct {
 	ContestID                  uuid.UUID
 	SubjectID                  *uuid.UUID
 	IncludeRegistrationUpdates bool
+	IncludeLogCorrections      bool
 	Page                       paging.Page
 }
 
@@ -129,6 +131,7 @@ type ContestEvent struct {
 	LogID        *uuid.UUID
 	Reason       *string
 	Registration *RegistrationChange
+	Correction   *CorrectionChange
 }
 
 type RegistrationChange struct {
@@ -136,4 +139,10 @@ type RegistrationChange struct {
 	LanguageCodes     []string `json:"language_codes"`
 	RemovedLogCount   int      `json:"removed_log_count"`
 	RemovedScore      float64  `json:"removed_score"`
+}
+
+type CorrectionChange struct {
+	PreviousScore float64  `json:"previous_score"`
+	Score         float64  `json:"score"`
+	ChangedFields []string `json:"changed_fields"`
 }

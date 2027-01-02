@@ -24,6 +24,9 @@ func (s *server) ModerationContestAudit(
 	if request.Params.IncludeRegistrationUpdates != nil {
 		params.IncludeRegistrationUpdates = *request.Params.IncludeRegistrationUpdates
 	}
+	if request.Params.IncludeLogCorrections != nil {
+		params.IncludeLogCorrections = *request.Params.IncludeLogCorrections
+	}
 	result, err := s.application.ModerationContestAudit(ctx, params)
 	if err != nil {
 		s.logOperationError(ctx, "list contest audit events", err)
@@ -50,6 +53,20 @@ func (s *server) ModerationContestAudit(
 				RemovedLogCount:   change.RemovedLogCount,
 				RemovedScore:      change.RemovedScore,
 			}
+		}
+		if change := event.Correction; change != nil {
+			correction := &openapi.ModerationCorrectionChange{
+				PreviousScore: change.PreviousScore,
+				Score:         change.Score,
+			}
+			if change.ChangedFields != nil {
+				fields := make([]openapi.ModerationCorrectionChangeChangedFields, len(change.ChangedFields))
+				for i, field := range change.ChangedFields {
+					fields[i] = openapi.ModerationCorrectionChangeChangedFields(field)
+				}
+				correction.ChangedFields = &fields
+			}
+			entry.Correction = correction
 		}
 		events = append(events, entry)
 	}

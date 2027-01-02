@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import type { ModerationAuditEvent, ModerationRegistrationChange } from 'api-client'
+import type { ModerationAuditEvent, ModerationCorrectionChange, ModerationRegistrationChange } from 'api-client'
 import { Button, EmptyState, Loading, PageHeader, Pagination, SectionHeading, cn } from 'paper-ui'
 import { moderationAudit, moderationPageSize, useLanguageNames } from '../lib/contest-moderation'
 import { countLabel, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
@@ -13,7 +13,11 @@ const route = getRouteApi('/contests/$id/moderation')
 type Target = ReturnType<typeof route.useSearch> & { contest: string }
 const href = ({ contest, ...search }: Target) => `/contests/${contest}/moderation${stringifySearch(search)}`
 
-const auditLabels = { detach_log: 'Log removed', update_registration: 'Registration updated' }
+const auditLabels: Record<ModerationAuditEvent['action'], string> = {
+  detach_log: 'Log removed',
+  update_registration: 'Registration updated',
+  correct_log: 'Log corrected',
+}
 
 function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
@@ -130,9 +134,34 @@ function AuditEntry({ event }: { event: ModerationAuditEvent }) {
         By {event.actor.display_name ?? 'Deleted user'} · <time dateTime={event.occurred_at}>{utcMinute(event.occurred_at)}</time>
       </span>
       {event.registration ? <RegistrationSummary change={event.registration} /> : null}
+      {event.correction ? <CorrectionSummary change={event.correction} /> : null}
       {event.reason ? <blockquote className="m-0 border-s-edge border-rule ps-3 whitespace-pre-line">{event.reason}</blockquote> : null}
       {event.log_id ? <span className="text-metadata text-muted">Log ID · {event.log_id}</span> : null}
     </div>
+  )
+}
+
+const correctionFieldLabels: Record<NonNullable<ModerationCorrectionChange['changed_fields']>[number], string> = {
+  amount: 'Amount',
+  unit: 'Unit',
+  duration: 'Duration',
+  tags: 'Tags',
+  description: 'Description',
+}
+
+function CorrectionSummary({ change }: { change: ModerationCorrectionChange }) {
+  const { previous_score: previous, score, changed_fields: fields } = change
+  return (
+    <>
+      <span className="tabular-nums">
+        {scoreFormat.format(previous)} {pointsUnit(previous)} → {scoreFormat.format(score)} {pointsUnit(score)}
+      </span>
+      {fields && fields.length > 0 ? (
+        <span className="text-sm text-muted">
+          {fields.map(field => correctionFieldLabels[field]).join(', ')}
+        </span>
+      ) : null}
+    </>
   )
 }
 

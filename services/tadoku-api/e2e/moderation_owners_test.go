@@ -129,7 +129,9 @@ func TestModerationOwners(t *testing.T) {
 	}
 	record(http.MethodGet, list)
 
+	const officialAudit = list + "/" + official + "/moderation/audit?include_log_corrections=true"
 	deny(user, http.MethodGet, list+"/"+official+"/moderation/participants", "", http.StatusNotFound)
+	deny(user, http.MethodGet, officialAudit, "", http.StatusNotFound)
 	send(admin, http.MethodGet, list+"/"+official+"/moderation/participants", "", http.StatusOK)
 
 	const detachPrefix = "/immersion/contests/"
@@ -138,7 +140,13 @@ func TestModerationOwners(t *testing.T) {
 	deny(user2, http.MethodPost, detachPrefix+private+detachSuffix, `{"reason":"Wrong owner"}`, http.StatusForbidden)
 
 	const preview = participant + "/registration-preview?language=jpn"
-	for _, path := range []string{workspace + "/audit", participant + "/logs", entry + "/original", preview} {
+	for _, path := range []string{
+		workspace + "/audit",
+		workspace + "/audit?include_log_corrections=true",
+		participant + "/logs",
+		entry + "/original",
+		preview,
+	} {
 		deny(user2, http.MethodGet, path, "", http.StatusNotFound)
 	}
 	const scoreInput = `{"duration_seconds":150,"tags":[]}`

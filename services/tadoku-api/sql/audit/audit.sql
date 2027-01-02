@@ -28,13 +28,16 @@ with visible as (
     moderation_audit_log.created_at
   from moderation_audit_log
   where moderation_audit_log.target_user_id = sqlc.arg(user_id)::uuid
-    and moderation_audit_log.action in (
-      'ban_user',
-      'unban_user',
-      'request_account_deletion',
-      'detach_log',
-      'read_email',
-      'rename_user'
+    and (
+      moderation_audit_log.action in (
+        'ban_user',
+        'unban_user',
+        'request_account_deletion',
+        'detach_log',
+        'read_email',
+        'rename_user'
+      )
+      or (sqlc.arg(include_log_corrections)::boolean and moderation_audit_log.action = 'correct_log')
     )
     and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
 
@@ -52,13 +55,16 @@ with visible as (
   from moderation_audit_log
   where moderation_audit_log.user_id = sqlc.arg(user_id)::uuid
     and moderation_audit_log.target_user_id is distinct from sqlc.arg(user_id)::uuid
-    and moderation_audit_log.action in (
-      'ban_user',
-      'unban_user',
-      'request_account_deletion',
-      'detach_log',
-      'read_email',
-      'rename_user'
+    and (
+      moderation_audit_log.action in (
+        'ban_user',
+        'unban_user',
+        'request_account_deletion',
+        'detach_log',
+        'read_email',
+        'rename_user'
+      )
+      or (sqlc.arg(include_log_corrections)::boolean and moderation_audit_log.action = 'correct_log')
     )
     and not (moderation_audit_log.action = 'read_email' and moderation_audit_log.metadata ? 'access_token_id')
 ), selected as (
@@ -170,9 +176,18 @@ with selected as (
       case
         when action = 'update_registration' then metadata
       end
-    )::jsonb as registration
+    )::jsonb as registration,
+    (
+      case
+        when action = 'correct_log' then metadata
+      end
+    )::jsonb as correction
   from moderation_audit_log
-  where (action = 'detach_log' or (sqlc.arg(include_registration_updates)::boolean and action = 'update_registration'))
+  where (
+      action = 'detach_log'
+      or (sqlc.arg(include_registration_updates)::boolean and action = 'update_registration')
+      or (sqlc.arg(include_log_corrections)::boolean and action = 'correct_log')
+    )
     and metadata ->> 'contest_id' = sqlc.arg(contest_id)::uuid::text
     and (sqlc.narg(subject_id)::uuid is null or target_user_id = sqlc.narg(subject_id))
 ), page as (
@@ -185,6 +200,7 @@ with selected as (
     selected.action,
     selected.created_at,
     selected.registration,
+    selected.correction,
     nullif(selected.description, '')::text as reason,
     (
       case

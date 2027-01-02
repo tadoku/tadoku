@@ -411,12 +411,13 @@ export type ModerationAuditEvents = ImmersionPaginatedList & {
 export type ModerationAuditEvent = {
     id: string;
     occurred_at: string;
-    action: 'detach_log' | 'update_registration';
+    action: 'detach_log' | 'update_registration' | 'correct_log';
     actor: ProfileAuditEventUser;
     subject?: ProfileAuditEventUser;
     log_id?: string;
     reason?: string;
     registration?: ModerationRegistrationChange;
+    correction?: ModerationCorrectionChange;
 };
 
 export type ModerationRegistrationChange = {
@@ -424,6 +425,12 @@ export type ModerationRegistrationChange = {
     language_codes: Array<string>;
     removed_log_count: number;
     removed_score: number;
+};
+
+export type ModerationCorrectionChange = {
+    previous_score: number;
+    score: number;
+    changed_fields?: Array<'amount' | 'unit' | 'duration' | 'tags' | 'description'>;
 };
 
 /**
@@ -805,7 +812,7 @@ export type ProfileAuditEventCounts = {
 export type ProfileAuditEvent = {
     id: string;
     occurred_at: string;
-    action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email' | 'rename_user';
+    action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'correct_log' | 'read_email' | 'rename_user';
     actor: ProfileAuditEventUser;
     /**
      * The user the action was taken on; null when the entry records none, such as an email read of an email with no recipient user.
@@ -2869,6 +2876,10 @@ export type ModerationContestAuditData = {
          * Include registration changes alongside log removals.
          */
         include_registration_updates?: boolean;
+        /**
+         * Include contest log corrections alongside log removals.
+         */
+        include_log_corrections?: boolean;
         page?: number;
         page_size?: number;
     };
@@ -4604,6 +4615,10 @@ export type ProfileUserAuditEventsListData = {
          * all (the default), bans for ban_user and unban_user, or deletion for request_account_deletion
          */
         category?: 'all' | 'bans' | 'deletion';
+        /**
+         * Include contest log corrections in the events list and all count.
+         */
+        include_log_corrections?: boolean;
         /**
          * Zero-based page number.
          */

@@ -148,7 +148,7 @@ export interface AuditEvent {
   id: string
   /** RFC 3339 timestamp. */
   occurredAt: string
-  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'read_email' | 'rename_user'
+  action: 'ban_user' | 'unban_user' | 'request_account_deletion' | 'detach_log' | 'correct_log' | 'read_email' | 'rename_user'
   actor: AuditUser
   /** Who the action was taken on; null when the entry records none, such as an email read of an email with no recipient user. */
   subject: AuditUser | null

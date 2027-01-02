@@ -1946,6 +1946,12 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: include_log_corrections
+          in: query
+          description: Include contest log corrections alongside log removals.
+          schema:
+            type: boolean
+            default: false
         - name: page
           in: query
           schema:
@@ -3912,8 +3918,8 @@ paths:
       summary: Lists the audit events by and on one user (admin only)
       description: >-
         Returns the moderation actions the user took or that were taken on them, newest first: bans and unbans,
-        account deletion requests, log detachments, display name changes and the email reads of a signed-in
-        administrator. Email reads
+        account deletion requests, log detachments, contest log corrections, display name changes and the email reads
+        of a signed-in administrator. Email reads
         through an access token and completed account deletions are not listed. The counts cover every event of
         the user in each category, whichever category is selected, and stay set on a page past the end. A deleted
         user's events stay listed. Times are UTC.
@@ -3940,6 +3946,13 @@ paths:
               - all
               - bans
               - deletion
+        - name: include_log_corrections
+          in: query
+          required: false
+          description: Include contest log corrections in the events list and all count.
+          schema:
+            type: boolean
+            default: false
         - name: page
           in: query
           required: false
@@ -6635,7 +6648,7 @@ components:
           format: date-time
         action:
           type: string
-          enum: [detach_log, update_registration]
+          enum: [detach_log, update_registration, correct_log]
         actor:
           $ref: "#/components/schemas/ProfileAuditEventUser"
         subject:
@@ -6647,6 +6660,8 @@ components:
           type: string
         registration:
           $ref: "#/components/schemas/ModerationRegistrationChange"
+        correction:
+          $ref: "#/components/schemas/ModerationCorrectionChange"
     ModerationRegistrationChange:
       type: object
       required: [previous_languages, language_codes, removed_log_count, removed_score]
@@ -6664,6 +6679,21 @@ components:
         removed_score:
           type: number
           format: double
+    ModerationCorrectionChange:
+      type: object
+      required: [previous_score, score]
+      properties:
+        previous_score:
+          type: number
+          format: double
+        score:
+          type: number
+          format: double
+        changed_fields:
+          type: array
+          items:
+            type: string
+            enum: [amount, unit, duration, tags, description]
     ImmersionContestProfileSummary:
       type: object
       description: >-
@@ -7462,6 +7492,7 @@ components:
             - unban_user
             - request_account_deletion
             - detach_log
+            - correct_log
             - read_email
             - rename_user
         actor:

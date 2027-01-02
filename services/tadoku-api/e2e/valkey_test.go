@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/testvalkey"
@@ -65,7 +64,7 @@ func newLeaderboardValkeyFixture(ctx context.Context) (_ *leaderboardValkeyFixtu
 	fixture := &leaderboardValkeyFixture{client: client, token: token, database: database}
 	defer func() {
 		if !complete {
-			cleanupCtx, cancel := context.WithTimeout(context.Background(), time.Second)
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), testValkeyTimeout)
 			defer cancel()
 			_ = fixture.release(cleanupCtx)
 		}
@@ -162,7 +161,7 @@ func (f *leaderboardValkeyFixture) close() error {
 	if f == nil {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), testValkeyTimeout)
 	defer cancel()
 
 	err := f.reset(ctx)

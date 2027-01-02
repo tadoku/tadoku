@@ -1,6 +1,8 @@
 package e2e_test
 
 import (
+	"time"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
 	valkeygo "github.com/valkey-io/valkey-go"
@@ -16,6 +18,7 @@ type routerEndpoints struct {
 	permissions    *pgxpool.Pool
 	identityValkey valkeygo.Client
 	avatarValkey   valkeygo.Client
+	valkeyTimeout  time.Duration
 }
 
 func withIdentityValkey(client valkeygo.Client) routerOption {

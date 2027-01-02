@@ -114,6 +114,11 @@ run by hand. Disclose which upstreams used fixtures.
   `logs:write` and publish. Check the byline preview and save. In a signed-out
   context, follow Public profile and the developer’s name. Confirm the page
   lists only the requested permissions and becomes unavailable after deletion.
+- Run `e2e/oauth-attribution.spec.ts` with the same account. Connect a private
+  app with `logs:write`, then publish it. In Connected apps, choose Show app
+  on logs, cancel and check the choice is still available. Confirm and reload.
+  Expect Shown on new logs. Disconnect and reconnect by device code. The app
+  name disclosure should appear before Allow and credit should persist.
 - With `oauth-apps` enabled, open the same pending device code in two tabs
   at `/device`. Choose Allow in both. The first tab confirms the connection.
   The second says that trying again didn’t change the original decision.

@@ -38,7 +38,8 @@ export type AccountSearch = {
   readonly sent?: 1
   /** Asks a signed-in visitor at /login for a fresh login before a privileged action; 1 keeps the URL `reauth=1`. */
   readonly reauth?: 1
-  /** Settings → Apps' open confirmation: the connected app whose access to remove, or the own app to delete. */
+  /** Settings → Apps confirmations for log credit, removing access or deleting an app. */
+  readonly credit?: string
   readonly remove?: string
   readonly delete?: string
   /** The connected app whose details Settings → Apps shows on a phone. */
@@ -58,6 +59,7 @@ export function accountSearch(search: Record<string, unknown>): AccountSearch {
     fetched: /^\d+$/.test(String(search.fetched)) ? String(search.fetched) : undefined,
     sent: [true, 1, '1'].includes(search.sent as never) ? 1 : undefined,
     reauth: [true, 1, '1'].includes(search.reauth as never) ? 1 : undefined,
+    credit: typeof search.credit === 'string' && appId.test(search.credit) ? search.credit : undefined,
     remove: typeof search.remove === 'string' && appId.test(search.remove) ? search.remove : undefined,
     delete: typeof search.delete === 'string' && appId.test(search.delete) ? search.delete : undefined,
     app: typeof search.app === 'string' && appId.test(search.app) ? search.app : undefined,

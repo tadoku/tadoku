@@ -96,6 +96,8 @@ export const isAppId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
 /** Settings → Apps, the one page that lists connected apps and the account's own apps. */
 export const appsHref = '/settings?tab=apps'
 
+export const logCreditDisclosure = (app: string) => `Anyone who can see a log added by ${app} will see the app’s name.`
+
 /** What a connection may do, in the consent screen's words. */
 export const consentScopes: Record<IdentityOAuthScope, readonly string[]> = {
   'profile:read': ['See your display name and user ID'],

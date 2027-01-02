@@ -55,6 +55,7 @@ function success(operation: Operation, next: string | undefined, values: Record<
     case 'app-secret':
       return `/apps/${app}?regenerated=1`
     case 'app-delete':
+    case 'connection-credit':
     case 'connection-delete':
       return '/settings?tab=apps'
     case 'oauth-decide':

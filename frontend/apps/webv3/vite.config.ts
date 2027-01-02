@@ -65,7 +65,28 @@ const preloadSSR: Plugin = {
   },
 }
 
-let cancelWarmup: (() => void) | undefined
+type WarmupState = { closed: boolean; cancels: Set<() => void> }
+const warmupStates = new WeakMap<DevEnvironment, WarmupState>()
+
+async function awaitWarmup(environment: DevEnvironment, work: (isAborted: () => boolean) => Promise<unknown>, message: string) {
+  const state = warmupStates.get(environment)
+  if (state?.closed) throw new Error(message)
+  let aborted = false
+  let cancel: (() => void) | undefined
+  const cancelled = new Promise<never>((_, reject) => {
+    cancel = () => {
+      aborted = true
+      reject(new Error(message))
+    }
+    state?.cancels.add(cancel)
+  })
+  const ready = Promise.allSettled([work(() => aborted)])
+  try {
+    await Promise.race([ready, cancelled])
+  } finally {
+    if (cancel) state?.cancels.delete(cancel)
+  }
+}
 
 export default defineConfig({
   plugins: [
@@ -83,6 +104,10 @@ export default defineConfig({
       name: 'webv3:wait-for-nitro',
       apply: 'serve',
       async configureServer(server) {
+        const state: WarmupState = { closed: false, cancels: new Set() }
+        warmupStates.set(server.environments.client, state)
+        warmupStates.set(server.environments.ssr, state)
+
         // The self runner queues both environment registrations until its worker is ready.
         const nitroEnv = server.environments.nitro as DevEnvironment & { devServer: { waitForReady(): Promise<void> } }
         await nitroEnv.devServer.waitForReady()
@@ -91,19 +116,48 @@ export default defineConfig({
         // Join Vite's cached imports before listening. Leave import errors to Nitro's error page and HMR.
         const envs = Object.values(runtime.__nitro_vite_envs__ ?? {})
         await Promise.allSettled(envs.map(env => env?.runner.import(env.entryPath)))
+
+        // Finish client dependency pre-bundling and static client transforms before Vite binds its port so a cold
+        // browser load cannot stall behind the gateway's request timeout.
+        const client = server.environments.client
+        const listenClient = client.listen.bind(client)
+        client.listen = async devServer => {
+          await listenClient(devServer)
+          await awaitWarmup(client, async isAborted => {
+            const optimizer = client.depsOptimizer
+            await optimizer?.scanProcessing
+            await Promise.allSettled(Object.values(optimizer?.metadata.discovered ?? {}).map(dep => dep.processing))
+            const seen = new Set<string>()
+            const warm = async (url: string) => {
+              if (isAborted() || seen.has(url) || optimizer?.isOptimizedDepUrl(url)) return
+              seen.add(url)
+              await client.warmupRequest(url)
+              if (isAborted()) return
+              const mod = await client.moduleGraph.getModuleByUrl(url)
+              // CSS modules list watched source globs in importedModules; only recurse through JS/TS imports.
+              if (!mod || mod.type !== 'js' || mod.file?.endsWith('.css')) return
+              await Promise.all([...mod.importedModules].map(dep => warm(dep.url)))
+            }
+            await warm('/src/client.tsx')
+          }, 'Vite closed during client warmup')
+        }
       },
       async buildStart() {
+        if (this.environment.name !== 'client') return
         // Wait for Vite's CSS plugin before loading the router. Every page also reads announcements.
         const runner = runtime.__nitro_vite_envs__?.ssr?.runner
-        const ready = Promise.allSettled([runner?.import('/src/router.tsx'), runner?.import('/src/lib/content.server.ts')])
-        const cancelled = new Promise<never>((_, reject) => {
-          cancelWarmup = () => reject(new Error('Vite closed during router warmup'))
-        })
-        await Promise.race([ready, cancelled])
+        await awaitWarmup(
+          this.environment as DevEnvironment,
+          () => Promise.allSettled([runner?.import('/src/router.tsx'), runner?.import('/src/lib/content.server.ts')]),
+          'Vite closed during router warmup',
+        )
       },
       closeBundle() {
         // Otherwise a pending listen can bind the port after the server closes.
-        if (this.environment.name === 'ssr') cancelWarmup?.()
+        const state = warmupStates.get(this.environment as DevEnvironment)
+        if (!state || state.closed) return
+        state.closed = true
+        for (const cancel of state.cancels) cancel()
       },
     },
     react(),
@@ -115,6 +169,8 @@ export default defineConfig({
   // Without these imports a cold dev server can discover dependencies during hydration or the first
   // admin edit and reload the page while an announcement is being saved.
   optimizeDeps: {
+    // Server-only packages reached by Vite's static scanner through createServerFn handlers.
+    exclude: ['jsdom', 'react-dom/server'],
     include: [
       '@tanstack/history',
       '@tanstack/router-core',

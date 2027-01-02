@@ -6,7 +6,7 @@ import { ProfileStatistics } from '../../../../../components/ProfileStatistics'
 import { PendingView } from '../../../../../components/StatusViews'
 import { prefetchOwnLogs, profileStatisticsQuery, profileStatisticsInput, profileSummaryQuery } from '../../../../../lib/profile'
 import { filterCount, noFilters, parseFilters, toLogFilters } from '../../../../../lib/contest-filters'
-import { activityDaysSearch } from '../../../../../lib/recent-activity'
+import { parseActivityDays } from '../../../../../lib/recent-activity'
 import { viewerQueryOptions } from '../../../../../lib/session'
 import { pageUnavailable } from '../../../../../lib/page-status'
 import { pagedTitle, sharingMeta } from '../../../../../lib/page-meta'
@@ -14,7 +14,7 @@ import { pagedTitle, sharingMeta } from '../../../../../lib/page-meta'
 export const Route = createFileRoute('/_site/profile/$id/statistics/{-$year}')({
   validateSearch: (search: Record<string, unknown>) => ({
     contests: z.int().min(1).optional().catch(undefined).parse(search.contests),
-    days: activityDaysSearch.parse(search.days),
+    days: parseActivityDays(search.days),
     ...parseFilters(search),
   }),
   loaderDeps: ({ search: { contests, days: _days, ...filters } }) => ({ page: contests ?? 1, filters }),

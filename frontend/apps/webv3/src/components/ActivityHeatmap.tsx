@@ -1,9 +1,9 @@
-import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
+import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
 import { Drawer, HeatmapChart, RecentHeatmap, listRows } from 'paper-ui'
 import { ChevronRightIcon, iconClassName } from 'paper-ui/icons'
 import { formatDay, pointsUnit, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
-import { activityWeeks, recentActivityStart, type ActivityDays } from '../lib/recent-activity'
+import { activityWeeks, parseActivityDays, recentActivityStart, type ActivityDays } from '../lib/recent-activity'
 import { stringifySearch } from '../lib/search'
 import { AppLink, renderDayLink } from './router-link'
 
@@ -29,7 +29,7 @@ export function ActivityHeatmap({ days, today, userId, year, surface }: {
   const links = useLinks()
   const router = useRouter()
   const navigate = useNavigate()
-  const selectedDays = useSearch({ strict: false, select: search => search.days })
+  const selectedDays = useRouterState({ select: state => parseActivityDays(state.location.search.days) })
   const getHref = (date: string) => links.profileUpdates(userId, date)
   const earliest = year === undefined ? recentActivityStart(today, activityWeeks) : `${year}-01-01`
   const latest = year === undefined || `${year}-12-31` > today ? today : `${year}-12-31`

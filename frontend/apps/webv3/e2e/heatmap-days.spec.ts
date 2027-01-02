@@ -75,7 +75,7 @@ test('changing accounts on home drops the previous learner’s activity drawer',
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByRole('link', { name: 'Your profile' })).toHaveAttribute('href', `/profile/${newcomer.id}/statistics`, { timeout: 15_000 })
   await expect(drawer).toBeHidden()
-  await expect(page.locator(`a[href*="/profile/${learner.id}/"]`)).toHaveCount(0)
+  await expect(page.getByRole('group', { name: /^Daily activity for / })).toHaveCount(0)
 })
 
 test('a tap between weeks opens near the gap and refreshing keeps the scrolled day in place', async ({ page, newcomer }, testInfo) => {

@@ -5,6 +5,7 @@ import { adminKeys, adminOnly } from './admin-access'
 import { formatDate } from './format'
 import { settleMutation } from './mutation'
 import type { Content, Read, Result } from './result'
+import { perViewer } from './session'
 import { z } from './zod'
 
 /** The CMS's two kinds of documents: pages hold HTML, posts hold Markdown. */
@@ -185,6 +186,7 @@ const namespaceKey = (kind: ContentKind, namespace: string) => [...adminKeys.all
 
 /** Every namespace that holds this kind of document. Outside `namespaceKey`, whose names a namespace could reuse. */
 export const contentNamespacesQuery = (kind: ContentKind) => queryOptions({
+  ...perViewer,
   queryKey: [...adminKeys.all, 'content-namespaces', kind],
   queryFn: (): Promise<Read<ContentNamespace[]>> => getContentNamespaces({ data: { kind } }),
   staleTime: 30_000,
@@ -193,6 +195,7 @@ export const contentNamespacesQuery = (kind: ContentKind) => queryOptions({
 
 /** One page of a namespace's documents, drafts included, counted from 1. */
 export const contentListQuery = (kind: ContentKind, namespace: string, page: number) => queryOptions({
+  ...perViewer,
   queryKey: [...namespaceKey(kind, namespace), 'list', page],
   queryFn: (): Promise<Read<ContentPage>> => getContentList({ data: { kind, namespace, page } }),
   staleTime: 30_000,
@@ -201,6 +204,7 @@ export const contentListQuery = (kind: ContentKind, namespace: string, page: num
 
 /** One document, drafts included; `not-found` when it doesn't exist in the namespace. */
 export const contentItemQuery = (kind: ContentKind, namespace: string, id: string) => queryOptions({
+  ...perViewer,
   queryKey: [...namespaceKey(kind, namespace), 'item', id],
   queryFn: (): Promise<Content<ContentItem>> => getContentItem({ data: { kind, namespace, id } }),
   staleTime: 30_000,
@@ -209,6 +213,7 @@ export const contentItemQuery = (kind: ContentKind, namespace: string, id: strin
 
 /** A document's saved versions, oldest first. */
 export const contentVersionsQuery = (kind: ContentKind, namespace: string, id: string) => queryOptions({
+  ...perViewer,
   queryKey: [...namespaceKey(kind, namespace), 'versions', id],
   queryFn: (): Promise<Read<ContentVersion[]>> => getContentVersions({ data: { kind, namespace, id } }),
   staleTime: 30_000,
@@ -216,6 +221,7 @@ export const contentVersionsQuery = (kind: ContentKind, namespace: string, id: s
 })
 
 export const contentVersionQuery = (kind: ContentKind, namespace: string, id: string, versionId: string) => queryOptions({
+  ...perViewer,
   queryKey: [...namespaceKey(kind, namespace), 'version', id, versionId],
   queryFn: (): Promise<Read<ContentVersionDetail>> => getContentVersion({ data: { kind, namespace, id, versionId } }),
   staleTime: Infinity,

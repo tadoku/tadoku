@@ -1,6 +1,5 @@
-import { z } from './zod'
-
 const dayMs = 86_400_000
+const isoDate = /^\d{4}-\d{2}-\d{2}$/
 
 const daysBefore = (date: string, count: number) => new Date(Date.parse(`${date}T00:00:00Z`) - count * dayMs).toISOString().slice(0, 10)
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / dayMs)
@@ -12,8 +11,14 @@ export const firstPossibleLogYear = (createdAt: string) => new Date(Date.parse(c
 export const activityWeeks = 13
 
 /** Search parameter selecting the activity-by-day drawer, optionally centered on an ISO date. */
-export const activityDaysSearch = z.union([z.iso.date(), z.literal(true)]).optional().catch(undefined)
-export type ActivityDays = z.infer<typeof activityDaysSearch>
+export type ActivityDays = string | true | undefined
+
+export function parseActivityDays(value: unknown): ActivityDays {
+  if (value === true) return true
+  if (typeof value !== 'string' || !isoDate.test(value)) return undefined
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== value ? undefined : value
+}
 
 /** The Monday starting the `weeks`-week window that ends with `today`'s week, matching `RecentHeatmap`. */
 export function recentActivityStart(today: string, weeks = activityWeeks) {

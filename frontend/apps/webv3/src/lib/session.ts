@@ -2,7 +2,6 @@ import { hashKey, queryOptions, type Query, type QueryClient } from '@tanstack/r
 import { redirect, rootRouteId, useHydrated, useLoaderData, useRouterState } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { getPageUrls } from './links'
-import { adminKeys } from './management-keys'
 
 export type Viewer =
   | { status: 'anonymous' }
@@ -65,9 +64,7 @@ export function resetReadsOnViewerChange(queryClient: QueryClient) {
 
     const next = JSON.stringify(query.state.data)
     if (current !== undefined && next !== current) {
-      const reads = cache.findAll({
-        predicate: read => read.meta?.perViewer === true || read.queryKey[0] === adminKeys.all[0],
-      })
+      const reads = cache.findAll({ predicate: read => read.meta?.perViewer === true })
       for (const read of reads.filter(read => read.state.fetchStatus !== 'idle')) {
         settling.add(read)
         read.setState({ ...read.state, data: undefined, dataUpdatedAt: 0, error: null, status: 'pending' })

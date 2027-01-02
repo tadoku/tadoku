@@ -57,8 +57,11 @@ function ContestBoardPage({ board, readAt, view, page, filters }: { board: Conte
   const { viewer, registered } = useParticipation(contest.id)
   const banned = viewer?.status === 'banned'
   const admin = viewer?.status === 'signed-in' && viewer.role === 'admin'
-  const ownerId = viewer?.status === 'signed-in' && viewer.userId === contest.owner_user_id ? viewer.userId : undefined
-  const moderation = useQuery(canModerateContestQuery(contest.id, ownerId))
+  const moderatorId = viewer?.status === 'signed-in'
+    && (admin || (!contest.official && viewer.userId === contest.owner_user_id))
+    ? viewer.userId
+    : undefined
+  const moderation = useQuery(canModerateContestQuery(contest.id, moderatorId))
 
   const options = [
     ...(registered && !phase.ended ? [{ id: 'registration', label: 'Update registration', href: links.joinContest(contest.id) }] : []),

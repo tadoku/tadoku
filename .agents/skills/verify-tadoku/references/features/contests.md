@@ -19,8 +19,9 @@ and an unbreakable name don't break the layout.
   **Moderation** from the leaderboard and from **Contest options** on the phone
   activity tab. **Back to site** returns to that contest's leaderboard. Dev
   Organizer should see no **Scoring rules** in either view. Check that Dev
-  Admin sees no moderation link on Dev Reader's contest and that Dev Reader
-  sees none on their own contest while the flag is off.
+  Admin sees **Moderation** on Dev Reader's community contest as well, Dev
+  Organizer sees none on another user's contest, and Dev Reader sees none on
+  their own contest while the flag is off.
 - On Official, Community, Joined and Organizing, compare row order and paging
   with the API. Under each title, check the days until the start or end,
   "Live · ends today" on the final UTC day and the end date afterward.

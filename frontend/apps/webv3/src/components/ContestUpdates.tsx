@@ -24,8 +24,8 @@ export function ContestUpdates({ contest, page }: { contest: Contest; page: numb
 }
 
 /**
- * A page of a contest's logs, optionally one participant's. The contest's owner and administrators can
- * remove a log from the contest; the API refuses anyone else.
+ * A page of a contest's logs, optionally one participant's. Administrators, and a community contest's
+ * owner, can remove a log from the contest; the API refuses anyone else.
  */
 export function ContestLogs({ contest, userId, page, filters, pageHref, showParticipant = false }: {
   contest: Contest
@@ -39,7 +39,8 @@ export function ContestLogs({ contest, userId, page, filters, pageHref, showPart
   const { data: viewer } = useQuery(viewerQueryOptions())
   const logs = useQuery(contestLogsQuery({ contestId: contest.id, userId, page, filters }))
   const success = useContestActionSuccess()
-  const moderatorId = viewer?.status === 'signed-in' && (viewer.role === 'admin' || viewer.userId === contest.owner_user_id)
+  const moderatorId = viewer?.status === 'signed-in'
+    && (viewer.role === 'admin' || (!contest.official && viewer.userId === contest.owner_user_id))
     ? viewer.userId
     : undefined
 

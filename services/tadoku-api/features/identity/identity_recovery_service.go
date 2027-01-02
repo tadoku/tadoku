@@ -154,11 +154,14 @@ func (s *Service) InvalidRecoveryLink(ctx context.Context, returnTo *string) (Re
 }
 
 func (s *Service) accountURL(ctx context.Context, page string, returnTo *string) (string, error) {
-	location, err := s.appURL(ctx, "account")
+	origin, err := s.AccountOrigin(ctx)
 	if err != nil {
 		return "", err
 	}
-	location += page
+	if err := ValidateOrigin(origin); err != nil {
+		return "", err
+	}
+	location := origin + "/" + page
 	if returnTo != nil {
 		if err := ValidateReturnTo(*returnTo); err != nil {
 			return "", err

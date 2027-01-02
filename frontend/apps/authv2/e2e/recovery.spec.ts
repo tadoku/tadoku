@@ -81,21 +81,23 @@ test('recovery through a held email sets a new password and continues', async ({
 
   const invented = new URL(link)
   invented.pathname = invented.pathname.replace(/[^/]+$/u, randomBytes(32).toString('base64url'))
-  const shown: string[] = []
-  for (const refused of [invented.href, link]) {
-    await page.goto(refused)
-    await expect(page.getByRole('heading', { level: 1, name: 'Reset your password' })).toBeVisible()
-    await expect(page.getByText('This recovery link is invalid or has expired. Request a new one.')).toBeVisible()
-    const landed = new URL(page.url())
-    expect(landed.origin + landed.pathname).toBe(`${authv2}/recovery`)
-    expect([...landed.searchParams]).toEqual([['error', 'invalid_recovery_token'], ['return_to', destination]])
-    shown.push(await page.locator('main').innerText())
+  for (const visitor of [page, earlier]) {
+    const shown: string[] = []
+    for (const refused of [invented.href, link]) {
+      await visitor.goto(refused)
+      await expect(visitor.getByRole('heading', { level: 1, name: 'Reset your password' })).toBeVisible()
+      await expect(visitor.getByText('This recovery link is invalid or has expired. Request a new one.')).toBeVisible()
+      const landed = new URL(visitor.url())
+      expect(landed.origin + landed.pathname).toBe(`${authv2}/recovery`)
+      expect([...landed.searchParams]).toEqual([['error', 'invalid_recovery_token'], ['return_to', destination]])
+      shown.push(await visitor.locator('main').innerText())
+    }
+    expect(shown[0]).toBe(shown[1])
   }
-  expect(shown[0]).toBe(shown[1])
   await page.screenshot({ path: testInfo.outputPath('invalid-link.png'), fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: testInfo.outputPath('invalid-link-390.png'), fullPage: true })
-  await page.getByLabel('Email').fill(readerEmail)
+  await page.getByLabel('Email').fill(`w2-unknown-${randomUUID()}@example.test`)
   await page.getByRole('button', { name: 'Send recovery link' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible()
 

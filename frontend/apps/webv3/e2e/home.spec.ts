@@ -203,6 +203,5 @@ test('offers the mobile menu as a link before hydration', async ({ browser }, te
   const page = await context.newPage()
   await page.goto(testInfo.project.use.baseURL || 'http://127.0.0.1:5183')
   await expect(page.getByRole('link', { name: 'Open menu', exact: true })).toBeVisible()
-  await page.screenshot({ path: testInfo.outputPath('homepage-before-hydration.png'), fullPage: true })
   await context.close()
 })

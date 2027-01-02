@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test'
-import { createContest, ownedContest } from './contest-profile'
-import { admin, api, expect, hydrated, organizer, reader, test, webv3 } from './logging-fixtures'
+import type { Page, Route } from '@playwright/test'
+import { openModeration } from './admin-moderation-helpers'
+import { createContest, ownedContest, submitLog } from './contest-profile'
+import { admin, api, expect, hydrated, organizer, reader, test, viewerRead, webv3 } from './logging-fixtures'
 import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
 import { apiJson } from './standings'
@@ -131,4 +132,82 @@ test('an account switch cannot give the cached owner another viewer’s moderati
   await unflagged.getByRole('button', { name: 'Contest options' }).click()
   await expect(unflagged.getByRole('menu')).toBeVisible()
   await expect(unflagged.getByRole('menuitem', { name: 'Moderation' })).toHaveCount(0)
+})
+
+async function holdRoute(page: Page, match: (url: URL) => boolean) {
+  let matched = false
+  let hold: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { hold = resolve })
+  const handler = (route: Route) => {
+    if (matched) return route.fallback()
+    matched = true
+    hold(route)
+  }
+  await page.route(match, handler)
+  return { pending, release: () => page.unroute(match, handler) }
+}
+
+test('navigating within moderation redirects to login if the participant read rejects after sign-out', async ({ adminContext }) => {
+  test.skip(!webv3 || !api || !admin.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  await submitLog(adminContext, contest.id, 'Signed-out radio')
+  const page = await adminContext.newPage()
+  await openModeration(page, contest.id)
+  const log = page.getByRole('link', { name: /Signed-out radio/ })
+  await expect(log).toBeVisible()
+  await page.context().clearCookies()
+
+  const viewer = await holdRoute(page, url => viewerRead(url.href))
+  const participantIds = serverFunctionIds('src/lib/contest-moderation.ts', 'getParticipants')
+  const participant = await holdRoute(page, url => participantIds.some(id => url.pathname.endsWith(`/_serverFn/${id}`)))
+
+  await log.press('Enter')
+  const [viewerRoute, participantRoute] = await Promise.all([viewer.pending, participant.pending])
+  const details = page.getByRole('complementary', { name: 'Log details' })
+  await expect(details).toHaveCount(0)
+  const failed = page.waitForEvent('requestfailed', request => request === participantRoute.request())
+  await participantRoute.abort('failed')
+  await failed
+  await viewerRoute.continue()
+  await Promise.all([viewer.release(), participant.release()])
+
+  await expect(page).toHaveURL(/\/login\?return_to=/)
+  await expect(page.getByRole('heading', { name: 'Log in' })).toBeVisible()
+  await expect(details).toHaveCount(0)
+})
+
+test('a denial during a stale viewer refresh still updates the account label', async ({
+  adminContext, readerContext, readerCookies,
+}) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  const contest = await createContest(adminContext)
+  await submitLog(readerContext, contest.id, 'Morning chapter')
+  const page = await adminContext.newPage()
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await openModeration(page, contest.id)
+  await page.getByRole('button', { name: 'Update registration' }).click()
+  const languages = page.getByRole('combobox', { name: 'Languages' })
+  await expect(languages).toBeVisible()
+
+  const viewer = await holdRoute(page, url => viewerRead(url.href))
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  const staleViewer = await viewer.pending
+  const staleResponse = await staleViewer.fetch()
+  expect(staleResponse.status()).toBe(200)
+
+  await page.context().addCookies(readerCookies)
+  await languages.fill('Spanish')
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+
+  const finished = page.waitForEvent('requestfinished', request => request === staleViewer.request())
+  await staleViewer.fulfill({ response: staleResponse })
+  await finished
+  await viewer.release()
+
+  await page.getByRole('link', { name: 'Return home' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  const site = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(site.getByRole('button', { name: reader.name, exact: true })).toBeVisible()
+  await expect(site.getByRole('button', { name: admin.name, exact: true })).toHaveCount(0)
 })

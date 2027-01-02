@@ -62,8 +62,7 @@ const key = ['moderation']
 function closeWorkspace(client: QueryClient, denied?: QueryKey) {
   void client.cancelQueries({ queryKey: key, predicate: query => query.queryKey !== denied })
   client.setQueriesData({ queryKey: key }, { kind: 'not-found' })
-  // A navigation may already be checking the viewer alongside the denied request.
-  void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey }, { cancelRefetch: false })
+  void client.invalidateQueries({ queryKey: viewerQueryOptions().queryKey })
 }
 
 async function checked<T>({ client, queryKey }: QueryFunctionContext, request: Promise<Content<T>>): Promise<Content<T>> {
@@ -103,13 +102,21 @@ export async function checkModerationAccess(client: QueryClient, contestId: stri
     throw error
   })
   // Within the workspace both reads can start together. Wait for both before exposing a selected log.
-  const [viewer, recheck] = await Promise.all([
-    client.fetchQuery({ ...session, staleTime }),
-    cause === 'stay' ? readAccess() : undefined,
-  ])
-  if (viewer.status === 'unavailable') pageUnavailable(client, session)
-  if (viewer.status !== 'signed-in') return viewer.status
-  const access = recheck ?? await readAccess()
+  const recheck = cause === 'stay'
+    ? readAccess().then(
+      value => ({ ok: true as const, value }),
+      (reason: unknown) => ({ ok: false as const, reason }),
+    )
+    : undefined
+  const viewer = await client.fetchQuery({ ...session, staleTime })
+  if (viewer.status !== 'signed-in') {
+    if (cause === 'stay') void client.cancelQueries({ queryKey: first.queryKey, exact: true })
+    if (viewer.status === 'unavailable') pageUnavailable(client, session)
+    return viewer.status
+  }
+  const settled = recheck ? await recheck : undefined
+  if (settled && !settled.ok) throw settled.reason
+  const access = settled ? settled.value : await readAccess()
   if (access.kind === 'unavailable') pageUnavailable(client, first)
   return access.kind
 }

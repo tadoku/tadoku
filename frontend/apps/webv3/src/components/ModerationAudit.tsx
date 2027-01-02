@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import type { ModerationAuditEvent, ModerationCorrectionChange, ModerationRegistrationChange } from 'api-client'
-import { Button, EmptyState, PageHeader, Pagination, SectionHeading } from 'paper-ui'
+import { Button, EmptyState, Loading, PageHeader, Pagination, SectionHeading, cn } from 'paper-ui'
 import { moderationAudit, moderationPageSize, useLanguageNames } from '../lib/contest-moderation'
 import { countLabel, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
@@ -23,14 +23,22 @@ function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
 
-function AuditPages({ label, page, total, to }: {
-  label: string; page: number; total: number; to: (page: number) => Target
+function AuditPages({ label, page, total, to, loading }: {
+  label: string; page: number; total: number; to: (page: number) => Target; loading?: string
 }) {
   const pages = Math.ceil(total / moderationPageSize)
-  if (page > Math.max(1, pages)) return <AppLink href={href(to(1))}>Back to first page</AppLink>
-  return pages > 1 ? (
-    <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={renderLink} compact />
-  ) : null
+  const pager = page > Math.max(1, pages)
+    ? <AppLink href={href(to(1))}>Back to first page</AppLink>
+    : pages > 1
+      ? <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={renderLink} compact />
+      : null
+  if (!pager && !loading) return null
+  return (
+    <div className="flex items-center gap-3">
+      {pager ? <div className={cn('transition-opacity', loading && 'opacity-faded')}>{pager}</div> : null}
+      {loading ? <Loading size="small" label={loading} /> : null}
+    </div>
+  )
 }
 
 function Failed({ retry }: { retry: () => void }) {
@@ -43,6 +51,7 @@ export function ContestAudit({ base, page: requested, title }: { base: Target; p
   const result = useQuery(moderationAudit(contestId, requested))
   const page = result.data?.page ?? requested
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
+  const refreshing = result.isPlaceholderData
   const selected = event ? data?.events.find(item => item.id === event) : data?.events[0]
   const selection = { ...base, audit: page, event: selected?.id }
   const empty = data?.total_size ? 'Event not on this page' : 'No changes in this contest.'
@@ -51,23 +60,28 @@ export function ContestAudit({ base, page: requested, title }: { base: Target; p
       <PageHeader title={title} />
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <>
-          <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />
-          {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
-          <ol aria-label="Contest audit events" className="-mx-2 m-0 grid list-none gap-1 p-0">
-            {data.events.map(item => (
-              <li key={item.id}>
-                <AppLink href={href({ ...base, audit: page, event: item.id })} aria-current={item === selected ? 'page' : undefined}
-                  className="grid gap-1 px-2 py-3 text-sm text-ink no-underline hover:bg-raised aria-[current=page]:bg-action-soft">
-                  <span className="font-semibold wrap-anywhere">{subjectName(item)} · {auditLabels[item.action]}</span>
-                  <span className="text-metadata text-muted">
-                    <time dateTime={item.occurred_at}>{utcMinute(item.occurred_at)}</time>
-                    {item.log_id ? ` · ${item.log_id.slice(0, 8)}` : null}
-                  </span>
-                </AppLink>
-              </li>
-            ))}
-          </ol>
-          <AuditPages label="Contest audit pages" page={page} total={data.total_size} to={audit => ({ ...base, audit })} />
+          <div className="flex items-center justify-between gap-2">
+            <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />
+            {refreshing ? <Loading size="small" label="Loading audit log" /> : null}
+          </div>
+          <div aria-busy={refreshing || undefined} className={cn('grid gap-4 transition-opacity', refreshing && 'opacity-faded')}>
+            {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
+            <ol aria-label="Contest audit events" className="-mx-2 m-0 grid list-none gap-1 p-0">
+              {data.events.map(item => (
+                <li key={item.id}>
+                  <AppLink href={href({ ...base, audit: page, event: item.id })} aria-current={item === selected ? 'page' : undefined}
+                    className="grid gap-1 px-2 py-3 text-sm text-ink no-underline hover:bg-raised aria-[current=page]:bg-action-soft">
+                    <span className="font-semibold wrap-anywhere">{subjectName(item)} · {auditLabels[item.action]}</span>
+                    <span className="text-metadata text-muted">
+                      <time dateTime={item.occurred_at}>{utcMinute(item.occurred_at)}</time>
+                      {item.log_id ? ` · ${item.log_id.slice(0, 8)}` : null}
+                    </span>
+                  </AppLink>
+                </li>
+              ))}
+            </ol>
+            <AuditPages label="Contest audit pages" page={page} total={data.total_size} to={audit => ({ ...base, audit })} />
+          </div>
         </>
       )}
     </section>
@@ -97,15 +111,18 @@ export function ParticipantHistory({ contestId, userId, page, selection }: {
   const result = useQuery(moderationAudit(contestId, page, userId))
   if (result.isPending) return <DelayedPendingView />
   if (result.isError || result.data.kind !== 'found') return <Failed retry={() => void result.refetch()} />
+  const refreshing = result.isPlaceholderData
   const { events, total_size: total } = result.data.data
   if (!total) return <EmptyState headingLevel={2} variant="plain" title="No changes for this participant." />
   return (
-    <>
-      <ol aria-label="Participant audit events" className="m-0 grid list-none divide-y divide-rule-subtle p-0">
+    <div className="grid gap-4">
+      <ol aria-label="Participant audit events" aria-busy={refreshing || undefined}
+        className={cn('m-0 grid list-none divide-y divide-rule-subtle p-0 transition-opacity', refreshing && 'opacity-faded')}>
         {events.map(event => <li key={event.id} className="py-4 first:pt-0"><AuditEntry event={event} /></li>)}
       </ol>
-      <AuditPages label="Participant audit pages" page={result.data.page} total={total} to={history => ({ ...selection, history })} />
-    </>
+      <AuditPages label="Participant audit pages" page={result.data.page} total={total} to={history => ({ ...selection, history })}
+        loading={refreshing ? 'Loading participant history' : undefined} />
+    </div>
   )
 }
 

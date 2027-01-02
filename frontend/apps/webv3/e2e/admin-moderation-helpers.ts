@@ -1,5 +1,21 @@
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { admin, expect, hydrated, reader } from './logging-fixtures'
+import { serverFunctionIds } from './server-function-ids'
+
+export async function holdModeration(
+  page: Page,
+  fn: 'getParticipants' | 'getLogs' | 'getAudit',
+  action: () => Promise<unknown>,
+  match = '',
+) {
+  const ids = serverFunctionIds('src/lib/contest-moderation.ts', fn)
+  let hold: (route: Route) => void
+  const pending = new Promise<Route>(resolve => { hold = resolve })
+  await page.route(url => ids.some(id => url.pathname.endsWith(`/_serverFn/${id}`))
+    && Boolean(url.searchParams.get('payload')?.includes(match)), route => hold(route), { times: 1 })
+  await action()
+  return pending
+}
 
 export async function openModeration(page: Page, contestId: string) {
   await page.goto(`/contests/${contestId}/moderation`)

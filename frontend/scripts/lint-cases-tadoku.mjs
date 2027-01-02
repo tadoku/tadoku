@@ -1,10 +1,17 @@
-// check-lint.mjs acceptance cases for the tadoku/* boundary rules in packages/lint/boundaries.mjs: [directory, name, source, rule, filename].
+// check-lint.mjs acceptance cases for the tadoku/* rules in packages/lint/plugin.mjs and packages/lint/boundaries.mjs: [directory, name, source, rule, filename].
 
 export const tadokuCases = [
-  // Page selection belongs to the URL. Draft values inside the selected view can stay local.
+  // Page selection belongs to the URL. Draft values and local confirmations can stay local.
   ['apps/webv3/src/components', 'local-detail', 'export function Board() { const [editing] = useState(); return <ListDetail>{editing && ready ? <Editor /> : <Profile />}</ListDetail> }', 'tadoku/no-local-page', 'ContestModeration.tsx'],
   ['apps/webv3/src/components', 'local-drawer', 'export function Board() { const [item] = React.useState(); return <Drawer open={!!item} /> }', 'tadoku/no-local-page', 'ModerationDetails.tsx'],
+  ['apps/webv3/src/components', 'local-state-alias', 'export function Heatmap() { const [picker] = useState(); const open = Boolean(picker); return <Drawer open={open} /> }', 'tadoku/no-local-page', 'ActivityHeatmap.tsx'],
+  ['apps/webv3/src/components', 'local-reducer', 'export function Board() { const [state] = useReducer(reduce, initial); return <Drawer open={state.open} /> }', 'tadoku/no-local-page', 'ActivityHeatmap.tsx'],
+  ['apps/webv3/src/components', 'local-detail-child', 'export function Board() { return <ListDetail list={list} open={open}><DetailPane /></ListDetail> } function DetailPane() { const [editing] = useState(false); return editing ? <Editor /> : <Profile /> }', 'tadoku/no-local-page', 'ContestModeration.tsx'],
+  ['apps/webv3/src/components', 'local-detail-child-if', 'export function Board() { return <ListDetail list={list} open={open}><DetailPane /></ListDetail> } function DetailPane() { const [editing] = useState(false); if (editing) return <Editor />; return <Profile /> }', 'tadoku/no-local-page', 'ContestModeration.tsx'],
+  ['apps/webv3/src/components', 'local-tabs', 'export function Editor() { const [tab] = useState("write"); const shown = split && tab === "preview" ? "write" : tab; return <Tabs.Root value={shown} /> }', 'tadoku/no-local-page', 'AdminContentEditor.tsx'],
+  ['apps/webv3/src/components', 'local-modal-confirmation', 'export function Actions() { const [confirming] = useState(false); return <Modal open={confirming} title="Delete?" footer={{ kind: "confirm" }}>Sure?</Modal> }', null, 'AdminUserActions.tsx'],
   ['apps/webv3/src/components', 'routed-detail', 'export function Board() { const [draft] = useState(); const {edit} = route.useSearch(); return <ListDetail>{edit ? <Editor draft={draft} /> : <Profile />}</ListDetail> }', null, 'ContestModeration.tsx'],
+  ['apps/webv3/src/components', 'routed-tabs', 'export function Editor() { const {tab} = route.useSearch(); const shown = split && tab === "preview" ? "write" : tab ?? "write"; return <Tabs.Root value={shown} /> }', null, 'AdminContentEditor.tsx'],
 
   // tadoku/import-owners
   ['apps/webv3/src/components', 'client-in-component', 'import {immersionLogGet} from "api-client"; export const read = immersionLogGet', 'tadoku/import-owners'],

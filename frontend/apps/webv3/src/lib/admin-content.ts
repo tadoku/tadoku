@@ -20,6 +20,20 @@ export const defaultNamespace = 'tadoku'
 // A whole path segment of "." or ".." would navigate away from the namespace.
 export const namespacePattern = /^(?!\.{1,2}$)[\p{L}\p{M}0-9._-]{1,50}$/u
 
+/** Search parameters for a saved document's editor view: active tab, selected version and version history page. */
+export const contentEditorSearch = z.object({
+  tab: z.enum(['preview', 'versions']).optional().catch(undefined),
+  version: z.coerce.number().int().min(1).optional().catch(undefined),
+  versionsPage: z.coerce.number().int().min(1).optional().catch(undefined),
+}).transform(search => (search.tab === 'versions'
+  ? search
+  : { ...search, version: undefined, versionsPage: undefined }))
+
+/** Search parameters for a new document's editor view: only the narrow-screen preview tab. */
+export const newContentEditorSearch = z.object({
+  tab: z.enum(['preview']).optional().catch(undefined),
+})
+
 /** A document as its namespace's list shows it, without its body. */
 export interface ContentSummary {
   id: string

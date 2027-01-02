@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Button, EmptyState, Flash, Modal, StatusTag, cn, listRows } from 'paper-ui'
 import { useRef, useState } from 'react'
 import {
+  contentHref,
   contentKinds,
   contentVersionQuery,
   contentVersionsQuery,
@@ -10,6 +12,7 @@ import {
   type ContentVersion,
   type ContentVersionDetail,
 } from '../lib/admin-content'
+import { stringifySearch } from '../lib/search'
 import { AdminContentBody } from './AdminContentBody'
 
 const rows = listRows()
@@ -31,10 +34,20 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, be
   restore: (version: ContentVersionDetail) => Promise<string | null>
 }) {
   const format = contentKinds[kind].body
+  const navigate = useNavigate()
+  const listPage = useSearch({ strict: false, select: search => search.page })
+  const selectedVersion = useSearch({ strict: false, select: search => search.version })
+  const historyPage = useSearch({ strict: false, select: search => search.versionsPage })
+  const onViewChange = (next: { version?: number; versionsPage?: number }) => {
+    const search = stringifySearch({ ...(listPage ? { page: listPage } : {}), tab: 'versions', ...next })
+    void navigate({ href: `${contentHref.item(kind, namespace, id)}${search}`, resetScroll: false })
+  }
   const versions = useQuery(contentVersionsQuery(kind, namespace, id))
-  // Null follows the newest version, which a restore adds.
-  const [chosen, setChosen] = useState<ContentVersion | null>(null)
+  // No version in the URL follows the newest version, which a restore adds.
   const latest = versions.data?.ok ? versions.data.data.at(-1) : undefined
+  const chosen = selectedVersion !== undefined && versions.data?.ok
+    ? versions.data.data.find(item => item.version === selectedVersion) ?? null
+    : null
   const selected = chosen ?? latest ?? null
   const earlier = selected !== null && selected.id !== latest?.id
   const version = useQuery({ ...contentVersionQuery(kind, namespace, id, selected?.id ?? ''), enabled: selected !== null })
@@ -43,13 +56,13 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, be
   const [restoring, setRestoring] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const currentPage = historyPage && historyPage > 1 ? historyPage : undefined
   const restoreViewing = async () => {
     if (!viewing) return null
     setRestoring(true)
     setFailure(null)
     const failed = await restore(viewing)
     setRestoring(false)
-    if (!failed) setChosen(null)
     return failed
   }
 
@@ -70,10 +83,13 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, be
       <VersionHistory
         versions={versions.data.data}
         selected={selected}
+        historyPage={historyPage}
+        onPageChange={versionsPage => onViewChange({ version: chosen?.version, versionsPage })}
         select={choice => {
           // Choosing the version again retries a read that failed.
           if (choice.id === selected.id && (version.isError || version.data?.ok === false)) void version.refetch()
-          setChosen(choice.id === latest?.id ? null : choice)
+          const nextVersion = choice.id === latest?.id ? undefined : choice.version
+          if (nextVersion !== chosen?.version) onViewChange({ version: nextVersion, versionsPage: currentPage })
           setFailure(null)
           // Stacked in a narrow editor, the version shows below the list.
           shown.current?.scrollIntoView({ block: 'nearest' })
@@ -125,14 +141,16 @@ export function AdminContentVersions({ kind, namespace, id, unsaved, writing, be
 }
 
 /** Saved versions, newest first and ten at a time, with the chosen one marked. */
-function VersionHistory({ versions, selected, select }: {
+function VersionHistory({ versions, selected, historyPage, onPageChange, select }: {
   versions: ContentVersion[]
   selected: ContentVersion
+  historyPage?: number
+  onPageChange: (versionsPage?: number) => void
   select: (version: ContentVersion) => void
 }) {
-  const [page, setPage] = useState(0)
   const newestFirst = [...versions].reverse()
   const pages = Math.ceil(newestFirst.length / versionsPerPage)
+  const page = Math.min(Math.max(1, historyPage ?? 1), Math.max(1, pages)) - 1
   const latest = newestFirst[0]
 
   return (
@@ -159,9 +177,9 @@ function VersionHistory({ versions, selected, select }: {
       </ol>
       {pages > 1 ? (
         <div className="flex items-center justify-between gap-inline">
-          <Button variant="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>Newer</Button>
+          <Button variant="ghost" disabled={page === 0} onClick={() => onPageChange(page <= 1 ? undefined : page)}>Newer</Button>
           <span className="text-metadata text-muted">{page + 1} / {pages}</span>
-          <Button variant="ghost" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Older</Button>
+          <Button variant="ghost" disabled={page >= pages - 1} onClick={() => onPageChange(page + 2)}>Older</Button>
         </div>
       ) : null}
     </section>

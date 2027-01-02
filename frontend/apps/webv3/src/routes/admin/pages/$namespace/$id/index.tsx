@@ -1,12 +1,13 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { AdminContentDocument } from '../../../../../components/AdminContentDocument'
 import { loadCodeEditor } from '../../../../../components/code-editor'
-import { contentItemQuery, namespacePattern, serverNow } from '../../../../../lib/admin-content'
+import { contentEditorSearch, contentItemQuery, namespacePattern, serverNow } from '../../../../../lib/admin-content'
 import { z } from '../../../../../lib/zod'
 
 export const Route = createFileRoute('/admin/pages/$namespace/$id/')({
   // Split with the page so admin reads stay out of every page's entry scripts.
   codeSplitGroupings: [['loader', 'component']],
+  validateSearch: contentEditorSearch,
   head: () => ({ meta: [{ title: 'Page · Admin · Tadoku' }] }),
   loader: async ({ context: { queryClient }, params }) => {
     if (!namespacePattern.test(params.namespace) || !z.guid().safeParse(params.id).success) throw notFound()

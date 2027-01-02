@@ -2,10 +2,13 @@ import { createFileRoute } from '@tanstack/react-router'
 import { HomePage } from '../../components/HomePage'
 import { earlierActivityQuery, gettingGoingClearedQuery, homeBoardQuery, memberDashboardQueries, nextContestQuery } from '../../lib/home'
 import { contestEntryQuery, latestBoardQuery } from '../../lib/leaderboard'
+import { activityDaysSearch } from '../../lib/recent-activity'
 import { registrationQuery } from '../../lib/registration'
 import { viewerQueryOptions } from '../../lib/session'
+import { z } from '../../lib/zod'
 
 export const Route = createFileRoute('/_site/')({
+  validateSearch: z.object({ days: activityDaysSearch }),
   head: () => ({
     meta: [
       { title: 'Tadoku' },

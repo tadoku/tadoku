@@ -32,7 +32,6 @@ apps/webv3/server/plugins/keep-alive.ts consistent-type-assertions request as Se
 apps/webv3/server/plugins/runtime-env.ts consistent-type-assertions error as Error
 apps/webv3/src/components/AccountMenu.tsx consistent-type-assertions document.getElementById(logoutFormId) as HTMLFormElement
 apps/webv3/src/components/AdminContentDraft.tsx consistent-type-assertions Object.keys(contentFields()) as (keyof ContentFields)[]
-apps/webv3/src/components/AdminContentEditor.tsx consistent-type-assertions value as typeof tab
 apps/webv3/src/components/AdminContentEditor.tsx no-non-null-assertion element.current!
 apps/webv3/src/components/AdminContentPublishing.tsx consistent-type-assertions 'save' as SaveIntent
 apps/webv3/src/components/AdminContentPublishing.tsx consistent-type-assertions {} as PublishingProps

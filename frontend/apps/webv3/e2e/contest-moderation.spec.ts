@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import type { Page, Route } from '@playwright/test'
 import { openModeration } from './admin-moderation-helpers'
 import { createContest, ownedContest, submitLog } from './contest-profile'
-import { admin, api, expect, hydrated, organizer, reader, test, viewerRead, webv3 } from './logging-fixtures'
+import { faultyWebv3 } from './fault-server'
+import { accountId, admin, api, expect, hydrated, organizer, reader, test, viewerRead, webv3 } from './logging-fixtures'
 import { serverFunctionIds } from './server-function-ids'
 import { sessionChange } from './session-change'
 import { apiJson } from './standings'
@@ -210,4 +213,73 @@ test('a denial during a stale viewer refresh still updates the account label', a
   const site = page.getByRole('navigation', { name: 'Main navigation' })
   await expect(site.getByRole('button', { name: reader.name, exact: true })).toBeVisible()
   await expect(site.getByRole('button', { name: admin.name, exact: true })).toHaveCount(0)
+})
+
+test('a non-admin recorded as organizer on an official contest sees no Remove action on updates or contest profile', async ({
+  adminContext, readerContext,
+}, testInfo) => {
+  test.skip(!webv3 || !api || !admin.email || !reader.email, 'Set development URLs and fixture credentials')
+  test.setTimeout(150_000)
+  const readerId = await accountId(readerContext)
+  const contest = await ownedContest(readerContext)
+  const description = `Official organizer check ${randomUUID().slice(0, 8)}`
+  await submitLog(readerContext, contest.id, description)
+
+  const rawContest = await apiJson<Record<string, unknown>>(readerContext.request, `/immersion/contests/${contest.id}`)
+  const rawScores = await apiJson<{ registration: { contest: Record<string, unknown> } }>(
+    readerContext.request,
+    `/immersion/contests/${contest.id}/profile/${readerId}/scores`,
+  )
+  expect(rawContest.owner_user_id).toBe(readerId)
+  expect(rawScores.registration.contest.owner_user_id).toBe(readerId)
+
+  const server = await faultyWebv3(join(testInfo.project.testDir, '..'), api!, { TADOKU_WEB_URL: 'http://localhost' })
+  try {
+    server.faults.push(
+      { kind: 'json', path: new RegExp(`^/immersion/contests/${contest.id}(\\?|$)`), body: { ...rawContest, official: true } },
+      {
+        kind: 'json',
+        path: new RegExp(`^/immersion/contests/${contest.id}/profile/${readerId}/scores(\\?|$)`),
+        body: {
+          ...rawScores,
+          registration: { ...rawScores.registration, contest: { ...rawScores.registration.contest, official: true } },
+        },
+      },
+    )
+    const origin = server.url.replace('127.0.0.1', 'localhost')
+    for (const context of [readerContext, adminContext]) {
+      const cookies = (await context.cookies()).filter(cookie => cookie.name.startsWith('tadoku_session'))
+      await context.addCookies(cookies.map(({ name, value }) => ({ name, value, url: origin })))
+    }
+
+    const updatesUrl = `${origin}/contests/${contest.id}/updates/1`
+    const profileUrl = `${origin}/contests/${contest.id}/profile/${readerId}/1`
+    await readerContext.request.get(updatesUrl)
+
+    const organizerPage = await readerContext.newPage()
+    await organizerPage.goto(updatesUrl)
+    await hydrated(organizerPage, 30_000)
+    await expect(organizerPage.getByRole('button', { name: reader.name, exact: true })).toBeVisible()
+    await expect(organizerPage.getByRole('link', { name: description })).toBeVisible()
+    await organizerPage.screenshot({ path: testInfo.outputPath('official-organizer-updates.png'), fullPage: true })
+    await expect(organizerPage.getByRole('button', { name: 'Remove from contest' })).toHaveCount(0)
+
+    await organizerPage.goto(profileUrl)
+    await hydrated(organizerPage, 30_000)
+    await expect(organizerPage.getByRole('button', { name: reader.name, exact: true })).toBeVisible()
+    await expect(organizerPage.getByRole('link', { name: description })).toBeVisible()
+    await expect(organizerPage.getByRole('button', { name: 'Remove from contest' })).toHaveCount(0)
+    await organizerPage.close()
+
+    const adminPage = await adminContext.newPage()
+    await adminPage.goto(updatesUrl)
+    await hydrated(adminPage, 30_000)
+    await expect(adminPage.getByRole('button', { name: admin.name, exact: true })).toBeVisible()
+    await expect(adminPage.getByRole('link', { name: description })).toBeVisible()
+    await expect(adminPage.getByRole('button', { name: `Remove from contest: ${description}` })).toBeVisible()
+    await adminPage.screenshot({ path: testInfo.outputPath('official-admin-updates.png'), fullPage: true })
+    await adminPage.close()
+  } finally {
+    await server.close()
+  }
 })

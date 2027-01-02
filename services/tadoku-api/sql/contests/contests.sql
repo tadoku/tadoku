@@ -650,6 +650,7 @@ with scores as (
   select ranked.user_id, ranked.display_name, ranked.language_codes, ranked.score, ranked.log_count, ranked.contest_rank
   from ranked
   where strpos(lower(ranked.display_name), lower(sqlc.arg(query)::text)) > 0
+    and (sqlc.narg(user_id)::uuid is null or ranked.user_id = sqlc.narg(user_id)::uuid)
 ), page as (
   select matches.user_id, matches.display_name, matches.language_codes, matches.score, matches.log_count, matches.contest_rank
   from matches

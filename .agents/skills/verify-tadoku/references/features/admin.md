@@ -186,7 +186,10 @@ administrators get neither of those two.
   Check that both registrations still have their original languages.
   Repeat with 21 participants and select the reader in 20th place. When
   deleting the log moves them to page 2, the editor should still show the
-  draft and updated impact. Cancel and check their original languages on page 2.
+  draft and updated impact, and reloading either the original registration URL
+  or the original detail URL should reopen the moved participant at rank 21
+  without substituting the new rank 20 occupant. Cancel and check their
+  original languages on page 2.
 - With 21 participants, edit a reader on page 1 and remove a language with
   one counted log. Click **Next page**, then **Previous page**. Both pages
   should keep the reader, proposed languages and withdrawal preview in the

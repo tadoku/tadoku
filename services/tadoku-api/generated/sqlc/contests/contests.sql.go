@@ -649,12 +649,13 @@ with scores as (
   select ranked.user_id, ranked.display_name, ranked.language_codes, ranked.score, ranked.log_count, ranked.contest_rank
   from ranked
   where strpos(lower(ranked.display_name), lower($2::text)) > 0
+    and ($3::uuid is null or ranked.user_id = $3::uuid)
 ), page as (
   select matches.user_id, matches.display_name, matches.language_codes, matches.score, matches.log_count, matches.contest_rank
   from matches
   order by matches.score desc, matches.user_id desc
-  limit $4
-  offset $3
+  limit $5
+  offset $4
 )
 select
   contests.contest_end,
@@ -676,6 +677,7 @@ order by page.score desc, page.user_id desc
 type ListModerationParticipantsParams struct {
 	ContestID pgtype.UUID
 	Query     string
+	UserID    pgtype.UUID
 	StartFrom int32
 	PageSize  int32
 }
@@ -695,6 +697,7 @@ func (q *Queries) ListModerationParticipants(ctx context.Context, arg ListModera
 	rows, err := q.db.Query(ctx, listModerationParticipants,
 		arg.ContestID,
 		arg.Query,
+		arg.UserID,
 		arg.StartFrom,
 		arg.PageSize,
 	)

@@ -1448,6 +1448,7 @@ export const zModerationParticipantListPath = z.object({
 
 export const zModerationParticipantListQuery = z.object({
     query: z.string().regex(/^[\s\S]{0,255}$/u).optional(),
+    user_id: z.string().guid().optional(),
     page: z.int().optional(),
     page_size: z.int().optional()
 });

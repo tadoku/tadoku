@@ -129,12 +129,37 @@ paged('a stale preview keeps the draft when the participant falls off the page',
   await expect(rows).toHaveCount(20)
   await expect(rows.last()).toContainText(reader.name)
   await participant.click()
+  const detailUrl = page.url()
   await saveStalePreview(page, readerContext, crowdedContest, log)
+  const registrationUrl = page.url()
   await expect(participant).toHaveCount(0)
   await expect(rows.last()).toContainText(admin.name)
 
+  // Reloading the original registration URL after moving from rank 20 to 21 reopens the moved participant.
+  await page.goto(registrationUrl)
+  await hydrated(page)
+  await expect(rows.last()).toContainText(admin.name)
+  await expect(rows.filter({ hasText: admin.name })).not.toHaveAttribute('aria-current', 'page')
+  await expect(page.getByText(`${reader.name} · ${crowdedContest.title}`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove Japanese' })).toBeVisible()
+
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByText('Participant not on this page', { exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
+  await expect(page.getByText(/#21 · 0\.0 points · 0 logs · Japanese, Spanish$/)).toBeVisible()
+
+  // Reloading the original detail URL after moving from rank 20 to 21 reopens the moved participant, never rank 20.
+  await page.goto(detailUrl)
+  await hydrated(page)
+  await expect(rows.last()).toContainText(admin.name)
+  await expect(rows.filter({ hasText: admin.name })).not.toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { name: reader.name, exact: true })).toBeVisible()
+  await expect(page.getByText(/#21 · 0\.0 points · 0 logs · Japanese, Spanish$/)).toBeVisible()
+
+  const denied = await readerContext.newPage()
+  expect((await denied.goto(detailUrl))?.status()).toBe(404)
+  expect((await denied.goto(registrationUrl))?.status()).toBe(404)
+  await denied.close()
+
   const pages = page.getByRole('navigation', { name: 'Participant pages' })
   await pages.getByRole('link', { name: 'Next page' }).click()
   await expect(pages.getByLabel('Page 2 of 2')).toHaveAttribute('aria-current', 'page', { timeout: 15_000 })

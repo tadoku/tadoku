@@ -69,6 +69,12 @@ paths:
           schema:
             type: string
             maxLength: 255
+        - name: user_id
+          in: query
+          description: Filter to one registered participant while keeping their overall contest rank.
+          schema:
+            type: string
+            format: uuid
         - name: page
           in: query
           schema:

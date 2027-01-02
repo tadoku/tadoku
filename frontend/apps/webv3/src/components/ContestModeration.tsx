@@ -3,7 +3,7 @@ import { getRouteApi, useRouter, useRouterState } from '@tanstack/react-router'
 import type { ModerationParticipant } from 'api-client'
 import { Button, EmptyState, Loading, buttonClassName, PageHeader, Pagination, SectionHeading, type NavigationLinkProps, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, ClockIcon, MagnifyingGlassIcon, TrophyIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { moderationLogs, moderationPageSize, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
+import { moderationLogs, moderationPageSize, moderationParticipant, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
 import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat } from '../lib/format'
 import { contestBoardQuery } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
@@ -107,14 +107,21 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
   const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
   const refreshing = result.isPlaceholderData
   const searching = refreshing && q !== (result.data?.query ?? '')
-  const selected = participant
-    ? data?.participants.find(user => user.user_id === participant)
-    : (refreshing && previous ? data?.participants.find(user => user.user_id === previous) : undefined) ?? data?.participants[0]
+  const listed = participant ? data?.participants.find(user => user.user_id === participant) : undefined
+  const editingRegistration = Boolean(participant && registration)
+  const needsLookup = Boolean(participant && !editingRegistration && data && !listed)
+  const lookup = useQuery({ ...moderationParticipant(contest.id, participant ?? ''), enabled: needsLookup })
+  const lookupData = lookup.data?.kind === 'found' && !lookup.isError ? lookup.data.data : undefined
+  const found = listed ?? (participant ? lookupData?.participants.find(user => user.user_id === participant) : undefined)
+  const fallback = (refreshing && previous ? data?.participants.find(user => user.user_id === previous) : undefined) ?? data?.participants[0]
+  const selected = participant ? found : fallback
+  const lookupPending = needsLookup && lookup.isPending
+  const lookupFailed = needsLookup && !lookup.isPending && !lookupData
+  const registrationOpen = (needsLookup ? lookupData : data)?.registration_changes_open
   const { languages } = useLanguageNames()
   const navigate = route.useNavigate()
   const router = useRouter()
-  const editable = data?.registration_changes_open && !!languages
-  const editingRegistration = Boolean(participant && registration)
+  const editable = registrationOpen && !!languages
   async function edit(user: ModerationParticipant) {
     const base = (previous: ReturnType<typeof route.useSearch>) => ({
       ...previous,
@@ -139,7 +146,7 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
       resetScroll: false,
     })
   }
-  const empty = participant ? 'Participant not on this page' : filter.q ? 'No matching participants' : 'No participants'
+  const empty = participant ? 'Participant not in this contest' : filter.q ? 'No matching participants' : 'No participants'
   const list = (
     <section aria-label="Leaderboard" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
       <PageHeader title={contest.title} />
@@ -155,7 +162,7 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
       <ParticipantSearch key={q} query={q} selected={selected?.user_id} />
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
         <div aria-busy={refreshing || undefined} className={cn('grid gap-4 transition-opacity', refreshing && 'opacity-faded')}>
-          {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
+          {!selected && !lookupPending && !lookupFailed ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
           <ul aria-label="Participants" className="-mx-2 m-0 grid list-none gap-1 p-0">
             {data.participants.map(user => (
               <li key={user.user_id}>
@@ -185,11 +192,14 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
     </section>
   )
   return (
-    <ListDetail list={list} open={Boolean(participant && (selected || registration))}>
+    <ListDetail list={list} open={Boolean(participant && (selected || registration || lookupPending || lookupFailed))}>
       {participant && registration ? (
-        <ModerationRegistration key={participant} contest={contest} participant={participant} query={q} page={registration} />
-      ) : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
-        contestId={contest.id} editor={data?.registration_changes_open ? editor : undefined} edit={editable ? () => void edit(selected) : undefined} />
+        <ModerationRegistration key={participant} contest={contest} participant={participant} page={registration}
+          initial={listed} registrationOpen={data?.registration_changes_open} wait={result.isPending} />
+      ) : lookupPending ? <DelayedPendingView />
+        : lookupFailed ? <Failed retry={() => void lookup.refetch()} />
+        : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
+          contestId={contest.id} editor={registrationOpen ? editor : undefined} edit={editable ? () => void edit(selected) : undefined} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
     </ListDetail>

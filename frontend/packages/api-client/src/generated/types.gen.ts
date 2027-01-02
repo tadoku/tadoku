@@ -2572,6 +2572,10 @@ export type ModerationParticipantListData = {
          * Case-insensitive substring of the display name.
          */
         query?: string;
+        /**
+         * Filter to one registered participant while keeping their overall contest rank.
+         */
+        user_id?: string;
         page?: number;
         page_size?: number;
     };

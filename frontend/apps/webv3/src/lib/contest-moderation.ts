@@ -17,7 +17,7 @@ export const moderationPageSize = 20
 const page = z.number().int().positive()
 
 const getParticipants = createServerFn({ method: 'GET' })
-  .inputValidator(z.object({ contestId: z.guid(), query: z.string().max(255), page }))
+  .inputValidator(z.object({ contestId: z.guid(), query: z.string().max(255), page, userId: z.guid().optional() }))
   .handler(async ({ data }) => {
     const { readParticipants } = await import('./contest-moderation.server')
     return readParticipants(data)
@@ -85,6 +85,12 @@ export const moderationParticipants = (contestId: string, query: string, page: n
     ...await checked(context, getParticipants({ data: { contestId, query, page } })),
     query, page,
   }),
+})
+
+export const moderationParticipant = (contestId: string, userId: string) => queryOptions({
+  ...moderation,
+  queryKey: [...key, 'participants', contestId, 'user', userId],
+  queryFn: context => checked(context, getParticipants({ data: { contestId, query: '', page: 1, userId } })),
 })
 
 export async function checkModerationAccess(client: QueryClient, contestId: string, cause: 'preload' | 'enter' | 'stay') {

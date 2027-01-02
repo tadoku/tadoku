@@ -198,15 +198,54 @@ func (correction *preparedCorrection) WithScore(scored logscore.Result) (*scored
 	return &scoredCorrection{target.ContestID, current, corrected, correction.at}, nil
 }
 
-func (s *Service) CorrectContestLog(ctx postgres.TxContext, correction *scoredCorrection) (MutationResult, error) {
+type CorrectionResult struct {
+	Events        []contestevent.Change
+	ChangedFields []string
+}
+
+func changedCorrectionFields(before, after Log) []string {
+	changed := make([]string, 0, 5)
+	if amountChanged(before.Tracking.Amount, after.Tracking.Amount) {
+		changed = append(changed, "amount")
+	}
+	if unitChanged(before.Tracking.Amount, after.Tracking.Amount) {
+		changed = append(changed, "unit")
+	}
+	if !reflect.DeepEqual(before.Tracking.DurationSeconds, after.Tracking.DurationSeconds) {
+		changed = append(changed, "duration")
+	}
+	if !slices.Equal(before.Tags, after.Tags) {
+		changed = append(changed, "tags")
+	}
+	if !reflect.DeepEqual(before.Description, after.Description) {
+		changed = append(changed, "description")
+	}
+	return changed
+}
+
+func amountChanged(a, b *logscore.Amount) bool {
+	if a == nil || b == nil {
+		return a != b
+	}
+	return a.Value != b.Value
+}
+
+func unitChanged(a, b *logscore.Amount) bool {
+	if a == nil || b == nil {
+		return a != b
+	}
+	return a.UnitKey != b.UnitKey
+}
+
+func (s *Service) CorrectContestLog(ctx postgres.TxContext, correction *scoredCorrection) (CorrectionResult, error) {
 	current, corrected := correction.current, correction.corrected
-	if sameContestLogFields(*current, corrected) &&
-		reflect.DeepEqual(current.Tracking.Amount, corrected.Tracking.Amount) {
-		return MutationResult{}, nil
+	changed := changedCorrectionFields(*current, corrected)
+	if len(changed) == 0 && current.Tracking.Score == corrected.Tracking.Score {
+		return CorrectionResult{}, nil
 	}
 	if err := s.logs.CorrectContestLog(ctx, correction.contestID, corrected, correction.at); err != nil {
-		return MutationResult{}, err
+		return CorrectionResult{}, err
 	}
 	change := contestevent.Change{ContestID: correction.contestID, LogID: current.ID, Type: contestevent.Updated}
-	return MutationResult{Events: []contestevent.Change{change}}, nil
+	return CorrectionResult{Events: []contestevent.Change{change}, ChangedFields: changed}, nil
 }

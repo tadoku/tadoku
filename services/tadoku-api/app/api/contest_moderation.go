@@ -280,10 +280,15 @@ func (a *Application) ModerationLogCorrection(
 			return err
 		}
 		return a.audit.RecordAt(ctx, audit.Event{
-			ActorID: actor, Subject: &userID, Action: "correct_log",
+			ActorID: actor,
+			Subject: &userID,
+			Action:  "correct_log",
 			Metadata: map[string]any{
-				"contest_id": contestID.String(), "log_id": logID.String(),
-				"previous_score": log.Tracking.Score, "score": scored.ContestTrackings[0].Tracking.Score,
+				"contest_id":     contestID.String(),
+				"log_id":         logID.String(),
+				"previous_score": log.Tracking.Score,
+				"score":          scored.ContestTrackings[0].Tracking.Score,
+				"changed_fields": result.ChangedFields,
 			},
 		}, at)
 	})

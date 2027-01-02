@@ -18,7 +18,7 @@ export interface Account { email?: string; password?: string; name: string }
 export interface Learner extends Required<Account> { id: string; context: BrowserContext }
 
 export const reader: Account = { ...env.reader, name: 'Dev Reader' }
-const organizer: Account = { ...env.organizer, name: 'Dev Organizer' }
+export const organizer: Account = { ...env.organizer, name: 'Dev Organizer' }
 export const admin: Account = { ...env.admin, name: 'Dev Admin' }
 
 /**
@@ -364,10 +364,16 @@ export const test = base.extend<{
     await context.addCookies(readerCookies)
     await provide(context)
   },
-  organizerContext: async ({ browser, context }, provide) => {
+  organizerContext: async ({ browser }, provide) => {
     base.skip(!webv3 || !api || !organizer.email || !organizer.password, 'Set development URLs and E2E_ORGANIZER_EMAIL and E2E_ORGANIZER_PASSWORD')
-    await context.addCookies(await storedSession(browser, organizer))
-    await provide(context)
+    const cookies = await storedSession(browser, organizer)
+    const context = await browser.newContext({ baseURL: webv3 })
+    try {
+      await context.addCookies(cookies)
+      await provide(context)
+    } finally {
+      await context.close()
+    }
   },
   adminContext: async ({ browser, adminCookies }, provide) => {
     const context = await browser.newContext({ baseURL: webv3 })

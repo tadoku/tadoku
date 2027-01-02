@@ -10,6 +10,11 @@ Read this before you change code in `frontend/`.
 Apply [Module design](../architecture/module-design.md) to components and hooks.
 Hide interaction mechanics in controls; screens own product state and effects.
 
+Oxlint treats violations of the [hook rules](linting.md#effects-and-timers)
+as errors, including `react/rules-of-hooks`, `react/exhaustive-deps` and all
+enabled `hooks-compat` rules. The hot reload rule `react/only-export-components`
+only warns.
+
 ## Type safety
 
 Run `pnpm lint:types` in `frontend/`. In Webv3, Authv2 and Paper UI source,
@@ -27,6 +32,10 @@ Each line names the file, switch ID, expression and missing case. Keep the
 `// incomplete-switches: <id>` comment on the original switch even if you
 rename the function. Remove it when you handle the last missing case.
 CI rejects additions to either file.
+
+Webv3, Authv2 and Paper UI enable `noUncheckedIndexedAccess` in application
+and library code. Check for a missing array element or record entry before
+using it.
 
 ## Forms
 

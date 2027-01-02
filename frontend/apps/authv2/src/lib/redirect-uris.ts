@@ -33,14 +33,14 @@ export function redirectUriProblem(value: string): string | undefined {
   if (value.includes('#')) return 'Remove the #fragment'
   // Go reads the scheme case-insensitively; anything after it that doesn't start with "/" is opaque, which it refuses.
   const parts = /^([a-z][a-z0-9+.-]*):(\/.*)?$/i.exec(value)
-  if (!parts) return fullUrl
+  if (!parts?.[1]) return fullUrl
   const scheme = parts[1].toLowerCase()
   const rest = parts[2] ?? ''
-  const authority = rest.startsWith('//') ? rest.slice(2).split(/[/?]/, 1)[0] : ''
+  const authority = rest.startsWith('//') ? rest.slice(2).replace(/[/?].*$/, '') : ''
   const path = rest.startsWith('//') ? rest.slice(2 + authority.length) : rest
   if (authority.includes('@')) return 'Remove the user name and password'
   const host = hostname(authority)
-  if (host === undefined || badEscape.test(authority + path.split('?', 1)[0])) return fullUrl
+  if (host === undefined || badEscape.test(authority + path.replace(/\?.*$/, ''))) return fullUrl
   if (scheme === 'https') return host ? undefined : 'Add a host'
   if (scheme === 'http') {
     if (host.toLowerCase() === 'localhost') return 'Use 127.0.0.1 or [::1] instead of localhost'

@@ -63,18 +63,23 @@ const appPage = (v: Values, view: string) => `/apps/${encodeURIComponent(v.id ??
 export const operations = {
   login: {
     page: '/login',
-    send: (request, v) => identityLoginCreate({ ...request, body: { email: v.email, password: v.password } }),
+    send: (request, v) => identityLoginCreate({ ...request, body: { email: v.email ?? '', password: v.password ?? '' } }),
   },
   register: {
     page: '/register',
     send: (request, v) => identityRegistrationCreate({
       ...request,
-      body: { display_name: v.display_name, email: v.email, password: v.password, ...(v.favorite_book ? { favorite_book: v.favorite_book } : {}) },
+      body: {
+        display_name: v.display_name ?? '',
+        email: v.email ?? '',
+        password: v.password ?? '',
+        ...(v.favorite_book ? { favorite_book: v.favorite_book } : {}),
+      },
     }),
   },
   recover: {
     page: '/recovery',
-    send: (request, v) => identityRecoveryCreate({ ...request, body: { email: v.email, return_to: v.return_to } }),
+    send: (request, v) => identityRecoveryCreate({ ...request, body: { email: v.email ?? '', return_to: v.return_to ?? '' } }),
   },
   'display-name': {
     page: '/',
@@ -86,7 +91,7 @@ export const operations = {
   },
   password: {
     page: '/',
-    send: (request, v) => identityPasswordUpdate({ ...request, body: { password: v.password } }),
+    send: (request, v) => identityPasswordUpdate({ ...request, body: { password: v.password ?? '' } }),
   },
   avatar: {
     page: '/',
@@ -98,7 +103,7 @@ export const operations = {
   },
   'delete-account': {
     page: '/delete-account',
-    send: (request, v) => identityAccountDelete({ ...request, body: { email: v.email } }),
+    send: (request, v) => identityAccountDelete({ ...request, body: { email: v.email ?? '' } }),
   },
   'app-create': {
     page: '/apps/new',
@@ -167,6 +172,10 @@ export type Result = { ok: true; response: Response; data?: unknown } | { ok: fa
 
 /** Sends a form's values through its identity operation and reads the answer, failing closed on anything unexpected. */
 export async function sendIdentity(operation: Operation, transport: Transport, values: Values): Promise<Result> {
+  // The API reports invalid_email for a missing address but rejects an empty string before it can return a code.
+  if (values.email === undefined && (operation === 'login' || operation === 'register' || operation === 'recover')) {
+    return { ok: false, code: 'invalid_email' }
+  }
   // The email form also carries the stored address, which its input can't always hold unchanged. Sending the shown
   // address would ask the API to change an address the visitor never edited.
   if (operation === 'email' && values.current_email !== undefined && values.email === shownEmail(values.current_email)) {

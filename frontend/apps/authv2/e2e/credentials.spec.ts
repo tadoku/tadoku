@@ -10,6 +10,19 @@ import {
 // visitor into one login-throttle address); return_to ignored after login or followed off the allowlist; wrong
 // passwords, throttling, taken emails and invalid fields without a usable message; overflowing mobile layouts.
 
+test('a native form that omits email keeps the email error', async ({ request }, testInfo) => {
+  const { authv2 } = origins(testInfo)
+  for (const operation of ['login', 'register', 'recover']) {
+    const response = await request.post(`/actions/${operation}`, {
+      headers: { Origin: authv2 },
+      form: { display_name: 'Example Reader', password: 'example-password' },
+      maxRedirects: 0,
+    })
+    expect(response.status()).toBe(303)
+    expect.soft(new URL(response.headers().location).searchParams.get('error'), operation).toBe('invalid_email')
+  }
+})
+
 test('login and registration work without JavaScript', async ({ browser }, testInfo) => {
   const page = await newPage(browser, testInfo, { javaScriptEnabled: false })
   const email = `w2-native-${randomUUID()}@example.test`

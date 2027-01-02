@@ -262,70 +262,77 @@ export function DeleteAccountAction({ user }: { user: ActiveAccount }) {
     setOpen(next)
   }
 
-  if (user.deletionFiled) return <p role="status" className="m-0 py-2 text-sm text-muted">Deletion filed. The account is locked.</p>
-  if (user.role === 'admin') return null
+  const locked = user.deletionFiled
+  if (!locked && user.role === 'admin') return null
   return (
-    <Modal
-      trigger={(
-        <Button variant="destructive-ghost" className={inspectorFootAction} leadingIcon={<TrashIcon className={iconClassName('compact')} />}>
-          Delete account…
-        </Button>
+    <>
+      <p role="status" className={locked ? 'm-0 py-2 text-sm text-muted' : 'sr-only'}>
+        {locked ? 'Deletion filed. The account is locked.' : ''}
+      </p>
+      {locked ? null : (
+        <Modal
+          trigger={(
+            <Button variant="destructive-ghost" className={inspectorFootAction} leadingIcon={<TrashIcon className={iconClassName('compact')} />}>
+              Delete account…
+            </Button>
+          )}
+          open={open}
+          onOpenChange={changeOpen}
+          title={`Delete ${user.displayName || 'this user'}’s account?`}
+          footer={{
+            kind: 'custom',
+            content: <>
+              <Button variant="outline" aria-describedby={`${consequence} ${consequence}-data`} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
+              <Button type="submit" form={formId} variant="destructive" disabled={!ready || pending}>
+                {pending ? 'Filing deletion…' : 'Delete account'}
+              </Button>
+            </>,
+          }}
+        >
+          <form.AppForm>
+            <form.Form id={formId} className="grid gap-4 [&_p]:m-0">
+              <p id={consequence}>The account is locked at once and its data is deleted in the background. This can’t be undone.</p>
+              <ul id={`${consequence}-data`} className="m-0 grid gap-2 ps-5 text-sm">
+                <li>Deleted: sign-in, sessions, the email address, logs outside finished contests and registrations in unfinished contests.</li>
+                <li>
+                  Kept: logs in finished contests, anonymised as “Deleted participant” without descriptions or tags, and
+                  contests the user owns, shown under “Deleted organizer”.
+                </li>
+              </ul>
+              <form.AppField
+                name="email"
+                listeners={{ onChange: edited }}
+                validators={{
+                  // The address has focus on open, so leaving it empty is no mistake yet; Delete account stays disabled.
+                  onBlur: ({ value }) => value.trim() === '' || sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
+                }}
+              >
+                {field => (
+                  <field.Input
+                    label={`Type ${user.email} to confirm`}
+                    aria-describedby={`${consequence} ${consequence}-data`}
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    disabled={pending}
+                  />
+                )}
+              </form.AppField>
+              <form.AppField name="reason" listeners={{ onChange: edited }} validators={{ onBlur: ({ value }) => reasonProblem(value) }}>
+                {field => (
+                  <field.TextArea
+                    label="Reason"
+                    hint="Kept in the audit log. Leave out the email address and display name."
+                    rows={3}
+                    disabled={pending}
+                  />
+                )}
+              </form.AppField>
+              {outcome?.ok === false ? <Flash variant="danger" role="alert">{failureMessage(refusalMessages, outcome.reason)}</Flash> : null}
+            </form.Form>
+          </form.AppForm>
+        </Modal>
       )}
-      open={open}
-      onOpenChange={changeOpen}
-      title={`Delete ${user.displayName || 'this user'}’s account?`}
-      footer={{
-        kind: 'custom',
-        content: <>
-          <Button variant="outline" aria-describedby={`${consequence} ${consequence}-data`} disabled={pending} onClick={() => changeOpen(false)}>Cancel</Button>
-          <Button type="submit" form={formId} variant="destructive" disabled={!ready || pending}>
-            {pending ? 'Filing deletion…' : 'Delete account'}
-          </Button>
-        </>,
-      }}
-    >
-      <form.AppForm>
-        <form.Form id={formId} className="grid gap-4 [&_p]:m-0">
-          <p id={consequence}>The account is locked at once and its data is deleted in the background. This can’t be undone.</p>
-          <ul id={`${consequence}-data`} className="m-0 grid gap-2 ps-5 text-sm">
-            <li>Deleted: sign-in, sessions, the email address, logs outside finished contests and registrations in unfinished contests.</li>
-            <li>
-              Kept: logs in finished contests, anonymised as “Deleted participant” without descriptions or tags, and
-              contests the user owns, shown under “Deleted organizer”.
-            </li>
-          </ul>
-          <form.AppField
-            name="email"
-            listeners={{ onChange: edited }}
-            validators={{
-              // The address has focus on open, so leaving it empty is no mistake yet; Delete account stays disabled.
-              onBlur: ({ value }) => value.trim() === '' || sameAddress(value, user.email) ? undefined : 'This does not match the account’s email address.',
-            }}
-          >
-            {field => (
-              <field.Input
-                label={`Type ${user.email} to confirm`}
-                aria-describedby={`${consequence} ${consequence}-data`}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                disabled={pending}
-              />
-            )}
-          </form.AppField>
-          <form.AppField name="reason" listeners={{ onChange: edited }} validators={{ onBlur: ({ value }) => reasonProblem(value) }}>
-            {field => (
-              <field.TextArea
-                label="Reason"
-                hint="Kept in the audit log. Leave out the email address and display name."
-                rows={3}
-                disabled={pending}
-              />
-            )}
-          </form.AppField>
-          {outcome?.ok === false ? <Flash variant="danger" role="alert">{failureMessage(refusalMessages, outcome.reason)}</Flash> : null}
-        </form.Form>
-      </form.AppForm>
-    </Modal>
+    </>
   )
 }

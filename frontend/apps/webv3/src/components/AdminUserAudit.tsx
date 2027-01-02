@@ -7,6 +7,7 @@ import { auditEventsPageSize, userAuditEventsQuery, type AuditCategory, type Aud
 import { countLabel, numberFormat, utcMinute } from '../lib/format'
 import { stringifySearch } from '../lib/search'
 import { UserTabFilters } from './AdminUserFilters'
+import { LiveStatus } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
@@ -36,6 +37,8 @@ export function AdminUserAudit({ id, category, page }: { id: string; category: A
   // The page before stays while another loads; another category's rows would sit under the wrong pill.
   const shown = data?.category === category ? data : undefined
   const current = categories.find(item => item.id === category)!
+  const failed = events.isError || events.data?.ok === false
+  const loading = !failed && !shown
 
   return (
     <>
@@ -46,7 +49,8 @@ export function AdminUserAudit({ id, category, page }: { id: string; category: A
       />
       <Surface as="section" aria-labelledby="admin-user-audit" className="grid gap-4 p-record-inset">
         <SectionHeading level={2} id="admin-user-audit" title="Audit log" />
-        {events.isError || events.data?.ok === false ? (
+        <LiveStatus message={loading ? 'Loading the audit log' : undefined} />
+        {failed ? (
           <Flash
             variant="danger"
             action={<Button variant="outline" loading={events.isFetching} onClick={() => void events.refetch()}>Try again</Button>}
@@ -55,7 +59,6 @@ export function AdminUserAudit({ id, category, page }: { id: string; category: A
           </Flash>
         ) : !shown ? (
           <div aria-busy="true">
-            <p role="status" className="sr-only">Loading the audit log</p>
             <ol aria-label="Audit events" className="m-0 grid list-none divide-y divide-rule border-y border-rule p-0">
               {[1, 2, 3].map(index => (
                 <li key={index} className="grid gap-2 py-3">

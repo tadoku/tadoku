@@ -5,6 +5,7 @@ import { Fragment } from 'react'
 import { userSignInsPageSize, userSignInsQuery, type UserSignIn } from '../lib/admin-users'
 import { countLabel, numberFormat } from '../lib/format'
 import { stringifySearch } from '../lib/search'
+import { LiveStatus } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
@@ -23,9 +24,12 @@ export function AdminUserSignIns({ id, page }: { id: string; page: number }) {
     ...(target > 1 ? { tabPage: target } : {}),
   })}`
 
+  const loading = !signIns.isError && !signIns.data
+
   return (
     <Surface as="section" aria-labelledby="admin-user-sign-ins" className="@container grid gap-4 p-record-inset">
       <SectionHeading level={2} id="admin-user-sign-ins" title="Sign-ins" />
+      <LiveStatus message={loading ? 'Loading sign-ins' : undefined} />
       {signIns.isError || signIns.data?.ok === false ? (
         <Flash
           variant="danger"
@@ -35,7 +39,6 @@ export function AdminUserSignIns({ id, page }: { id: string; page: number }) {
         </Flash>
       ) : !signIns.data ? (
         <div aria-busy="true">
-          <p role="status" className="sr-only">Loading sign-ins</p>
           <SignInTable rows={skeletonRows} />
           <SignInList rows={skeletonRows} />
         </div>

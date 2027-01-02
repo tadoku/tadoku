@@ -1,4 +1,5 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import { watchLiveRegions } from './live-status'
 import { admin, api, expect, joinedContest, logDescription, reader, test, webv3 } from './logging-fixtures'
 
 const adminHydrated = (page: Page) =>
@@ -229,8 +230,11 @@ test('the Logs tab shows three loading rows, then an inline error whose Try agai
     await held
     await route.fulfill({ status: 500, body: 'outage' })
   })
+  const logsLive = await watchLiveRegions(page.getByRole('main'))
   await tab(page, 'Logs').click()
   await expect(logsTab(page).getByRole('status').filter({ hasText: 'Loading logs' })).toBeAttached()
+  expect(await logsLive.result()).toEqual({ updated: ['Loading logs'], insertedWithText: [] })
+  await logsLive.stop()
   await expect(logEntries(page)).toHaveCount(3)
   await expect(page.getByRole('complementary', { name: 'Account' }).getByRole('region', { name: 'Access' })).toBeVisible()
   release()
@@ -241,6 +245,8 @@ test('the Logs tab shows three loading rows, then an inline error whose Try agai
   await alert.getByRole('button', { name: 'Try again' }).click()
   await expect(logsTab(page).getByRole('alert')).toHaveCount(0)
   await expect(logEntries(page).first().or(logsTab(page).getByRole('heading', { name: 'No logs yet.' }))).toBeVisible()
+  await expect(logsTab(page).getByRole('status')).toHaveCount(1)
+  await expect(logsTab(page).getByRole('status')).toHaveText('')
 
   // The rest of the page kept working.
   await tab(page, 'Sign-ins').click()

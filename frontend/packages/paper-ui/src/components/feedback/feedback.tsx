@@ -135,19 +135,26 @@ export function Flash({
 export interface LoadingProps extends HTMLAttributes<HTMLDivElement> {
   readonly label?: string;
   readonly size?: "small" | "default" | "large";
+  /** Keeps the live status container mounted when `false` so pending announcements update it in place. */
+  readonly active?: boolean;
 }
 
 export function Loading({
   label = "Loading",
   size = "default",
+  active = true,
   className,
   ...props
 }: LoadingProps) {
   const slots = loading({ size });
   return (
-    <div {...props} className={slots.root({ className })} role="status">
-      <span className={slots.spinner()} aria-hidden="true" />
-      <span className="paper-visually-hidden sr-only">{label}</span>
+    <div {...props} className={active ? slots.root({ className }) : "paper-visually-hidden sr-only"} role="status">
+      {active ? (
+        <>
+          <span className={slots.spinner()} aria-hidden="true" />
+          <span className="paper-visually-hidden sr-only">{label}</span>
+        </>
+      ) : null}
     </div>
   );
 }

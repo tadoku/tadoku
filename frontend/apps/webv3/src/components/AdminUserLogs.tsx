@@ -10,6 +10,7 @@ import { ActivityName } from './ActivityName'
 import { LogDescription } from './LogDescription'
 import { logText } from './log-text'
 import { LogTags } from './LogEntries'
+import { LiveStatus } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
@@ -29,9 +30,12 @@ export function AdminUserLogs({ id, page }: { id: string; page: number }) {
     ...(target > 1 ? { tabPage: target } : {}),
   })}`
 
+  const loading = !logs.isError && !logs.data
+
   return (
     <Surface as="section" aria-labelledby="admin-user-logs" className="grid gap-4 p-record-inset">
       <SectionHeading level={2} id="admin-user-logs" title="Logs" />
+      <LiveStatus message={loading ? 'Loading logs' : undefined} />
       {logs.isError || logs.data?.ok === false ? (
         <Flash
           variant="danger"
@@ -41,7 +45,6 @@ export function AdminUserLogs({ id, page }: { id: string; page: number }) {
         </Flash>
       ) : !logs.data ? (
         <div aria-busy="true">
-          <p role="status" className="sr-only">Loading logs</p>
           <LogList rows={skeletonRows} />
         </div>
       ) : logs.data.data.logs.length > 0 ? (

@@ -67,3 +67,32 @@ export function PendingView() {
 export function DelayedPendingView() {
   return <div className="transition-opacity delay-loading starting:opacity-0"><PendingView /></div>
 }
+
+/**
+ * A polite live region that stays mounted before announcements arrive. An initial pending message waits
+ * one animation frame after mount so the empty live region is committed first; later updates write in place.
+ */
+export function LiveStatus({ message }: { message?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  const mounted = useRef(false)
+  // oxlint-disable-next-line paper/no-effect -- Update the committed live region node after the initial paint so screen readers observe pending announcements.
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    if (mounted.current) {
+      node.textContent = message ?? ''
+      return
+    }
+    if (!message) {
+      mounted.current = true
+      return
+    }
+    // oxlint-disable-next-line paper/no-effect -- Defer initial pending text past mount; the enclosing effect cancels the frame on cleanup.
+    const frame = requestAnimationFrame(() => {
+      mounted.current = true
+      node.textContent = message
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [message])
+  return <p ref={ref} role="status" className="sr-only" />
+}

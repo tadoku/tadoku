@@ -32,8 +32,8 @@ const route = getRouteApi('/contests/$id/moderation')
 type Target = ReturnType<typeof route.useSearch> & { contest: string }
 const href = ({ contest, ...search }: Target) => `/contests/${contest}/moderation${stringifySearch(search)}`
 
-function Pages({ label, page, total, to, replace, loading }: {
-  label: string; page: number; total: number; to: (page: number) => Target; replace?: boolean; loading?: string
+function Pages({ label, page, total, to, replace, loading, loadingLabel }: {
+  label: string; page: number; total: number; to: (page: number) => Target; replace?: boolean; loading?: boolean; loadingLabel?: string
 }) {
   const pages = Math.ceil(total / moderationPageSize)
   const link = replace
@@ -44,11 +44,11 @@ function Pages({ label, page, total, to, replace, loading }: {
     : pages > 1
       ? <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={link} compact />
       : null
-  if (!pager && !loading) return null
+  if (!pager && !loadingLabel) return null
   return (
-    <div className="flex items-center gap-3">
+    <div className={pager || loading ? 'flex items-center gap-3' : 'sr-only'}>
       {pager ? <div className={cn('transition-opacity', loading && 'opacity-faded')}>{pager}</div> : null}
-      {loading ? <Loading size="small" label={loading} /> : null}
+      {loadingLabel ? <Loading size="small" active={Boolean(loading)} label={loadingLabel} /> : null}
     </div>
   )
 }
@@ -152,12 +152,10 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
       <PageHeader title={contest.title} />
       <div className="flex items-center justify-between gap-2">
         <SectionHeading level={2} title="Leaderboard" />
-        {data ? (
-          <span className="flex items-center gap-2 text-metadata text-muted">
-            {refreshing ? <Loading size="small" label={searching ? 'Searching participants' : 'Loading participants'} /> : null}
-            <span className={cn('transition-opacity', refreshing && 'opacity-faded')}>{data.total_size} total</span>
-          </span>
-        ) : null}
+        <div className="flex items-center gap-2 text-metadata text-muted">
+          <Loading size="small" active={refreshing} label={searching ? 'Searching participants' : 'Loading participants'} />
+          {data ? <span className={cn('transition-opacity', refreshing && 'opacity-faded')}>{data.total_size} total</span> : null}
+        </div>
       </div>
       <ParticipantSearch key={q} query={q} selected={selected?.user_id} />
       {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
@@ -296,7 +294,7 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs, editor }:
             ))}
           </ul>
           <Pages label="Log pages" page={logs} total={data.total_size} to={logs => ({ ...selection, logs })}
-            loading={refreshing ? 'Loading logs' : undefined} />
+            loading={refreshing} loadingLabel="Loading logs" />
         </>
       )}
     </Detail>

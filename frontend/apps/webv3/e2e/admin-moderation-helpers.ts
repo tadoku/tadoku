@@ -10,6 +10,7 @@ export async function openModeration(page: Page, contestId: string) {
 export async function openReaderFromModeration(page: Page, contestId: string) {
   await page.setViewportSize({ width: 1920, height: 1000 })
   await openModeration(page, contestId)
+  const returnStep = await page.evaluate(() => history.length)
   // Opening the editor pushes history. Return to that entry so Forward still reaches Users.
   await page.getByRole('button', { name: 'Update registration' }).click()
   await expect(page.getByText(`${reader.name} ·`, { exact: false })).toBeVisible()
@@ -25,7 +26,7 @@ export async function openReaderFromModeration(page: Page, contestId: string) {
   await search.fill(reader.name)
   await search.press('Enter')
   await page.getByRole('list', { name: /Users matching/ }).getByRole('link', { name: new RegExp(reader.name) }).click()
-  return { start, moderationStep }
+  return { start, moderationStep, returnStep }
 }
 
 export async function replaceJapaneseWithSpanish(page: Page) {

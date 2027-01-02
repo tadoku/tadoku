@@ -1,10 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getRouteApi, useRouterState } from '@tanstack/react-router'
-import type { ModerationAuditEvent, ModerationParticipant, ModerationRegistrationChange } from 'api-client'
-import { Button, EmptyState, buttonClassName, PageHeader, Pagination, SectionHeading, type TabbarItem, cn, usePaperForm } from 'paper-ui'
+import { getRouteApi, useRouter, useRouterState } from '@tanstack/react-router'
+import type { ModerationParticipant } from 'api-client'
+import { Button, EmptyState, buttonClassName, PageHeader, Pagination, SectionHeading, type NavigationLinkProps, type TabbarItem, cn, usePaperForm } from 'paper-ui'
 import { ChevronLeftIcon, ClockIcon, MagnifyingGlassIcon, TrophyIcon, XMarkIcon, iconClassName } from 'paper-ui/icons'
-import { moderationAudit, moderationLogs, moderationPageSize, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
-import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat, utcMinute } from '../lib/format'
+import { moderationLogs, moderationPageSize, moderationParticipants, useLanguageNames } from '../lib/contest-moderation'
+import { countLabel, formatDate, formatTracking, logDay, logName, pointsUnit, scoreFormat } from '../lib/format'
 import { contestBoardQuery } from '../lib/leaderboard'
 import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
@@ -13,6 +13,7 @@ import { useSidebarRail } from '../lib/sidebar'
 import { Avatar } from './Avatar'
 import { Detail, ListDetail } from './ListDetail'
 import { ManagementShell } from './ManagementShell'
+import { ContestAudit, ParticipantHistory } from './ModerationAudit'
 import { ModerationLogEditor } from './ModerationLogEditor'
 import { ModerationLog } from './ModerationLog'
 import { ModerationRegistration, type ModerationContest } from './ModerationRegistration'
@@ -22,6 +23,7 @@ import { AppLink, renderLink } from './router-link'
 declare module '@tanstack/react-router' {
   interface HistoryState {
     fromModerationParticipant?: boolean
+    fromModerationLog?: boolean
   }
 }
 
@@ -29,13 +31,16 @@ const route = getRouteApi('/contests/$id/moderation')
 type Target = ReturnType<typeof route.useSearch> & { contest: string }
 const href = ({ contest, ...search }: Target) => `/contests/${contest}/moderation${stringifySearch(search)}`
 
-function Pages({ label, page, total, to }: {
-  label: string; page: number; total: number; to: (page: number) => Target
+function Pages({ label, page, total, to, replace }: {
+  label: string; page: number; total: number; to: (page: number) => Target; replace?: boolean
 }) {
   const pages = Math.ceil(total / moderationPageSize)
-  if (page > Math.max(1, pages)) return <AppLink href={href(to(1))}>Back to first page</AppLink>
+  const link = replace
+    ? (props: NavigationLinkProps) => renderLink({ ...props, replace: true, state: true })
+    : renderLink
+  if (page > Math.max(1, pages)) return <AppLink href={href(to(1))} replace={replace} state={replace ? true : undefined}>Back to first page</AppLink>
   return pages > 1 ? (
-    <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={renderLink} compact />
+    <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={link} compact />
   ) : null
 }
 
@@ -93,11 +98,30 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
   const selected = participant ? data?.participants.find(user => user.user_id === participant) : data?.participants[0]
   const { languages } = useLanguageNames()
   const navigate = route.useNavigate()
+  const router = useRouter()
   const editable = data?.registration_changes_open && !!languages
-  function edit(user: ModerationParticipant) {
-    void navigate({
-      search: previous => ({ ...previous, q: filter.q, page, participant: user.user_id, registration: page }),
-      state: { fromModerationParticipant: participant === user.user_id },
+  const editingRegistration = Boolean(participant && registration)
+  async function edit(user: ModerationParticipant) {
+    const base = (previous: ReturnType<typeof route.useSearch>) => ({
+      ...previous,
+      q: filter.q,
+      page,
+      participant: user.user_id,
+    })
+    if (participant !== user.user_id) {
+      await navigate({ search: base, replace: true, resetScroll: false })
+      router.history.flush()
+      const params = new URLSearchParams(router.state.location.searchStr)
+      if (
+        router.state.location.pathname !== `/contests/${contest.id}/moderation`
+        || router.state.matches.some(match => match.status !== 'success' || ('globalNotFound' in match && Boolean(match.globalNotFound)))
+        || params.get('participant') !== user.user_id
+        || params.has('audit')
+      ) return
+    }
+    await navigate({
+      search: previous => ({ ...base(previous), registration: page }),
+      state: { fromModerationParticipant: true },
       resetScroll: false,
     })
   }
@@ -133,8 +157,10 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
               </li>
             ))}
           </ul>
-          <Pages label="Participant pages" page={page} total={data.total_size}
-            to={page => ({ ...filter, page, participant: registration ? participant : undefined, registration })} />
+          <Pages label="Participant pages" page={page} total={data.total_size} replace={editingRegistration}
+            to={page => editingRegistration
+              ? { ...filter, page, participant, registration }
+              : { ...filter, page, participant: undefined }} />
         </>
       )}
     </section>
@@ -144,7 +170,7 @@ function Leaderboard({ contest, editor }: { contest: ModerationContest; editor?:
       {participant && registration ? (
         <ModerationRegistration key={participant} contest={contest} participant={participant} query={q} page={registration} />
       ) : selected ? <Participant key={selected.user_id} user={selected} selection={{ ...filter, page, participant: selected.user_id }}
-        contestId={contest.id} editor={data?.registration_changes_open ? editor : undefined} edit={editable ? () => edit(selected) : undefined} />
+        contestId={contest.id} editor={data?.registration_changes_open ? editor : undefined} edit={editable ? () => void edit(selected) : undefined} />
         : data ? <EmptyState headingLevel={1} title={empty} />
         : null}
     </ListDetail>
@@ -239,110 +265,5 @@ function ParticipantLogs({ contestId, userId, selection, header, tabs, editor }:
         </>
       )}
     </Detail>
-  )
-}
-
-const auditLabels = { detach_log: 'Log removed', update_registration: 'Registration updated' }
-
-function subjectName(event: ModerationAuditEvent) {
-  return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
-}
-
-function ContestAudit({ base, page: requested, title }: { base: Target; page: number; title: string }) {
-  const { event, history } = route.useSearch()
-  const contestId = base.contest
-  const result = useQuery(moderationAudit(contestId, requested))
-  const page = result.data?.page ?? requested
-  const data = result.data?.kind === 'found' && !result.isError ? result.data.data : undefined
-  const selected = event ? data?.events.find(item => item.id === event) : data?.events[0]
-  const selection = { ...base, audit: page, event: selected?.id }
-  const empty = data?.total_size ? 'Event not on this page' : 'No changes in this contest.'
-  const list = (
-    <section aria-label="Contest history" className="grid min-w-0 content-start gap-4 px-gutter py-frame-top lg:px-4 lg:py-5">
-      <PageHeader title={title} />
-      {result.isPending ? <DelayedPendingView /> : !data ? <Failed retry={() => void result.refetch()} /> : (
-        <>
-          <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />
-          {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
-          <ol aria-label="Contest audit events" className="-mx-2 m-0 grid list-none gap-1 p-0">
-            {data.events.map(item => (
-              <li key={item.id}>
-                <AppLink href={href({ ...base, audit: page, event: item.id })} aria-current={item === selected ? 'page' : undefined}
-                  className="grid gap-1 px-2 py-3 text-sm text-ink no-underline hover:bg-raised aria-[current=page]:bg-action-soft">
-                  <span className="font-semibold wrap-anywhere">{subjectName(item)} · {auditLabels[item.action]}</span>
-                  <span className="text-metadata text-muted">
-                    <time dateTime={item.occurred_at}>{utcMinute(item.occurred_at)}</time>
-                    {item.log_id ? ` · ${item.log_id.slice(0, 8)}` : null}
-                  </span>
-                </AppLink>
-              </li>
-            ))}
-          </ol>
-          <Pages label="Contest audit pages" page={page} total={data.total_size} to={audit => ({ ...base, audit })} />
-        </>
-      )}
-    </section>
-  )
-  return (
-    <ListDetail list={list} open={Boolean(event && selected)}>
-      {selected ? (
-        <Detail label="Audit event" header={
-          <PageHeader title={subjectName(selected)} backLink={{ href: href({ ...base, audit: page }), label: 'Contest audit log' }}
-            renderLink={renderLink} classNames={{ back: 'lg:hidden' }} />
-        } tabs={selected.subject ? [
-          { id: 'event', label: 'Details', href: href(selection), current: !history },
-          { id: 'history', label: 'Participant history', href: href({ ...selection, history: 1 }), current: Boolean(history) },
-        ] : []}>
-          {history && selected.subject
-            ? <ParticipantHistory key={selected.subject.id} contestId={contestId} userId={selected.subject.id} page={history} selection={selection} />
-            : <section aria-label="Audit details"><AuditEntry event={selected} /></section>}
-        </Detail>
-      ) : data ? <EmptyState headingLevel={1} title={empty} /> : null}
-    </ListDetail>
-  )
-}
-
-function ParticipantHistory({ contestId, userId, page, selection }: {
-  contestId: string; userId: string; page: number; selection: Target
-}) {
-  const result = useQuery(moderationAudit(contestId, page, userId))
-  if (result.isPending) return <DelayedPendingView />
-  if (result.isError || result.data.kind !== 'found') return <Failed retry={() => void result.refetch()} />
-  const { events, total_size: total } = result.data.data
-  if (!total) return <EmptyState headingLevel={2} variant="plain" title="No changes for this participant." />
-  return (
-    <>
-      <ol aria-label="Participant audit events" className="m-0 grid list-none divide-y divide-rule-subtle p-0">
-        {events.map(event => <li key={event.id} className="py-4 first:pt-0"><AuditEntry event={event} /></li>)}
-      </ol>
-      <Pages label="Participant audit pages" page={result.data.page} total={total} to={history => ({ ...selection, history })} />
-    </>
-  )
-}
-
-function AuditEntry({ event }: { event: ModerationAuditEvent }) {
-  return (
-    <div className="grid gap-2 wrap-anywhere">
-      <h2 className="m-0 text-base font-semibold">{auditLabels[event.action]}</h2>
-      <span className="text-sm text-muted">
-        By {event.actor.display_name ?? 'Deleted user'} · <time dateTime={event.occurred_at}>{utcMinute(event.occurred_at)}</time>
-      </span>
-      {event.registration ? <RegistrationSummary change={event.registration} /> : null}
-      {event.reason ? <blockquote className="m-0 border-s-edge border-rule ps-3 whitespace-pre-line">{event.reason}</blockquote> : null}
-      {event.log_id ? <span className="text-metadata text-muted">Log ID · {event.log_id}</span> : null}
-    </div>
-  )
-}
-
-function RegistrationSummary({ change }: { change: ModerationRegistrationChange }) {
-  const { languageNames } = useLanguageNames()
-  const { removed_log_count: count, removed_score: points } = change
-  return (
-    <>
-      <span>{languageNames(change.previous_languages)} → {languageNames(change.language_codes)}</span>
-      {count > 0 ? (
-        <span className="text-sm">{countLabel(count, 'log')} withdrawn · {scoreFormat.format(points)} {pointsUnit(points)}</span>
-      ) : null}
-    </>
   )
 }

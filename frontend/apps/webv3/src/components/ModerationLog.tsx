@@ -16,6 +16,7 @@ function focusDetails(node: HTMLDivElement | null) {
 
 export function ModerationLog({ log, close, edit }: { log: ImmersionLog; close: string; edit?: string }) {
   const navigate = route.useNavigate()
+  const { participant } = route.useSearch()
   const restoreFocus = () => document.getElementById(log.id)?.focus()
   return (
     <div ref={focusDetails} tabIndex={-1} className="min-w-0 break-words" onKeyDown={event => {
@@ -33,7 +34,12 @@ export function ModerationLog({ log, close, edit }: { log: ImmersionLog; close: 
           <XMarkIcon className={iconClassName()} />
         </AppLink>
       </div>
-      {edit ? <AppLink href={edit} className={buttonClassName({ variant: 'outline', className: 'mb-4' })}>Edit contest log</AppLink> : null}
+      {edit ? (
+        <AppLink href={edit} state={participant ? { fromModerationLog: true } : undefined}
+          className={buttonClassName({ variant: 'outline', className: 'mb-4' })}>
+          Edit contest log
+        </AppLink>
+      ) : null}
       <InspectorRow label="Contest log">
         <p className="m-0 font-semibold">{log.description ? <LogDescription log={{ ...log, description: log.description }} /> : logName(log)}</p>
         <time dateTime={log.created_at} className="text-sm text-muted">{utcMinute(log.created_at)}</time>

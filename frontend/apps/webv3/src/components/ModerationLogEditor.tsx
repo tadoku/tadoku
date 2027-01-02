@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getRouteApi, useHydrated } from '@tanstack/react-router'
+import { getRouteApi, useHydrated, useRouter } from '@tanstack/react-router'
 import { Button, EmptyState, Flash, PageHeader, Surface, cn, formFooter, usePaperForm, useStore, useToast } from 'paper-ui'
 import { useMemo, useRef, useState } from 'react'
 import { correctionScore, entrySnapshot, useCorrectLog } from '../lib/contest-moderation'
@@ -26,7 +26,11 @@ export function ModerationLogEditor(props: Target) {
 
 function CorrectionForm({ log, viewerId, contestId, page, options }: Target & { options: LogOptions }) {
   const navigate = route.useNavigate()
-  const close = () => navigate({ search: previous => ({ ...previous, editLog: undefined }), replace: true })
+  const { history } = useRouter()
+  function close() {
+    if (history.location.state.fromModerationLog) return history.back()
+    return navigate({ search: previous => ({ ...previous, editLog: undefined }), replace: true, resetScroll: false })
+  }
   const hydrated = useHydrated()
   const correct = useCorrectLog()
   const toast = useToast()

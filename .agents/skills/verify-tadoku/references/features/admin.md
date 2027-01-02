@@ -118,15 +118,20 @@ administrators get neither of those two.
   not-found page without revealing its details.
   As Dev Admin, open a reader’s log in two tabs. Choose **Edit contest log**.
   Change the amount and unit, check the contest score, then save. The new
-  values should survive a reload. Check that the reader’s profile and a
+  values should survive a reload, and one Back after cancel or save should
+  close the inspector while direct editor links still cancel and save to the
+  inspector. Check that the reader’s profile and a
   second contest still show the original. Change the amount in the older
   tab and try to save. The editor should refuse the stale draft and offer
   to reload. On a timed entry, cancel once, then save with the description
   cleared. See `frontend/apps/webv3/e2e/moderation-correction.spec.ts`.
   As Dev Admin, choose **Update registration**.
   Check that the address includes the participant and `registration` (the
-  leaderboard page the editor opened from). Back returns to the participant,
-  Forward and reload reopen the editor. Change a language and page through
+  leaderboard page the editor opened from), and that pasting `registration`
+  without `participant` does not carry it across pagination. Back returns to
+  the participant, Forward and reload reopen the editor, and one Back after
+  cancel or save leaves the participant without a duplicate default list or
+  reopened editor entry even after paging. Change a language and page through
   the leaderboard. The unsaved selection stays with the same participant.
   From the editor, visit **Users → Logs** for the participant, then use
   browser history to return to the editor. Drop a language with a log and

@@ -23,8 +23,8 @@ function subjectName(event: ModerationAuditEvent) {
   return event.subject ? event.subject.display_name ?? 'Deleted user' : 'Unknown participant'
 }
 
-function AuditPages({ label, page, total, to, loading }: {
-  label: string; page: number; total: number; to: (page: number) => Target; loading?: string
+function AuditPages({ label, page, total, to, loading, loadingLabel }: {
+  label: string; page: number; total: number; to: (page: number) => Target; loading?: boolean; loadingLabel?: string
 }) {
   const pages = Math.ceil(total / moderationPageSize)
   const pager = page > Math.max(1, pages)
@@ -32,11 +32,11 @@ function AuditPages({ label, page, total, to, loading }: {
     : pages > 1
       ? <Pagination label={label} currentPage={page} totalPages={pages} getHref={n => href(to(n))} renderLink={renderLink} compact />
       : null
-  if (!pager && !loading) return null
+  if (!pager && !loadingLabel) return null
   return (
-    <div className="flex items-center gap-3">
+    <div className={pager || loading ? 'flex items-center gap-3' : 'sr-only'}>
       {pager ? <div className={cn('transition-opacity', loading && 'opacity-faded')}>{pager}</div> : null}
-      {loading ? <Loading size="small" label={loading} /> : null}
+      {loadingLabel ? <Loading size="small" active={Boolean(loading)} label={loadingLabel} /> : null}
     </div>
   )
 }
@@ -62,7 +62,7 @@ export function ContestAudit({ base, page: requested, title }: { base: Target; p
         <>
           <div className="flex items-center justify-between gap-2">
             <SectionHeading level={2} title={countLabel(data.total_size, 'change')} />
-            {refreshing ? <Loading size="small" label="Loading audit log" /> : null}
+            <Loading size="small" active={refreshing} label="Loading audit log" />
           </div>
           <div aria-busy={refreshing || undefined} className={cn('grid gap-4 transition-opacity', refreshing && 'opacity-faded')}>
             {!selected ? <p className="text-sm text-muted lg:hidden">{empty}</p> : null}
@@ -121,7 +121,7 @@ export function ParticipantHistory({ contestId, userId, page, selection }: {
         {events.map(event => <li key={event.id} className="py-4 first:pt-0"><AuditEntry event={event} /></li>)}
       </ol>
       <AuditPages label="Participant audit pages" page={result.data.page} total={total} to={history => ({ ...selection, history })}
-        loading={refreshing ? 'Loading participant history' : undefined} />
+        loading={refreshing} loadingLabel="Loading participant history" />
     </div>
   )
 }

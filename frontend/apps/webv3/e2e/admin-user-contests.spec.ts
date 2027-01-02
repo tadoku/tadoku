@@ -1,4 +1,5 @@
 import type { APIRequestContext, BrowserContext, Page } from '@playwright/test'
+import { watchLiveRegions } from './live-status'
 import { accountId, admin, api, expect, joinedContest, reader, test, webv3 } from './logging-fixtures'
 import { sessionChange } from './session-change'
 import { score } from './standings'
@@ -165,9 +166,12 @@ test('the Contests tab shows three loading rows under unnumbered filters, then a
     await held
     await route.fulfill({ status: 500, body: 'outage' })
   })
+  const contestsLive = await watchLiveRegions(page.getByRole('main'))
   await page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Contests', exact: true }).click()
   // At 1280px the tab is narrower than the table, so the loading rows stack as the contests will.
   await expect(contestsTab(page).getByRole('status').filter({ hasText: 'Loading contests' })).toBeAttached()
+  expect(await contestsLive.result()).toEqual({ updated: ['Loading contests'], insertedWithText: [] })
+  await contestsLive.stop()
   await expect(contestEntries(page)).toHaveCount(3)
   await expect(filters(page).getByRole('link')).toHaveText(['Participating', 'Organizing'])
   await expect(page.getByRole('complementary', { name: 'Account' }).getByRole('region', { name: 'Access' })).toBeVisible()
@@ -181,6 +185,8 @@ test('the Contests tab shows three loading rows under unnumbered filters, then a
   await expect(filters(page).getByRole('link').first()).toHaveText(/^Participating · \d+$/)
   await expect(contestEntries(page).first().or(contestsTab(page).getByRole('heading', { name: 'Hasn’t joined a contest.' })))
     .toBeVisible()
+  await expect(contestsTab(page).getByRole('status')).toHaveCount(1)
+  await expect(contestsTab(page).getByRole('status')).toHaveText('')
 })
 
 test('a refused Contests read closes the admin pages once the session is no longer an administrator’s', async ({ browser, adminCookies, readerCookies }) => {

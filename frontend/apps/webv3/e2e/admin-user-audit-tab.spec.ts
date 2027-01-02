@@ -1,4 +1,5 @@
 import { adminHydrated, account, tab, audit, auditFilters, auditFilter, readerId } from './admin-user-audit-helpers'
+import { watchLiveRegions } from './live-status'
 import { accountId, admin, expect, reader, test, webv3 } from './logging-fixtures'
 import { sessionChange } from './session-change'
 
@@ -47,8 +48,11 @@ test('the Audit log tab shows its filters and three loading rows, then an inline
     await held
     await route.fulfill({ status: 500, body: 'outage' })
   })
+  const initialLive = await watchLiveRegions(page.getByRole('main'))
   await tab(page, 'Audit log').click()
   await expect(audit(page).getByRole('status').filter({ hasText: 'Loading the audit log' })).toBeAttached()
+  expect(await initialLive.result()).toEqual({ updated: ['Loading the audit log'], insertedWithText: [] })
+  await initialLive.stop()
   await expect(audit(page).getByRole('list', { name: 'Audit events' }).getByRole('listitem')).toHaveCount(3)
   await expect(auditFilters(page).getByRole('link')).toHaveText(['All', 'Bans', 'Deletion'])
   await expect(page.getByRole('complementary', { name: 'Account' }).getByRole('region', { name: 'Access' })).toBeVisible()
@@ -64,6 +68,9 @@ test('the Audit log tab shows its filters and three loading rows, then an inline
     .or(audit(page).getByRole('heading', { level: 3, name: 'No events.' }))).toBeVisible()
 
   // Another filter shows loading rows under its pill, not All's events or empty state, until its own read answers.
+  await expect(audit(page).getByRole('status')).toHaveCount(1)
+  await expect(audit(page).getByRole('status')).toHaveText('')
+  const filterLive = await watchLiveRegions(audit(page))
   const loading = audit(page).getByRole('status').filter({ hasText: 'Loading the audit log' })
   const bansRead = (url: URL) => auditRead(url) && decodeURIComponent(url.search).includes('bans')
   let releaseBans!: () => void
@@ -75,9 +82,13 @@ test('the Audit log tab shows its filters and three loading rows, then an inline
   await auditFilter(page, 'Bans').click()
   await expect(auditFilter(page, 'Bans')).toHaveAttribute('aria-current', 'page')
   await expect(loading).toBeAttached()
+  expect(await filterLive.result()).toEqual({ updated: ['Loading the audit log'], insertedWithText: [] })
+  await filterLive.stop()
   await expect(audit(page).getByRole('heading', { level: 3, name: 'No events.' })).toHaveCount(0)
   releaseBans()
   await expect(loading).toHaveCount(0)
+  await expect(audit(page).getByRole('status')).toHaveCount(1)
+  await expect(audit(page).getByRole('status')).toHaveText('')
   await expect(audit(page).getByRole('list', { name: 'Audit events' })
     .or(audit(page).getByRole('heading', { level: 3, name: 'No bans or unbans.' }))).toBeVisible()
   await page.unroute(bansRead)

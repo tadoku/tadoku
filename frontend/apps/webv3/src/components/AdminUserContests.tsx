@@ -14,6 +14,7 @@ import { countLabel, numberFormat, scoreFormat } from '../lib/format'
 import { useLinks } from '../lib/links'
 import { stringifySearch } from '../lib/search'
 import { UserTabFilters } from './AdminUserFilters'
+import { LiveStatus } from './StatusViews'
 import { AppLink, renderLink } from './router-link'
 
 const route = getRouteApi('/admin/users')
@@ -37,15 +38,19 @@ export function AdminUserContests({ id, filter, page }: { id: string; filter: Us
     ...(target > 1 ? { tabPage: target } : {}),
   })}`
 
+  const failed = contests.isError || contests.data?.ok === false
+  const loading = !failed && !read
+
   return (
     <Surface as="section" aria-labelledby="admin-user-contests" className="@container grid gap-4 p-record-inset">
       <SectionHeading level={2} id="admin-user-contests" title="Contests" />
+      <LiveStatus message={loading ? 'Loading contests' : undefined} />
       <UserTabFilters
         label="Contest filters"
         current={filter}
         filters={userContestFilters.map(id => ({ id, label: filterLabels[id], count: read?.counts[id] }))}
       />
-      {contests.isError || contests.data?.ok === false ? (
+      {failed ? (
         <Flash
           variant="danger"
           action={<Button variant="outline" loading={contests.isFetching} onClick={() => void contests.refetch()}>Try again</Button>}
@@ -54,7 +59,6 @@ export function AdminUserContests({ id, filter, page }: { id: string; filter: Us
         </Flash>
       ) : !read ? (
         <div aria-busy="true">
-          <p role="status" className="sr-only">Loading contests</p>
           {contestRows({ filter, contests: skeletonRows })}
         </div>
       ) : read.contests.length > 0 ? (

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
+import { watchLiveRegions } from './live-status'
 import { accountId, admin, api, expect, reader, test, webv3 } from './logging-fixtures'
 
 const adminHydrated = (page: Page) =>
@@ -148,9 +149,12 @@ test('the Sign-ins tab shows three loading rows, then an inline error whose Try 
     await held
     await route.fulfill({ status: 500, body: 'outage' })
   })
+  const signInsLive = await watchLiveRegions(page.getByRole('main'))
   await page.getByRole('navigation', { name: 'User sections' }).getByRole('link', { name: 'Sign-ins', exact: true }).click()
   // At 1280px the tab is narrower than the table, so the loading rows stack as the sign-ins will.
   await expect(signInsTab(page).getByRole('status').filter({ hasText: 'Loading sign-ins' })).toBeAttached()
+  expect(await signInsLive.result()).toEqual({ updated: ['Loading sign-ins'], insertedWithText: [] })
+  await signInsLive.stop()
   await expect(signInEntries(page)).toHaveCount(3)
   await expect(page.getByRole('complementary', { name: 'Account' }).getByRole('region', { name: 'Access' })).toBeVisible()
   release()
@@ -162,4 +166,6 @@ test('the Sign-ins tab shows three loading rows, then an inline error whose Try 
   await expect(signInsTab(page).getByRole('alert')).toHaveCount(0)
   await expect(signInEntries(page).first().or(signInsTab(page).getByRole('heading', { name: 'No sign-ins in the last 90 days.' })))
     .toBeVisible()
+  await expect(signInsTab(page).getByRole('status')).toHaveCount(1)
+  await expect(signInsTab(page).getByRole('status')).toHaveText('')
 })

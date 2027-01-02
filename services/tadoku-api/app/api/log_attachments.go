@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tadoku/tadoku/services/tadoku-api/domain/logscore"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/audit"
+	"github.com/tadoku/tadoku/services/tadoku-api/features/contests"
 	"github.com/tadoku/tadoku/services/tadoku-api/features/profile"
 	"github.com/tadoku/tadoku/services/tadoku-api/infra/postgres"
 	"github.com/tadoku/tadoku/services/tadoku-api/internal/errx"
@@ -131,6 +132,9 @@ func (a *Application) DetachContestLog(ctx context.Context, contestID, logID uui
 		return err
 	}
 	if err := a.requireContestModerator(ctx, contest); err != nil {
+		if contest.Private && errx.KindOf(err) == errx.Forbidden {
+			return contests.ErrContestNotFound
+		}
 		return err
 	}
 	log, err := a.logs.FindLog(ctx, logID)
